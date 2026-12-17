@@ -13,6 +13,7 @@ import alerts, base64
 from desktop_feeds import zcode, Kimi, sidebar_title
 from preferences import Preferences
 from receipts import Receipts
+from languages import language, translate
 
 BASE=Path(__file__).resolve().parent
 LOCAL=Path(os.environ['LOCALAPPDATA'])
@@ -160,7 +161,6 @@ def tray_icon(num):
 class Panel(QWidget):
     def __init__(self,db,watch):
         super().__init__(None,Qt.FramelessWindowHint|Qt.Window)
-        self.setWindowTitle('Agent 通知中心')
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setMouseTracking(True)
@@ -172,6 +172,7 @@ class Panel(QWidget):
         if PREF.exists():
             try:self.prefs=json.loads(PREF.read_text('utf8'))
             except Exception:pass
+        self.language=language(self.prefs.get('language'))
         self.sound,self.tones,self.volume=alerts.read_options(self.prefs)
         self.watch.sync_reads=self.prefs.get('sync_reads',True) is not False
         shown=self.prefs.get('visible',NAMES)
@@ -198,9 +199,10 @@ class Panel(QWidget):
         self.setWindowIcon(tray_icon(0))
         self.tray.activated.connect(self.tray_clicked)
         self.menu=QMenu()
-        self.menu.addAction('显示通知中心',self.restore)
-        self.menu.addAction('提醒设置…',self.preferences)
-        self.menu.addAction('退出',QApplication.quit)
+        self.show_action=self.menu.addAction('',self.restore)
+        self.settings_action=self.menu.addAction('',self.preferences)
+        self.quit_action=self.menu.addAction('',QApplication.quit)
+        self.retranslate()
         self.tray.setContextMenu(self.menu)
         self.refresh()
         self.tray.show()
@@ -215,6 +217,20 @@ class Panel(QWidget):
                   max(bounds.top(), min(pos.y(),bounds.bottom()-self.height()+1)))
         watch.scanned.connect(self.scanned)
         watch.result.connect(self.notice)
+    def t(self,source,**values):
+        return translate(self.language,source,**values)
+    def title_for(self,n):
+        return n.title or self.t('{app} 对话',app=NAMES[n.app])
+    def retranslate(self):
+        self.setWindowTitle(self.t('Agent 通知中心'))
+        QApplication.setApplicationName(self.windowTitle())
+        self.show_action.setText(self.t('显示通知中心'))
+        self.settings_action.setText(self.t('提醒设置')+'…')
+        self.quit_action.setText(self.t('退出'))
+        self.hover=None
+        self.setToolTip('')
+        QToolTip.hideText()
+        self.refresh()
     def preferences(self):
         dialog=Preferences(self)
         dialog.exec()
@@ -224,7 +240,7 @@ class Panel(QWidget):
         tmp.write_text(json.dumps(dict(pos=[self.x(),self.y()],compact=self.compact,
               pinned=self.pinned,rows=self.rows,sound=self.sound,tones=self.tones,
               visible=[NAMES[i] for i in self.visible_ids],volume=self.volume,
-              sync_reads=self.watch.sync_reads)),encoding='utf8')
+              sync_reads=self.watch.sync_reads,language=self.language)),encoding='utf8')
         for attempt in range(4):
             try:
                 tmp.replace(PREF)
@@ -253,7 +269,7 @@ class Panel(QWidget):
         self.counts=[sum(int(n.unread) for n in col) for col in self.items]
         num=sum(self.counts[a] for a in self.visible_ids)
         self.tray.setIcon(tray_icon(num))
-        self.tray.setToolTip('Agent 通知中心 · '+(str(num)+' 条未读' if num else '没有未读'))
+        self.tray.setToolTip(self.windowTitle()+' · '+(self.t('{n} 条未读',n=num) if num else self.t('没有未读')))
         self.clock.start(55 if num and self.isVisible() else 15000)
         self.update()
     def scanned(self,a,changed,error):
@@ -319,13 +335,22 @@ class Panel(QWidget):
         box(0,0,w,h,'#394557',17)
         box(1,1,w-2,h-2,'#111823',16)
         for i,c in enumerate(COLORS[:3]):box(19,19+7*i,21-i*4,4,c,2)
-        label(49,8,116,38,'通知中心',FG,17,True)
+        t=self.t
+        title=t('通知中心')
+        title_size=15 if self.language=='de' else 17
+        title_w=QFontMetrics(font(title_size,True)).horizontalAdvance(title)+2
+        label(49,8,title_w,38,title,FG,title_size,True)
         total=sum(self.counts[a] for a in self.visible_ids)
         if total:
-            label(132,10,100,36,str(total)+' 未读',COLORS[0],12,True)
+            left=49+title_w+8
+            badge=t('{n} 未读',n=total)
+            size=12 if QFontMetrics(font(12,True)).horizontalAdvance(badge)<=235-left else 11
+            if QFontMetrics(font(size,True)).horizontalAdvance(badge)>235-left:
+                badge=str(total)
+            label(left,10,235-left,36,badge,COLORS[0],size,True)
         for i,(key,tip) in enumerate([('pin','取消置顶' if self.pinned else '置顶'),('fold','展开' if self.compact else '折叠'),('more','显示设置与退出'),('hide','隐藏到系统托盘')]):
             x=250+i*31
-            if hit(x-13,12,28,31,key,tip):box(x-13,12,28,31,'#2c394b')
+            if hit(x-13,12,28,31,key,t(tip)):box(x-13,12,28,31,'#2c394b')
             if i==0:
                 c=COLORS[0] if self.pinned else SUB
                 for a,b,d,e in [(-4,-6,4,-6),(-3,-6,-3,0),(3,-6,3,0),(-3,0,-6,3),(3,0,6,3),(-6,3,6,3),(0,3,0,8)]:
@@ -342,9 +367,9 @@ class Panel(QWidget):
         blink=(math.sin(time.monotonic()*3.7)+1)/2
         count=len(self.visible_ids)
         if not count:
-            hot=hit(12,52,w-24,46,'settings','选择要显示的应用')
+            hot=hit(12,52,w-24,46,'settings',t('选择要显示的应用'))
             box(12,52,w-24,46,'#283749' if hot else '#1b2432')
-            label(15,52,w-30,46,'所有应用已隐藏  ·  点击选择要显示的应用',COLORS[0],13,True,Qt.AlignCenter)
+            label(15,52,w-30,46,t('所有应用已隐藏  ·  点击选择要显示的应用'),COLORS[0],13,True,Qt.AlignCenter)
             return
         for slot,a in enumerate(self.visible_ids):
             items=self.items[a]
@@ -354,7 +379,7 @@ class Panel(QWidget):
             x=11+round(slot*pitch) if self.compact else 10
             y=TOP+slot*self.block if not self.compact else TOP-4
             width=round((slot+1)*pitch)-round(slot*pitch)-6 if self.compact else w-20
-            hot=hit(x,y,width,HEAD,('agent',a),NAMES[a]+' · 打开最新通知并将本组标为已读')
+            hot=hit(x,y,width,HEAD,('agent',a),NAMES[a]+' · '+t('打开最新通知并将本组标为已读'))
             box(x,y,width,48 if self.compact else self.block-6,'#1b2432',11)
             if hot:box(x,y,width,HEAD,'#283749',10)
             if unread:box(x,y,width,HEAD,c,10,.045+.095*blink)
@@ -371,20 +396,24 @@ class Panel(QWidget):
                     text=(str(unread) if unread<100 else '99+') if unread else ['GPT','AG','CC','ZC','K'][a]
                     label(x+38,y,width-39,HEAD,text,c if unread else SUB,11,True,Qt.AlignCenter)
                 else:
-                    text=str(unread)+' 未读' if unread else ['GPT','AG','Claude','ZCode','Kimi'][a]
+                    text=t('{n} 未读',n=unread) if unread else ['GPT','AG','Claude','ZCode','Kimi'][a]
+                    if unread and QFontMetrics(font(12,True)).horizontalAdvance(text)>width-46:
+                        text=str(unread)
                     label(x+43,y,width-46,HEAD,text,c if unread else SUB,12,True)
                 continue
             label(x+47,y,180,HEAD,NAMES[a],FG,15,True)
             if self.errors[a]:
-                label(w-129,y,100,HEAD,'连接中' if self.errors[a]=='连接中' else '读取异常','#ffae80',12,False,Qt.AlignRight)
+                label(w-155,y,126,HEAD,t('连接中' if self.errors[a]=='连接中' else '读取异常'),'#ffae80',12,False,Qt.AlignRight)
             elif unread:
-                box(w-95,y+11,69,22,c,11,.12+.12*blink)
-                label(w-94,y+11,67,22,str(unread)+' 未读',c,12,True,Qt.AlignCenter)
+                badge=t('{n} 未读',n=unread)
+                bw=max(69,QFontMetrics(font(12,True)).horizontalAdvance(badge)+20)
+                box(w-26-bw,y+11,bw,22,c,11,.12+.12*blink)
+                label(w-26-bw,y+11,bw,22,badge,c,12,True,Qt.AlignCenter)
             elif items:
-                label(w-152,y,124,HEAD,'已读   ·   '+str(len(items))+' 条',MUTED,11,False,Qt.AlignRight)
-            else:label(w-98,y,68,HEAD,'监听中',c,11,False,Qt.AlignRight)
+                label(w-152,y,124,HEAD,t('已读   ·   {n} 条',n=len(items)),MUTED,11,False,Qt.AlignRight)
+            else:label(w-98,y,68,HEAD,t('监听中'),c,11,False,Qt.AlignRight)
             if not items:
-                label(20,y+HEAD,w-40,self.display_rows*RH,'等待下一条回答' if not self.errors[a] else '等待连接本地记录',MUTED,13,False,Qt.AlignCenter)
+                label(20,y+HEAD,w-40,self.display_rows*RH,t('等待下一条回答' if not self.errors[a] else '等待连接本地记录'),MUTED,13,False,Qt.AlignCenter)
             off=self.offsets[a]
             if len(items)>self.display_rows:
                 area=self.display_rows*RH-12
@@ -393,22 +422,25 @@ class Panel(QWidget):
             for j,n in enumerate(items[off:off+self.display_rows]):
                 yy=y+HEAD+j*RH
                 dt=datetime.fromtimestamp(n.at)
-                date=dt.strftime('%H:%M' if dt.date()==datetime.now().date() else '%m/%d %H:%M')
-                tip=html.escape(n.title)+'<br>'+html.escape(n.body)+'<br>'+dt.strftime('%Y-%m-%d %H:%M')+'　·　右键显示操作'
+                older='%d.%m. %H:%M' if self.language=='de' else '%m/%d %H:%M'
+                date=dt.strftime('%H:%M' if dt.date()==datetime.now().date() else older)
+                title=self.title_for(n)
+                body=n.body or t('已完成回答')
+                tip=html.escape(title)+'<br>'+html.escape(body)+'<br>'+dt.strftime('%Y-%m-%d %H:%M')+' · '+t('右键显示操作')
                 selected=hit(16,yy,w-32,RH,('row',a,n.key),'<div style="width:300px">'+tip+'</div>')
                 if n.unread:box(16,yy,w-32,RH-2,c,7,.045+.13*blink)
                 elif j or not selected:box(26,yy,w-53,1,'#2b3545',0)
                 if selected:box(16,yy,w-32,RH-2,'#e2edff',7,.075)
                 if n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
                 alpha=.68+.32*blink if n.unread else 1
-                label(35,yy+3,260 if len(date)==5 else 225,23,n.title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
+                label(35,yy+3,260 if len(date)==5 else 225,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
                 label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
-                label(35,yy+24,w-65,22,n.body,FG if n.unread else SUB,12,alpha=alpha)
+                label(35,yy+24,w-65,22,body,FG if n.unread else SUB,12,alpha=alpha)
         if not self.compact:
             online=sum(not self.errors[i] for i in self.visible_ids)
             box(19,h-22,7,7,'#51d8ad' if online==count else '#ffad7c',3.5)
-            label(34,h-32,w-45,27,self.status or ('本地监听  '+str(online)+'/'+str(count)),SUB,11)
-            if not self.status:label(w-245,h-32,226,27,'滚动查看历史   ·   右键操作',MUTED,11,False,Qt.AlignRight)
+            label(34,h-32,w-45,27,t(self.status) if self.status else t('本地监听')+'  '+str(online)+'/'+str(count),SUB,11)
+            if not self.status:label(123,h-32,w-142,27,t('滚动查看历史   ·   右键操作'),MUTED,11,False,Qt.AlignRight)
     def at(self,pos):
         return next(((key,tip) for rect,key,tip in self.hits if rect.contains(pos)),(None,''))
     def wheelEvent(self,e):
@@ -473,22 +505,22 @@ class Panel(QWidget):
             if key[0]=='row':
                 n=next((r for r in self.items[a] if r.key==key[2]),None)
                 if n:
-                    menu.addAction('仅标为已读',lambda:self.mark(a,n.key))
-                    menu.addAction('复制对话标题',lambda:QApplication.clipboard().setText(n.title))
+                    menu.addAction(self.t('仅标为已读'),lambda:self.mark(a,n.key))
+                    menu.addAction(self.t('复制对话标题'),lambda:QApplication.clipboard().setText(self.title_for(n)))
                     if a==2 and re.fullmatch(UUID,n.target):
-                        menu.addAction('复制终端恢复命令',lambda:QApplication.clipboard().setText('claude --resume '+n.target))
-            menu.addAction(NAMES[a]+' 全部已读',lambda:self.mark(a))
+                        menu.addAction(self.t('复制终端恢复命令'),lambda:QApplication.clipboard().setText('claude --resume '+n.target))
+            menu.addAction(self.t('{app} 全部已读',app=NAMES[a]),lambda:self.mark(a))
             menu.addSeparator()
-        menu.addAction('提醒设置…',self.preferences)
+        menu.addAction(self.t('提醒设置')+'…',self.preferences)
         menu.addSeparator()
         for count in (1,2,3,5):
-            act=menu.addAction('每组显示 '+str(count)+' 条')
+            act=menu.addAction(self.t('每组显示 1 条' if count==1 else '每组显示 {n} 条',n=count))
             act.setCheckable(True)
             act.setChecked(count==self.rows and not self.compact)
             act.triggered.connect(lambda checked=False,k=count:self.layout_change(k))
         menu.addSeparator()
-        menu.addAction('隐藏到系统托盘',self.close)
-        menu.addAction('退出通知中心',QApplication.quit)
+        menu.addAction(self.t('隐藏到系统托盘'),self.close)
+        menu.addAction(self.t('退出通知中心'),QApplication.quit)
         menu.exec(point)
         menu.deleteLater()
 
@@ -499,7 +531,7 @@ def main():
     def report(t,v,tb):logging.error('UI error',exc_info=(t,v,tb))
     sys.excepthook=report
     app=QApplication(sys.argv)
-    app.setApplicationName('Agent 通知中心')
+    app.setApplicationName('Agent Inbox')
     app.setQuitOnLastWindowClosed(False)
     app.setStyleSheet("""
     QMenu,QToolTip {background:#1c2737;color:#edf1fb;border:1px solid #38495e;padding:6px;font:13px 'Microsoft YaHei UI'}

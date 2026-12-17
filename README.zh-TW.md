@@ -2,7 +2,7 @@
 
 [English](README.md) · [下載 Windows x64 單檔 EXE](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT 授權](LICENSE)
 
-在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到標為已讀。介面目前使用簡體中文。
+在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到標為已讀。介面支援簡體中文、英文與德文。
 
 ## 開始使用
 
@@ -11,6 +11,12 @@
 3. 點面板上的 **⋯ → 提醒设置**，也可從系統匣右鍵選單開啟。調整後點 **保存**。
 
 程式尚未加上數位簽章，Windows 可能顯示未知發行者。發行頁提供 SHA-256 校驗檔，可在 PowerShell 使用 `Get-FileHash .\AgentInbox.exe` 比對。
+
+## 切換語言
+
+預設使用簡體中文。在「⋯ → 提醒设置 → 语言」選擇 **简体中文**、**English** 或 **Deutsch**。設定視窗會立即預覽，按「保存」、「Save」或「Speichern」套用。展開面板、收合列和系統匣選單一起更新，重啟後仍保留選擇。對話標題和回覆維持原文。
+
+英文介面從 **⋯ → Notification settings → Language** 進入，德文介面從 **⋯ → Benachrichtigungen → Sprache** 進入。
 
 ## 自動同步已讀
 

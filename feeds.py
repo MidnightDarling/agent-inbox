@@ -48,7 +48,7 @@ def gpt(since):
             if not answer: continue
             data=json.loads(answer[0])
             if data.get('phase')=='commentary': continue
-            yield Note(0,'g:'+turn,tid,clean(row[0],96) or 'GPT 对话',clean(data.get('text')) or '已完成回答',ts)
+            yield Note(0,'g:'+turn,tid,clean(row[0],96),clean(data.get('text')),ts)
 
 def antigravity(since):
     with db(AG) as c:
@@ -69,7 +69,7 @@ def antigravity(since):
             body=clean(last[1].encode('utf8')[start:].decode('utf8','ignore'))
             if body:
                 turn=user_time if user>=0 else str(step)
-                yield Note(1,'a:'+tid+':'+turn,tid,clean(title,96) or 'Antigravity 对话',body,ts)
+                yield Note(1,'a:'+tid+':'+turn,tid,clean(title,96),body,ts)
 
 class Claude:
     def __init__(self):
@@ -118,7 +118,7 @@ class Claude:
         for key,(sid,body,at,desktop,folder) in list(self.pending.items()):
             if desktop and sid not in self.meta and time.time()-at<8: continue
             link,title=self.meta.get(sid,(sid,''))
-            yield Note(2,key,link,title or folder or 'Claude Code 对话',body,at)
+            yield Note(2,key,link,title or folder,body,at)
             del self.pending[key]
 
 class Store:

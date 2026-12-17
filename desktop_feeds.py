@@ -44,7 +44,7 @@ def zcode(since):
                         texts.append(part.get("text", ""))
                 body = clean(" ".join(texts))
                 if body:
-                    yield Note(3, "z:"+sid+":"+mid, sid, clean(title, 96) or "ZCode 对话", body, when/1000)
+                    yield Note(3, "z:"+sid+":"+mid, sid, clean(title, 96), body, when/1000)
 
 
 def kimi_events(records, v2):
@@ -124,7 +124,7 @@ class Kimi:
             for turn, at, body in events:
                 if at >= since:
                     yield Note(4, "k:"+cid+":"+turn+":"+str(at), cid,
-                               clean(title, 96) or "Kimi 对话", body, at)
+                               clean(title, 96), body, at)
             self.cache[path] = marker
 
 

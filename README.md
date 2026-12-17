@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md) · [Download AgentInbox.exe for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT](LICENSE)
 
-A small Windows desktop panel that keeps completed AI replies visible until you acknowledge them. Group conversations by **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode**, and **Kimi desktop**. The interface is in Simplified Chinese.
+A small Windows desktop panel that keeps completed AI replies visible until you acknowledge them. Group conversations by **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode**, and **Kimi desktop**. The interface supports **简体中文**, **English** and **Deutsch**.
 
 Leave several agents working, then come back to one inbox. New replies move to the top of their app's list. The app icon and unread rows pulse without taking keyboard focus.
 
@@ -10,19 +10,27 @@ Leave several agents working, then come back to one inbox. New replies move to t
 
 1. [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and save it in a folder where you plan to keep it. The single EXE includes Python, the interface, all three sound cues and the navigation helper. Tested on Windows 11 x64.
 2. If you have a previous version running, quit it from the tray first. Double-click the new EXE. It uses your existing read state and preferences.
-3. Open **⋯ → 提醒设置** or right-click the tray icon and choose **提醒设置**. Select **保存** to apply changes.
+3. Open **⋯ → 提醒设置** or right-click the tray icon and choose **提醒设置**. Select **English** from the first dropdown and click **Save**. The default language is Simplified Chinese.
+
+### Language
+
+Choose **⋯ → Notification settings → Language** to switch languages. The dialog previews your choice. **Save** applies it immediately to both layouts and the tray, and remembers it next time. **Cancel** keeps the current language. Conversation titles and replies stay in their original language.
+
+**Deutsch** — Unter **⋯ → 提醒设置** im ersten Auswahlfeld **Deutsch** wählen und auf **Speichern** klicken. Später lässt sich die Sprache unter **⋯ → Benachrichtigungen → Sprache** ändern.
+
+### Download verification
 
 The EXE is unsigned. Windows may display a publisher warning. Release assets include a SHA-256 checksum. You can compare the result of `Get-FileHash .\AgentInbox.exe` with that file.
 
 ### Sync read status
 
-Open a conversation directly in its desktop app to stop the corresponding replies flashing. Once the app records the view, the next scan (about every 2.5 seconds) updates the count and keeps the replies in history. Other conversations keep their own status. Disable **在原应用查看对话后，自动标为已读** in **提醒设置** to use manual acknowledgement only.
+Open a conversation directly in its desktop app to stop the corresponding replies flashing. Once the app records the view, the next scan (about every 2.5 seconds) updates the count and keeps the replies in history. Other conversations keep their own status. Disable **Mark as read when viewed in the original app** in **Notification settings** to use manual acknowledgement only.
 
 This is one-way. The panel never writes read state back to the source. It uses Codex turn receipts, Antigravity view times, Claude desktop focus times, and completed conversation and unread indicators in ZCode and Kimi. The latter two are estimates and may lag or differ from what you saw. Terminal-only Claude sessions and clients without usable view data still need a click in the panel.
 
 ### Choose which apps appear
 
-In **提醒设置**, check the apps you want and click **保存**. All five are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies.
+In **Notification settings**, check the apps you want and click **Save**. All five are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies.
 
 ### Sounds and sign-in
 
@@ -34,9 +42,9 @@ In **提醒设置**, check the apps you want and click **保存**. All five are 
 | ZCode | Two wooden taps · 木鱼双击 |
 | Kimi | Rising water drop · 水滴上滑 |
 
-Each app can use any of the three sounds or **静音** (mute). Click **试听** to preview. The master switch **新回复提示音** defaults to on. **提示音量** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
+Each app can use any of the three sounds or **Mute**. Click **Preview** to preview. The master switch **Play a sound for new replies** defaults to on. **Volume** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
 
-**登录 Windows 后自动启动** is off by default. When selected, the panel starts after the current Windows user signs in. This adds an `AgentInbox` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you move the EXE, reopen it from its new location and save the settings again. Disable the option before deleting the program.
+**Start when I sign in to Windows** is off by default. When selected, the panel starts after the current Windows user signs in. This adds an `AgentInbox` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you move the EXE, reopen it from its new location and save the settings again. Disable the option before deleting the program.
 
 ### Optional source install
 
@@ -62,11 +70,11 @@ py -3.14 -m venv .venv
 | Click an app header | Mark that group as read and open the latest unread conversation, or the latest reply if all are read. |
 | Hover, scroll, or right-click | Read a longer preview, browse one app's history, or copy a title. |
 | Drag the top bar or use the pin and chevron | Move, pin, or collapse the panel. |
-| Click × | Hide to the system tray. Choose 退出 in the tray menu to stop monitoring. |
+| Click × | Hide to the system tray. Choose **Quit** in the tray menu to stop monitoring. |
 
 ## Integration limits
 
-The panel reads local application records. It does not require API keys or access to Windows notification history. Each source works independently. A missing or incompatible source may show 读取异常.
+The panel reads local application records. It does not require API keys or access to Windows notification history. Each source works independently. A missing or incompatible source may show **Read error**.
 
 | Source | What triggers a notification | How navigation works |
 | --- | --- | --- |

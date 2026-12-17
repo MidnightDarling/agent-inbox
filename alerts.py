@@ -10,7 +10,7 @@ import logging
 import sys
 import wave
 
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 START_NAME = "AgentInbox"
 TONE_NAMES = {"wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦", "off": "静音"}
