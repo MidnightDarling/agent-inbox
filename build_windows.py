@@ -64,6 +64,7 @@ if __name__ == "__main__":
         "--version-file", str(folder / "version.txt"),
         "--add-data", f"{ROOT / 'antigravity.ps1'}:.",
         "--add-data", f"{ROOT / 'sidebar.ps1'}:.",
+        "--add-data", f"{ROOT / 'question_view.ps1'}:.",
         "--add-data", f"{folder / 'Notices.txt'}:.",
         str(ROOT / "inbox.pyw"),
     ], check=True)

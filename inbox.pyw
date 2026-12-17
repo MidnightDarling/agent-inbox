@@ -13,6 +13,7 @@ import alerts, base64
 from desktop_feeds import zcode, Kimi, sidebar_title
 from preferences import Preferences
 from receipts import Receipts
+from questions import Questions, PREFIX as QUESTION_PREFIX
 from languages import language, translate
 
 BASE=Path(__file__).resolve().parent
@@ -86,6 +87,7 @@ class Monitor(QObject):
         start=time.time()
         db=Store(DATA)
         receipts=Receipts()
+        questions=Questions()
         sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan]
         previous=[None]*len(NAMES)
         while not self.stop.is_set():
@@ -99,6 +101,11 @@ class Monitor(QObject):
                 except Exception as e:
                     error=type(e).__name__
                     if error!=previous[a]:logging.warning('Source %s: %s',a,error)
+                if a==0:
+                    try:
+                        changed=questions.poll(db,self.sync_reads) or changed
+                    except Exception as e:
+                        logging.warning('GPT question check: %s',type(e).__name__)
                 if changed or error!=previous[a]:self.scanned.emit(a,changed,error)
                 previous[a]=error
             self.stop.wait(2.5)
@@ -425,6 +432,8 @@ class Panel(QWidget):
                 older='%d.%m. %H:%M' if self.language=='de' else '%m/%d %H:%M'
                 date=dt.strftime('%H:%M' if dt.date()==datetime.now().date() else older)
                 title=self.title_for(n)
+                if a==0 and n.key.startswith(QUESTION_PREFIX):
+                    title=t('请选择')+' · '+title
                 body=n.body or t('已完成回答')
                 tip=html.escape(title)+'<br>'+html.escape(body)+'<br>'+dt.strftime('%Y-%m-%d %H:%M')+' · '+t('右键显示操作')
                 selected=hit(16,yy,w-32,RH,('row',a,n.key),'<div style="width:300px">'+tip+'</div>')

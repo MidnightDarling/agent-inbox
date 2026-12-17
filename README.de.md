@@ -41,6 +41,12 @@ Oben siehst du die Kompaktansicht, darunter die ausgeklappte Ansicht. Die Beispi
 
 Die EXE ist noch nicht digital signiert. Windows kann daher vor einem unbekannten Herausgeber warnen. Führe `Get-FileHash .\AgentInbox.exe` in PowerShell aus und vergleiche das Ergebnis mit der SHA-256-Prüfsumme auf der Downloadseite.
 
+### Auswahlfragen von GPT
+
+Wenn Codex eine Auswahl anfordert, erscheint in der GPT-Gruppe **Bitte auswählen** mit einer Vorschau der Frage. Farbe, Zähler und Ton sind dieselben wie bei einer normalen GPT-Antwort. Ein Klick markiert die Nachricht als gelesen und öffnet das Gespräch. Die Auswahl triffst du in Codex. Für die fertige Antwort erhältst du eine eigene Benachrichtigung.
+
+Agent Inbox erkennt strukturierte Fragen in den lokalen Dateien laufender Codex-Sitzungen und ignoriert gewöhnliche Fortschrittsmeldungen. Bei aktivierter Lesesynchronisierung prüft Windows UI Automation, ob die Frage im aktiven Codex-Fenster eindeutig und wortgleich sichtbar ist. Agent Inbox trifft keine Auswahl. Wird die Frage nicht erkannt, kannst du die Nachricht anklicken. Auch nach deiner Antwort oder dem Ende des Durchgangs wird die Frage als gelesen markiert. Kurzzeitig eingeblendete Fragen können zwischen zwei Prüfungen unbemerkt bleiben.
+
 ### Lesestatus synchronisieren
 
 Wenn du ein Gespräch direkt in der jeweiligen App öffnest, erfasst Agent Inbox den neuen Lesestatus bei der nächsten Prüfung. Die betreffenden Antworten hören auf zu blinken, der Zähler wird aktualisiert und der Verlauf bleibt erhalten. Andere Gespräche behalten ihren eigenen Lesestatus. Die Prüfung erfolgt etwa alle 2,5 Sekunden. Wenn du Antworten nur manuell als gelesen markieren möchtest, deaktiviere unter **Benachrichtigungen** die Option **Beim Öffnen in der jeweiligen App als gelesen markieren**.
@@ -99,7 +105,7 @@ Agent Inbox liest lokale Anwendungsdaten. Es benötigt weder API-Schlüssel noch
 
 | Quelle | Auslöser der Benachrichtigung | Öffnen des Gesprächs |
 | --- | --- | --- |
-| GPT | Eine abgeschlossene Antwort im lokalen Codex-Verlauf | Öffnet das Gespräch über den registrierten Codex-Link. ChatGPT Classic und Browser-Chats werden nicht unterstützt. |
+| GPT | Eine Auswahlfrage in einer laufenden Codex-Sitzung oder eine fertige Antwort | Öffnet das Gespräch über den registrierten Codex-Link. ChatGPT Classic und Browser-Chats werden nicht unterstützt. |
 | Antigravity | Das Hauptgespräch ist wieder im Leerlauf und die letzte Antwort wurde indexiert. | Ein PowerShell-Skript wählt über Windows UI Automation den passenden Link in der Seitenleiste aus. Lass die Seitenleiste geöffnet. Bei geschlossenem Agent Inbox können mehrere Antworten im selben Gespräch zu einer Meldung zusammengefasst werden. |
 | Claude Code | Eine Textantwort mit `end_turn` im Projektprotokoll | Desktop-Sitzungen öffnen sich über einen Claude-Link. Für reine Terminalsitzungen kannst du per Rechtsklick den Befehl zum Fortsetzen kopieren und im ursprünglichen Projektordner ausführen. |
 | ZCode | Die letzte Textantwort einer abgeschlossenen interaktiven Desktop-Sitzung in der lokalen CLI-Datenbank | Öffnet ZCode und sucht in der Seitenleiste nach einem eindeutigen Titel. |

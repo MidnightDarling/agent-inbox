@@ -41,6 +41,12 @@ The top row shows the compact bar. The bottom row shows the expanded panel. All 
 
 The EXE is unsigned. Windows may display a publisher warning. Release assets include a SHA-256 checksum. You can compare the result of `Get-FileHash .\AgentInbox.exe` with that file.
 
+### GPT questions
+
+When Codex asks you to choose, **Choose an option** appears in the GPT list with a preview of the question. It uses the usual GPT color, unread count and sound. Click the notification to mark it as read and open the conversation. Make your selection in Codex. A completed reply gets a separate notification.
+
+Agent Inbox reads structured questions from active local Codex session files. It ignores ordinary progress messages. With read sync enabled, Windows UI Automation checks for an exact, unique question label in the foreground Codex window. It never clicks an option. If the label is unavailable, click the notification to acknowledge it. Answering the question or ending the turn also clears its unread flag. Prompts that close between scans may never appear.
+
 ### Sync read status
 
 Open a conversation directly in its desktop app to stop the corresponding replies flashing. Once the app records the view, the next scan (about every 2.5 seconds) updates the count and keeps the replies in history. Other conversations keep their own status. Disable **Mark as read when viewed in the original app** in **Notification settings** to use manual acknowledgement only.
@@ -99,7 +105,7 @@ The panel reads local application records. It does not require API keys or acces
 
 | Source | What triggers a notification | How navigation works |
 | --- | --- | --- |
-| GPT | A completed turn in the local Codex thread history | Opens the thread with the registered Codex URI handler. ChatGPT Classic and browser chats are outside this integration. |
+| GPT | A choice prompt in an active Codex session or a completed reply | Opens the thread with the registered Codex URI handler. ChatGPT Classic and browser chats are outside this integration. |
 | Antigravity | A top-level conversation returns to idle with a final indexed reply | A PowerShell helper uses Windows UI Automation to invoke the matching conversation link in the sidebar. Keep that sidebar expanded. Several replies to the same conversation while offline may appear as one. |
 | Claude Code | An assistant text record with `end_turn` in a project transcript | Desktop sessions use a Claude link. For terminal-only sessions, right-click and copy the resume command, then run it in the original project. |
 | ZCode | Final text from a completed, interactive desktop session in the local CLI database | Opens ZCode and tries to select a unique matching sidebar title. |

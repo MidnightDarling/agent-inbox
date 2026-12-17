@@ -84,6 +84,7 @@ TEXT = {
         "Sound unavailable. Check your audio device.", "Kein Ton. Bitte das Audiogerät prüfen."),
     "{app} 对话": ("{app} chat", "{app}-Chat"),
     "已完成回答": ("Reply complete", "Antwort fertig"),
+    "请选择": ("Choose an option", "Bitte auswählen"),
 }
 
 
