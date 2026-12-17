@@ -1,6 +1,7 @@
 """Read the desktop clients' local view receipts. Never write to client data."""
 from collections import defaultdict
 import json
+import os
 import re
 import sqlite3
 import time
@@ -54,7 +55,49 @@ def antigravity(groups):
                 yield from (key for key, at in notes if at <= viewed)
 
 
+def claude_foreground():
+    """Get the exact desktop conversation caption, never a terminal title."""
+    if os.name != "nt":
+        return None
+    import psutil
+    import win32gui
+    import win32process
+    try:
+        window = win32gui.GetForegroundWindow()
+        if not window or win32gui.IsIconic(window) or not win32gui.IsWindowVisible(window):
+            return None
+        pid = win32process.GetWindowThreadProcessId(window)[1]
+        exe = psutil.Process(pid).exe().lower()
+        if "\\windowsapps\\claude_" not in exe or not exe.endswith("\\app\\claude.exe"):
+            return None
+        caption = win32gui.GetWindowText(window)
+        suffix = " — Claude"
+        if caption.endswith(suffix) and win32gui.GetForegroundWindow() == window:
+            return window, caption.removesuffix(suffix)
+    except (OSError, psutil.Error, win32gui.error):
+        pass
+    return None
+
+
+def unique_claude_session(title, target):
+    # Include sessions without inbox messages. A duplicate caption is ambiguous.
+    found = False
+    for path in DESKTOP.glob("*/*/local_*.json"):
+        try:
+            record = json.loads(path.read_bytes())
+        except (OSError, ValueError):
+            return False
+        if not isinstance(record, dict):
+            return False
+        if record.get("title") == title:
+            if found or path.stem != target or record.get("sessionId") != target:
+                return False
+            found = True
+    return found
+
+
 def claude(groups):
+    active = claude_foreground()
     for target, notes in groups.items():
         if not re.fullmatch("local_" + UUID, target):
             continue
@@ -67,7 +110,13 @@ def claude(groups):
                 continue
             focused = record.get("lastFocusedAt")
             if type(focused) is int and 0 < focused <= (time.time()+1)*1000:
-                yield from (key for key, at in notes if at <= focused/1000)
+                viewed = focused/1000
+                # Staying in the same chat doesn't refresh lastFocusedAt.
+                if (active and active[1].strip() and active[1] == record.get("title")
+                        and not record.get("isArchived") and any(at > viewed for _, at in notes)
+                        and unique_claude_session(active[1], target) and claude_foreground() == active):
+                    viewed = time.time()
+                yield from (key for key, at in notes if at <= viewed)
 
 
 class Receipts:

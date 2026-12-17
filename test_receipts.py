@@ -88,6 +88,40 @@ class ReadSync(unittest.TestCase):
         path.write_text(json.dumps(dict(sessionId=self.target, lastFocusedAt=15000)))
         self.check("bc")
 
+    def desktop_chat(self, target, title):
+        path = self.root/"user"/"account"/(target+".json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(dict(sessionId=target, title=title, lastFocusedAt=5000)))
+        return path
+
+    def test_claude_reply_arrives_while_already_viewing(self):
+        self.seed(2, "local_")
+        self.desktop_chat(self.target, "Chat")
+        self.desktop_chat("local_"+self.other, "Chat 2")
+        with patch("receipts.claude_foreground", return_value=(42, "Chat")):
+            self.check("c")
+
+    def test_claude_does_not_guess_from_background_or_duplicate_titles(self):
+        self.seed(2, "local_")
+        self.desktop_chat(self.target, "Chat")
+        with patch("receipts.claude_foreground") as active:
+            for value in (None, (42, "Chat 2"), (42, "")):
+                active.return_value = value
+                self.check("abc", False)
+            active.side_effect = [(42, "Chat"), (42, "Other")]
+            self.assertFalse(self.reader.sync(self.store, 2))
+            active.side_effect = None
+            active.return_value = (42, "Chat")
+            other = self.desktop_chat("local_"+str(uuid4()), "Chat")
+            self.check("abc", False)
+            other.write_text("{")
+            self.check("abc", False)
+
+    def test_claude_terminal_title_is_not_a_desktop_receipt(self):
+        self.seed(2)
+        with patch("receipts.claude_foreground", return_value=(42, "Same title")):
+            self.check("abc", False)
+
     def test_zcode_badge_cleared_only_through_known_reply(self):
         self.seed(3, "sess_")
         index = self.client(receipts.TASKS, """CREATE TABLE tasks(task_id,unread_at,last_unread_at,
