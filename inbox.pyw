@@ -1,0 +1,461 @@
+import sys, math, subprocess, threading, html, logging
+from pathlib import Path
+import os, re, time, json
+from datetime import datetime
+import psutil, win32gui, win32process
+from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo
+from PySide6.QtGui import QPainter, QFont, QColor, QPen, QIcon, QPixmap, QFontMetrics
+from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystemTrayIcon,
+                              QMenu, QToolTip)
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
+
+BASE=Path(__file__).resolve().parent
+LOCAL=Path(os.environ['LOCALAPPDATA'])
+DIR=LOCAL/'AgentInbox'
+DATA=DIR/'inbox.sqlite'
+PREF=DIR/'settings.json'
+AGEXE=LOCAL/'Programs/antigravity/Antigravity.exe'
+POWERSHELL=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
+AUMIDS=['OpenAI.Codex_2p2nqsd0c76g0!App',None,'Claude_pzs8sxrjxfjjc!Claude']
+COLORS=['#52ddba','#81baff','#ffa784']
+FG='#f1f4fb'
+SUB='#a6b1c4'
+MUTED='#919fb6'
+WIDTH=378
+TOP=56
+RH=54
+HEAD=44
+
+def paths():
+    files=[None,AGEXE,None]
+    for p in psutil.process_iter(['exe','name']):
+        path=p.info['exe'] or ''
+        if 'windowsapps' not in path.lower():continue
+        if 'openai.codex_' in path.lower() and path.lower().endswith('chatgpt.exe'):files[0]=Path(path)
+        if 'claude_' in path.lower() and path.lower().endswith('claude.exe'): files[2]=Path(path)
+    return files
+
+def foreground(a):
+    found=[]
+    def enum(h,unused):
+        if not win32gui.IsWindowVisible(h) or not win32gui.GetWindowText(h): return True
+        try:
+            p=psutil.Process(win32process.GetWindowThreadProcessId(h)[1])
+            if p.name().lower()==['chatgpt.exe','antigravity.exe','claude.exe'][a]:
+                if a==1 and Path(p.exe())!=AGEXE: return True
+                x,y,r,b=win32gui.GetWindowRect(h)
+                found.append(((r-x)*(b-y),h))
+        except (psutil.Error,OSError): pass
+        return True
+    win32gui.EnumWindows(enum,None)
+    if found:
+        h=max(found)[1]
+        if win32gui.IsIconic(h):win32gui.ShowWindow(h,9)
+        try:win32gui.SetForegroundWindow(h)
+        except Exception: win32gui.FlashWindow(h,True)
+    elif a==1:os.startfile(str(AGEXE))
+    else:os.startfile('shell:AppsFolder\\'+AUMIDS[a])
+
+def uri_for(n):
+    if n.app==0 and re.fullmatch(UUID,n.target):return 'codex://threads/'+n.target
+    if n.app==2 and re.fullmatch('local_'+UUID,n.target):return 'claude://claude.ai/epitaxy/'+n.target
+
+class Monitor(QObject):
+    scanned=Signal(int,bool,str)
+    result=Signal(str)
+    def run(self):
+        start=time.time()
+        db=Store(DATA)
+        sources=[gpt,antigravity,Claude().scan]
+        previous=[None]*3
+        while not self.stop.is_set():
+            for a,source in enumerate(sources):
+                changed=False
+                error=''
+                try:changed=db.collect(a,source,start)
+                except Exception as e:
+                    error=type(e).__name__
+                    if error!=previous[a]:logging.warning('Source %s: %s',a,error)
+                if changed or error!=previous[a]:self.scanned.emit(a,changed,error)
+                previous[a]=error
+            self.stop.wait(2.5)
+        db.c.close()
+
+    def jump(self,n):
+        try:
+            uri=uri_for(n)
+            if uri:
+                try:
+                    os.startfile(uri)
+                    return
+                except OSError:pass
+            foreground(n.app)
+            if n.app==1 and re.fullmatch(UUID,n.target):
+                r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
+                    str(BASE/'antigravity.ps1'),'-Id',n.target],timeout=10,creationflags=subprocess.CREATE_NO_WINDOW)
+                if r.returncode==0:return
+            self.result.emit('已尝试打开应用，请按标题查找对话')
+        except Exception:
+            self.result.emit('未能定位对话，可右键复制标题')
+
+def color(value,alpha=1):
+    c=QColor(value)
+    c.setAlphaF(max(0,min(1,alpha)))
+    return c
+
+def font(size,heavy=False):
+    f=QFont('Microsoft YaHei UI')
+    f.setPixelSize(size)
+    if heavy:f.setWeight(QFont.Weight.DemiBold)
+    return f
+
+def tray_icon(num):
+    pix=QPixmap(64,64)
+    pix.fill(Qt.transparent)
+    p=QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor('#192333'))
+    p.drawRoundedRect(1,1,62,62,16,16)
+    for i in range(3):
+        p.setBrush(QColor(COLORS[i]))
+        p.drawRoundedRect(13,15+i*13,38-i*6,7,3.5,3.5)
+    if num:
+        p.setBrush(QColor('#ff746f'))
+        p.drawEllipse(42,0,22,22)
+    p.end()
+    return QIcon(pix)
+
+class Panel(QWidget):
+    def __init__(self,db,watch):
+        super().__init__(None,Qt.FramelessWindowHint|Qt.Window)
+        self.setWindowTitle('Agent 通知中心')
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setMouseTracking(True)
+        self.db=db
+        self.watch=watch
+        self.prefs={}
+        if PREF.exists():
+            try:self.prefs=json.loads(PREF.read_text('utf8'))
+            except Exception:pass
+        self.pinned=self.prefs.get('pinned',True)
+        self.compact=self.prefs.get('compact',False)
+        self.rows=self.prefs.get('rows',3)
+        self.setWindowFlag(Qt.WindowStaysOnTopHint,self.pinned)
+        self.items=[db.items(a) for a in range(3)]
+        self.errors=['连接中']*3
+        self.offsets=[0]*3
+        self.hits=[]
+        self.hover=self.pressed=self.drag=None
+        self.status=''
+        self.clock=QTimer(self)
+        self.clock.timeout.connect(self.update)
+        self.fade=QTimer(self)
+        self.fade.setSingleShot(True)
+        self.fade.timeout.connect(lambda:self.notice(''))
+        self.files=paths()
+        provider=QFileIconProvider()
+        self.icons=[provider.icon(QFileInfo(str(f))) if f and f.exists() else QIcon() for f in self.files]
+        self.tray=QSystemTrayIcon(self)
+        self.setWindowIcon(tray_icon(0))
+        self.tray.activated.connect(self.tray_clicked)
+        self.menu=QMenu()
+        self.menu.addAction('显示通知中心',self.restore)
+        self.menu.addAction('退出',QApplication.quit)
+        self.tray.setContextMenu(self.menu)
+        self.refresh()
+        self.tray.show()
+        self.resize_panel()
+        screen=QApplication.primaryScreen().availableGeometry()
+        pos=QPoint(*self.prefs.get('pos',[screen.right()-self.width()-20,screen.bottom()-self.height()-20]))
+        if not QApplication.screenAt(pos+QPoint(40,20)):pos=screen.topLeft()+QPoint(40,40)
+        self.move(pos)
+        watch.scanned.connect(self.scanned)
+        watch.result.connect(self.notice)
+    def save(self):
+        tmp=PREF.with_suffix('.tmp')
+        tmp.write_text(json.dumps(dict(pos=[self.x(),self.y()],compact=self.compact,
+              pinned=self.pinned,rows=self.rows)),encoding='utf8')
+        tmp.replace(PREF)
+    def resize_panel(self):
+        self.block=HEAD+self.rows*RH+6
+        self.setFixedSize(WIDTH,112 if self.compact else TOP+3*self.block+37)
+    def layout_change(self,rows):
+        old=self.height()
+        self.compact=not rows
+        if rows:self.rows=rows
+        self.resize_panel()
+        bound=self.screen().availableGeometry()
+        self.move(self.x(),max(bound.top(),min(bound.bottom()-self.height(),self.y()+old-self.height())))
+        self.offsets=[0]*3
+        self.save()
+        self.update()
+    def refresh(self):
+        self.counts=[sum(int(n.unread) for n in col) for col in self.items]
+        num=sum(self.counts)
+        self.tray.setIcon(tray_icon(num))
+        self.tray.setToolTip('Agent 通知中心 · '+(str(num)+' 条未读' if num else '没有未读'))
+        self.clock.start(55 if num and self.isVisible() else 15000)
+        self.update()
+    def scanned(self,a,changed,error):
+        self.errors[a]=error
+        if changed:
+            self.items[a]=self.db.items(a)
+            self.offsets[a]=0
+        self.refresh()
+    def notice(self,text):
+        self.status=text
+        if text:self.fade.start(6500)
+        self.update()
+    def tray_clicked(self,why):
+        if why in (QSystemTrayIcon.Trigger,QSystemTrayIcon.DoubleClick):self.restore()
+    def restore(self):
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        self.refresh()
+    def closeEvent(self,event):
+        event.ignore()
+        self.hide()
+        self.clock.start(15000)
+    def showEvent(self,event): self.refresh()
+    def mark(self,a,key=None):
+        self.db.read(a,key)
+        self.items[a]=self.db.items(a)
+        self.refresh()
+    def activate_item(self,a,n,whole=False):
+        if n:self.mark(a,None if whole else n.key)
+        else:n=Note(a,'','','','',0)
+        threading.Thread(target=self.watch.jump,args=(n,),daemon=True).start()
+
+
+    def paintEvent(self,event):
+        p=QPainter(self)
+        try:self.paint(p)
+        finally:p.end()
+    def paint(self,p):
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        self.hits=[]
+        def box(x,y,w,h,c,r=8,alpha=1):
+            p.setPen(Qt.NoPen)
+            p.setBrush(color(c,alpha))
+            p.drawRoundedRect(QRectF(x,y,w,h),r,r)
+        def label(x,y,w,h,s,c=FG,size=13,b=False,align=Qt.AlignLeft,alpha=1):
+            f=font(size,b)
+            p.setFont(f)
+            p.setPen(color(c,alpha))
+            p.drawText(QRect(x,y,w,h),align|Qt.AlignVCenter,QFontMetrics(f).elidedText(s,Qt.ElideRight,w))
+        def hit(x,y,w,h,what,tip=''):
+            self.hits.append((QRect(x,y,w,h),what,tip))
+            return what==self.hover
+        def line(x,y,xx,yy,c=SUB):
+            p.setPen(QPen(color(c),1.55,Qt.SolidLine,Qt.RoundCap))
+            p.drawLine(QPointF(x,y),QPointF(xx,yy))
+        w,h=self.width(),self.height()
+        box(0,0,w,h,'#394557',17)
+        box(1,1,w-2,h-2,'#111823',16)
+        for i,c in enumerate(COLORS):box(19,19+7*i,21-i*4,4,c,2)
+        label(49,8,116,38,'通知中心',FG,17,True)
+        total=sum(self.counts)
+        if total:
+            label(132,10,100,36,str(total)+' 未读',COLORS[0],12,True)
+        for i,(key,tip) in enumerate([('pin','取消置顶' if self.pinned else '置顶'),('fold','展开' if self.compact else '折叠'),('more','显示设置与退出'),('hide','隐藏到系统托盘')]):
+            x=250+i*31
+            if hit(x-13,12,28,31,key,tip):box(x-13,12,28,31,'#2c394b')
+            if i==0:
+                c=COLORS[0] if self.pinned else SUB
+                for a,b,d,e in [(-4,-6,4,-6),(-3,-6,-3,0),(3,-6,3,0),(-3,0,-6,3),(3,0,6,3),(-6,3,6,3),(0,3,0,8)]:
+                    line(x+a,27+b,x+d,27+e,c)
+            elif i==1:
+                d=3 if self.compact else -3
+                line(x-5,27-d,x,27+d)
+                line(x,27+d,x+5,27-d)
+            elif i==2:
+                for dx in [-5,0,5]:box(x+dx-1,26,3,3,SUB,1.5)
+            else:
+                line(x-5,22,x+5,32)
+                line(x-5,32,x+5,22)
+        blink=(math.sin(time.monotonic()*3.7)+1)/2
+        for a,items in enumerate(self.items):
+            c=COLORS[a]
+            unread=self.counts[a]
+            x=11+a*120 if self.compact else 10
+            y=TOP+a*self.block if not self.compact else TOP-4
+            width=114 if self.compact else w-20
+            hot=hit(x,y,width,HEAD,('agent',a),NAMES[a]+' · 打开最新通知并将本组标为已读')
+            box(x,y,width,48 if self.compact else self.block-6,'#1b2432',11)
+            if hot:box(x,y,width,HEAD,'#283749',10)
+            if unread:box(x,y,width,HEAD,c,10,.045+.095*blink)
+            if not self.icons[a].isNull():
+                p.setOpacity(.45+.55*blink if unread else 1)
+                if a==0:box(x+11,y+9,26,26,'#f5f8fa',8)
+                self.icons[a].paint(p,QRect(x+11,y+9,26,26))
+                p.setOpacity(1)
+            else:
+                box(x+11,y+10,24,24,c,7)
+                label(x+11,y+10,24,24,'GAC'[a],'#122031',14,True,Qt.AlignCenter)
+            if self.compact:
+                label(x+43,y,67,HEAD,(str(unread)+' 未读' if unread else ['GPT','AG','Claude'][a]),c if unread else SUB,12,True)
+                continue
+            label(x+47,y,180,HEAD,NAMES[a],FG,15,True)
+            if self.errors[a]:
+                label(w-129,y,100,HEAD,'连接中' if self.errors[a]=='连接中' else '读取异常','#ffae80',12,False,Qt.AlignRight)
+            elif unread:
+                box(w-95,y+11,69,22,c,11,.12+.12*blink)
+                label(w-94,y+11,67,22,str(unread)+' 未读',c,12,True,Qt.AlignCenter)
+            elif items:
+                label(w-152,y,124,HEAD,'已读   ·   '+str(len(items))+' 条',MUTED,11,False,Qt.AlignRight)
+            else:label(w-98,y,68,HEAD,'监听中',c,11,False,Qt.AlignRight)
+            if not items:
+                label(20,y+HEAD,w-40,self.rows*RH,'等待下一条回答' if not self.errors[a] else '等待连接本地记录',MUTED,13,False,Qt.AlignCenter)
+            off=self.offsets[a]
+            if len(items)>self.rows:
+                area=self.rows*RH-12
+                thumb=max(12,area*self.rows/len(items))
+                box(w-15,y+HEAD+6+(area-thumb)*off/(len(items)-self.rows),2,thumb,'#53617a',1)
+            for j,n in enumerate(items[off:off+self.rows]):
+                yy=y+HEAD+j*RH
+                dt=datetime.fromtimestamp(n.at)
+                date=dt.strftime('%H:%M' if dt.date()==datetime.now().date() else '%m/%d %H:%M')
+                tip=html.escape(n.title)+'<br>'+html.escape(n.body)+'<br>'+dt.strftime('%Y-%m-%d %H:%M')+'　·　右键显示操作'
+                selected=hit(16,yy,w-32,RH,('row',a,n.key),'<div style="width:300px">'+tip+'</div>')
+                if n.unread:box(16,yy,w-32,RH-2,c,7,.045+.13*blink)
+                elif j or not selected:box(26,yy,w-53,1,'#2b3545',0)
+                if selected:box(16,yy,w-32,RH-2,'#e2edff',7,.075)
+                if n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
+                alpha=.68+.32*blink if n.unread else 1
+                label(35,yy+3,260 if len(date)==5 else 225,23,n.title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
+                label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
+                label(35,yy+24,w-65,22,n.body,FG if n.unread else SUB,12,alpha=alpha)
+        if not self.compact:
+            online=self.errors.count('')
+            box(19,h-22,7,7,'#51d8ad' if online==3 else '#ffad7c',3.5)
+            label(34,h-32,w-45,27,self.status or ('本地监听  '+str(online)+'/3'),SUB,11)
+            if not self.status:label(w-245,h-32,226,27,'滚动查看历史   ·   右键操作',MUTED,11,False,Qt.AlignRight)
+    def at(self,pos):
+        return next(((key,tip) for rect,key,tip in self.hits if rect.contains(pos)),(None,''))
+    def wheelEvent(self,e):
+        if self.compact:return
+        a=(e.position().toPoint().y()-TOP)//self.block
+        if a not in range(3):return
+        d=e.angleDelta().y() or e.pixelDelta().y()
+        self.offsets[a]=max(0,min(len(self.items[a])-self.rows,self.offsets[a]+(-1 if d>0 else 1)))
+        QToolTip.hideText()
+        self.hover=None
+        self.update()
+    def leaveEvent(self,e):
+        self.hover=None
+        self.update()
+    def mouseMoveEvent(self,e):
+        if self.drag is not None:
+            self.move(e.globalPosition().toPoint()-self.drag)
+            return
+        key,tip=self.at(e.position().toPoint())
+        if key!=self.hover:
+            self.hover=key
+            self.setCursor(Qt.PointingHandCursor if key else Qt.ArrowCursor)
+            self.setToolTip(tip)
+            self.update()
+    def mousePressEvent(self,e):
+        key,_=self.at(e.position().toPoint())
+        if e.button()==Qt.RightButton:
+            self.popup(key,e.globalPosition().toPoint())
+        elif e.button()==Qt.LeftButton:
+            self.pressed=key
+            if not key:self.drag=e.globalPosition().toPoint()-self.pos()
+    def mouseReleaseEvent(self,e):
+        if e.button()!=Qt.LeftButton:return
+        if self.drag is not None:
+            self.drag=None
+            self.save()
+        key,_=self.at(e.position().toPoint())
+        pressed=self.pressed
+        self.pressed=None
+        if not key or key!=pressed:return
+        if key=='hide':self.close()
+        elif key=='fold':self.layout_change(self.rows if self.compact else 0)
+        elif key=='pin':
+            self.pinned=not self.pinned
+            self.setWindowFlag(Qt.WindowStaysOnTopHint,self.pinned)
+            self.show()
+            self.save()
+        elif key=='more':self.popup(key,e.globalPosition().toPoint())
+        else:
+            a=key[1]
+            items=self.items[a]
+            if key[0]=='row':
+                n=next((r for r in items if r.key==key[2]),None)
+                if n:self.activate_item(a,n)
+            else:self.activate_item(a,next((r for r in items if r.unread),items[0] if items else None),True)
+    def popup(self,key,point):
+        menu=QMenu(self)
+        if isinstance(key,tuple):
+            a=key[1]
+            if key[0]=='row':
+                n=next((r for r in self.items[a] if r.key==key[2]),None)
+                if n:
+                    menu.addAction('仅标为已读',lambda:self.mark(a,n.key))
+                    menu.addAction('复制对话标题',lambda:QApplication.clipboard().setText(n.title))
+                    if a==2 and re.fullmatch(UUID,n.target):
+                        menu.addAction('复制终端恢复命令',lambda:QApplication.clipboard().setText('claude --resume '+n.target))
+            menu.addAction(NAMES[a]+' 全部已读',lambda:self.mark(a))
+            menu.addSeparator()
+        for count in (1,2,3,5):
+            act=menu.addAction('每组显示 '+str(count)+' 条')
+            act.setCheckable(True)
+            act.setChecked(count==self.rows and not self.compact)
+            act.triggered.connect(lambda checked=False,k=count:self.layout_change(k))
+        menu.addSeparator()
+        menu.addAction('隐藏到系统托盘',self.close)
+        menu.addAction('退出通知中心',QApplication.quit)
+        menu.exec(point)
+        menu.deleteLater()
+
+
+def main():
+    DIR.mkdir(exist_ok=True)
+    logging.basicConfig(filename=DIR/'events.log',level=logging.WARNING,format='%(asctime)s %(message)s')
+    def report(t,v,tb):logging.error('UI error',exc_info=(t,v,tb))
+    sys.excepthook=report
+    app=QApplication(sys.argv)
+    app.setApplicationName('Agent 通知中心')
+    app.setQuitOnLastWindowClosed(False)
+    app.setStyleSheet("""
+    QMenu,QToolTip {background:#1c2737;color:#edf1fb;border:1px solid #38495e;padding:6px;font:13px 'Microsoft YaHei UI'}
+    QMenu::item {padding:7px 22px}
+    QMenu::item:selected {background:#354765;border-radius:4px}
+    QMenu::separator {height:1px;background:#38495e;margin:4px}
+    """)
+    name='AgentInbox-v1-'+os.environ['USERNAME']
+    client=QLocalSocket()
+    client.connectToServer(name)
+    if client.waitForConnected(400):
+        client.disconnectFromServer()
+        return
+    server=QLocalServer()
+    server.setSocketOptions(QLocalServer.UserAccessOption)
+    if not server.listen(name):return
+    db=Store(DATA)
+    watcher=Monitor()
+    watcher.stop=threading.Event()
+    panel=Panel(db,watcher)
+    def bring_back():
+        conn=server.nextPendingConnection()
+        if conn:conn.deleteLater()
+        panel.restore()
+    server.newConnection.connect(bring_back)
+    panel.show()
+    thread=threading.Thread(target=watcher.run,daemon=True)
+    thread.start()
+    app.exec()
+    watcher.stop.set()
+    thread.join(1.5)
+    panel.save()
+    panel.tray.hide()
+    db.c.close()
+    server.close()
+
+if __name__=='__main__':main()
