@@ -11,7 +11,9 @@ import alerts
 
 
 class AlertTests(unittest.TestCase):
-    def test_three_short_distinct_pcm_sounds(self):
+    def test_five_short_distinct_pcm_sounds(self):
+        self.assertEqual(alerts.DEFAULT_TONES, ("wood", "water", "strings", "drum", "glass"))
+        self.assertCountEqual(alerts.DEFAULT_TONES, alerts.AVAILABLE_TONES)
         sounds = set()
         for tone in alerts.AVAILABLE_TONES:
             data = alerts.wave_bytes(tone, 100)
@@ -22,14 +24,19 @@ class AlertTests(unittest.TestCase):
                 pcm = array("h", wav.readframes(wav.getnframes()))
                 self.assertEqual((pcm[0], pcm[-1]), (0, 0))
                 self.assertTrue(10000 < max(map(abs, pcm)) < 32767)
-        self.assertEqual(len(sounds), 3)
+        self.assertEqual(len(sounds), 5)
         self.assertEqual(alerts.wave_bytes("off", 75), b"")
         self.assertEqual(alerts.wave_bytes("water", 0), b"")
 
     def test_migrate_settings_and_validate_values(self):
         self.assertEqual(alerts.read_options({"compact": True}), (True, list(alerts.DEFAULT_TONES), 55))
         prefs = {"sound": False, "volume": 500, "tones": ["off", None, "wood"]}
-        self.assertEqual(alerts.read_options(prefs), (False, ["off", "water", "wood", "wood", "water"], 100))
+        self.assertEqual(alerts.read_options(prefs), (False, ["off", "water", "wood", "drum", "glass"], 100))
+
+    def test_saved_assignments_win_over_new_defaults(self):
+        for saved in (["wood"]*5, ["wood", "water", "strings", "wood", "water"],
+                      ["glass", "off", "drum", "strings", "water"]):
+            self.assertEqual(alerts.read_options({"tones": saved})[1], saved)
 
     def test_only_new_unread_replies_sound(self):
         old = SimpleNamespace(key="old", at=1, unread=True)

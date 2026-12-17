@@ -1,6 +1,6 @@
 """Interface strings only. Never translate a user's titles or replies."""
-LANGUAGES = {"zh-CN": "简体中文", "en": "English", "de": "Deutsch"}
-DEFAULT = "zh-CN"
+LANGUAGES = {"en": "English", "zh-CN": "简体中文", "de": "Deutsch"}
+DEFAULT = "en"
 
 # Simplified Chinese source -> English, German
 TEXT = {
@@ -68,6 +68,9 @@ TEXT = {
     "木鱼双击": ("Wooden taps", "Holzklopfen"),
     "水滴上滑": ("Rising drop", "Wassertropfen"),
     "三拍拨弦": ("Plucked strings", "Gezupfte Saiten"),
+    "低音鼓点": ("Low drum", "Tiefe Trommel"),
+    "玻璃风铃": ("Glass chime", "Glaswindspiel"),
+    "恢复默认音效": ("Reset sounds", "Standardtöne"),
     "静音": ("Mute", "Stumm"),
     "取消": ("Cancel", "Abbrechen"),
     "保存": ("Save", "Speichern"),

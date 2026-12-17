@@ -75,7 +75,14 @@ class Preferences(QDialog):
         outer.addWidget(self.sync_reads)
         self.sound = self.localized(QCheckBox, "新回复提示音")
         self.sound.setChecked(panel.sound)
-        outer.addWidget(self.sound)
+        sound_row = QHBoxLayout()
+        sound_row.addWidget(self.sound)
+        sound_row.addStretch()
+        self.reset_sounds = self.localized(QPushButton, "恢复默认音效")
+        self.reset_sounds.setAutoDefault(False)
+        self.reset_sounds.clicked.connect(self.restore_tones)
+        sound_row.addWidget(self.reset_sounds)
+        outer.addLayout(sound_row)
         self.options = QWidget()
         grid = QGridLayout(self.options)
         grid.setContentsMargins(0, 0, 0, 0)
@@ -165,8 +172,14 @@ class Preferences(QDialog):
         if self.isVisible():
             self.adjustSize()
 
+    def restore_tones(self):
+        for combo, tone in zip(self.tones, alerts.DEFAULT_TONES):
+            combo.setCurrentIndex(combo.findData(tone))
+
     def update_options(self):
         sound = self.sound.isChecked()
+        self.reset_sounds.setEnabled(sound and any(
+            combo.currentData() != tone for combo, tone in zip(self.tones, alerts.DEFAULT_TONES)))
         self.volume.setEnabled(sound)
         for check, combo, preview in zip(self.checks, self.tones, self.previews):
             enabled = sound and check.isChecked()

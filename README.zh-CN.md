@@ -18,9 +18,9 @@ Agent Inbox 在一个 Windows 桌面面板中集中显示 **GPT（Codex 桌面�
 
 ## 在 Windows 上运行
 
-1. [下载 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，放在准备长期使用的文件夹中。这个独立文件已包含 Python、界面组件、三种提示音和对话跳转工具，已在 Windows 11 x64 上测试。
+1. [下载 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，放在准备长期使用的文件夹中。这个独立文件已包含 Python、界面组件、五种提示音和对话跳转工具，已在 Windows 11 x64 上测试。
 2. 如果旧版仍在运行，请先从系统托盘退出。双击新版 EXE 即可启动，已有设置和已读记录会保留。
-3. 点击 **⋯ → 提醒设置**，也可以右键点击托盘图标，选择 **提醒设置**。应用默认使用简体中文。
+3. 首次启动默认使用英文。点击 **⋯ → Notification settings**，在 **Language** 中选择 **简体中文**，然后点击 **保存**。也可右键点击托盘图标打开设置。升级后保留已保存的语言。
 
 <br clear="right">
 
@@ -58,10 +58,12 @@ Agent Inbox 在一个 Windows 桌面面板中集中显示 **GPT（Codex 桌面�
 | GPT | 木鱼双击 |
 | Antigravity | 水滴上滑 |
 | Claude Code | 三拍拨弦 |
-| ZCode | 木鱼双击 |
-| Kimi | 水滴上滑 |
+| ZCode | 低音鼓点 |
+| Kimi | 玻璃风铃 |
 
-每个应用都可以选择任意一种提示音或 **静音**。点击 **试听** 可预听效果。**新回复提示音** 默认开启，**提示音量** 只影响本程序。启动时不会为旧消息补响。每次检查时，每个应用最多响一次，折叠或隐藏到托盘时也能提醒。
+升级后会保留原来的音效选择，包括重复的音效和静音设置。如果想给五个应用分别设置不同的声音，在 **提醒设置** 中点击 **恢复默认音效**，再点击 **保存**。这只会重置五个应用的音效分配。
+
+每个应用都可以从五种提示音中任选一种，也可以选择 **静音**。点击 **试听** 可预听效果。**新回复提示音** 默认开启，**提示音量** 只影响本程序。启动时不会为旧消息补响。每次检查时，每个应用最多响一次，折叠或隐藏到托盘时也能提醒。
 
 **登录 Windows 后自动启动** 默认关闭。开启后，程序会在当前用户登录时启动，并在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下添加 `AgentInbox` 项。移动 EXE 后请从新位置打开并重新保存设置。删除程序前请关闭自动启动。
 

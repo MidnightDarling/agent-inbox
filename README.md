@@ -18,9 +18,9 @@ In **compact view**, you can see which apps need attention while you work. Use t
 
 ## Run on Windows
 
-1. [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and save it in a folder where you plan to keep it. The single EXE includes Python, the interface, all three sound cues and the navigation helper. Tested on Windows 11 x64.
+1. [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and save it in a folder where you plan to keep it. The single EXE includes Python, the interface, all five sound cues and the navigation helper. Tested on Windows 11 x64.
 2. If you have a previous version running, quit it from the tray first. Double-click the new EXE. It uses your existing read state and preferences.
-3. Open **⋯ → 提醒设置** or right-click the tray icon and choose **提醒设置**. Select **English** from the first dropdown and click **Save**. The default language is Simplified Chinese.
+3. Open **⋯ → Notification settings** or right-click the tray icon and choose **Notification settings**. English is the default on first launch. Upgrading keeps your saved language.
 
 <br clear="right">
 
@@ -58,10 +58,12 @@ In **Notification settings**, check the apps you want and click **Save**. All fi
 | GPT | Wooden taps |
 | Antigravity | Rising drop |
 | Claude Code | Plucked strings |
-| ZCode | Wooden taps |
-| Kimi | Rising drop |
+| ZCode | Low drum |
+| Kimi | Glass chime |
 
-Each app can use any of the three sounds or **Mute**. Click **Preview** to hear the selected sound. The master switch **Play a sound for new replies** defaults to on. **Volume** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
+Upgrading keeps your saved sounds, including repeated tones and muted apps. To give each app a different sound, select **Reset sounds** in **Notification settings**, then **Save**. This changes only the five sound assignments.
+
+Each app can use any of the five sounds or **Mute**. Click **Preview** to hear the selected sound. The master switch **Play a sound for new replies** defaults to on. **Volume** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
 
 **Start when I sign in to Windows** is off by default. When selected, the panel starts after the current Windows user signs in. This adds an `AgentInbox` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you move the EXE, reopen it from its new location and save the settings again. Disable the option before deleting the program.
 

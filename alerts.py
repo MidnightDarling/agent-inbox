@@ -10,12 +10,20 @@ import logging
 import sys
 import wave
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 START_NAME = "AgentInbox"
-TONE_NAMES = {"wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦", "off": "静音"}
-AVAILABLE_TONES = ("wood", "water", "strings")
-DEFAULT_TONES = AVAILABLE_TONES + ("wood", "water")
+TONE_NAMES = {
+    "wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦",
+    "drum": "低音鼓点", "glass": "玻璃风铃", "off": "静音",
+}
+AVAILABLE_TONES = tuple(key for key in TONE_NAMES if key != "off")
+# Match the app order in feeds.NAMES. Saved choices take precedence.
+DEFAULT_TONES = ("wood", "water", "strings", "drum", "glass")
+TONE_LEVELS = {  # Duration in seconds and peak level at full volume.
+    "wood": (.39, .86), "water": (.49, .53), "strings": (.78, .65),
+    "drum": (.47, .89), "glass": (.82, .53),
+}
 RATE = 32000
 
 
@@ -65,6 +73,18 @@ def read_options(prefs):
 
 
 def _voice(tone, t):
+    if tone == "drum":
+        # A single low strike. The higher modes carry on small speakers.
+        phase = tau * (176*t + 5.4*(1-exp(-t/.023)))
+        return (1-exp(-820*t)) * (
+            exp(-10*t)*sin(phase) + .55*exp(-14*t)*sin(1.61*phase)
+            + .30*exp(-24*t)*sin(2.15*phase) + .19*exp(-100*t)*sin(5.4*phase))
+    if tone == "glass":
+        # A light glass chime with a beating fundamental and a bright attack.
+        phase = tau*1174.66*t
+        return (1-exp(-480*t)) * (
+            exp(-5.7*t)*(sin(phase) + .36*sin(phase + tau*3.2*t))
+            + .29*exp(-10*t)*sin(2.71*phase) + .09*exp(-26*t)*sin(4.16*phase))
     if tone == "water":
         # A rising bubble with a short, quieter harmonic.
         phase = tau * (520*t + 690*(t - .075*(1-exp(-t/.075))))
@@ -86,13 +106,13 @@ def _voice(tone, t):
     return value
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=len(AVAILABLE_TONES))
 def _samples(tone):
-    duration = {"wood": .39, "water": .49, "strings": .78}[tone]
+    duration, level = TONE_LEVELS[tone]
     count = int(RATE*duration)
     raw = [_voice(tone, i/RATE) * min(1, (count-i-1)/(RATE*.035)) for i in range(count)]
     peak = max(map(abs, raw))
-    gain = {"wood": .86, "water": .53, "strings": .65}[tone] * 32767 / peak
+    gain = level * 32767 / peak
     return tuple(v*gain for v in raw)
 
 

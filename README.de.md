@@ -18,9 +18,9 @@ In der **Kompaktansicht** siehst du neben jedem App-Symbol, wie viele Antworten 
 
 ## Unter Windows starten
 
-1. [Lade AgentInbox.exe herunter](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und speichere die Datei an ihrem endgültigen Speicherort. Die EXE enthält Python, die Benutzeroberfläche, drei Benachrichtigungstöne und die Hilfsprogramme zum Öffnen der Gespräche. Getestet unter Windows 11 x64.
+1. [Lade AgentInbox.exe herunter](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und speichere die Datei an ihrem endgültigen Speicherort. Die EXE enthält Python, die Benutzeroberfläche, fünf Benachrichtigungstöne und die Hilfsprogramme zum Öffnen der Gespräche. Getestet unter Windows 11 x64.
 2. Läuft bereits eine ältere Version, beende sie über das Symbol im Infobereich der Taskleiste. Starte die neue EXE per Doppelklick. Einstellungen und Lesestatus bleiben erhalten.
-3. Beim ersten Start ist die Oberfläche auf vereinfachtes Chinesisch eingestellt. Öffne **⋯ → 提醒设置** oder klicke mit der rechten Maustaste auf das Symbol im Infobereich und wähle **提醒设置**. Wähle im ersten Auswahlfeld **Deutsch** und klicke auf **Speichern**.
+3. Beim ersten Start ist die Oberfläche auf Englisch eingestellt. Öffne **⋯ → Notification settings** oder wähle **Notification settings** im Kontextmenü des Symbols im Infobereich. Wähle unter **Language** die Option **Deutsch** und klicke auf **Speichern**. Beim Update bleibt die gespeicherte Sprache erhalten.
 
 <br clear="right">
 
@@ -58,10 +58,12 @@ Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst au
 | GPT | Holzklopfen |
 | Antigravity | Wassertropfen |
 | Claude Code | Gezupfte Saiten |
-| ZCode | Holzklopfen |
-| Kimi | Wassertropfen |
+| ZCode | Tiefe Trommel |
+| Kimi | Glaswindspiel |
 
-Wähle für jede App einen der drei Töne oder **Stumm**. Mit **Anhören** spielst du eine Vorschau ab. **Ton bei neuen Antworten** ist standardmäßig aktiviert. **Lautstärke** gilt nur für Agent Inbox. Beim Start bleiben ältere Antworten stumm. Pro Prüfung ertönt für jede App höchstens ein Signal, auch in der Kompaktansicht und bei ausgeblendetem Fenster.
+Beim Update bleiben deine bisherigen Töne erhalten, auch wenn mehrere Apps denselben Ton verwenden oder stummgeschaltet sind. Für fünf unterschiedliche Töne klicke unter **Benachrichtigungen** auf **Standardtöne** und dann auf **Speichern**. Nur die Zuordnung der fünf Töne wird zurückgesetzt.
+
+Wähle für jede App einen der fünf Töne oder **Stumm**. Mit **Anhören** spielst du eine Vorschau ab. **Ton bei neuen Antworten** ist standardmäßig aktiviert. **Lautstärke** gilt nur für Agent Inbox. Beim Start bleiben ältere Antworten stumm. Pro Prüfung ertönt für jede App höchstens ein Signal, auch in der Kompaktansicht und bei ausgeblendetem Fenster.
 
 **Bei der Windows-Anmeldung starten** ist standardmäßig deaktiviert. Die Option gilt nur für das aktuelle Benutzerkonto und legt unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` den Eintrag `AgentInbox` an. Wenn du die EXE verschiebst, öffne sie am neuen Speicherort und speichere die Einstellungen erneut. Deaktiviere den Autostart, bevor du das Programm löschst.
 
