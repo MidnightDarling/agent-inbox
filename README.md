@@ -1,6 +1,8 @@
 # Agent Inbox
 
-[繁體中文](README.zh-TW.md) · [Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT](LICENSE)
+**[English](README.md)** · [简体中文](README.zh-CN.md) · [Deutsch](README.de.md)
+
+[Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT](LICENSE)
 
 <a href="docs/screenshots/en-expanded.png"><img align="right" width="32%" src="docs/screenshots/en-expanded.png" alt="Expanded English panel with recent replies from five apps and three unread conversations"></a>
 
@@ -24,13 +26,11 @@ In **compact view**, you can see which apps need attention while you work. Use t
 
 ### Language
 
-Choose **⋯ → Notification settings → Language** to switch languages. The dialog previews your choice. **Save** applies it immediately to both layouts and the tray, and remembers it next time. **Cancel** keeps the current language. Conversation titles and replies stay in their original language.
-
-**Deutsch** — Unter **⋯ → 提醒设置** im ersten Auswahlfeld **Deutsch** wählen und auf **Speichern** klicken. Später lässt sich die Sprache unter **⋯ → Benachrichtigungen → Sprache** ändern.
+Choose **⋯ → Notification settings → Language** to switch between **English**, **简体中文** and **Deutsch**. The dialog previews your choice. **Save** applies it immediately to both layouts and the tray, and remembers it next time. **Cancel** keeps the current language. Conversation titles and replies stay in their original language.
 
 ### Screenshots
 
-The compact bars and expanded panels show the same three unread replies. The examples use sample conversations. Click any image to see it at full size.
+The top row shows the compact bar. The bottom row shows the expanded panel. All three languages show the same three unread replies in sample conversations. Click any image to see it at full size.
 
 | English | 简体中文 | Deutsch |
 | :---: | :---: | :---: |
@@ -53,15 +53,15 @@ In **Notification settings**, check the apps you want and click **Save**. All fi
 
 ### Sounds and sign-in
 
-| Default | Sound |
+| App | Default sound |
 | --- | --- |
-| GPT | Two wooden taps · 木鱼双击 |
-| Antigravity | Rising water drop · 水滴上滑 |
-| Claude Code | Three plucked notes · 三拍拨弦 |
-| ZCode | Two wooden taps · 木鱼双击 |
-| Kimi | Rising water drop · 水滴上滑 |
+| GPT | Wooden taps |
+| Antigravity | Rising drop |
+| Claude Code | Plucked strings |
+| ZCode | Wooden taps |
+| Kimi | Rising drop |
 
-Each app can use any of the three sounds or **Mute**. Click **Preview** to preview. The master switch **Play a sound for new replies** defaults to on. **Volume** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
+Each app can use any of the three sounds or **Mute**. Click **Preview** to hear the selected sound. The master switch **Play a sound for new replies** defaults to on. **Volume** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
 
 **Start when I sign in to Windows** is off by default. When selected, the panel starts after the current Windows user signs in. This adds an `AgentInbox` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you move the EXE, reopen it from its new location and save the settings again. Disable the option before deleting the program.
 
@@ -107,7 +107,18 @@ For ZCode and Kimi, keep the conversation sidebar expanded. The Windows UI Autom
 
 ## Privacy and removal
 
-The panel reads records under `~\.codex`, `~\.gemini\antigravity`, `~\.claude\projects`, `%APPDATA%\Claude\claude-code-sessions`, `~\.zcode\cli\db`, `~\.zcode\v2\tasks-index.sqlite`, `%APPDATA%\kimi-desktop\daimon-share\daimon` and `%APPDATA%\kimi-desktop\kimi-agent`. It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
+The panel reads the following local paths.
+
+- `~\.codex`
+- `~\.gemini\antigravity`
+- `~\.claude\projects`
+- `%APPDATA%\Claude\claude-code-sessions`
+- `~\.zcode\cli\db`
+- `~\.zcode\v2\tasks-index.sqlite`
+- `%APPDATA%\kimi-desktop\daimon-share\daimon`
+- `%APPDATA%\kimi-desktop\kimi-agent`
+
+It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
 
 To reset history, quit the app and remove only `inbox.sqlite`. To uninstall, turn off automatic startup, quit and delete the EXE or the extracted source folder. Settings and history remain in the data folder until removed separately.
 
@@ -117,7 +128,7 @@ The current Windows release is unsigned. The SHA-256 file checks integrity and d
 
 ## Development
 
-Run `python -B -m unittest -v` for synthetic feed, read sync and persistence tests. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks.
+Run `python -B -m unittest -v` for tests of reply detection, read sync, language switching and saved settings using sample data. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks.
 
 To build the Windows x64 executable, install the pinned dependencies in a clean 64-bit Python environment (tested on CPython 3.14.2), then run
 
