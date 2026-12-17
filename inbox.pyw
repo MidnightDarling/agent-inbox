@@ -14,7 +14,7 @@ from desktop_feeds import zcode, Kimi, sidebar_title
 from preferences import Preferences
 from receipts import Receipts
 from questions import Questions, PREFIX as QUESTION_PREFIX
-from languages import language, translate
+from languages import APP_NAMES, language, translate
 
 BASE=Path(__file__).resolve().parent
 LOCAL=Path(os.environ['LOCALAPPDATA'])
@@ -230,9 +230,9 @@ class Panel(QWidget):
     def title_for(self,n):
         return n.title or self.t('{app} 对话',app=NAMES[n.app])
     def retranslate(self):
-        self.setWindowTitle(self.t('Agent 通知中心'))
+        self.setWindowTitle(APP_NAMES[self.language])
         QApplication.setApplicationName(self.windowTitle())
-        self.show_action.setText(self.t('显示通知中心'))
+        self.show_action.setText(self.t('显示Agent通知'))
         self.settings_action.setText(self.t('提醒设置')+'…')
         self.quit_action.setText(self.t('退出'))
         self.hover=None
@@ -344,7 +344,7 @@ class Panel(QWidget):
         box(1,1,w-2,h-2,'#111823',16)
         for i,c in enumerate(COLORS[:3]):box(19,19+7*i,21-i*4,4,c,2)
         t=self.t
-        title=t('通知中心')
+        title=t('Agent通知')
         title_size=15 if self.language=='de' else 17
         title_w=QFontMetrics(font(title_size,True)).horizontalAdvance(title)+2
         label(49,8,title_w,38,title,FG,title_size,True)
@@ -358,7 +358,10 @@ class Panel(QWidget):
             label(left,10,235-left,36,badge,COLORS[0],size,True)
         for i,(key,tip) in enumerate([('pin','取消置顶' if self.pinned else '置顶'),('fold','展开' if self.compact else '折叠'),('more','显示设置与退出'),('hide','隐藏到系统托盘')]):
             x=250+i*31
-            if hit(x-13,12,28,31,key,t(tip)):box(x-13,12,28,31,'#2c394b')
+            tooltip=t(tip)
+            if key=='hide':
+                tooltip+='\n'+t('从 ∧ 拖出图标即可常显。重新打开程序也能找回面板。')
+            if hit(x-13,12,28,31,key,tooltip):box(x-13,12,28,31,'#2c394b')
             if i==0:
                 c=COLORS[0] if self.pinned else SUB
                 for a,b,d,e in [(-4,-6,4,-6),(-3,-6,-3,0),(3,-6,3,0),(-3,0,-6,3),(3,0,6,3),(-6,3,6,3),(0,3,0,8)]:
@@ -530,7 +533,7 @@ class Panel(QWidget):
             act.triggered.connect(lambda checked=False,k=count:self.layout_change(k))
         menu.addSeparator()
         menu.addAction(self.t('隐藏到系统托盘'),self.close)
-        menu.addAction(self.t('退出通知中心'),QApplication.quit)
+        menu.addAction(self.t('退出Agent通知'),QApplication.quit)
         menu.exec(point)
         menu.deleteLater()
 

@@ -91,7 +91,9 @@ py -3.14 -m venv .venv
 
 ## Controls
 
-Agent Inbox keeps its icon in the Windows system tray, including when the panel is open. The panel has no separate taskbar button. If you don't see the icon, open **Show hidden icons (∧)** near the clock. Click the icon to bring the panel back, or right-click it for settings and **Quit**.
+Agent Inbox runs in the Windows system tray without a separate taskbar button. Click the tray icon to bring the panel back, or right-click for settings and **Quit**. You can also launch the EXE again to restore the panel.
+
+**Keep the icon visible.** Open **∧** near the clock and drag the icon with three colored bars onto the tray. If the arrow is missing on Windows 11, go to **Settings → Personalization → Taskbar → Other system tray icons** and enable **Agent Inbox for Windows**.
 
 | Action | Result |
 | --- | --- |

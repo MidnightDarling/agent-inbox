@@ -91,7 +91,9 @@ py -3.14 -m venv .venv
 
 ## Bedienung
 
-Das Symbol von Agent Inbox bleibt im Infobereich der Windows-Taskleiste. Auch bei geöffnetem Fenster erscheint keine zusätzliche Schaltfläche auf der Taskleiste. Falls das Symbol fehlt, klicke neben der Uhr auf **∧**. Ein Klick auf das Symbol holt das Fenster zurück. Per Rechtsklick öffnest du die Einstellungen oder wählst **Beenden**.
+Agent Inbox läuft im Infobereich der Windows-Taskleiste ohne eigene Schaltfläche. Ein Klick auf das Symbol holt das Fenster zurück. Per Rechtsklick öffnest du die Einstellungen oder wählst **Beenden**. Du kannst die EXE auch erneut starten, um das Fenster einzublenden.
+
+**Symbol dauerhaft anzeigen.** Klicke neben der Uhr auf **∧** und ziehe das Symbol mit den drei farbigen Balken in den sichtbaren Bereich. Fehlt der Pfeil unter Windows 11, aktiviere **Agent Inbox for Windows** unter **Einstellungen → Personalisierung → Taskleiste → Andere Taskleistensymbole**.
 
 | Aktion | Ergebnis |
 | --- | --- |

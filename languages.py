@@ -1,22 +1,25 @@
 """Interface strings only. Never translate a user's titles or replies."""
 LANGUAGES = {"en": "English", "zh-CN": "简体中文", "de": "Deutsch"}
+APP_NAMES = {"en": "Agent Inbox", "zh-CN": "Agent通知", "de": "Agent Inbox"}
 DEFAULT = "en"
 
 # Simplified Chinese source -> English, German
 TEXT = {
-    "Agent 通知中心": ("Agent Inbox", "Agent Inbox"),
-    "通知中心": ("Agent Inbox", "Posteingang"),
+    "Agent通知": ("Agent Inbox", "Posteingang"),
     "语言": ("Language", "Sprache"),
     "提醒设置": ("Notification settings", "Benachrichtigungen"),
-    "显示通知中心": ("Show Agent Inbox", "Agent Inbox anzeigen"),
+    "显示Agent通知": ("Show Agent Inbox", "Agent Inbox anzeigen"),
     "退出": ("Quit", "Beenden"),
-    "退出通知中心": ("Quit Agent Inbox", "Agent Inbox beenden"),
+    "退出Agent通知": ("Quit Agent Inbox", "Agent Inbox beenden"),
     "取消置顶": ("Stop keeping on top", "Nicht mehr im Vordergrund halten"),
     "置顶": ("Keep on top", "Im Vordergrund halten"),
     "展开": ("Expand", "Ausklappen"),
     "折叠": ("Collapse", "Einklappen"),
     "显示设置与退出": ("Settings and more", "Einstellungen und mehr"),
     "隐藏到系统托盘": ("Hide in system tray", "In den Infobereich minimieren"),
+    "从 ∧ 拖出图标即可常显。重新打开程序也能找回面板。": (
+        "Drag the icon out of ∧ to keep it visible. Reopen the app to restore the panel.",
+        "Ziehe das Symbol aus ∧ auf die Taskleiste. Öffne die App erneut, um das Fenster anzuzeigen."),
     "选择要显示的应用": ("Choose visible apps", "Sichtbare Apps auswählen"),
     "所有应用已隐藏  ·  点击选择要显示的应用": (
         "All apps hidden  ·  Choose apps", "Alle Apps ausgeblendet  ·  Apps auswählen"),
