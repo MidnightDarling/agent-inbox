@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md) · [Download AgentInbox.exe for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT](LICENSE)
 
-A small Windows desktop panel that keeps completed AI replies visible until you acknowledge them. Group conversations by **GPT (Codex desktop)**, **Antigravity**, and **Claude Code**. The interface is in Simplified Chinese.
+A small Windows desktop panel that keeps completed AI replies visible until you acknowledge them. Group conversations by **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode**, and **Kimi desktop**. The interface is in Simplified Chinese.
 
 Leave several agents working, then come back to one inbox. New replies move to the top of their app's list. The app icon and unread rows pulse without taking keyboard focus.
 
@@ -14,6 +14,10 @@ Leave several agents working, then come back to one inbox. New replies move to t
 
 The EXE is unsigned. Windows may display a publisher warning. Release assets include a SHA-256 checksum. You can compare the result of `Get-FileHash .\AgentInbox.exe` with that file.
 
+### Choose which apps appear
+
+In **提醒设置**, check the apps you want and click **保存**. All five are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies.
+
 ### Sounds and sign-in
 
 | Default | Sound |
@@ -21,6 +25,8 @@ The EXE is unsigned. Windows may display a publisher warning. Release assets inc
 | GPT | Two wooden taps · 木鱼双击 |
 | Antigravity | Rising water drop · 水滴上滑 |
 | Claude Code | Three plucked notes · 三拍拨弦 |
+| ZCode | Two wooden taps · 木鱼双击 |
+| Kimi | Rising water drop · 水滴上滑 |
 
 Each app can use any of the three sounds or **静音** (mute). Click **试听** to preview. The master switch **新回复提示音** defaults to on. **提示音量** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
 
@@ -61,14 +67,20 @@ The panel reads local application records. It does not require API keys or acces
 | GPT | A completed turn in the local Codex thread history | Opens the thread with the registered Codex URI handler. ChatGPT Classic and browser chats are outside this integration. |
 | Antigravity | A top-level conversation returns to idle with a final indexed reply | A PowerShell helper uses Windows UI Automation to invoke the matching conversation link in the sidebar. Keep that sidebar expanded. Several replies to the same conversation while offline may appear as one. |
 | Claude Code | An assistant text record with `end_turn` in a project transcript | Desktop sessions use a Claude link. For terminal-only sessions, right-click and copy the resume command, then run it in the original project. |
+| ZCode | Final text from a completed, interactive desktop session in the local CLI database | Opens ZCode and tries to select a unique matching sidebar title. |
+| Kimi | A completed main-agent turn in Kimi desktop’s locally indexed Kimi Code sessions | Opens Kimi and tries to select a unique matching sidebar title. Browser chats and the separate Kimi CLI are outside this integration. |
 
-These integrations depend on local formats and installed app versions. A click acknowledges the reply even when navigation only brings the app forward. Look up the title if a link fails. This is an independent project.
+For ZCode and Kimi, keep the conversation sidebar expanded. The Windows UI Automation helper skips duplicate or missing titles. These integrations depend on local formats and installed app versions. A click acknowledges the reply even when navigation only brings the app forward. Look up the title if a link fails. This is an independent project.
 
 ## Privacy and removal
 
-The panel reads records under `~\.codex`, `~\.gemini\antigravity`, `~\.claude\projects`, and `%APPDATA%\Claude\claude-code-sessions`. It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
+The panel reads records under `~\.codex`, `~\.gemini\antigravity`, `~\.claude\projects`, `%APPDATA%\Claude\claude-code-sessions`, `~\.zcode\cli\db` and `%APPDATA%\kimi-desktop\daimon-share\daimon`. It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
 
 To reset history, quit the app and remove only `inbox.sqlite`. To uninstall, turn off automatic startup, quit and delete the EXE or the extracted source folder. Settings and history remain in the data folder until removed separately.
+
+## Code signing policy
+
+The current Windows release is unsigned. The SHA-256 file checks integrity and does not authenticate the publisher. [dunsberg](https://github.com/dunsberg) maintains the repository and reviews releases. The [Windows build](.github/workflows/windows.yml) runs on GitHub-hosted Windows runners and produces a downloadable artifact. It does not yet request or apply any certificate. See [privacy and removal](#privacy-and-removal) above.
 
 ## Development
 

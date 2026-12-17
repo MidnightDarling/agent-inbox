@@ -13,7 +13,7 @@ import alerts
 class AlertTests(unittest.TestCase):
     def test_three_short_distinct_pcm_sounds(self):
         sounds = set()
-        for tone in alerts.DEFAULT_TONES:
+        for tone in alerts.AVAILABLE_TONES:
             data = alerts.wave_bytes(tone, 100)
             sounds.add(data)
             with wave.open(BytesIO(data)) as wav:
@@ -29,7 +29,7 @@ class AlertTests(unittest.TestCase):
     def test_migrate_settings_and_validate_values(self):
         self.assertEqual(alerts.read_options({"compact": True}), (True, list(alerts.DEFAULT_TONES), 55))
         prefs = {"sound": False, "volume": 500, "tones": ["off", None, "wood"]}
-        self.assertEqual(alerts.read_options(prefs), (False, ["off", "water", "wood"], 100))
+        self.assertEqual(alerts.read_options(prefs), (False, ["off", "water", "wood", "wood", "water"], 100))
 
     def test_only_new_unread_replies_sound(self):
         old = SimpleNamespace(key="old", at=1, unread=True)

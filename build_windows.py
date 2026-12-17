@@ -63,6 +63,7 @@ if __name__ == "__main__":
         "--specpath", "build", "--icon", str(folder / "agent.ico"),
         "--version-file", str(folder / "version.txt"),
         "--add-data", f"{ROOT / 'antigravity.ps1'}:.",
+        "--add-data", f"{ROOT / 'sidebar.ps1'}:.",
         "--add-data", f"{folder / 'Notices.txt'}:.",
         str(ROOT / "inbox.pyw"),
     ], check=True)

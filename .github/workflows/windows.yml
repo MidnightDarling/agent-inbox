@@ -1,0 +1,41 @@
+name: Windows build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.2'
+          architecture: x64
+      - name: Install build dependencies
+        run: python -m pip install --only-binary=:all: -r requirements.txt pyinstaller==6.22.3
+      - name: Test on synthetic conversation records
+        run: python -B -m unittest -v
+      - name: Build the Windows executable
+        run: python -B build_windows.py
+      - name: Check executable and record its SHA-256
+        shell: pwsh
+        run: |
+          $file = Get-Item dist/AgentInbox.exe
+          if ($file.VersionInfo.ProductName -ne 'Agent Inbox') { throw 'Missing product identity' }
+          $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "Built Agent Inbox $($file.VersionInfo.ProductVersion) $hash"
+          "$hash  AgentInbox.exe" | Set-Content dist/AgentInbox.exe.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AgentInbox-windows-x64
+          path: |
+            dist/AgentInbox.exe
+            dist/AgentInbox.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

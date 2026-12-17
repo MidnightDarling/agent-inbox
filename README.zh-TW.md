@@ -2,7 +2,7 @@
 
 [English](README.md) · [下載 Windows x64 單檔 EXE](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT 授權](LICENSE)
 
-在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到你點擊。介面目前使用簡體中文。
+在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到你點擊。介面目前使用簡體中文。
 
 ## 開始使用
 
@@ -12,6 +12,10 @@
 
 程式尚未加上數位簽章，Windows 可能顯示未知發行者。發行頁提供 SHA-256 校驗檔，可在 PowerShell 使用 `Get-FileHash .\AgentInbox.exe` 比對。
 
+## 自選顯示的應用程式
+
+在「提醒设置」勾選要顯示的應用程式，按「保存」。收合列和展開面板會同步更新。預設顯示五個，隱藏的應用程式仍會在本機記錄通知，但不會播放音效或計入未讀總數。全部隱藏後仍可點面板重新選擇。螢幕高度不足時會自動減少每組顯示的行數，可用滑鼠滾輪瀏覽。
+
 ## 提示音與登入啟動
 
 | 應用程式 | 預設音效 |
@@ -19,6 +23,8 @@
 | GPT | 木魚雙擊，兩下由高到低的敲擊聲 |
 | Antigravity | 水滴上滑，短促的上揚音 |
 | Claude Code | 三拍撥弦，依序上行的三個音 |
+| ZCode | 木魚雙擊 |
+| Kimi | 水滴上滑 |
 
 每組可自由選擇以上音效或靜音。點「试听」可預聽。「新回复提示音」預設開啟，音量僅影響本程式。收合或隱藏至系統匣時仍會提醒。程式每 2.5 秒檢查一次，同一組每輪最多響一次。啟動時不會為舊通知補響。
 
@@ -36,17 +42,19 @@
 
 ## 支援範圍
 
-三個來源各自運作，不需要 API 金鑰。缺少對應應用程式或本機格式不相容時，該區可能顯示「读取异常」。
+五個來源各自運作，不需要 API 金鑰。缺少對應應用程式或本機格式不相容時，該區可能顯示「读取异常」。
 
 - **GPT** 讀取 Codex 桌面版的本機已完成回合，透過對話編號開啟。未涵蓋 ChatGPT Classic 與瀏覽器聊天。
 - **Antigravity** 在主對話回到閒置、末則回覆完成索引後提醒。PowerShell 透過 Windows UI 自動化尋找相符的側欄連結，請保持側欄展開。面板關閉期間同一對話的多則回覆可能只補到最後一則。
 - **Claude Code** 讀取本機專案中回合結束的文字訊息。桌面工作階段會嘗試跳回原對話。純終端機工作階段可按右鍵複製恢復指令，在原專案目錄執行。
+- **ZCode** 讀取本機互動式工作階段的最終文字回覆。
+- **Kimi** 讀取桌面版已在本機建立索引的 Agent 對話，未涵蓋瀏覽器或獨立 Kimi CLI。
 
-應用程式更新可能影響資料讀取與跳轉。點擊即標為已讀。若只開啟應用程式，可按右鍵複製對話標題搜尋。
+ZCode 和 Kimi 會依唯一標題尋找側欄對話。請保持側欄展開。標題重複或找不到時，只會嘗試切換到應用程式。應用程式更新可能影響資料讀取與跳轉。點擊即標為已讀。若只開啟應用程式，可按右鍵複製對話標題搜尋。
 
 ## 隱私與移除
 
-程式讀取本機的 `~\.codex`、`~\.gemini\antigravity`、`~\.claude\projects` 和 `%APPDATA%\Claude\claude-code-sessions`。通知中心不會上傳對話內容。
+程式讀取本機的 `~\.codex`、`~\.gemini\antigravity`、`~\.claude\projects`、`%APPDATA%\Claude\claude-code-sessions`、`~\.zcode\cli\db` 和 `%APPDATA%\kimi-desktop\daimon-share\daimon`。通知中心不會上傳對話內容。
 
 對話編號、標題、最多 220 字的摘要、時間與已讀狀態會以**明文**存放在 `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`。通常每區保留最近 100 則及更早的未讀通知。請勿在公開問題回報中附上資料庫、對話紀錄或含私人內容的截圖。
 

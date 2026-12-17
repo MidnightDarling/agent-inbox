@@ -15,7 +15,7 @@ class Preferences(QDialog):
         self.panel = panel
         self.setWindowTitle("提醒设置")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
-        self.setMinimumWidth(394)
+        self.setMinimumWidth(422)
         self.setStyleSheet("""
             QDialog { background:#141d2b; }
             QLabel, QCheckBox, QPushButton, QComboBox {
@@ -39,7 +39,7 @@ class Preferences(QDialog):
         """)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(22, 22, 22, 20)
-        outer.setSpacing(14)
+        outer.setSpacing(11)
         self.startup = QCheckBox("登录 Windows 后自动启动")
         outer.addWidget(self.startup)
         hint = QLabel("仅对当前账户生效。移动程序后请重新设置。")
@@ -70,8 +70,17 @@ class Preferences(QDialog):
         self.volume.setRange(1, 100)
         self.volume.setValue(panel.volume)
         self.tones = []
+        self.checks = []
+        self.previews = []
+        guide = QLabel("勾选要显示的应用。隐藏后保留历史，不响铃也不计入未读。")
+        guide.setObjectName("sub")
+        guide.setWordWrap(True)
+        outer.addWidget(guide)
         for i, name in enumerate(NAMES):
-            grid.addWidget(QLabel(name), i, 0)
+            check = QCheckBox(name)
+            check.setChecked(i in panel.visible_ids)
+            self.checks.append(check)
+            grid.addWidget(check, i, 0)
             select = QComboBox()
             for key, title in alerts.TONE_NAMES.items():
                 select.addItem(title, key)
@@ -80,20 +89,20 @@ class Preferences(QDialog):
             grid.addWidget(select, i, 1)
             button = QPushButton("试听")
             button.setAutoDefault(False)
-            button.setEnabled(select.currentData() != "off")
-            select.currentIndexChanged.connect(
-                lambda _, s=select, b=button: b.setEnabled(s.currentData() != "off"))
+            self.previews.append(button)
+            check.toggled.connect(self.update_options)
+            select.currentIndexChanged.connect(self.update_options)
             button.clicked.connect(
                 lambda _, s=select: panel.player.play(s.currentData(), self.volume.value(), preview=True))
             grid.addWidget(button, i, 2)
-        grid.addWidget(QLabel("提示音量"), 3, 0)
-        grid.addWidget(self.volume, 3, 1)
+        grid.addWidget(QLabel("提示音量"), len(NAMES), 0)
+        grid.addWidget(self.volume, len(NAMES), 1)
         value = QLabel(f"{panel.volume}%")
         value.setAlignment(Qt.AlignCenter)
         self.volume.valueChanged.connect(lambda n: value.setText(f"{n}%"))
-        grid.addWidget(value, 3, 2)
-        self.sound.toggled.connect(self.options.setEnabled)
-        self.options.setEnabled(panel.sound)
+        grid.addWidget(value, len(NAMES), 2)
+        self.sound.toggled.connect(self.update_options)
+        self.update_options()
         outer.addWidget(self.options)
         self.warning = QLabel()
         self.warning.setObjectName("warning")
@@ -120,20 +129,29 @@ class Preferences(QDialog):
         self.move(max(screen.left(), min(center.x()-self.width()//2, screen.right()-self.width()-8)),
                   max(screen.top(), min(center.y()-self.height()//2, screen.bottom()-self.height()-50)))
 
+    def update_options(self):
+        sound = self.sound.isChecked()
+        self.volume.setEnabled(sound)
+        for check, combo, preview in zip(self.checks, self.tones, self.previews):
+            enabled = sound and check.isChecked()
+            combo.setEnabled(enabled)
+            preview.setEnabled(enabled and combo.currentData() != "off")
+
     def commit(self):
         panel = self.panel
-        old = panel.sound, panel.tones, panel.volume
+        old = panel.sound, panel.tones, panel.volume, panel.visible_ids
         try:
             panel.sound = self.sound.isChecked()
             panel.tones = [c.currentData() for c in self.tones]
             panel.volume = self.volume.value()
+            panel.visible_ids = [i for i, check in enumerate(self.checks) if check.isChecked()]
             panel.save()
             if self.startup.isEnabled():
                 on = self.startup.isChecked()
                 if (alerts.startup_command() if on else "") != alerts.current_startup():
                     alerts.set_startup(on)
         except (ValueError, OSError) as exc:
-            panel.sound, panel.tones, panel.volume = old
+            panel.sound, panel.tones, panel.volume, panel.visible_ids = old
             try:
                 panel.save()
             except OSError:
@@ -142,4 +160,6 @@ class Preferences(QDialog):
             self.warning.show()
             return
         panel.player.cancel()
+        panel.layout_change(0 if panel.compact else panel.rows, persist=False)
+        panel.refresh()
         self.accept()

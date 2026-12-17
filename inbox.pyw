@@ -9,7 +9,8 @@ from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystem
                               QMenu, QToolTip)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
-import alerts
+import alerts, base64
+from desktop_feeds import zcode, Kimi, sidebar_title
 from preferences import Preferences
 
 BASE=Path(__file__).resolve().parent
@@ -20,7 +21,15 @@ PREF=DIR/'settings.json'
 AGEXE=LOCAL/'Programs/antigravity/Antigravity.exe'
 POWERSHELL=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
 AUMIDS=['OpenAI.Codex_2p2nqsd0c76g0!App',None,'Claude_pzs8sxrjxfjjc!Claude']
-COLORS=['#52ddba','#81baff','#ffa784']
+COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1']
+PROGS=Path(os.environ['ProgramFiles'])
+DESKTOP_APPS={
+    3: (PROGS/'ZCode/ZCode.exe',LOCAL/'Programs/ZCode/ZCode.exe'),
+    4: (LOCAL/'Programs/kimi-desktop/Kimi.exe',PROGS/'Kimi/Kimi.exe'),
+}
+
+def installed(a):
+    return next((p for p in DESKTOP_APPS[a] if p.is_file()),None)
 FG='#f1f4fb'
 SUB='#a6b1c4'
 MUTED='#919fb6'
@@ -30,7 +39,7 @@ RH=54
 HEAD=44
 
 def paths():
-    files=[None,AGEXE,None]
+    files=[None,AGEXE,None,installed(3),installed(4)]
     for p in psutil.process_iter(['exe','name']):
         path=p.info['exe'] or ''
         if 'windowsapps' not in path.lower():continue
@@ -44,8 +53,9 @@ def foreground(a):
         if not win32gui.IsWindowVisible(h) or not win32gui.GetWindowText(h): return True
         try:
             p=psutil.Process(win32process.GetWindowThreadProcessId(h)[1])
-            if p.name().lower()==['chatgpt.exe','antigravity.exe','claude.exe'][a]:
+            if p.name().lower()==['chatgpt.exe','antigravity.exe','claude.exe','zcode.exe','kimi.exe'][a]:
                 if a==1 and Path(p.exe())!=AGEXE: return True
+                if a in DESKTOP_APPS and Path(p.exe()) not in DESKTOP_APPS[a]: return True
                 x,y,r,b=win32gui.GetWindowRect(h)
                 found.append(((r-x)*(b-y),h))
         except (psutil.Error,OSError): pass
@@ -56,6 +66,10 @@ def foreground(a):
         if win32gui.IsIconic(h):win32gui.ShowWindow(h,9)
         try:win32gui.SetForegroundWindow(h)
         except Exception: win32gui.FlashWindow(h,True)
+    elif a in DESKTOP_APPS:
+        executable=installed(a)
+        if not executable: raise FileNotFoundError()
+        os.startfile(str(executable))
     elif a==1:os.startfile(str(AGEXE))
     else:os.startfile('shell:AppsFolder\\'+AUMIDS[a])
 
@@ -69,8 +83,8 @@ class Monitor(QObject):
     def run(self):
         start=time.time()
         db=Store(DATA)
-        sources=[gpt,antigravity,Claude().scan]
-        previous=[None]*3
+        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan]
+        previous=[None]*len(NAMES)
         while not self.stop.is_set():
             for a,source in enumerate(sources):
                 changed=False
@@ -93,6 +107,15 @@ class Monitor(QObject):
                     return
                 except OSError:pass
             foreground(n.app)
+            if not n.target:return
+            if n.app in DESKTOP_APPS:
+                title=sidebar_title(n)
+                if title:
+                    r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
+                        str(BASE/'sidebar.ps1'),'-App',NAMES[n.app]],timeout=10,
+                        input=base64.b64encode(title.encode('utf8'))+b'\n',
+                        creationflags=subprocess.CREATE_NO_WINDOW)
+                    if r.returncode==0:return
             if n.app==1 and re.fullmatch(UUID,n.target):
                 r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
                     str(BASE/'antigravity.ps1'),'-Id',n.target],timeout=10,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -145,13 +168,15 @@ class Panel(QWidget):
             try:self.prefs=json.loads(PREF.read_text('utf8'))
             except Exception:pass
         self.sound,self.tones,self.volume=alerts.read_options(self.prefs)
+        shown=self.prefs.get('visible',NAMES)
+        self.visible_ids=[a for a,name in enumerate(NAMES) if not isinstance(shown,list) or name in shown]
         self.pinned=self.prefs.get('pinned',True)
         self.compact=self.prefs.get('compact',False)
         self.rows=self.prefs.get('rows',3)
         self.setWindowFlag(Qt.WindowStaysOnTopHint,self.pinned)
-        self.items=[db.items(a) for a in range(3)]
-        self.errors=['连接中']*3
-        self.offsets=[0]*3
+        self.items=[db.items(a) for a in range(len(NAMES))]
+        self.errors=['连接中']*len(NAMES)
+        self.offsets=[0]*len(NAMES)
         self.hits=[]
         self.hover=self.pressed=self.drag=None
         self.status=''
@@ -178,6 +203,10 @@ class Panel(QWidget):
         pos=QPoint(*self.prefs.get('pos',[screen.right()-self.width()-20,screen.bottom()-self.height()-20]))
         if not QApplication.screenAt(pos+QPoint(40,20)):pos=screen.topLeft()+QPoint(40,40)
         self.move(pos)
+        self.resize_panel()
+        bounds=self.screen().availableGeometry()
+        self.move(max(bounds.left(), min(pos.x(),bounds.right()-self.width()+1)),
+                  max(bounds.top(), min(pos.y(),bounds.bottom()-self.height()+1)))
         watch.scanned.connect(self.scanned)
         watch.result.connect(self.notice)
     def preferences(self):
@@ -188,24 +217,34 @@ class Panel(QWidget):
         tmp=PREF.with_suffix('.tmp')
         tmp.write_text(json.dumps(dict(pos=[self.x(),self.y()],compact=self.compact,
               pinned=self.pinned,rows=self.rows,sound=self.sound,tones=self.tones,
-              volume=self.volume)),encoding='utf8')
-        tmp.replace(PREF)
+              visible=[NAMES[i] for i in self.visible_ids],volume=self.volume)),encoding='utf8')
+        for attempt in range(4):
+            try:
+                tmp.replace(PREF)
+                break
+            except PermissionError:
+                if attempt == 3: raise
+                time.sleep(.025)
     def resize_panel(self):
-        self.block=HEAD+self.rows*RH+6
-        self.setFixedSize(WIDTH,112 if self.compact else TOP+3*self.block+37)
-    def layout_change(self,rows):
+        count=len(self.visible_ids)
+        available=self.screen().availableGeometry().height()-TOP-57
+        capacity=(available//max(count,1)-HEAD-6)//RH
+        self.display_rows=max(1,min(capacity,self.rows))
+        self.block=HEAD+self.display_rows*RH+6
+        self.setFixedSize(WIDTH,112 if self.compact or not count else TOP+count*self.block+37)
+    def layout_change(self,rows,persist=True):
         old=self.height()
         self.compact=not rows
         if rows:self.rows=rows
         self.resize_panel()
         bound=self.screen().availableGeometry()
         self.move(self.x(),max(bound.top(),min(bound.bottom()-self.height(),self.y()+old-self.height())))
-        self.offsets=[0]*3
-        self.save()
+        self.offsets=[0]*len(NAMES)
+        if persist:self.save()
         self.update()
     def refresh(self):
         self.counts=[sum(int(n.unread) for n in col) for col in self.items]
-        num=sum(self.counts)
+        num=sum(self.counts[a] for a in self.visible_ids)
         self.tray.setIcon(tray_icon(num))
         self.tray.setToolTip('Agent 通知中心 · '+(str(num)+' 条未读' if num else '没有未读'))
         self.clock.start(55 if num and self.isVisible() else 15000)
@@ -214,7 +253,7 @@ class Panel(QWidget):
         self.errors[a]=error
         if changed:
             after=self.db.items(a)
-            if self.sound and alerts.fresh_reply(self.items[a],after,self.started):
+            if self.sound and a in self.visible_ids and alerts.fresh_reply(self.items[a],after,self.started):
                 self.player.play(self.tones[a],self.volume)
             self.items[a]=after
             self.offsets[a]=0
@@ -271,9 +310,9 @@ class Panel(QWidget):
         w,h=self.width(),self.height()
         box(0,0,w,h,'#394557',17)
         box(1,1,w-2,h-2,'#111823',16)
-        for i,c in enumerate(COLORS):box(19,19+7*i,21-i*4,4,c,2)
+        for i,c in enumerate(COLORS[:3]):box(19,19+7*i,21-i*4,4,c,2)
         label(49,8,116,38,'通知中心',FG,17,True)
-        total=sum(self.counts)
+        total=sum(self.counts[a] for a in self.visible_ids)
         if total:
             label(132,10,100,36,str(total)+' 未读',COLORS[0],12,True)
         for i,(key,tip) in enumerate([('pin','取消置顶' if self.pinned else '置顶'),('fold','展开' if self.compact else '折叠'),('more','显示设置与退出'),('hide','隐藏到系统托盘')]):
@@ -293,12 +332,20 @@ class Panel(QWidget):
                 line(x-5,22,x+5,32)
                 line(x-5,32,x+5,22)
         blink=(math.sin(time.monotonic()*3.7)+1)/2
-        for a,items in enumerate(self.items):
+        count=len(self.visible_ids)
+        if not count:
+            hot=hit(12,52,w-24,46,'settings','选择要显示的应用')
+            box(12,52,w-24,46,'#283749' if hot else '#1b2432')
+            label(15,52,w-30,46,'所有应用已隐藏  ·  点击选择要显示的应用',COLORS[0],13,True,Qt.AlignCenter)
+            return
+        for slot,a in enumerate(self.visible_ids):
+            items=self.items[a]
             c=COLORS[a]
             unread=self.counts[a]
-            x=11+a*120 if self.compact else 10
-            y=TOP+a*self.block if not self.compact else TOP-4
-            width=114 if self.compact else w-20
+            pitch=(w-16)/count
+            x=11+round(slot*pitch) if self.compact else 10
+            y=TOP+slot*self.block if not self.compact else TOP-4
+            width=round((slot+1)*pitch)-round(slot*pitch)-6 if self.compact else w-20
             hot=hit(x,y,width,HEAD,('agent',a),NAMES[a]+' · 打开最新通知并将本组标为已读')
             box(x,y,width,48 if self.compact else self.block-6,'#1b2432',11)
             if hot:box(x,y,width,HEAD,'#283749',10)
@@ -310,9 +357,14 @@ class Panel(QWidget):
                 p.setOpacity(1)
             else:
                 box(x+11,y+10,24,24,c,7)
-                label(x+11,y+10,24,24,'GAC'[a],'#122031',14,True,Qt.AlignCenter)
+                label(x+11,y+10,24,24,'GACZK'[a],'#122031',14,True,Qt.AlignCenter)
             if self.compact:
-                label(x+43,y,67,HEAD,(str(unread)+' 未读' if unread else ['GPT','AG','Claude'][a]),c if unread else SUB,12,True)
+                if width<100:
+                    text=(str(unread) if unread<100 else '99+') if unread else ['GPT','AG','CC','ZC','K'][a]
+                    label(x+38,y,width-39,HEAD,text,c if unread else SUB,11,True,Qt.AlignCenter)
+                else:
+                    text=str(unread)+' 未读' if unread else ['GPT','AG','Claude','ZCode','Kimi'][a]
+                    label(x+43,y,width-46,HEAD,text,c if unread else SUB,12,True)
                 continue
             label(x+47,y,180,HEAD,NAMES[a],FG,15,True)
             if self.errors[a]:
@@ -324,13 +376,13 @@ class Panel(QWidget):
                 label(w-152,y,124,HEAD,'已读   ·   '+str(len(items))+' 条',MUTED,11,False,Qt.AlignRight)
             else:label(w-98,y,68,HEAD,'监听中',c,11,False,Qt.AlignRight)
             if not items:
-                label(20,y+HEAD,w-40,self.rows*RH,'等待下一条回答' if not self.errors[a] else '等待连接本地记录',MUTED,13,False,Qt.AlignCenter)
+                label(20,y+HEAD,w-40,self.display_rows*RH,'等待下一条回答' if not self.errors[a] else '等待连接本地记录',MUTED,13,False,Qt.AlignCenter)
             off=self.offsets[a]
-            if len(items)>self.rows:
-                area=self.rows*RH-12
-                thumb=max(12,area*self.rows/len(items))
-                box(w-15,y+HEAD+6+(area-thumb)*off/(len(items)-self.rows),2,thumb,'#53617a',1)
-            for j,n in enumerate(items[off:off+self.rows]):
+            if len(items)>self.display_rows:
+                area=self.display_rows*RH-12
+                thumb=max(12,area*self.display_rows/len(items))
+                box(w-15,y+HEAD+6+(area-thumb)*off/(len(items)-self.display_rows),2,thumb,'#53617a',1)
+            for j,n in enumerate(items[off:off+self.display_rows]):
                 yy=y+HEAD+j*RH
                 dt=datetime.fromtimestamp(n.at)
                 date=dt.strftime('%H:%M' if dt.date()==datetime.now().date() else '%m/%d %H:%M')
@@ -345,18 +397,19 @@ class Panel(QWidget):
                 label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
                 label(35,yy+24,w-65,22,n.body,FG if n.unread else SUB,12,alpha=alpha)
         if not self.compact:
-            online=self.errors.count('')
-            box(19,h-22,7,7,'#51d8ad' if online==3 else '#ffad7c',3.5)
-            label(34,h-32,w-45,27,self.status or ('本地监听  '+str(online)+'/3'),SUB,11)
+            online=sum(not self.errors[i] for i in self.visible_ids)
+            box(19,h-22,7,7,'#51d8ad' if online==count else '#ffad7c',3.5)
+            label(34,h-32,w-45,27,self.status or ('本地监听  '+str(online)+'/'+str(count)),SUB,11)
             if not self.status:label(w-245,h-32,226,27,'滚动查看历史   ·   右键操作',MUTED,11,False,Qt.AlignRight)
     def at(self,pos):
         return next(((key,tip) for rect,key,tip in self.hits if rect.contains(pos)),(None,''))
     def wheelEvent(self,e):
         if self.compact:return
-        a=(e.position().toPoint().y()-TOP)//self.block
-        if a not in range(3):return
+        slot=(e.position().toPoint().y()-TOP)//self.block
+        if slot not in range(len(self.visible_ids)):return
+        a=self.visible_ids[slot]
         d=e.angleDelta().y() or e.pixelDelta().y()
-        self.offsets[a]=max(0,min(len(self.items[a])-self.rows,self.offsets[a]+(-1 if d>0 else 1)))
+        self.offsets[a]=max(0,min(len(self.items[a])-self.display_rows,self.offsets[a]+(-1 if d>0 else 1)))
         QToolTip.hideText()
         self.hover=None
         self.update()
@@ -396,6 +449,7 @@ class Panel(QWidget):
             self.setWindowFlag(Qt.WindowStaysOnTopHint,self.pinned)
             self.show()
             self.save()
+        elif key=='settings':self.preferences()
         elif key=='more':self.popup(key,e.globalPosition().toPoint())
         else:
             a=key[1]

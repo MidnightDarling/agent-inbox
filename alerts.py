@@ -10,11 +10,12 @@ import logging
 import sys
 import wave
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 START_NAME = "AgentInbox"
 TONE_NAMES = {"wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦", "off": "静音"}
-DEFAULT_TONES = ("wood", "water", "strings")
+AVAILABLE_TONES = ("wood", "water", "strings")
+DEFAULT_TONES = AVAILABLE_TONES + ("wood", "water")
 RATE = 32000
 
 
@@ -52,8 +53,9 @@ def set_startup(enabled):
 
 def read_options(prefs):
     stored = prefs.get("tones")
-    if not isinstance(stored, list) or len(stored) != 3:
-        stored = DEFAULT_TONES
+    if not isinstance(stored, list):
+        stored = []
+    stored = stored + list(DEFAULT_TONES[len(stored):])
     tones = [t if isinstance(t, str) and t in TONE_NAMES else d
              for t, d in zip(stored, DEFAULT_TONES)]
     volume = prefs.get("volume", 55)
@@ -95,7 +97,7 @@ def _samples(tone):
 
 
 def wave_bytes(tone, volume):
-    if tone not in DEFAULT_TONES or volume <= 0:
+    if tone not in AVAILABLE_TONES or volume <= 0:
         return b""
     scale = min(volume, 100)/100
     frames = array("h", (round(x*scale) for x in _samples(tone)))
@@ -119,7 +121,7 @@ class Player:
         Thread(target=self._run, daemon=True).start()
 
     def play(self, tone, volume, preview=False):
-        if tone in DEFAULT_TONES and (preview or self.jobs.qsize() < 3):
+        if tone in AVAILABLE_TONES and (preview or self.jobs.qsize() < len(DEFAULT_TONES)):
             self.jobs.put((self.generation, tone, volume))
 
     def cancel(self):
