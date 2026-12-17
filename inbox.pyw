@@ -12,6 +12,7 @@ from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
 import alerts, base64
 from desktop_feeds import zcode, Kimi, sidebar_title
 from preferences import Preferences
+from receipts import Receipts
 
 BASE=Path(__file__).resolve().parent
 LOCAL=Path(os.environ['LOCALAPPDATA'])
@@ -83,13 +84,17 @@ class Monitor(QObject):
     def run(self):
         start=time.time()
         db=Store(DATA)
+        receipts=Receipts()
         sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan]
         previous=[None]*len(NAMES)
         while not self.stop.is_set():
             for a,source in enumerate(sources):
                 changed=False
                 error=''
-                try:changed=db.collect(a,source,start)
+                try:
+                    changed=db.collect(a,source,start)
+                    if self.sync_reads:
+                        changed=receipts.sync(db,a) or changed
                 except Exception as e:
                     error=type(e).__name__
                     if error!=previous[a]:logging.warning('Source %s: %s',a,error)
@@ -168,6 +173,7 @@ class Panel(QWidget):
             try:self.prefs=json.loads(PREF.read_text('utf8'))
             except Exception:pass
         self.sound,self.tones,self.volume=alerts.read_options(self.prefs)
+        self.watch.sync_reads=self.prefs.get('sync_reads',True) is not False
         shown=self.prefs.get('visible',NAMES)
         self.visible_ids=[a for a,name in enumerate(NAMES) if not isinstance(shown,list) or name in shown]
         self.pinned=self.prefs.get('pinned',True)
@@ -217,7 +223,8 @@ class Panel(QWidget):
         tmp=PREF.with_suffix('.tmp')
         tmp.write_text(json.dumps(dict(pos=[self.x(),self.y()],compact=self.compact,
               pinned=self.pinned,rows=self.rows,sound=self.sound,tones=self.tones,
-              visible=[NAMES[i] for i in self.visible_ids],volume=self.volume)),encoding='utf8')
+              visible=[NAMES[i] for i in self.visible_ids],volume=self.volume,
+              sync_reads=self.watch.sync_reads)),encoding='utf8')
         for attempt in range(4):
             try:
                 tmp.replace(PREF)
@@ -255,8 +262,9 @@ class Panel(QWidget):
             after=self.db.items(a)
             if self.sound and a in self.visible_ids and alerts.fresh_reply(self.items[a],after,self.started):
                 self.player.play(self.tones[a],self.volume)
+            if after and (not self.items[a] or self.items[a][0].key!=after[0].key):
+                self.offsets[a]=0
             self.items[a]=after
-            self.offsets[a]=0
         self.refresh()
     def notice(self,text):
         self.status=text

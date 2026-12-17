@@ -57,6 +57,9 @@ class Preferences(QDialog):
         divider.setFixedHeight(1)
         divider.setStyleSheet("background:#354357")
         outer.addWidget(divider)
+        self.sync_reads = QCheckBox("在原应用查看对话后，自动标为已读")
+        self.sync_reads.setChecked(panel.watch.sync_reads)
+        outer.addWidget(self.sync_reads)
         self.sound = QCheckBox("新回复提示音")
         self.sound.setChecked(panel.sound)
         outer.addWidget(self.sound)
@@ -139,19 +142,20 @@ class Preferences(QDialog):
 
     def commit(self):
         panel = self.panel
-        old = panel.sound, panel.tones, panel.volume, panel.visible_ids
+        old = panel.sound, panel.tones, panel.volume, panel.visible_ids, panel.watch.sync_reads
         try:
             panel.sound = self.sound.isChecked()
             panel.tones = [c.currentData() for c in self.tones]
             panel.volume = self.volume.value()
             panel.visible_ids = [i for i, check in enumerate(self.checks) if check.isChecked()]
+            panel.watch.sync_reads = self.sync_reads.isChecked()
             panel.save()
             if self.startup.isEnabled():
                 on = self.startup.isChecked()
                 if (alerts.startup_command() if on else "") != alerts.current_startup():
                     alerts.set_startup(on)
         except (ValueError, OSError) as exc:
-            panel.sound, panel.tones, panel.volume, panel.visible_ids = old
+            panel.sound, panel.tones, panel.volume, panel.visible_ids, panel.watch.sync_reads = old
             try:
                 panel.save()
             except OSError:

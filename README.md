@@ -14,6 +14,12 @@ Leave several agents working, then come back to one inbox. New replies move to t
 
 The EXE is unsigned. Windows may display a publisher warning. Release assets include a SHA-256 checksum. You can compare the result of `Get-FileHash .\AgentInbox.exe` with that file.
 
+### Sync read status
+
+Open a conversation directly in its desktop app to stop the corresponding replies flashing. Once the app records the view, the next scan (about every 2.5 seconds) updates the count and keeps the replies in history. Other conversations keep their own status. Disable **在原应用查看对话后，自动标为已读** in **提醒设置** to use manual acknowledgement only.
+
+This is one-way. The panel never writes read state back to the source. It uses Codex turn receipts, Antigravity view times, Claude desktop focus times, and completed conversation and unread indicators in ZCode and Kimi. The latter two are estimates and may lag or differ from what you saw. Terminal-only Claude sessions and clients without usable view data still need a click in the panel.
+
 ### Choose which apps appear
 
 In **提醒设置**, check the apps you want and click **保存**. All five are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies.
@@ -74,7 +80,7 @@ For ZCode and Kimi, keep the conversation sidebar expanded. The Windows UI Autom
 
 ## Privacy and removal
 
-The panel reads records under `~\.codex`, `~\.gemini\antigravity`, `~\.claude\projects`, `%APPDATA%\Claude\claude-code-sessions`, `~\.zcode\cli\db` and `%APPDATA%\kimi-desktop\daimon-share\daimon`. It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
+The panel reads records under `~\.codex`, `~\.gemini\antigravity`, `~\.claude\projects`, `%APPDATA%\Claude\claude-code-sessions`, `~\.zcode\cli\db`, `~\.zcode\v2\tasks-index.sqlite`, `%APPDATA%\kimi-desktop\daimon-share\daimon` and `%APPDATA%\kimi-desktop\kimi-agent`. It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
 
 To reset history, quit the app and remove only `inbox.sqlite`. To uninstall, turn off automatic startup, quit and delete the EXE or the extracted source folder. Settings and history remain in the data folder until removed separately.
 
@@ -84,7 +90,7 @@ The current Windows release is unsigned. The SHA-256 file checks integrity and d
 
 ## Development
 
-Run `python -B -m unittest -v` for synthetic feed and persistence tests. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks.
+Run `python -B -m unittest -v` for synthetic feed, read sync and persistence tests. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks.
 
 To build the Windows x64 executable, install the pinned dependencies in a clean 64-bit Python environment (tested on CPython 3.14.2), then run
 

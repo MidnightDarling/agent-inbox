@@ -2,7 +2,7 @@
 
 [English](README.md) · [下載 Windows x64 單檔 EXE](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT 授權](LICENSE)
 
-在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到你點擊。介面目前使用簡體中文。
+在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到標為已讀。介面目前使用簡體中文。
 
 ## 開始使用
 
@@ -11,6 +11,12 @@
 3. 點面板上的 **⋯ → 提醒设置**，也可從系統匣右鍵選單開啟。調整後點 **保存**。
 
 程式尚未加上數位簽章，Windows 可能顯示未知發行者。發行頁提供 SHA-256 校驗檔，可在 PowerShell 使用 `Get-FileHash .\AgentInbox.exe` 比對。
+
+## 自動同步已讀
+
+直接在原應用程式開啟對話，等它記錄查看狀態後，通知中心會在下次檢查時更新未讀數，已讀回覆停止閃動並保留在歷史中。其他對話各自計算。每約 2.5 秒檢查一次。若想只用手動點擊，在「提醒设置」取消勾選「在原应用查看对话后，自动标为已读」並儲存。
+
+同步是單向的，通知中心不會回寫原應用程式的已讀狀態。GPT 採用 Codex 的回合已讀紀錄，Antigravity 採用查看時間，Claude 桌面版採用對話取得焦點的時間。ZCode 和 Kimi 依對話完成狀態和未讀標記推斷，可能延遲或有誤差。純終端機的 Claude Code 或無法取得查看狀態的對話仍需手動點擊。
 
 ## 自選顯示的應用程式
 
@@ -54,7 +60,7 @@ ZCode 和 Kimi 會依唯一標題尋找側欄對話。請保持側欄展開。�
 
 ## 隱私與移除
 
-程式讀取本機的 `~\.codex`、`~\.gemini\antigravity`、`~\.claude\projects`、`%APPDATA%\Claude\claude-code-sessions`、`~\.zcode\cli\db` 和 `%APPDATA%\kimi-desktop\daimon-share\daimon`。通知中心不會上傳對話內容。
+程式讀取本機的 `~\.codex`、`~\.gemini\antigravity`、`~\.claude\projects`、`%APPDATA%\Claude\claude-code-sessions`、`~\.zcode\cli\db`、`~\.zcode\v2\tasks-index.sqlite`、`%APPDATA%\kimi-desktop\daimon-share\daimon` 和 `%APPDATA%\kimi-desktop\kimi-agent`。通知中心不會上傳對話內容。
 
 對話編號、標題、最多 220 字的摘要、時間與已讀狀態會以**明文**存放在 `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`。通常每區保留最近 100 則及更早的未讀通知。請勿在公開問題回報中附上資料庫、對話紀錄或含私人內容的截圖。
 
