@@ -55,10 +55,13 @@ class PanelLanguages(unittest.TestCase):
                 self.assertEqual(panel.windowType(), Qt.Tool)
                 self.assertIs(panel.tray.contextMenu(), panel.menu)
                 panel.show()
+                self.assertTrue(panel.pin_check.isActive())
                 panel.close()
                 self.assertFalse(panel.isVisible())
+                self.assertFalse(panel.pin_check.isActive())
                 panel.tray.activated.emit(QSystemTrayIcon.Trigger)
                 self.assertTrue(panel.isVisible())
+                self.assertTrue(panel.pin_check.isActive())
                 self.assertEqual(panel.windowType(), Qt.Tool)
                 panel.hide()
                 self.assertEqual(panel.tones, list(alerts.DEFAULT_TONES))
@@ -98,6 +101,25 @@ class PanelLanguages(unittest.TestCase):
                 self.assertTrue(restored.items[0][0].unread)
                 startup.assert_not_called()
                 app.processEvents()
+
+    def test_topmost_repair_preserves_focus_and_geometry(self):
+        import win32con as c
+        import win32gui
+        import win32process
+        repair = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))["maintain_topmost"]
+        with patch.multiple(win32gui, IsWindowVisible=lambda h: True, IsIconic=lambda h: False,
+                GetWindowLong=lambda *args: c.WS_EX_TOPMOST, GetWindowRect=lambda h: (0,0,380,112),
+                GetAncestor=lambda h, flag: h, GetClassName=lambda h: "Player",
+                GetForegroundWindow=lambda: 2), patch.object(win32process, "GetWindowThreadProcessId",
+                return_value=(0, os.getpid()+1)), patch.object(win32gui,"WindowFromPoint") as hit, \
+                patch.object(win32gui, "SetWindowPos") as move:
+            hit.return_value = 1
+            repair(1)
+            move.assert_not_called()
+            hit.return_value = 2
+            repair(1)
+            move.assert_called_once_with(1, c.HWND_TOPMOST, 0, 0, 0, 0,
+                c.SWP_NOACTIVATE | c.SWP_NOMOVE | c.SWP_NOSIZE | c.SWP_NOOWNERZORDER)
 
     def test_sound_defaults_are_opt_in_for_saved_profiles(self):
         from PySide6.QtWidgets import QApplication

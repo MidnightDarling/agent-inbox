@@ -2,7 +2,7 @@ import sys, math, subprocess, threading, html, logging
 from pathlib import Path
 import os, re, time, json
 from datetime import datetime
-import psutil, win32gui, win32process
+import psutil, win32con, win32gui, win32process
 from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo
 from PySide6.QtGui import QPainter, QFont, QColor, QPen, QIcon, QPixmap, QFontMetrics
 from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystemTrayIcon,
@@ -165,6 +165,34 @@ def tray_icon(num):
     p.end()
     return QIcon(pix)
 
+def maintain_topmost(hwnd):
+    """A player entering fullscreen can move above an already topmost tool."""
+    try:
+        if not win32gui.IsWindowVisible(hwnd) or win32gui.IsIconic(hwnd):
+            return
+        style=win32gui.GetWindowLong(hwnd,win32con.GWL_EXSTYLE)
+        if style & win32con.WS_EX_TOPMOST:
+            # Sample inside the painted panel, away from its transparent corners.
+            x,y,r,b=win32gui.GetWindowRect(hwnd)
+            for point in [((x+r)//2,(y+b)//2),((x+r)//2,y+20),((x+r)//2,b-20)]:
+                hit=win32gui.WindowFromPoint(point)
+                if not hit or hit==hwnd:continue
+                root=win32gui.GetAncestor(hit,win32con.GA_ROOT)
+                if not root or win32process.GetWindowThreadProcessId(root)[1]==os.getpid():continue
+                if win32gui.GetClassName(root) in ('#32768','tooltips_class32','Shell_TrayWnd',
+                                                   'Shell_SecondaryTrayWnd','Progman','WorkerW'):continue
+                if root==win32gui.GetForegroundWindow() or (
+                        win32gui.GetWindowLong(root,win32con.GWL_EXSTYLE) & win32con.WS_EX_TOPMOST):
+                    break
+            else:
+                return
+        flags=(win32con.SWP_NOACTIVATE|win32con.SWP_NOMOVE|win32con.SWP_NOSIZE|
+               win32con.SWP_NOOWNERZORDER)
+        win32gui.SetWindowPos(hwnd,win32con.HWND_TOPMOST,0,0,0,0,flags)
+    except win32gui.error:
+        pass  # The covering window can disappear between calls.
+
+
 class Panel(QWidget):
     def __init__(self,db,watch):
         # Use a Windows tool window so only the tray icon represents the panel.
@@ -197,6 +225,8 @@ class Panel(QWidget):
         self.status=''
         self.clock=QTimer(self)
         self.clock.timeout.connect(self.update)
+        self.pin_check=QTimer(self)
+        self.pin_check.timeout.connect(self.check_pin)
         self.fade=QTimer(self)
         self.fade.setSingleShot(True)
         self.fade.timeout.connect(lambda:self.notice(''))
@@ -305,7 +335,15 @@ class Panel(QWidget):
         event.ignore()
         self.hide()
         self.clock.start(15000)
-    def showEvent(self,event): self.refresh()
+    def check_pin(self):
+        if (self.pinned and self.isVisible() and not self.isMinimized()
+                and not QApplication.activePopupWidget() and not QApplication.activeModalWidget()):
+            maintain_topmost(int(self.winId()))
+    def hideEvent(self,event):
+        self.pin_check.stop()
+    def showEvent(self,event):
+        self.refresh()
+        if self.pinned:self.pin_check.start(1000)
     def mark(self,a,key=None):
         self.db.read(a,key)
         self.items[a]=self.db.items(a)
