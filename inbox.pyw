@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystem
                               QMenu, QToolTip)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
+import alerts
+from preferences import Preferences
 
 BASE=Path(__file__).resolve().parent
 LOCAL=Path(os.environ['LOCALAPPDATA'])
@@ -136,10 +138,13 @@ class Panel(QWidget):
         self.setMouseTracking(True)
         self.db=db
         self.watch=watch
+        self.started=time.time()
+        self.player=alerts.Player(watch.result.emit)
         self.prefs={}
         if PREF.exists():
             try:self.prefs=json.loads(PREF.read_text('utf8'))
             except Exception:pass
+        self.sound,self.tones,self.volume=alerts.read_options(self.prefs)
         self.pinned=self.prefs.get('pinned',True)
         self.compact=self.prefs.get('compact',False)
         self.rows=self.prefs.get('rows',3)
@@ -163,6 +168,7 @@ class Panel(QWidget):
         self.tray.activated.connect(self.tray_clicked)
         self.menu=QMenu()
         self.menu.addAction('显示通知中心',self.restore)
+        self.menu.addAction('提醒设置…',self.preferences)
         self.menu.addAction('退出',QApplication.quit)
         self.tray.setContextMenu(self.menu)
         self.refresh()
@@ -174,10 +180,15 @@ class Panel(QWidget):
         self.move(pos)
         watch.scanned.connect(self.scanned)
         watch.result.connect(self.notice)
+    def preferences(self):
+        dialog=Preferences(self)
+        dialog.exec()
+        dialog.deleteLater()
     def save(self):
         tmp=PREF.with_suffix('.tmp')
         tmp.write_text(json.dumps(dict(pos=[self.x(),self.y()],compact=self.compact,
-              pinned=self.pinned,rows=self.rows)),encoding='utf8')
+              pinned=self.pinned,rows=self.rows,sound=self.sound,tones=self.tones,
+              volume=self.volume)),encoding='utf8')
         tmp.replace(PREF)
     def resize_panel(self):
         self.block=HEAD+self.rows*RH+6
@@ -202,7 +213,10 @@ class Panel(QWidget):
     def scanned(self,a,changed,error):
         self.errors[a]=error
         if changed:
-            self.items[a]=self.db.items(a)
+            after=self.db.items(a)
+            if self.sound and alerts.fresh_reply(self.items[a],after,self.started):
+                self.player.play(self.tones[a],self.volume)
+            self.items[a]=after
             self.offsets[a]=0
         self.refresh()
     def notice(self,text):
@@ -403,6 +417,8 @@ class Panel(QWidget):
                         menu.addAction('复制终端恢复命令',lambda:QApplication.clipboard().setText('claude --resume '+n.target))
             menu.addAction(NAMES[a]+' 全部已读',lambda:self.mark(a))
             menu.addSeparator()
+        menu.addAction('提醒设置…',self.preferences)
+        menu.addSeparator()
         for count in (1,2,3,5):
             act=menu.addAction('每组显示 '+str(count)+' 条')
             act.setCheckable(True)

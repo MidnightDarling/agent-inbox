@@ -1,12 +1,32 @@
 # Agent Inbox
 
-[繁體中文](README.zh-TW.md) · [Download v0.1.0](https://github.com/dunsberg/agent-inbox/archive/refs/tags/v0.1.0.zip) · [MIT](LICENSE)
+[繁體中文](README.zh-TW.md) · [Download AgentInbox.exe for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT](LICENSE)
 
 A small Windows desktop panel that keeps completed AI replies visible until you acknowledge them. Group conversations by **GPT (Codex desktop)**, **Antigravity**, and **Claude Code**. The interface is in Simplified Chinese.
 
 Leave several agents working, then come back to one inbox. New replies move to the top of their app's list. The app icon and unread rows pulse without taking keyboard focus.
 
 ## Run on Windows
+
+1. [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and save it in a folder where you plan to keep it. The single EXE includes Python, the interface, all three sound cues and the navigation helper. Tested on Windows 11 x64.
+2. If you have a previous version running, quit it from the tray first. Double-click the new EXE. It uses your existing read state and preferences.
+3. Open **⋯ → 提醒设置** or right-click the tray icon and choose **提醒设置**. Select **保存** to apply changes.
+
+The EXE is unsigned. Windows may display a publisher warning. Release assets include a SHA-256 checksum. You can compare the result of `Get-FileHash .\AgentInbox.exe` with that file.
+
+### Sounds and sign-in
+
+| Default | Sound |
+| --- | --- |
+| GPT | Two wooden taps · 木鱼双击 |
+| Antigravity | Rising water drop · 水滴上滑 |
+| Claude Code | Three plucked notes · 三拍拨弦 |
+
+Each app can use any of the three sounds or **静音** (mute). Click **试听** to preview. The master switch **新回复提示音** defaults to on. **提示音量** only adjusts this panel. Old replies are silent on launch. Each app plays at most once per scan, including when the panel is collapsed or hidden.
+
+**登录 Windows 后自动启动** is off by default. When selected, the panel starts after the current Windows user signs in. This adds an `AgentInbox` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. If you move the EXE, reopen it from its new location and save the settings again. Disable the option before deleting the program.
+
+### Optional source install
 
 Tested on 64-bit Windows 11 with 64-bit CPython 3.14. Install [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher or add Python to PATH.
 
@@ -48,10 +68,19 @@ These integrations depend on local formats and installed app versions. A click a
 
 The panel reads records under `~\.codex`, `~\.gemini\antigravity`, `~\.claude\projects`, and `%APPDATA%\Claude\claude-code-sessions`. It stores conversation IDs, titles, preview text (up to 220 characters), timestamps and read state **in plain text** in `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`. It generally keeps the latest 100 entries per app plus older unread items. Anyone with access to that Windows profile may see them. The panel does not upload conversations. Do not attach your database, transcripts, or private screenshots to issues.
 
-To reset history, quit the app and remove only `inbox.sqlite`. To uninstall a ZIP installation, quit and remove the extracted folder. Settings and history remain in the data folder until removed separately.
+To reset history, quit the app and remove only `inbox.sqlite`. To uninstall, turn off automatic startup, quit and delete the EXE or the extracted source folder. Settings and history remain in the data folder until removed separately.
 
 ## Development
 
 Run `python -B -m unittest -v` for synthetic feed and persistence tests. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks.
+
+To build the Windows x64 executable, install the pinned dependencies in a clean 64-bit Python environment (tested on CPython 3.14.2), then run
+
+```powershell
+python -m pip install pyinstaller==6.22.3
+python -B build_windows.py
+```
+
+The output is `dist\AgentInbox.exe`. See [third-party notices and library sources](THIRD_PARTY.md).
 
 The source code is under the [MIT License](LICENSE). Dependencies retain their own licenses. Application icons are read from locally installed software at runtime.

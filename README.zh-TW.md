@@ -1,14 +1,28 @@
 # Agent Inbox｜桌面通知中心
 
-[English](README.md) · [下載 v0.1.0 原始碼 ZIP](https://github.com/dunsberg/agent-inbox/archive/refs/tags/v0.1.0.zip) · [MIT 授權](LICENSE)
+[English](README.md) · [下載 Windows x64 單檔 EXE](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT 授權](LICENSE)
 
 在 Windows 桌面同時追蹤 **GPT（Codex 桌面版）、Antigravity、Claude Code** 的回覆。每個應用程式各有一區，新回覆排在最上面。未讀訊息和圖示會持續閃動，直到你點擊。介面目前使用簡體中文。
 
 ## 開始使用
 
-1. 安裝 [Python for Windows](https://www.python.org/downloads/windows/)，保留 Python 啟動器或將 Python 加入 PATH。測試環境為 Windows 11 與 64 位元 CPython 3.14。
-2. 下載 ZIP，解壓縮到可寫入的資料夾，雙擊 **Start.cmd**。第一次執行會在該資料夾建立獨立環境 `.venv`，並連網下載相依套件。
-3. 在任何一個支援的應用程式完成一輪對話。面板約每 2.5 秒檢查一次。首次連線時，每區會將過去七天內最近的三則回覆列為已讀。
+1. [下載 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，放在打算長期使用的資料夾。已內建 Python、三款音效與跳轉工具，無須另行安裝。測試環境為 Windows 11 x64。
+2. 如果舊版仍在執行，請先從系統匣選單結束。雙擊新版 EXE，程式會沿用原有的已讀紀錄與視窗設定。
+3. 點面板上的 **⋯ → 提醒设置**，也可從系統匣右鍵選單開啟。調整後點 **保存**。
+
+程式尚未加上數位簽章，Windows 可能顯示未知發行者。發行頁提供 SHA-256 校驗檔，可在 PowerShell 使用 `Get-FileHash .\AgentInbox.exe` 比對。
+
+## 提示音與登入啟動
+
+| 應用程式 | 預設音效 |
+| --- | --- |
+| GPT | 木魚雙擊，兩下由高到低的敲擊聲 |
+| Antigravity | 水滴上滑，短促的上揚音 |
+| Claude Code | 三拍撥弦，依序上行的三個音 |
+
+每組可自由選擇以上音效或靜音。點「试听」可預聽。「新回复提示音」預設開啟，音量僅影響本程式。收合或隱藏至系統匣時仍會提醒。程式每 2.5 秒檢查一次，同一組每輪最多響一次。啟動時不會為舊通知補響。
+
+「登录 Windows 后自动启动」預設關閉。開啟後，當前使用者登入 Windows 即自動執行。設定保存在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `AgentInbox` 項目。移動 EXE 後請從新位置開啟並重新儲存設定。刪除程式前請關閉自動啟動。
 
 ## 操作
 
@@ -36,6 +50,8 @@
 
 對話編號、標題、最多 220 字的摘要、時間與已讀狀態會以**明文**存放在 `%LOCALAPPDATA%\AgentInbox\inbox.sqlite`。通常每區保留最近 100 則及更早的未讀通知。請勿在公開問題回報中附上資料庫、對話紀錄或含私人內容的截圖。
 
-結束程式後，刪除 `inbox.sqlite` 可清空通知紀錄。使用 ZIP 安裝的版本，移除解壓縮資料夾即可解除安裝。設定與紀錄保留在上述本機資料夾，需另外移除。
+結束程式後，刪除 `inbox.sqlite` 可清空通知紀錄。解除安裝時，先關閉自動啟動並結束程式，再刪除 EXE 或原始碼資料夾。設定與紀錄保留在上述本機資料夾，需另外移除。
 
-本專案採用 [MIT 授權](LICENSE)。各相依套件沿用原授權。圖示取自使用者本機安裝的應用程式。
+若要從原始碼執行，請安裝 64 位元 Python 3.14，解壓縮原始碼後雙擊 Start.cmd。自行打包的步驟請見[英文說明](README.md#development)。
+
+本專案採用 [MIT 授權](LICENSE)。[各相依套件](THIRD_PARTY.md)沿用原授權。圖示取自使用者本機安裝的應用程式。
