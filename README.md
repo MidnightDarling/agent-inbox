@@ -1,10 +1,18 @@
 # Agent Inbox
 
-[繁體中文](README.zh-TW.md) · [Download AgentInbox.exe for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [MIT](LICENSE)
+[繁體中文](README.zh-TW.md) · [Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT](LICENSE)
 
-A small Windows desktop panel that keeps completed AI replies visible until you acknowledge them. Group conversations by **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode**, and **Kimi desktop**. The interface supports **简体中文**, **English** and **Deutsch**.
+<a href="docs/screenshots/en-expanded.png"><img align="right" width="32%" src="docs/screenshots/en-expanded.png" alt="Expanded English panel with recent replies from five apps and three unread conversations"></a>
 
-Leave several agents working, then come back to one inbox. New replies move to the top of their app's list. The app icon and unread rows pulse without taking keyboard focus.
+Agent Inbox keeps completed replies from **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode** and **Kimi desktop** in one Windows desktop panel.
+
+In **expanded view**, the latest reply appears at the top of each app’s list. Unread replies pulse without taking keyboard focus. Click a reply to open its conversation.
+
+In **compact view**, you can see which apps need attention while you work. Use the chevron to switch views.
+
+<a href="docs/screenshots/en-compact.png"><img width="58%" src="docs/screenshots/en-compact.png" alt="Compact English bar with one unread reply each in GPT, Claude Code and Kimi"></a>
+
+[Compare both views in English, 简体中文 and Deutsch](#screenshots)
 
 ## Run on Windows
 
@@ -12,11 +20,22 @@ Leave several agents working, then come back to one inbox. New replies move to t
 2. If you have a previous version running, quit it from the tray first. Double-click the new EXE. It uses your existing read state and preferences.
 3. Open **⋯ → 提醒设置** or right-click the tray icon and choose **提醒设置**. Select **English** from the first dropdown and click **Save**. The default language is Simplified Chinese.
 
+<br clear="right">
+
 ### Language
 
 Choose **⋯ → Notification settings → Language** to switch languages. The dialog previews your choice. **Save** applies it immediately to both layouts and the tray, and remembers it next time. **Cancel** keeps the current language. Conversation titles and replies stay in their original language.
 
 **Deutsch** — Unter **⋯ → 提醒设置** im ersten Auswahlfeld **Deutsch** wählen und auf **Speichern** klicken. Später lässt sich die Sprache unter **⋯ → Benachrichtigungen → Sprache** ändern.
+
+### Screenshots
+
+The compact bars and expanded panels show the same three unread replies. The examples use sample conversations. Click any image to see it at full size.
+
+| English | 简体中文 | Deutsch |
+| :---: | :---: | :---: |
+| [![Compact view in English](docs/screenshots/en-compact.png)](docs/screenshots/en-compact.png) | [![Compact view in Simplified Chinese](docs/screenshots/zh-CN-compact.png)](docs/screenshots/zh-CN-compact.png) | [![Compact view in German](docs/screenshots/de-compact.png)](docs/screenshots/de-compact.png) |
+| [![Expanded view in English](docs/screenshots/en-expanded.png)](docs/screenshots/en-expanded.png) | [![Expanded view in Simplified Chinese](docs/screenshots/zh-CN-expanded.png)](docs/screenshots/zh-CN-expanded.png) | [![Expanded view in German](docs/screenshots/de-expanded.png)](docs/screenshots/de-expanded.png) |
 
 ### Download verification
 
