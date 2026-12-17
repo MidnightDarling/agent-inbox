@@ -30,7 +30,8 @@ class Translations(unittest.TestCase):
 @unittest.skipUnless(os.name == "nt", "Windows panel")
 class PanelLanguages(unittest.TestCase):
     def test_switch_cancel_and_restart(self):
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QApplication, QSystemTrayIcon
         from feeds import Store
         import alerts
         from preferences import Preferences
@@ -51,6 +52,15 @@ class PanelLanguages(unittest.TestCase):
                     patch.object(alerts, "Player"), patch.object(ns["QSystemTrayIcon"], "show"):
                 panel = ns["Panel"](db, ns["Monitor"]())
                 self.assertEqual(panel.language, "en")
+                self.assertEqual(panel.windowType(), Qt.Tool)
+                self.assertIs(panel.tray.contextMenu(), panel.menu)
+                panel.show()
+                panel.close()
+                self.assertFalse(panel.isVisible())
+                panel.tray.activated.emit(QSystemTrayIcon.Trigger)
+                self.assertTrue(panel.isVisible())
+                self.assertEqual(panel.windowType(), Qt.Tool)
+                panel.hide()
                 self.assertEqual(panel.tones, list(alerts.DEFAULT_TONES))
                 for lang, save, tray in [("en", "Save", "1 unread"), ("zh-CN", "保存", "1 条未读"),
                                          ("de", "Speichern", "1 ungelesen")]:

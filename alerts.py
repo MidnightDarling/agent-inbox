@@ -10,7 +10,7 @@ import logging
 import sys
 import wave
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 START_NAME = "AgentInbox"
 TONE_NAMES = {

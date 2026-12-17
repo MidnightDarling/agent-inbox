@@ -91,6 +91,8 @@ py -3.14 -m venv .venv
 
 ## Controls
 
+Agent Inbox keeps its icon in the Windows system tray, including when the panel is open. The panel has no separate taskbar button. If you don't see the icon, open **Show hidden icons (∧)** near the clock. Click the icon to bring the panel back, or right-click it for settings and **Quit**.
+
 | Action | Result |
 | --- | --- |
 | Click a reply | Mark only that reply as read and try to open its conversation. |

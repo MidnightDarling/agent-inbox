@@ -91,6 +91,8 @@ py -3.14 -m venv .venv
 
 ## Bedienung
 
+Das Symbol von Agent Inbox bleibt im Infobereich der Windows-Taskleiste. Auch bei geöffnetem Fenster erscheint keine zusätzliche Schaltfläche auf der Taskleiste. Falls das Symbol fehlt, klicke neben der Uhr auf **∧**. Ein Klick auf das Symbol holt das Fenster zurück. Per Rechtsklick öffnest du die Einstellungen oder wählst **Beenden**.
+
 | Aktion | Ergebnis |
 | --- | --- |
 | Auf eine Antwort klicken | Markiert nur diese Antwort als gelesen und versucht, das Gespräch zu öffnen. |

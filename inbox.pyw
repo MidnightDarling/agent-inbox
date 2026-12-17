@@ -167,7 +167,8 @@ def tray_icon(num):
 
 class Panel(QWidget):
     def __init__(self,db,watch):
-        super().__init__(None,Qt.FramelessWindowHint|Qt.Window)
+        # Use a Windows tool window so only the tray icon represents the panel.
+        super().__init__(None,Qt.FramelessWindowHint|Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setMouseTracking(True)
