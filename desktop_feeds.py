@@ -105,7 +105,10 @@ class Kimi:
             path = Path(raw)
             if not path.is_absolute() or path.name != "wire.jsonl" or path.parent.name != "main":
                 continue
-            if not path.is_relative_to(root) or not path.resolve().is_relative_to(root):
+            # Windows can store the same directory in long or 8.3 form.
+            if path.drive.casefold() != root.drive.casefold():
+                continue
+            if not path.resolve().is_relative_to(root):
                 continue
             try:
                 stat = path.stat()
