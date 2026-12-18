@@ -29,6 +29,79 @@ class Translations(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "nt", "Windows panel")
 class PanelLanguages(unittest.TestCase):
+    def test_icons_survive_cache_eviction_and_missing_source(self):
+        from PySide6.QtWidgets import QApplication
+        from PySide6.QtCore import Qt, QRect
+        from PySide6.QtGui import QIcon, QPixmap, QPixmapCache, QPainter
+        app = QApplication.instance() or QApplication(["Icons", "-platform", "offscreen"])
+        ns = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))
+        pixels = QPixmap(48,48)
+        pixels.fill(Qt.transparent)
+        self.assertTrue(ns["snapshot_icon"](QIcon(pixels)).isNull())
+        pixels.fill(Qt.red)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"agent.png"
+            self.assertTrue(pixels.save(str(path)))
+            icon = ns["snapshot_icon"](QIcon(str(path)))
+            path.rename(path.with_suffix(".old"))
+            for size in (26,34,42):
+                QPixmapCache.clear()
+                target = QPixmap(size,size)
+                target.fill(Qt.transparent)
+                with QPainter(target) as painter:
+                    icon.paint(painter,QRect(0,0,size,size))
+                self.assertEqual(target.toImage().pixelColor(size//2,size//2).alpha(),255)
+
+    def test_persistent_icons_without_installed_apps(self):
+        import agent_icons
+        from PySide6.QtWidgets import QApplication
+        from PySide6.QtGui import QIcon, QPixmap
+        from PySide6.QtCore import Qt
+        app = QApplication.instance() or QApplication(["Icons", "-platform", "offscreen"])
+        ns = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))
+        load = ns["Panel"].load_missing_icons
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            pixels = QPixmap(48,48)
+            pixels.fill(Qt.red)
+            legacy = folder/"Hermes.ico"
+            self.assertTrue(pixels.save(str(legacy), "ICO"))
+            panel = Mock(icons=[QIcon() for _ in range(6)])
+            with patch.dict(load.__globals__, DIR=folder, paths=lambda:[legacy]*6), patch.object(
+                    agent_icons, "extract", return_value=legacy.read_bytes()) as extract:
+                load(panel)
+                self.assertEqual(extract.call_count, 5)
+            self.assertEqual(agent_icons.custom_hermes(folder, ns["valid_icon"]), folder/"icons"/"Hermes.ico")
+            legacy.unlink()
+            panel.icons = [QIcon() for _ in range(6)]
+            with patch.dict(load.__globals__, DIR=folder, paths=Mock(side_effect=AssertionError)):
+                load(panel)
+            self.assertTrue(all(not icon.isNull() for icon in panel.icons))
+            panel.icon_retry.start.assert_not_called()
+
+    def test_hermes_taskbar_icon_can_be_reapplied_and_restored(self):
+        from win32com.propsys import propsys, pscon
+        import pythoncom
+        apply_icon = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))["hermes_taskbar_icon"]
+        store = propsys.PSCreateMemoryPropertyStore(propsys.IID_IPropertyStore)
+        key = pscon.PKEY_AppUserModel_ID
+        icon = Path(r"C:\local icons\Hermes.ico")
+        with patch.object(propsys, "SHGetPropertyStoreForWindow", return_value=store):
+            for _ in range(2):
+                apply_icon(1, icon)
+                apply_icon(1, icon)
+                self.assertEqual(store.GetValue(key).GetValue(), "AgentInbox.Hermes.CustomIcon")
+                self.assertEqual(store.GetValue(pscon.PKEY_AppUserModel_RelaunchIconResource).GetValue(),
+                                 str(icon)+",0")
+                self.assertIn("HermesBundled", store.GetValue(pscon.PKEY_AppUserModel_RelaunchCommand).GetValue())
+                apply_icon(1, icon, restore=True)
+                self.assertIsNone(store.GetValue(key).GetValue())
+            store.SetValue(key, propsys.PROPVARIANTType("Other.App"))
+            apply_icon(1, icon)
+            apply_icon(1, icon, restore=True)
+            self.assertEqual(store.GetValue(key).GetValue(), "Other.App")
+            self.assertIsNone(store.GetValue(pscon.PKEY_AppUserModel_RelaunchIconResource).GetValue())
+
     def test_switch_cancel_and_restart(self):
         from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QApplication, QSystemTrayIcon
@@ -48,7 +121,7 @@ class PanelLanguages(unittest.TestCase):
             self.addCleanup(db.c.close)
             with db.c:
                 db.c.execute("INSERT INTO notes VALUES (0,'k','t','通知中心','Sample',1,1)")
-            with patch.dict(ns["Panel"].__init__.__globals__, paths=lambda: [None]*5), \
+            with patch.dict(ns["Panel"].__init__.__globals__, paths=lambda: [None]*6), \
                     patch.object(alerts, "Player"), patch.object(ns["QSystemTrayIcon"], "show"):
                 panel = ns["Panel"](db, ns["Monitor"]())
                 self.assertEqual(panel.language, "en")
@@ -99,6 +172,17 @@ class PanelLanguages(unittest.TestCase):
                 self.assertEqual(restored.settings_action.text(), "Benachrichtigungen…")
                 self.assertTrue(restored.compact)
                 self.assertTrue(restored.items[0][0].unread)
+                for count in range(1, len(restored.icons)+1):
+                    restored.visible_ids = list(range(count))
+                    restored.layout_change(0, persist=False)
+                    restored.grab()
+                    tiles = [rect for rect, key, _ in restored.hits
+                             if isinstance(key, tuple) and key[0] == 'agent']
+                    self.assertEqual(len(tiles), count)
+                    self.assertEqual(len({r.width() for r in tiles}), 1)
+                    self.assertEqual(tiles[0].left(), restored.width()-1-tiles[-1].right())
+                    for a, b in zip(tiles, tiles[1:]):
+                        self.assertEqual(b.left()-a.right()-1, 6)
                 startup.assert_not_called()
                 app.processEvents()
 
@@ -136,23 +220,23 @@ class PanelLanguages(unittest.TestCase):
             self.addCleanup(db.c.close)
             saved = dict(language="zh-CN", tones=["wood"]*5, volume=74, sync_reads=False)
             ns["PREF"].write_text(json.dumps(saved))
-            with patch.dict(ns["Panel"].__init__.__globals__, paths=lambda: [None]*5), \
+            with patch.dict(ns["Panel"].__init__.__globals__, paths=lambda: [None]*6), \
                     patch.object(alerts, "Player"), patch.object(ns["QSystemTrayIcon"], "show"):
                 panel = ns["Panel"](db, ns["Monitor"]())
                 self.assertEqual(panel.language, "zh-CN")
-                self.assertEqual(panel.tones, saved["tones"])
+                self.assertEqual(panel.tones, saved["tones"]+["flute"])
                 dialog = Preferences(panel)
                 dialog.reset_sounds.click()
                 self.assertEqual([c.currentData() for c in dialog.tones], list(alerts.DEFAULT_TONES))
                 dialog.reject()
-                self.assertEqual(panel.tones, saved["tones"])
+                self.assertEqual(panel.tones, saved["tones"]+["flute"])
                 self.assertEqual(json.loads(ns["PREF"].read_text()), saved)
                 dialog = Preferences(panel)
                 dialog.reset_sounds.click()
                 for lang in LANGUAGES:
                     dialog.language.setCurrentIndex(dialog.language.findData(lang))
                     for i, combo in enumerate(dialog.tones):
-                        self.assertEqual(combo.count(), 6)
+                        self.assertEqual(combo.count(), 7)
                         expected = alerts.DEFAULT_TONES[i]
                         self.assertEqual(combo.currentText(), translate(lang, alerts.TONE_NAMES[expected]))
                         dialog.previews[i].click()

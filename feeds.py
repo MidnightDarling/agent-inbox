@@ -10,7 +10,7 @@ CODEX = HOME / '.codex'
 AG = HOME / '.gemini/antigravity/conversation_summaries.db'
 CLAUDE = HOME / '.claude/projects'
 DESKTOP = Path(os.environ['APPDATA']) / 'Claude/claude-code-sessions'
-NAMES = ['GPT','Antigravity','Claude Code','ZCode','Kimi']
+NAMES = ['GPT','Antigravity','Claude Code','ZCode','Kimi','Hermes']
 UUID = r'[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}'
 
 def clean(s, n=220):

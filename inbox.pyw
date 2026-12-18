@@ -3,14 +3,17 @@ from pathlib import Path
 import os, re, time, json
 from datetime import datetime
 import psutil, win32con, win32gui, win32process
-from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo
+import pythoncom
+from win32com.propsys import propsys, pscon
+from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo, QSize
 from PySide6.QtGui import QPainter, QFont, QColor, QPen, QIcon, QPixmap, QFontMetrics
 from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystemTrayIcon,
                               QMenu, QToolTip)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
 import alerts, base64
-from desktop_feeds import zcode, Kimi, sidebar_title
+import agent_icons, win32api, struct
+from desktop_feeds import hermes, HERMES_DB, HERMES_ID, zcode, Kimi, sidebar_title
 from preferences import Preferences
 from receipts import Receipts
 from questions import Questions, PREFIX as QUESTION_PREFIX
@@ -24,7 +27,7 @@ PREF=DIR/'settings.json'
 AGEXE=LOCAL/'Programs/antigravity/Antigravity.exe'
 POWERSHELL=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
 AUMIDS=['OpenAI.Codex_2p2nqsd0c76g0!App',None,'Claude_pzs8sxrjxfjjc!Claude']
-COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1']
+COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1','#f3c66d']
 PROGS=Path(os.environ['ProgramFiles'])
 DESKTOP_APPS={
     3: (PROGS/'ZCode/ZCode.exe',LOCAL/'Programs/ZCode/ZCode.exe'),
@@ -42,15 +45,58 @@ RH=54
 HEAD=44
 
 def paths():
-    files=[None,AGEXE,None,installed(3),installed(4)]
+    files=[None,AGEXE,None,installed(3),installed(4),None]
     for p in psutil.process_iter(['exe','name']):
         path=p.info['exe'] or ''
         if 'windowsapps' not in path.lower():continue
         if 'openai.codex_' in path.lower() and path.lower().endswith('chatgpt.exe'):files[0]=Path(path)
+        if 'nousresearchinc.hermesagent_' in path.lower() and path.lower().endswith('hermes agent.exe'):files[5]=Path(path)
         if 'claude_' in path.lower() and path.lower().endswith('claude.exe'): files[2]=Path(path)
+    # Keep the icon available even if the Store app hasn't started yet.
+    if any(files[i] is None for i in (0,2,5)):
+        import winreg
+        packages={0:('OpenAI.Codex_','ChatGPT.exe'), 2:('Claude_','Claude.exe'),
+                  5:('NousResearchInc.HermesAgent_','Hermes Agent.exe')}
+        key=r'Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages'
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,key) as root:
+                for n in range(winreg.QueryInfoKey(root)[0]):
+                    name=winreg.EnumKey(root,n)
+                    for i,(prefix,exe) in packages.items():
+                        if files[i] is not None or not name.startswith(prefix):continue
+                        try:
+                            with winreg.OpenKey(root,name) as package:
+                                path=Path(winreg.QueryValueEx(package,'PackageRootFolder')[0])/'app'/exe
+                                if path.is_file():files[i]=path
+                        except OSError:continue
+        except OSError:pass
     return files
 
+def snapshot_icon(source):
+    """Keep real pixels, not a lazy shell icon tied to a versioned EXE path."""
+    if source.isNull():return QIcon()
+    for size in (48,32,16):
+        pix=source.pixmap(QSize(size,size),1.0)
+        if pix.isNull():continue
+        sample=pix.toImage().scaled(16,16,Qt.IgnoreAspectRatio,Qt.SmoothTransformation)
+        if not any(sample.pixelColor(x,y).alpha()>16 for y in range(16) for x in range(16)):
+            continue
+        owned=pix.copy()
+        owned.setDevicePixelRatio(1.0)
+        return QIcon(owned)
+    return QIcon()
+
+
+def saved_icon(path):
+    return snapshot_icon(QIcon(str(path))) if path.is_file() else QIcon()
+
+def valid_icon(path):
+    return not saved_icon(path).isNull()
+
 def foreground(a):
+    if a==5:
+        os.startfile(r'shell:AppsFolder\NousResearchInc.HermesAgent_sznbd6dv1j3v4!HermesBundled')
+        return
     found=[]
     def enum(h,unused):
         if not win32gui.IsWindowVisible(h) or not win32gui.GetWindowText(h): return True
@@ -77,6 +123,7 @@ def foreground(a):
     else:os.startfile('shell:AppsFolder\\'+AUMIDS[a])
 
 def uri_for(n):
+    if n.app==5 and re.fullmatch(HERMES_ID,n.target):return 'hermes://open/'+n.target
     if n.app==0 and re.fullmatch(UUID,n.target):return 'codex://threads/'+n.target
     if n.app==2 and re.fullmatch('local_'+UUID,n.target):return 'claude://claude.ai/epitaxy/'+n.target
 
@@ -88,7 +135,7 @@ class Monitor(QObject):
         db=Store(DATA)
         receipts=Receipts()
         questions=Questions()
-        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan]
+        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan,hermes]
         previous=[None]*len(NAMES)
         while not self.stop.is_set():
             for a,source in enumerate(sources):
@@ -193,6 +240,79 @@ def maintain_topmost(hwnd):
         pass  # The covering window can disappear between calls.
 
 
+def hermes_taskbar_icon(hwnd, path, restore=False):
+    """Explorer groups Store apps by identity, independently of WM_SETICON."""
+    store=propsys.SHGetPropertyStoreForWindow(hwnd,propsys.IID_IPropertyStore)
+    command=r'"{}" shell:AppsFolder\NousResearchInc.HermesAgent_sznbd6dv1j3v4!HermesBundled'.format(
+        Path(os.environ['SystemRoot'])/'explorer.exe')
+    # Set the ID last so the shell sees the relaunch metadata when it regroups.
+    values=[
+        (pscon.PKEY_AppUserModel_RelaunchIconResource,str(path)+',0'),
+        (pscon.PKEY_AppUserModel_RelaunchCommand,command),
+        (pscon.PKEY_AppUserModel_RelaunchDisplayNameResource,'Hermes Agent'),
+        (pscon.PKEY_AppUserModel_ID,'AgentInbox.Hermes.CustomIcon'),
+    ]
+    current=[store.GetValue(key).GetValue() for key,_ in values]
+    empty=propsys.PROPVARIANTType(None,pythoncom.VT_EMPTY)
+    if restore:
+        if current[-1]==values[-1][1]:
+            for (key,value),actual in reversed(list(zip(values,current))):
+                if actual==value:store.SetValue(key,empty)
+        return
+    # Do not replace another program's explicit window identity or relaunch data.
+    if any(v is not None for v in current) or store.GetValue(pscon.PKEY_AppUserModel_PreventPinning).GetValue():
+        return
+    written=[]
+    try:
+        for key,value in values:
+            store.SetValue(key,propsys.PROPVARIANTType(value))
+            written.append(key)
+    except pythoncom.com_error:
+        for key in reversed(written):store.SetValue(key,empty)
+        raise
+
+
+class HermesWindowIcon:
+    """Use an optional local icon on Hermes windows without modifying the package."""
+    def __init__(self, path):
+        self.path=path
+        self.handles={kind:win32gui.LoadImage(0,str(path),win32con.IMAGE_ICON,size,size,
+                                             win32con.LR_LOADFROMFILE)
+                      for kind,size in ((win32con.ICON_SMALL,16),(win32con.ICON_BIG,48))}
+        self.original={}
+    def sync(self, restore=False):
+        live={}
+        def visit(hwnd,_):
+            try:
+                if win32gui.GetClassName(hwnd)!='Chrome_WidgetWin_1':return True
+                pid=win32process.GetWindowThreadProcessId(hwnd)[1]
+                if not restore and not win32gui.IsWindowVisible(hwnd):
+                    if (pid,hwnd) in self.original:live[pid,hwnd]=self.original[pid,hwnd]
+                    return True
+                if restore and (pid,hwnd) not in self.original:return True
+                exe=psutil.Process(pid).exe().lower()
+                if '\\windowsapps\\nousresearchinc.hermesagent_' not in exe or not exe.endswith('\\app\\hermes agent.exe'):
+                    return True
+                old=live[pid,hwnd]=self.original.get((pid,hwnd),{})
+                for kind,icon in self.handles.items():
+                    current=win32gui.SendMessageTimeout(hwnd,win32con.WM_GETICON,kind,0,
+                                                        win32con.SMTO_ABORTIFHUNG,150)[1]
+                    if restore:
+                        if current!=icon or kind not in old:continue
+                        icon=old[kind]
+                    elif current==icon:continue
+                    else:old[kind]=current
+                    win32gui.SendMessageTimeout(hwnd,win32con.WM_SETICON,kind,icon,
+                                                win32con.SMTO_ABORTIFHUNG,150)
+                if not win32gui.GetWindow(hwnd,win32con.GW_OWNER):
+                    hermes_taskbar_icon(hwnd,self.path,restore)
+            except (OSError,psutil.Error,win32gui.error,pythoncom.com_error):
+                pass
+            return True
+        win32gui.EnumWindows(visit,None)
+        self.original=live
+
+
 class Panel(QWidget):
     def __init__(self,db,watch):
         # Use a Windows tool window so only the tray icon represents the panel.
@@ -212,6 +332,10 @@ class Panel(QWidget):
         self.sound,self.tones,self.volume=alerts.read_options(self.prefs)
         self.watch.sync_reads=self.prefs.get('sync_reads',True) is not False
         shown=self.prefs.get('visible',NAMES)
+        prior=self.prefs.get('tones')
+        if (isinstance(shown,list) and shown and isinstance(prior,list) and len(prior)==5
+                and HERMES_DB.is_file() and 'Hermes' not in shown):
+            shown=shown+['Hermes']
         self.visible_ids=[a for a,name in enumerate(NAMES) if not isinstance(shown,list) or name in shown]
         self.pinned=self.prefs.get('pinned',True)
         self.compact=self.prefs.get('compact',False)
@@ -230,9 +354,10 @@ class Panel(QWidget):
         self.fade=QTimer(self)
         self.fade.setSingleShot(True)
         self.fade.timeout.connect(lambda:self.notice(''))
-        self.files=paths()
-        provider=QFileIconProvider()
-        self.icons=[provider.icon(QFileInfo(str(f))) if f and f.exists() else QIcon() for f in self.files]
+        self.icons=[QIcon() for _ in NAMES]
+        self.icon_retry=QTimer(self)
+        self.icon_retry.timeout.connect(self.load_missing_icons)
+        self.load_missing_icons()
         self.tray=QSystemTrayIcon(self)
         self.setWindowIcon(tray_icon(0))
         self.tray.activated.connect(self.tray_clicked)
@@ -255,6 +380,36 @@ class Panel(QWidget):
                   max(bounds.top(), min(pos.y(),bounds.bottom()-self.height()+1)))
         watch.scanned.connect(self.scanned)
         watch.result.connect(self.notice)
+    def load_missing_icons(self):
+        files=None
+        for i,icon in enumerate(self.icons):
+            if not icon.isNull():continue
+            target=DIR/'icons'/agent_icons.FILES[i]
+            self.icons[i]=saved_icon(target)
+            if not self.icons[i].isNull():continue
+            legacy=DIR/'Hermes.ico'
+            if i==5 and valid_icon(legacy):
+                self.icons[i]=saved_icon(legacy)
+                if not target.exists():
+                    try:agent_icons.save_missing(target,legacy.read_bytes(),valid_icon)
+                    except OSError:pass
+                continue
+            if files is None:files=paths()
+            path=files[i]
+            if not path or not path.is_file():continue
+            if not target.exists():
+                try:
+                    agent_icons.save_missing(target,agent_icons.extract(path),valid_icon,i==5)
+                    self.icons[i]=saved_icon(target)
+                except (OSError,win32api.error,IndexError,ValueError,struct.error):
+                    logging.debug('Icon extraction unavailable for %s',target.name,exc_info=True)
+            if self.icons[i].isNull():
+                self.icons[i]=snapshot_icon(QFileIconProvider().icon(QFileInfo(str(path))))
+        if any(icon.isNull() for icon in self.icons):
+            self.icon_retry.start(30000)
+        else:
+            self.icon_retry.stop()
+        self.update()
     def t(self,source,**values):
         return translate(self.language,source,**values)
     def title_for(self,n):
@@ -420,35 +575,39 @@ class Panel(QWidget):
             box(12,52,w-24,46,'#283749' if hot else '#1b2432')
             label(15,52,w-30,46,t('所有应用已隐藏  ·  点击选择要显示的应用'),COLORS[0],13,True,Qt.AlignCenter)
             return
+        # 360 divides evenly for all one-to-six app layouts at the current width.
+        pitch=(w-18)//count
+        left=(w-(pitch*count-6))//2
         for slot,a in enumerate(self.visible_ids):
             items=self.items[a]
             c=COLORS[a]
             unread=self.counts[a]
-            pitch=(w-16)/count
-            x=11+round(slot*pitch) if self.compact else 10
+            x=left+slot*pitch if self.compact else 10
             y=TOP+slot*self.block if not self.compact else TOP-4
-            width=round((slot+1)*pitch)-round(slot*pitch)-6 if self.compact else w-20
-            hot=hit(x,y,width,HEAD,('agent',a),NAMES[a]+' · '+t('打开最新通知并将本组标为已读'))
-            box(x,y,width,48 if self.compact else self.block-6,'#1b2432',11)
-            if hot:box(x,y,width,HEAD,'#283749',10)
-            if unread:box(x,y,width,HEAD,c,10,.045+.095*blink)
+            width=pitch-6 if self.compact else w-20
+            height=48 if self.compact else HEAD
+            tip=NAMES[a]+' · '+(t('{n} 条未读',n=unread)+' · ' if unread else '')+t('打开最新通知并将本组标为已读')
+            hot=hit(x,y,width,height,('agent',a),tip)
+            box(x,y,width,height if self.compact else self.block-6,'#1b2432',11)
+            if hot:box(x,y,width,height,'#283749',10)
+            if unread:box(x,y,width,height,c,10,.045+.095*blink)
+            size=34 if self.compact else 26
+            # Kimi's artwork occupies about 80% of its transparent icon canvas.
+            if a==4 and not self.icons[a].isNull():size=42 if self.compact else 32
+            ix=x+(width-size)//2 if self.compact else x+24-size//2
+            iy=y+(height-size)//2
+            p.setOpacity(.45+.55*blink if unread else 1)
             if not self.icons[a].isNull():
-                p.setOpacity(.45+.55*blink if unread else 1)
-                if a==0:box(x+11,y+9,26,26,'#f5f8fa',8)
-                self.icons[a].paint(p,QRect(x+11,y+9,26,26))
-                p.setOpacity(1)
+                if a==0:box(ix,iy,size,size,'#f5f8fa',size*.30)
+                self.icons[a].paint(p,QRect(ix,iy,size,size))
             else:
-                box(x+11,y+10,24,24,c,7)
-                label(x+11,y+10,24,24,'GACZK'[a],'#122031',14,True,Qt.AlignCenter)
+                box(ix,iy,size,size,c,9)
+                for j in range(3):box(ix+size/2-8+j*6,iy+size/2-2,4,4,'#122031',2)
+            p.setOpacity(1)
             if self.compact:
-                if width<100:
-                    text=(str(unread) if unread<100 else '99+') if unread else ['GPT','AG','CC','ZC','K'][a]
-                    label(x+38,y,width-39,HEAD,text,c if unread else SUB,11,True,Qt.AlignCenter)
-                else:
-                    text=t('{n} 未读',n=unread) if unread else ['GPT','AG','Claude','ZCode','Kimi'][a]
-                    if unread and QFontMetrics(font(12,True)).horizontalAdvance(text)>width-46:
-                        text=str(unread)
-                    label(x+43,y,width-46,HEAD,text,c if unread else SUB,12,True)
+                if unread:
+                    box(x+width-13,y+3,11,11,'#111823',5.5)
+                    box(x+width-11,y+5,7,7,c,3.5)
                 continue
             label(x+47,y,180,HEAD,NAMES[a],FG,15,True)
             if self.errors[a]:
@@ -603,6 +762,18 @@ def main():
     watcher=Monitor()
     watcher.stop=threading.Event()
     panel=Panel(db,watcher)
+    try:icon_path=agent_icons.custom_hermes(DIR,valid_icon)
+    except OSError:icon_path=None
+    if icon_path:
+        try:
+            hermes_icon=HermesWindowIcon(icon_path)
+            hermes_icon.sync()
+            icon_timer=QTimer(panel)
+            icon_timer.timeout.connect(hermes_icon.sync)
+            icon_timer.start(2500)
+            app.aboutToQuit.connect(lambda:hermes_icon.sync(restore=True))
+        except (OSError,win32gui.error):
+            logging.warning('Cannot load custom Hermes icon')
     def bring_back():
         conn=server.nextPendingConnection()
         if conn:conn.deleteLater()

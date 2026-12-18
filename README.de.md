@@ -6,11 +6,11 @@
 
 <a href="docs/screenshots/de-expanded.png"><img align="right" width="32%" src="docs/screenshots/de-expanded.png" alt="Ausgeklappte Ansicht auf Deutsch mit fünf Apps und drei ungelesenen Antworten"></a>
 
-Agent Inbox zeigt die Antworten von **GPT (Codex-Desktop-App)**, **Antigravity**, **Claude Code**, **ZCode** und **Kimi (Desktop-App)** in einem gemeinsamen Fenster auf dem Windows-Desktop an.
+Agent Inbox zeigt die Antworten von **GPT (Codex-Desktop-App)**, **Antigravity**, **Claude Code**, **ZCode**, **Kimi (Desktop-App)** und **Hermes Agent** in einem gemeinsamen Fenster auf dem Windows-Desktop an.
 
 In der **ausgeklappten Ansicht** steht die neueste Antwort jeder App ganz oben. Ungelesene Antworten blinken, ohne den Tastaturfokus zu übernehmen. Klicke auf eine Antwort, um das Gespräch zu öffnen.
 
-In der **Kompaktansicht** siehst du neben jedem App-Symbol, wie viele Antworten noch ungelesen sind. Mit dem Pfeil in der Titelleiste wechselst du die Ansicht.
+In der **Kompaktansicht** siehst du nur die größeren App-Symbole. Ein Punkt und ein pulsierendes Symbol weisen auf ungelesene Antworten hin. Halte die Maus über ein Symbol, um den Namen und die Anzahl der ungelesenen Antworten zu sehen. Mit dem Pfeil in der Titelleiste wechselst du die Ansicht.
 
 <a href="docs/screenshots/de-compact.png"><img width="58%" src="docs/screenshots/de-compact.png" alt="Kompaktansicht auf Deutsch mit je einer ungelesenen Antwort von GPT, Claude Code und Kimi"></a>
 
@@ -18,7 +18,7 @@ In der **Kompaktansicht** siehst du neben jedem App-Symbol, wie viele Antworten 
 
 ## Unter Windows starten
 
-1. [Lade AgentInbox.exe herunter](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und speichere die Datei an ihrem endgültigen Speicherort. Die EXE enthält Python, die Benutzeroberfläche, fünf Benachrichtigungstöne und die Hilfsprogramme zum Öffnen der Gespräche. Getestet unter Windows 11 x64.
+1. [Lade AgentInbox.exe herunter](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und speichere die Datei an ihrem endgültigen Speicherort. Die EXE enthält Python, die Benutzeroberfläche, sechs Benachrichtigungstöne und die Hilfsprogramme zum Öffnen der Gespräche. Getestet unter Windows 11 x64.
 2. Läuft bereits eine ältere Version, beende sie über das Symbol im Infobereich der Taskleiste. Starte die neue EXE per Doppelklick. Einstellungen und Lesestatus bleiben erhalten.
 3. Beim ersten Start ist die Oberfläche auf Englisch eingestellt. Öffne **⋯ → Notification settings** oder wähle **Notification settings** im Kontextmenü des Symbols im Infobereich. Wähle unter **Language** die Option **Deutsch** und klicke auf **Speichern**. Beim Update bleibt die gespeicherte Sprache erhalten.
 
@@ -55,7 +55,7 @@ Die Synchronisierung erfolgt nur in eine Richtung. Agent Inbox ändert den Leses
 
 ### Sichtbare Apps auswählen
 
-Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst auf **Speichern**. Anfangs sind alle fünf sichtbar. Für ausgeblendete Apps wird der lokale Verlauf weitergeführt. Ihre Antworten lösen keinen Ton aus und zählen nicht zur Summe der ungelesenen Antworten. Beim Einblenden siehst du wieder, was noch ungelesen ist. Sind alle Apps ausgeblendet, öffnet die verbleibende Schaltfläche die Einstellungen. Auf kleinen Bildschirmen siehst du weniger Zeilen pro Gruppe. Mit dem Mausrad kannst du in jeder Gruppe durch ältere Antworten blättern.
+Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst auf **Speichern**. Anfangs sind alle sechs sichtbar. Für ausgeblendete Apps wird der lokale Verlauf weitergeführt. Ihre Antworten lösen keinen Ton aus und zählen nicht zur Summe der ungelesenen Antworten. Beim Einblenden siehst du wieder, was noch ungelesen ist. Sind alle Apps ausgeblendet, öffnet die verbleibende Schaltfläche die Einstellungen. Auf kleinen Bildschirmen siehst du weniger Zeilen pro Gruppe. Mit dem Mausrad kannst du in jeder Gruppe durch ältere Antworten blättern.
 
 ### Töne und Autostart
 
@@ -66,10 +66,11 @@ Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst au
 | Claude Code | Gezupfte Saiten |
 | ZCode | Tiefe Trommel |
 | Kimi | Glaswindspiel |
+| Hermes | Zwei Flötentöne |
 
-Beim Update bleiben deine bisherigen Töne erhalten, auch wenn mehrere Apps denselben Ton verwenden oder stummgeschaltet sind. Für fünf unterschiedliche Töne klicke unter **Benachrichtigungen** auf **Standardtöne** und dann auf **Speichern**. Nur die Zuordnung der fünf Töne wird zurückgesetzt.
+Beim Update bleiben deine bisherigen Töne erhalten, auch wenn mehrere Apps denselben Ton verwenden oder stummgeschaltet sind. Für sechs unterschiedliche Töne klicke unter **Benachrichtigungen** auf **Standardtöne** und dann auf **Speichern**. Nur die Zuordnung der sechs Töne wird zurückgesetzt.
 
-Wähle für jede App einen der fünf Töne oder **Stumm**. Mit **Anhören** spielst du eine Vorschau ab. **Ton bei neuen Antworten** ist standardmäßig aktiviert. **Lautstärke** gilt nur für Agent Inbox. Beim Start bleiben ältere Antworten stumm. Pro Prüfung ertönt für jede App höchstens ein Signal, auch in der Kompaktansicht und bei ausgeblendetem Fenster.
+Wähle für jede App einen der sechs Töne oder **Stumm**. Mit **Anhören** spielst du eine Vorschau ab. **Ton bei neuen Antworten** ist standardmäßig aktiviert. **Lautstärke** gilt nur für Agent Inbox. Beim Start bleiben ältere Antworten stumm. Pro Prüfung ertönt für jede App höchstens ein Signal, auch in der Kompaktansicht und bei ausgeblendetem Fenster.
 
 **Bei der Windows-Anmeldung starten** ist standardmäßig deaktiviert. Die Option gilt nur für das aktuelle Benutzerkonto und legt unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` den Eintrag `AgentInbox` an. Wenn du die EXE verschiebst, öffne sie am neuen Speicherort und speichere die Einstellungen erneut. Deaktiviere den Autostart, bevor du das Programm löschst.
 
@@ -114,6 +115,11 @@ Agent Inbox liest lokale Anwendungsdaten. Es benötigt weder API-Schlüssel noch
 | Claude Code | Eine Textantwort mit `end_turn` im Projektprotokoll | Desktop-Sitzungen öffnen sich über einen Claude-Link. Für reine Terminalsitzungen kannst du per Rechtsklick den Befehl zum Fortsetzen kopieren und im ursprünglichen Projektordner ausführen. |
 | ZCode | Die letzte Textantwort einer abgeschlossenen interaktiven Desktop-Sitzung in der lokalen CLI-Datenbank | Öffnet ZCode und sucht in der Seitenleiste nach einem eindeutigen Titel. |
 | Kimi | Eine abgeschlossene Antwort des Hauptagenten in einer lokal erfassten Kimi-Code-Sitzung der Desktop-App | Öffnet Kimi und sucht in der Seitenleiste nach einem eindeutigen Titel. Browser-Chats und die eigenständige Kimi CLI werden nicht unterstützt. |
+| Hermes | Abgeschlossene Antworten in lokalen Desktop-Sitzungen. Der Lesestatus folgt der gespeicherten Lesezeit, sofern verfügbar. | Öffnet die Sitzung über `hermes://open/`. |
+
+Agent Inbox speichert Symbole unter %LOCALAPPDATA%\AgentInbox\icons. Ersetze die entsprechende Datei (GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico) und starte Agent Inbox neu. Fehlende Symbole werden nach Möglichkeit aus installierten Apps ausgelesen.
+
+Für ein eigenes Symbol im Fenster von Agent Inbox und im Hermes-Fenster der Store-Version sowie auf dessen Taskleistenschaltfläche speichere eine ICO-Datei unter `%LOCALAPPDATA%\AgentInbox\icons\Hermes.ico` und starte Agent Inbox neu. Das installierte Paket bleibt unverändert.
 
 Lass bei ZCode und Kimi die Seitenleiste geöffnet. Fehlt ein Titel oder kommt er mehrfach vor, wählt das Hilfsprogramm kein Gespräch aus. Die Integration hängt von den installierten Versionen und lokalen Datenformaten ab. Ein Klick markiert die Antwort auch dann als gelesen, wenn nur die App in den Vordergrund kommt. Suche in diesem Fall nach dem Gesprächstitel. Agent Inbox ist ein unabhängiges Projekt.
 
@@ -125,6 +131,7 @@ Agent Inbox liest Daten an folgenden lokalen Speicherorten.
 - `~\.gemini\antigravity`
 - `~\.claude\projects`
 - `%APPDATA%\Claude\claude-code-sessions`
+- `%LOCALAPPDATA%\hermes\state.db`
 - `~\.zcode\cli\db`
 - `~\.zcode\v2\tasks-index.sqlite`
 - `%APPDATA%\kimi-desktop\daimon-share\daimon`

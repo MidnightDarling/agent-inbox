@@ -10,19 +10,19 @@ import logging
 import sys
 import wave
 
-VERSION = "0.6.4"
+VERSION = "0.7.5"
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 START_NAME = "AgentInbox"
 TONE_NAMES = {
     "wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦",
-    "drum": "低音鼓点", "glass": "玻璃风铃", "off": "静音",
+    "drum": "低音鼓点", "glass": "玻璃风铃", "flute": "双音短笛", "off": "静音",
 }
 AVAILABLE_TONES = tuple(key for key in TONE_NAMES if key != "off")
 # Match the app order in feeds.NAMES. Saved choices take precedence.
-DEFAULT_TONES = ("wood", "water", "strings", "drum", "glass")
+DEFAULT_TONES = ("wood", "water", "strings", "drum", "glass", "flute")
 TONE_LEVELS = {  # Duration in seconds and peak level at full volume.
     "wood": (.39, .86), "water": (.49, .53), "strings": (.78, .65),
-    "drum": (.47, .89), "glass": (.82, .53),
+    "drum": (.47, .89), "glass": (.82, .53), "flute": (.52, .48),
 }
 RATE = 32000
 
@@ -73,6 +73,10 @@ def read_options(prefs):
 
 
 def _voice(tone, t):
+    if tone == "flute":
+        u, hz = (t, 587.33) if t < .19 else (t-.19, 880)
+        phase = tau*hz*u
+        return (1-exp(-90*u))*exp(-10*u)*(sin(phase)+.16*sin(2*phase))
     if tone == "drum":
         # A single low strike. The higher modes carry on small speakers.
         phase = tau * (176*t + 5.4*(1-exp(-t/.023)))

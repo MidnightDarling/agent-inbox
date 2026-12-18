@@ -7,7 +7,7 @@ import sqlite3
 import time
 
 from feeds import AG, CODEX, DESKTOP, HOME, UUID, db
-from desktop_feeds import K_DB, KIMI
+from desktop_feeds import HERMES_DB, K_DB, KIMI
 
 TASKS = HOME / ".zcode/v2/tasks-index.sqlite"
 KIMI_AGENT = KIMI / "kimi-agent"
@@ -119,6 +119,14 @@ def claude(groups):
                 yield from (key for key, at in notes if at <= viewed)
 
 
+def hermes(groups):
+    with db(HERMES_DB) as c:
+        for target, notes in groups.items():
+            row = c.execute("SELECT last_read_at FROM sessions WHERE id=?", (target,)).fetchone()
+            if row and isinstance(row[0], (float, int)) and 0 < row[0] <= time.time()+1:
+                yield from (key for key, at in notes if at <= row[0])
+
+
 class Receipts:
     def __init__(self):
         self.badges = {3: set(), 4: set()}
@@ -179,7 +187,7 @@ class Receipts:
             self.badges[app].intersection_update(k for notes in groups.values() for k, _ in notes)
         if not groups:
             return False
-        reader = (codex, antigravity, claude, self.zcode, self.kimi)[app]
+        reader = (codex, antigravity, claude, self.zcode, self.kimi, hermes)[app]
         try:
             keys = list(reader(groups))
         except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):

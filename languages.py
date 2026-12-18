@@ -74,6 +74,7 @@ TEXT = {
     "低音鼓点": ("Low drum", "Tiefe Trommel"),
     "玻璃风铃": ("Glass chime", "Glaswindspiel"),
     "恢复默认音效": ("Reset sounds", "Standardtöne"),
+    "双音短笛": ("Flute duo", "Zwei Flötentöne"),
     "静音": ("Mute", "Stumm"),
     "取消": ("Cancel", "Abbrechen"),
     "保存": ("Save", "Speichern"),
