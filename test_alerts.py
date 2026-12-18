@@ -1,10 +1,8 @@
-"""Test synthesized sounds and sign-in options without changing Windows."""
+"""Test synthesized sounds and saved sound options."""
 from array import array
 from io import BytesIO
 from types import SimpleNamespace
-import sys
 import unittest
-from unittest.mock import MagicMock, patch
 import wave
 
 import alerts
@@ -45,19 +43,6 @@ class AlertTests(unittest.TestCase):
         self.assertFalse(alerts.fresh_reply([], [old, read], 2))
         self.assertTrue(alerts.fresh_reply([old], [new, old], 2))
         self.assertFalse(alerts.fresh_reply([new, old], [new, old], 2))
-
-    def test_sign_in_uses_installed_exe_and_only_our_value(self):
-        registry = MagicMock()
-        exe = r"C:\Example Folder\AgentInbox.exe"
-        with patch.dict(sys.modules, {"winreg": registry}), patch.object(sys, "frozen", True, create=True), \
-                patch.object(sys, "executable", exe):
-            alerts.set_startup(True)
-            key = registry.CreateKeyEx.return_value.__enter__.return_value
-            registry.CreateKeyEx.assert_called_once_with(registry.HKEY_CURRENT_USER, alerts.START_KEY,
-                                                         0, registry.KEY_SET_VALUE)
-            registry.SetValueEx.assert_called_once_with(key, "AgentInbox", 0, registry.REG_SZ, f'"{exe}"')
-            alerts.set_startup(False)
-            registry.DeleteValue.assert_called_once_with(key, "AgentInbox")
 
 
 if __name__ == "__main__":

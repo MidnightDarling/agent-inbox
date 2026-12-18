@@ -2,15 +2,14 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import base64
 import json
 import os
 import re
 import sqlite3
-import subprocess
 import time
 
 from feeds import CODEX, UUID, Note, clean, db, stamp
+from system import codex_foreground as foreground, visible_questions
 
 ASYNC = "request_user_input_async"
 SYNC = "request_user_input"
@@ -201,42 +200,6 @@ class Questions:
                 changed |= store.c.execute(
                     "UPDATE notes SET unread=0 WHERE app=0 AND k=? AND unread=1", (key,)).rowcount > 0
         return changed
-
-
-def foreground():
-    if os.name != "nt":
-        return None
-    import psutil
-    import win32gui
-    import win32process
-    try:
-        window = win32gui.GetForegroundWindow()
-        if window:
-            pid = win32process.GetWindowThreadProcessId(window)[1]
-            exe = psutil.Process(pid).exe().lower()
-            if "\\windowsapps\\openai.codex_" in exe and exe.endswith("\\app\\chatgpt.exe"):
-                return window
-    except (OSError, psutil.Error, win32gui.error):
-        pass
-    return None
-
-
-def visible_questions(window, candidates):
-    """Check exact visible labels in the foreground client, without clicking."""
-    shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
-    helper = Path(__file__).with_name("question_view.ps1")
-    payload = base64.b64encode(json.dumps(list(candidates.values())).encode())
-    try:
-        result = subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-File",
-                                 str(helper), "-Window", str(window)],
-                                input=payload+b"\n", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                timeout=3, creationflags=subprocess.CREATE_NO_WINDOW)
-        if result.returncode == 0 and foreground() == window:
-            matches = set(result.stdout.split())
-            return {key for i, key in enumerate(candidates) if str(i).encode() in matches}
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-    return set()
 
 
 class Viewer:
