@@ -1,14 +1,14 @@
 """Local reply events from ZCode desktop and Kimi desktop's agent sessions."""
 from collections import Counter
 import json
-import os
 from pathlib import Path
 import re
 
 from feeds import db, clean, Note, UUID
+import system
 
 Z_DB = Path.home() / ".zcode/cli/db/db.sqlite"
-KIMI = Path(os.environ["APPDATA"]) / "kimi-desktop"
+KIMI = system.client_data() / "kimi-desktop"
 DAIMON = KIMI / "daimon-share/daimon"
 K_DB = DAIMON / "agents/main/sessions/hosted-logical/conversations.sqlite"
 K_ROOT = DAIMON / "runtime/kimi-code/home/sessions"

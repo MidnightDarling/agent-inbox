@@ -1,18 +1,17 @@
-"""Original notification sounds and per-user Windows sign-in settings."""
+"""Original notification sounds. Playback and sign-in settings come from the system backend."""
 from array import array
 from functools import lru_cache
 from io import BytesIO
 from math import exp, sin, tau
-from pathlib import Path
 from queue import Queue
 from threading import Thread
 import logging
-import sys
 import wave
 
+# The preferences dialog reaches the three sign-in functions as alerts.<name>.
+from system import current_startup, play_wave, set_startup, startup_command
+
 VERSION = "0.6.4"
-START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-START_NAME = "AgentInbox"
 TONE_NAMES = {
     "wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦",
     "drum": "低音鼓点", "glass": "玻璃风铃", "off": "静音",
@@ -25,38 +24,6 @@ TONE_LEVELS = {  # Duration in seconds and peak level at full volume.
     "drum": (.47, .89), "glass": (.82, .53),
 }
 RATE = 32000
-
-
-def startup_command():
-    # Use the persistent executable, never the one-file bundle's temp folder.
-    if getattr(sys, "frozen", False):
-        return f'"{sys.executable}"'
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    return f'"{pythonw}" -B "{Path(__file__).with_name("inbox.pyw").resolve()}"'
-
-
-def current_startup():
-    import winreg
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, START_KEY) as key:
-            return winreg.QueryValueEx(key, START_NAME)[0]
-    except FileNotFoundError:
-        return ""
-
-
-def set_startup(enabled):
-    import winreg
-    command = startup_command()
-    if enabled and len(command) > 259:
-        raise ValueError("请将程序放到较短的路径后重试。")
-    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, START_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        if enabled:
-            winreg.SetValueEx(key, START_NAME, 0, winreg.REG_SZ, command)
-        else:
-            try:
-                winreg.DeleteValue(key, START_NAME)
-            except FileNotFoundError:
-                pass
 
 
 def read_options(prefs):
@@ -148,7 +115,6 @@ class Player:
         self.generation += 1
 
     def _run(self):
-        import winsound
         while True:
             generation, tone, volume = self.jobs.get()
             if generation != self.generation:
@@ -156,7 +122,7 @@ class Player:
             try:
                 data = wave_bytes(tone, volume)
                 if data:
-                    winsound.PlaySound(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT)
+                    play_wave(data)
             except (RuntimeError, OSError):
                 logging.warning("No playback device or audio unavailable")
                 self.report("无法播放提示音，请检查音频输出设备")

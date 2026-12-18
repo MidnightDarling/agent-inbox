@@ -1,13 +1,13 @@
 """Read the desktop clients' local view receipts. Never write to client data."""
 from collections import defaultdict
 import json
-import os
 import re
 import sqlite3
 import time
 
 from feeds import AG, CODEX, DESKTOP, HOME, UUID, db
 from desktop_feeds import K_DB, KIMI
+from system import claude_foreground
 
 TASKS = HOME / ".zcode/v2/tasks-index.sqlite"
 KIMI_AGENT = KIMI / "kimi-agent"
@@ -53,30 +53,6 @@ def antigravity(groups):
             viewed = int(seconds[1]) + (int(nanos[1]) / 1e9 if nanos else 0)
             if viewed <= time.time() + 1:
                 yield from (key for key, at in notes if at <= viewed)
-
-
-def claude_foreground():
-    """Get the exact desktop conversation caption, never a terminal title."""
-    if os.name != "nt":
-        return None
-    import psutil
-    import win32gui
-    import win32process
-    try:
-        window = win32gui.GetForegroundWindow()
-        if not window or win32gui.IsIconic(window) or not win32gui.IsWindowVisible(window):
-            return None
-        pid = win32process.GetWindowThreadProcessId(window)[1]
-        exe = psutil.Process(pid).exe().lower()
-        if "\\windowsapps\\claude_" not in exe or not exe.endswith("\\app\\claude.exe"):
-            return None
-        caption = win32gui.GetWindowText(window)
-        suffix = " — Claude"
-        if caption.endswith(suffix) and win32gui.GetForegroundWindow() == window:
-            return window, caption.removesuffix(suffix)
-    except (OSError, psutil.Error, win32gui.error):
-        pass
-    return None
 
 
 def unique_claude_session(title, target):

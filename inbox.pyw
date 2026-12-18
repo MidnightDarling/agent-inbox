@@ -1,38 +1,24 @@
-import sys, math, subprocess, threading, html, logging
-from pathlib import Path
-import os, re, time, json
+import sys, math, threading, html, logging
+import re, time, json
 from datetime import datetime
-import psutil, win32con, win32gui, win32process
 from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo
 from PySide6.QtGui import QPainter, QFont, QColor, QPen, QIcon, QPixmap, QFontMetrics
 from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystemTrayIcon,
                               QMenu, QToolTip)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
-import alerts, base64
+import alerts, system
 from desktop_feeds import zcode, Kimi, sidebar_title
 from preferences import Preferences
 from receipts import Receipts
 from questions import Questions, PREFIX as QUESTION_PREFIX
 from languages import APP_NAMES, language, translate
+from system import maintain_topmost, app_files as paths
 
-BASE=Path(__file__).resolve().parent
-LOCAL=Path(os.environ['LOCALAPPDATA'])
-DIR=LOCAL/'AgentInbox'
+DIR=system.data_dir()
 DATA=DIR/'inbox.sqlite'
 PREF=DIR/'settings.json'
-AGEXE=LOCAL/'Programs/antigravity/Antigravity.exe'
-POWERSHELL=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-AUMIDS=['OpenAI.Codex_2p2nqsd0c76g0!App',None,'Claude_pzs8sxrjxfjjc!Claude']
 COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1']
-PROGS=Path(os.environ['ProgramFiles'])
-DESKTOP_APPS={
-    3: (PROGS/'ZCode/ZCode.exe',LOCAL/'Programs/ZCode/ZCode.exe'),
-    4: (LOCAL/'Programs/kimi-desktop/Kimi.exe',PROGS/'Kimi/Kimi.exe'),
-}
-
-def installed(a):
-    return next((p for p in DESKTOP_APPS[a] if p.is_file()),None)
 FG='#f1f4fb'
 SUB='#a6b1c4'
 MUTED='#919fb6'
@@ -40,41 +26,6 @@ WIDTH=378
 TOP=56
 RH=54
 HEAD=44
-
-def paths():
-    files=[None,AGEXE,None,installed(3),installed(4)]
-    for p in psutil.process_iter(['exe','name']):
-        path=p.info['exe'] or ''
-        if 'windowsapps' not in path.lower():continue
-        if 'openai.codex_' in path.lower() and path.lower().endswith('chatgpt.exe'):files[0]=Path(path)
-        if 'claude_' in path.lower() and path.lower().endswith('claude.exe'): files[2]=Path(path)
-    return files
-
-def foreground(a):
-    found=[]
-    def enum(h,unused):
-        if not win32gui.IsWindowVisible(h) or not win32gui.GetWindowText(h): return True
-        try:
-            p=psutil.Process(win32process.GetWindowThreadProcessId(h)[1])
-            if p.name().lower()==['chatgpt.exe','antigravity.exe','claude.exe','zcode.exe','kimi.exe'][a]:
-                if a==1 and Path(p.exe())!=AGEXE: return True
-                if a in DESKTOP_APPS and Path(p.exe()) not in DESKTOP_APPS[a]: return True
-                x,y,r,b=win32gui.GetWindowRect(h)
-                found.append(((r-x)*(b-y),h))
-        except (psutil.Error,OSError): pass
-        return True
-    win32gui.EnumWindows(enum,None)
-    if found:
-        h=max(found)[1]
-        if win32gui.IsIconic(h):win32gui.ShowWindow(h,9)
-        try:win32gui.SetForegroundWindow(h)
-        except Exception: win32gui.FlashWindow(h,True)
-    elif a in DESKTOP_APPS:
-        executable=installed(a)
-        if not executable: raise FileNotFoundError()
-        os.startfile(str(executable))
-    elif a==1:os.startfile(str(AGEXE))
-    else:os.startfile('shell:AppsFolder\\'+AUMIDS[a])
 
 def uri_for(n):
     if n.app==0 and re.fullmatch(UUID,n.target):return 'codex://threads/'+n.target
@@ -116,23 +67,15 @@ class Monitor(QObject):
             uri=uri_for(n)
             if uri:
                 try:
-                    os.startfile(uri)
+                    system.open_uri(uri)
                     return
                 except OSError:pass
-            foreground(n.app)
+            system.foreground(n.app)
             if not n.target:return
-            if n.app in DESKTOP_APPS:
-                title=sidebar_title(n)
-                if title:
-                    r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
-                        str(BASE/'sidebar.ps1'),'-App',NAMES[n.app]],timeout=10,
-                        input=base64.b64encode(title.encode('utf8'))+b'\n',
-                        creationflags=subprocess.CREATE_NO_WINDOW)
-                    if r.returncode==0:return
-            if n.app==1 and re.fullmatch(UUID,n.target):
-                r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
-                    str(BASE/'antigravity.ps1'),'-Id',n.target],timeout=10,creationflags=subprocess.CREATE_NO_WINDOW)
-                if r.returncode==0:return
+            # Only ZCode and Kimi have a sidebar title to select.
+            title=sidebar_title(n)
+            if title and system.select_conversation(NAMES[n.app],title):return
+            if n.app==1 and re.fullmatch(UUID,n.target) and system.open_antigravity(n.target):return
             self.result.emit('已尝试打开应用，请按标题查找对话')
         except Exception:
             self.result.emit('未能定位对话，可右键复制标题')
@@ -164,34 +107,6 @@ def tray_icon(num):
         p.drawEllipse(42,0,22,22)
     p.end()
     return QIcon(pix)
-
-def maintain_topmost(hwnd):
-    """A player entering fullscreen can move above an already topmost tool."""
-    try:
-        if not win32gui.IsWindowVisible(hwnd) or win32gui.IsIconic(hwnd):
-            return
-        style=win32gui.GetWindowLong(hwnd,win32con.GWL_EXSTYLE)
-        if style & win32con.WS_EX_TOPMOST:
-            # Sample inside the painted panel, away from its transparent corners.
-            x,y,r,b=win32gui.GetWindowRect(hwnd)
-            for point in [((x+r)//2,(y+b)//2),((x+r)//2,y+20),((x+r)//2,b-20)]:
-                hit=win32gui.WindowFromPoint(point)
-                if not hit or hit==hwnd:continue
-                root=win32gui.GetAncestor(hit,win32con.GA_ROOT)
-                if not root or win32process.GetWindowThreadProcessId(root)[1]==os.getpid():continue
-                if win32gui.GetClassName(root) in ('#32768','tooltips_class32','Shell_TrayWnd',
-                                                   'Shell_SecondaryTrayWnd','Progman','WorkerW'):continue
-                if root==win32gui.GetForegroundWindow() or (
-                        win32gui.GetWindowLong(root,win32con.GWL_EXSTYLE) & win32con.WS_EX_TOPMOST):
-                    break
-            else:
-                return
-        flags=(win32con.SWP_NOACTIVATE|win32con.SWP_NOMOVE|win32con.SWP_NOSIZE|
-               win32con.SWP_NOOWNERZORDER)
-        win32gui.SetWindowPos(hwnd,win32con.HWND_TOPMOST,0,0,0,0,flags)
-    except win32gui.error:
-        pass  # The covering window can disappear between calls.
-
 
 class Panel(QWidget):
     def __init__(self,db,watch):
@@ -577,7 +492,7 @@ class Panel(QWidget):
 
 
 def main():
-    DIR.mkdir(exist_ok=True)
+    DIR.mkdir(parents=True,exist_ok=True)
     logging.basicConfig(filename=DIR/'events.log',level=logging.WARNING,format='%(asctime)s %(message)s')
     def report(t,v,tb):logging.error('UI error',exc_info=(t,v,tb))
     sys.excepthook=report
@@ -590,7 +505,7 @@ def main():
     QMenu::item:selected {background:#354765;border-radius:4px}
     QMenu::separator {height:1px;background:#38495e;margin:4px}
     """)
-    name='AgentInbox-v1-'+os.environ['USERNAME']
+    name='AgentInbox-v1-'+system.user()
     client=QLocalSocket()
     client.connectToServer(name)
     if client.waitForConnected(400):
