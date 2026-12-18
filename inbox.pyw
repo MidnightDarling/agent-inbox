@@ -11,6 +11,7 @@ import alerts, system
 import agent_icons, struct
 from desktop_feeds import hermes, HERMES_DB, HERMES_ID, zcode, Kimi, sidebar_title
 import grok
+from heads import Heads
 from preferences import Preferences
 from receipts import Receipts
 from questions import Questions, PREFIX as QUESTION_PREFIX
@@ -177,6 +178,7 @@ class Panel(QWidget):
         self.fade.setSingleShot(True)
         self.fade.timeout.connect(lambda:self.notice(''))
         self.icons=[QIcon() for _ in NAMES]
+        self.heads=Heads()
         self.icon_retry=QTimer(self)
         self.icon_retry.timeout.connect(self.load_missing_icons)
         self.load_missing_icons()
@@ -290,6 +292,7 @@ class Panel(QWidget):
     def scanned(self,a,changed,error):
         self.errors[a]=error
         if changed:
+            if a==6:self.heads.refresh()
             after=self.db.items(a)
             if self.sound and a in self.visible_ids and alerts.fresh_reply(self.items[a],after,self.started):
                 self.player.play(self.tones[a],self.volume)
@@ -464,11 +467,17 @@ class Panel(QWidget):
                 if n.unread:box(16,yy,w-32,RH-2,c,7,.045+.13*blink)
                 elif j or not selected:box(26,yy,w-53,1,'#2b3545',0)
                 if selected:box(16,yy,w-32,RH-2,'#e2edff',7,.075)
-                if n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
+                # Every Grok row shows which bot wrote it. The unread dot then sits on its head.
+                indent=32 if a==6 else 0
+                if indent:self.heads.draw(p,QRect(23,yy+10,32,32),n.target)
+                if n.unread and indent:
+                    box(47,yy+7,11,11,'#111823',5.5)
+                    box(49,yy+9,7,7,c,3.5)
+                elif n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
                 alpha=.68+.32*blink if n.unread else 1
-                label(35,yy+3,260 if len(date)==5 else 225,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
+                label(35+indent,yy+3,(260 if len(date)==5 else 225)-indent,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
                 label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
-                label(35,yy+24,w-65,22,body,FG if n.unread else SUB,12,alpha=alpha)
+                label(35+indent,yy+24,w-65-indent,22,body,FG if n.unread else SUB,12,alpha=alpha)
         if not self.compact:
             online=sum(not self.errors[i] for i in self.visible_ids)
             box(19,h-22,7,7,'#51d8ad' if online==count else '#ffad7c',3.5)

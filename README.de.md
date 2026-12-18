@@ -117,7 +117,7 @@ Agent Inbox liest lokale Anwendungsdaten. Es benötigt weder API-Schlüssel noch
 | ZCode | Die letzte Textantwort einer abgeschlossenen interaktiven Desktop-Sitzung in der lokalen CLI-Datenbank | Öffnet ZCode und sucht in der Seitenleiste nach einem eindeutigen Titel. |
 | Kimi | Eine abgeschlossene Antwort des Hauptagenten in einer lokal erfassten Kimi-Code-Sitzung der Desktop-App | Öffnet Kimi und sucht in der Seitenleiste nach einem eindeutigen Titel. Browser-Chats und die eigenständige Kimi CLI werden nicht unterstützt. |
 | Hermes | Abgeschlossene Antworten in lokalen Desktop-Sitzungen. Der Lesestatus folgt der gespeicherten Lesezeit, sofern verfügbar. | Öffnet die Sitzung über `hermes://open/`. |
-| Grok | Eine neue Nachricht eines Bots in der Desktop-App Grok Bot, mit dem Namen des Bots als Titel. Mehrere Nachrichten innerhalb einer Prüfung erscheinen als die neueste. In Grok stummgeschaltete oder ausgeblendete Bots melden sich nicht. Der Lesestatus folgt der letzten Ansicht des Bots. | Öffnet den Bot über `grokbot://app/v1/agent`. Grok CLI, grok.com und der Cursor-Editor gehören nicht dazu. Bisher nur unter macOS getestet. |
+| Grok | Eine neue Nachricht eines Bots in der Desktop-App Grok Bot, mit Namen und Kopf des Bots. Mehrere Nachrichten innerhalb einer Prüfung erscheinen als die neueste. In Grok stummgeschaltete oder ausgeblendete Bots melden sich nicht. Der Lesestatus folgt der letzten Ansicht des Bots. | Öffnet den Bot über `grokbot://app/v1/agent`. Grok CLI, grok.com und der Cursor-Editor gehören nicht dazu. Bisher nur unter macOS getestet. |
 
 Agent Inbox speichert Symbole unter %LOCALAPPDATA%\AgentInbox\icons. Ersetze die entsprechende Datei (GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico, Grok.ico) und starte Agent Inbox neu. Fehlende Symbole werden nach Möglichkeit aus installierten Apps ausgelesen.
 
@@ -135,6 +135,7 @@ Agent Inbox liest Daten an folgenden lokalen Speicherorten.
 - `%APPDATA%\Claude\claude-code-sessions`
 - `%LOCALAPPDATA%\hermes\state.db`
 - `%APPDATA%\Grok Bot\sand-client-persistence`
+- `%APPDATA%\Grok Bot\roster-avatars`
 - `~\.zcode\cli\db`
 - `~\.zcode\v2\tasks-index.sqlite`
 - `%APPDATA%\kimi-desktop\daimon-share\daimon`
