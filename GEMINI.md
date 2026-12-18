@@ -16,7 +16,7 @@ Project-specific architecture invariants, privacy boundaries, local data contrac
    - **Read sync**: Only mark a notification read when an authoritative, unambiguous view receipt exists. Missing receipts or duplicate window/session titles must leave unread state unchanged.
    - **Conversation jumping & prompts**: Never select an ambiguous sidebar title by guesswork, and never click or answer structured choice prompts on the user's behalf.
 4. **Isolated local verification**:
-   - When running manual replays or UI smoke tests on a workstation, always point `AgentInbox` data paths (`inbox.sqlite`, `settings.json`, `events.log`) to a `tempfile.TemporaryDirectory()` so live user history and preferences are never touched.
+   - When running `main()` for manual replays or UI smoke tests on a workstation, quit any live Agent Inbox instance first (or instantiate `Store`/`Panel` directly in tests): the single-instance `QLocalServer` name (`AgentInbox-v1-<user>`) depends only on the OS account name, so launching `main()` while an instance is running hands off to the live panel instead of using your temporary paths. Always point `AgentInbox` data paths (`inbox.sqlite`, `settings.json`, `events.log`) to a `tempfile.TemporaryDirectory()` so live user history and preferences are never touched.
 
 ---
 
@@ -27,10 +27,12 @@ Project-specific architecture invariants, privacy boundaries, local data contrac
 - **`questions.py`**: Structured pending-question detection for in-progress local Codex turns (`请选择` / `Choose an option`), distinct from final turn replies.
 - **`alerts.py`**: Pure-Python PCM WAV synthesis for the five built-in tones, serialized background playback, and sign-in startup forwarding.
 - **`inbox.pyw`, `preferences.py`, `languages.py`**: Frameless PySide6 tool-window panel (expanded & compact views), tray / menu-bar icon, settings dialog, single-instance `QLocalServer` guard, and trilingual UI localization (`zh-CN` source keys mapped to `en` and `de` in `languages.TEXT`).
-- **Platform backend seam (`system.py` → `system_windows.py` / `system_macos.py` / `system_other.py`, plus `*.ps1` Windows UIA helpers)**:
-  - **No top-level OS-specific imports**: Defer `win32*`, `winsound`, `winreg`, `AppKit`, `objc`, and `psutil` imports inside functions so every module can be imported and unit-tested on any OS.
-  - **Identical backend exports**: Keep `__all__` strictly synchronized across every `system_*.py` backend.
-  - **Localization discipline**: Route all UI copy through `languages.translate()` (with platform-specific wording overrides in `languages.py`); never translate user conversation titles or reply excerpts.
+- **Platform integration & cross-platform backend seam**:
+  - **Current `main` baseline**: Windows desktop integration lives in `inbox.pyw`, `alerts.py`, `receipts.py`, `questions.py`, and the Windows UI Automation PowerShell helpers (`antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`).
+  - **Cross-platform backend seam (when extracting or editing `system.py` / `system_<platform>.py` backends)**:
+    - **No top-level OS-specific imports**: Defer `win32*`, `winsound`, `winreg`, `AppKit`, `objc`, and `psutil` imports inside functions so every module can be imported and unit-tested on any OS.
+    - **Identical backend exports**: Keep `__all__` strictly synchronized across all platform backend modules.
+  - **Localization discipline**: Route all UI copy through `languages.translate()` (adding any platform-specific wording overrides in `languages.py`); never translate user conversation titles or reply excerpts.
 
 ---
 
@@ -51,14 +53,14 @@ Verified across Windows (`Antigravity.exe`) and macOS (`Antigravity.app`, bundle
    - Use `conversation_summaries.last_modified_time` to narrow active conversations before reading `transcript.jsonl`, and **do not filter out `nesting_depth > 0`** when aggregating account-wide token usage because subagent trajectories consume the same account quota.
    - The desktop app does not persist official remaining quota percentages or reset timers to disk (`conversation_summaries.db`, `antigravity_state.pbtxt`, and `Application Support/Antigravity/app_storage.json` hold UI/session metadata only). Official CLI quota output exists only when `agy` CLI (`v1.5.22+`, `agy usage --json` or CLI-only `statusLine`) is installed.
 4. **App activation & conversation selection**:
-   - Windows activates `Antigravity.exe` and invokes `/c/<conversation_id>` sidebar hyperlinks via `antigravity.ps1` UI Automation.
-   - macOS activates bundle `com.google.antigravity` (`open -b com.google.antigravity`). Because `antigravity://` deep links currently handle `open?prompt=...` and auth callbacks rather than existing conversation IDs, selecting a specific sidebar `/c/<conversation_id>` entry on macOS requires Accessibility API support.
+   - **Current Windows implementation**: `inbox.pyw` activates `Antigravity.exe` and invokes `/c/<conversation_id>` sidebar hyperlinks via `antigravity.ps1` UI Automation.
+   - **macOS target design (for cross-platform backend work)**: Activate bundle `com.google.antigravity` (e.g., `open -b com.google.antigravity`). Because `antigravity://` deep links in `Antigravity.app` currently handle `open?prompt=...` and auth callbacks rather than existing conversation IDs, selecting a specific sidebar `/c/<conversation_id>` entry on macOS requires Accessibility API support.
 
 ---
 
 ## 4. Engineering, Testing & Git Discipline
 
-- **Minimalist style & dependencies**: Keep modules compact, readable, and dependency-light (`PySide6-Essentials` + stdlib; gate OS-specific packages in `requirements.txt` via `sys_platform` markers). Update `build_windows.py` and `THIRD_PARTY.md` whenever bundled files or runtime dependencies change.
+- **Minimalist style & dependencies**: Keep modules compact, readable, and dependency-light (`PySide6-Essentials` + stdlib; when adding OS-specific packages to `requirements.txt`, gate them via `sys_platform` markers). Update `build_windows.py` and `THIRD_PARTY.md` whenever bundled files or runtime dependencies change.
 - **Run before claiming**: Execute the full unit test suite on synthetic records and verify exit code `0` before committing:
   ```bash
   python -B -m unittest -v
