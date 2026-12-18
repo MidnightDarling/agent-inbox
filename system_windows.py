@@ -60,10 +60,22 @@ def _installed(app):
     return next((p for p in _desktop_apps()[app] if p.is_file()), None)
 
 
+def _grok():
+    """The executable that Grok Bot registered for its own links."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\grokbot\shell\open\command") as key:
+            command = winreg.QueryValueEx(key, "")[0]
+    except OSError:
+        return None
+    path = Path(command.split('"')[1] if command.startswith('"') else command.split(" %")[0])
+    return path if path.is_file() else None
+
+
 def app_files():
     """One executable per app, or None. The panel takes its icons from them."""
     import psutil
-    files = [None, _antigravity(), None, _installed(3), _installed(4), None]
+    files = [None, _antigravity(), None, _installed(3), _installed(4), None, _grok()]
     for p in psutil.process_iter(["exe", "name"]):
         path = p.info["exe"] or ""
         if "windowsapps" not in path.lower():
@@ -111,6 +123,9 @@ def foreground(app):
     import win32process
     if app == 5:
         os.startfile(r"shell:AppsFolder\NousResearchInc.HermesAgent_sznbd6dv1j3v4!HermesBundled")
+        return
+    if app == 6:
+        os.startfile("grokbot://app/v1/open")
         return
     antigravity, desktop = _antigravity(), _desktop_apps()
     found = []
