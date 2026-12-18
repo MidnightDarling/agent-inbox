@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 
 import alerts
 from feeds import NAMES
+import system
 from languages import LANGUAGES, translate
 
 
@@ -21,7 +22,7 @@ class Preferences(QDialog):
         self.setStyleSheet("""
             QDialog { background:#141d2b; }
             QLabel, QCheckBox, QPushButton, QComboBox {
-                color:#eef3fc; font:13px 'Microsoft YaHei UI';
+                color:#eef3fc; font:13px 'UI_FONT';
             }
             QCheckBox { spacing:9px; font-weight:600; }
             QCheckBox::indicator { width:17px; height:17px; }
@@ -38,7 +39,7 @@ class Preferences(QDialog):
             QSlider::groove:horizontal { height:5px; background:#36465c; border-radius:2px; }
             QSlider::sub-page:horizontal { background:#62dabb; border-radius:2px; }
             QSlider::handle:horizontal { width:14px; margin:-5px 0; border-radius:7px; background:#dbfff6; }
-        """)
+        """.replace("UI_FONT", system.ui_font()))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(22, 14, 22, 16)
         outer.setSpacing(9)
