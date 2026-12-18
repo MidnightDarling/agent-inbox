@@ -42,10 +42,10 @@ class Folders(unittest.TestCase):
     def test_apps_are_recognised_by_identifier_not_by_name(self):
         shared, own = self.home / "Shared", self.home / "Applications"
         with patch.object(mac, "_app_folders", return_value=[shared, own]):
-            self.assertEqual(mac.app_files(), [None]*6)
+            self.assertEqual(mac.app_files(), [None]*len(feeds.NAMES))
             # The ordinary ChatGPT app has the same bundle name as Codex desktop.
             self.bundle(shared, "ChatGPT", "com.openai.chat")
-            self.assertEqual(mac.app_files(), [None]*6)
+            self.assertEqual(mac.app_files(), [None]*len(feeds.NAMES))
             codex = self.bundle(own, "ChatGPT", "com.openai.codex")
             claude = self.bundle(shared, "Claude", "com.anthropic.claudefordesktop")
             kimi = self.bundle(own, "Kimi", "com.moonshot.kimichat")
@@ -56,11 +56,14 @@ class Folders(unittest.TestCase):
                 contents.mkdir(parents=True)
                 (contents / "Info.plist").write_bytes(damaged)
                 with patch.object(mac, "_app_folders", return_value=[contents.parent.parent, shared, own]):
-                    self.assertEqual(mac.app_files(), [codex, None, claude, None, kimi, None])
+                    self.assertEqual(mac.app_files(), [codex, None, claude, None, kimi, None, None])
             antigravity = self.bundle(own, "Antigravity", "com.google.antigravity")
             zcode = self.bundle(shared, "ZCode", "any.identifier")
             hermes = self.bundle(own, "Hermes", "any.identifier")
-            self.assertEqual(mac.app_files(), [codex, antigravity, claude, zcode, kimi, hermes])
+            # Grok is recognised by the identifier of its desktop app, not the browser or terminal version.
+            self.bundle(shared, "Grok Bot", "ai.example.other")
+            grok = self.bundle(own, "Grok Bot", "com.anysphere.sand")
+            self.assertEqual(mac.app_files(), [codex, antigravity, claude, zcode, kimi, hermes, grok])
             self.assertEqual(len(mac.app_files()), len(feeds.NAMES))
 
     def test_hermes_records_are_found_where_each_system_keeps_them(self):
@@ -92,13 +95,13 @@ class Folders(unittest.TestCase):
         provider = MagicMock()
         provider.return_value.icon.return_value = QIcon(pixels)
         panel = MagicMock(icons=[QIcon() for _ in feeds.NAMES])
-        files = [None, None, bundle, None, None, None]
+        files = [None, None, bundle] + [None]*(len(feeds.NAMES)-3)
         with patch.dict(load.__globals__, DIR=self.home / "data", paths=lambda: files, QFileIconProvider=provider), \
                 patch.object(system, "extract_icon", side_effect=OSError("not on this system")):
             load(panel)
         # Qt reports paths with forward slashes on every system.
         self.assertEqual(Path(provider.return_value.icon.call_args.args[0].filePath()), bundle)
-        self.assertEqual([icon.isNull() for icon in panel.icons], [True, True, False, True, True, True])
+        self.assertEqual([icon.isNull() for icon in panel.icons], [True, True, False] + [True]*(len(feeds.NAMES)-3))
         self.assertIsNotNone(app)
 
     def test_sign_in_writes_and_removes_only_our_launch_agent(self):
@@ -163,7 +166,8 @@ class Commands(unittest.TestCase):
         self.assertEqual([command for command, _ in seen], [
             ["/usr/bin/open", "-b", "com.openai.codex"], ["/usr/bin/open", "-b", "com.google.antigravity"],
             ["/usr/bin/open", "-b", "com.anthropic.claudefordesktop"], ["/usr/bin/open", "-a", "ZCode"],
-            ["/usr/bin/open", "-b", "com.moonshot.kimichat"], ["/usr/bin/open", "-a", "Hermes"]])
+            ["/usr/bin/open", "-b", "com.moonshot.kimichat"], ["/usr/bin/open", "-a", "Hermes"],
+            ["/usr/bin/open", "-b", "com.anysphere.sand"]])
         seen, runner = self.run_with(returncode=1)
         with runner, self.assertRaises(FileNotFoundError):
             mac.foreground(2)
