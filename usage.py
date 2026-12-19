@@ -26,7 +26,7 @@ import time
 
 import system
 
-__all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "record_status", "current"]
+__all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "record_status", "current", "present"]
 
 HISTORY = system.client_data() / "Claude/plan-usage-history.json"
 STATUS = system.data_dir() / "claude-usage.json"
@@ -44,6 +44,10 @@ class Window:
     used: float
     seen_at: float
     resets_at: float | None = None
+    # How long the window lasts, in seconds, for an app whose windows are not the ones named in SPANS.
+    span: float | None = None
+    # Which of an app's allowances the window belongs to, for an app that has more than one.
+    group: str | None = None
 
 
 def _number(value):
@@ -74,10 +78,10 @@ def _load(path):
     except FileNotFoundError:
         return None
     except (OSError, ValueError, RecursionError) as error:
-        logging.warning("Usage record %s could not be read: %s", path, error)
+        logging.warning("Usage record %s could not be read: %s", Path(path).name, type(error).__name__)
         return None
     if not isinstance(data, dict):
-        logging.warning("Usage record %s is not a JSON object", path)
+        logging.warning("Usage record %s is not a JSON object", Path(path).name)
         return None
     return data
 
@@ -94,7 +98,7 @@ def claude_history(path=None):
         return ()
     samples = data.get("samples")
     if not isinstance(samples, list):
-        logging.warning("Usage history %s has no list of samples", path)
+        logging.warning("Usage history %s has no list of samples", Path(path).name)
         return ()
     dated = [(seen, entry) for entry in samples
              if isinstance(entry, dict) and (seen := _moment(entry.get("t"))) is not None]
@@ -163,7 +167,7 @@ def claude_status(path=None):
         return ()
     seen, source = _moment(data.get("seen_at")), data.get("rate_limits")
     if seen is None or not isinstance(source, dict):
-        logging.warning("Usage record %s has no time or no limits", path)
+        logging.warning("Usage record %s has no time or no limits", Path(path).name)
         return ()
     return tuple(Window(kind, figures["used_percentage"], seen, figures["resets_at"])
                  for kind, figures in _limits(source).items())
@@ -176,6 +180,22 @@ def _believable(window, now):
     if window.resets_at is not None and window.resets_at > window.seen_at + SPANS[window.kind] + SKEW:
         return replace(window, resets_at=None)
     return window
+
+
+def present(window, now):
+    """A window that carries its own length, as far as it still describes the present, or None.
+
+    It is out of date when it is dated in the future, when its reset time has
+    passed, or, with no reset time, when it is older than the window is long.
+    A reset time further away than the window lasts is not believed.
+    """
+    if window.span is None or window.seen_at > now + SKEW:
+        return None
+    if window.resets_at is not None and window.resets_at > window.seen_at + window.span + SKEW:
+        window = replace(window, resets_at=None)
+    if window.resets_at is not None:
+        return window if window.resets_at > now else None
+    return window if now - window.seen_at < window.span else None
 
 
 def current(windows, now):
@@ -215,7 +235,7 @@ def main():
     try:
         record_status(sys.stdin.buffer.read())
     except OSError as error:
-        logging.warning("Usage record %s could not be written: %s", STATUS, error)
+        logging.warning("Usage record %s could not be written: %s", STATUS.name, type(error).__name__)
     return 0
 
 
