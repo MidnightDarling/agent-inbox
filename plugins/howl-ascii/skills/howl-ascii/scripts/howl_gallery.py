@@ -71,7 +71,19 @@ def _base_slug(title: str, author: str) -> str:
     return base
 
 
-def _slug_collides_on_disk(gallery_dir: Path, slug: str, ignore_names_lower: set[str] | None = None) -> bool:
+def _file_identity(path: Path) -> tuple[object, ...]:
+    st = path.stat()
+    if st.st_ino:
+        return ("ino", st.st_dev, st.st_ino)
+    return ("name", path.name.lower() if sys.platform == "win32" else path.name)
+
+
+def _slug_collides_on_disk(
+    gallery_dir: Path,
+    slug: str,
+    ignore_names_lower: set[str] | None = None,
+    ignore_file_id: tuple[object, ...] | None = None,
+) -> bool:
     if not gallery_dir.exists():
         return False
     ignored = ignore_names_lower or set()
@@ -81,6 +93,12 @@ def _slug_collides_on_disk(gallery_dir: Path, slug: str, ignore_names_lower: set
         if low in ignored:
             continue
         if low in targets:
+            if ignore_file_id is not None:
+                try:
+                    if _file_identity(entry) == ignore_file_id:
+                        continue
+                except OSError:
+                    pass
             return True
     return False
 
@@ -288,14 +306,22 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
 
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     kept: list[dict[str, object]] = []
-    indexed_files_lower: set[str] = set()
+    indexed_files: set[tuple[object, ...]] = set()
     for it in items:
         pid = str(it["id"])
         fname = str(it["file"])
-        fpath = (gallery_dir / fname).resolve()
-        if fpath.parent == gallery_dir.resolve() and fpath.is_file():
+        raw_fpath = gallery_dir / fname
+        fpath = raw_fpath.resolve()
+        if Path(fname).name == fname and fpath.parent == gallery_dir.resolve() and raw_fpath.is_file():
             try:
-                raw, piece, rep = load_from_path(str(fpath))
+                file_id = _file_identity(raw_fpath)
+            except OSError:
+                file_id = ("name", fname)
+            if file_id in indexed_files:
+                dirty = True
+                continue
+            try:
+                raw, piece, rep = load_from_path(str(raw_fpath))
                 raw_norm = raw if raw.endswith("\n") else raw + "\n"
                 live_sha = hashlib.sha256(raw_norm.encode("utf-8")).hexdigest()
                 frames_path = gallery_dir / f"{pid}.frames.json"
@@ -305,7 +331,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
                         frames_path,
                         json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
                     )
-                    it = _build_entry(pid, fpath.name, raw_norm, piece, now_iso)
+                    it = _build_entry(pid, fname, raw_norm, piece, now_iso)
                     dirty = True
                 elif not rep.ok and live_sha != it.get("sha256"):
                     print(
@@ -315,7 +341,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             except (OSError, UnicodeDecodeError, ValueError) as exc:
                 print(f"WARNING: could not re-read '{safe_echo(fname)}': {exc}", file=sys.stderr)
             kept.append(it)
-            indexed_files_lower.add(fname.lower())
+            indexed_files.add(file_id)
         else:
             dirty = True
             stale_frames = gallery_dir / f"{pid}.frames.json"
@@ -333,7 +359,12 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
         lower = candidate.name.lower()
         if not (lower.endswith(".txt") or lower.endswith(".howl.txt")):
             continue
-        if lower in indexed_files_lower:
+        try:
+            cand_id = _file_identity(candidate)
+        except OSError as exc:
+            print(f"WARNING: skipped '{safe_echo(candidate.name)}': {exc}", file=sys.stderr)
+            continue
+        if cand_id in indexed_files:
             continue
         try:
             raw, piece, rep = load_from_path(str(candidate))
@@ -348,13 +379,17 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             continue
         raw_norm = raw if raw.endswith("\n") else raw + "\n"
         stem_hint = re.sub(r"\.howl\.txt$|\.txt$", "", candidate.name, flags=re.IGNORECASE)
-        try:
-            piece_slug = (
-                validate_explicit_slug(stem_hint)
-                if stem_hint and stem_hint.lower() not in used_ids
-                else derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items)
-            )
-        except ValueError:
+        piece_slug: str | None = None
+        if stem_hint:
+            try:
+                explicit_candidate = validate_explicit_slug(stem_hint)
+                if explicit_candidate not in used_ids and not _slug_collides_on_disk(
+                    gallery_dir, explicit_candidate, ignore_file_id=cand_id
+                ):
+                    piece_slug = explicit_candidate
+            except ValueError:
+                piece_slug = None
+        if piece_slug is None:
             piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items)
         if piece_slug in used_ids:
             file_hash = hashlib.sha256(candidate.name.encode("utf-8")).hexdigest()[:8]
@@ -367,7 +402,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
         entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
         items.append(entry)
         used_ids.add(piece_slug)
-        indexed_files_lower.add(lower)
+        indexed_files.add(cand_id)
         dirty = True
 
     if dirty:
@@ -432,6 +467,23 @@ def deposit_piece(
         prior_entry = used_ids.get(piece_slug)
         prior_file_name = str(prior_entry.get("file", "")) if prior_entry else ""
         prior_path = (gallery_dir / prior_file_name) if prior_file_name else None
+
+        other_indexed_ids = {
+            _file_identity(gallery_dir / str(it["file"]))
+            for it in existing_items
+            if it.get("id") != piece_slug and (gallery_dir / str(it["file"])).is_file()
+        }
+        if txt_path.is_file():
+            target_id = _file_identity(txt_path)
+            if prior_entry is not None and prior_path is not None and prior_path.is_file():
+                if target_id != _file_identity(prior_path):
+                    # Another distinct file (e.g. case-variant sibling or .howl.txt sibling of an adopted .txt) occupies canonical txt_path.
+                    txt_name = prior_file_name
+                    txt_path = prior_path
+            elif target_id in other_indexed_ids:
+                raise ValueError(
+                    f"Cannot overwrite '{txt_name}' because it belongs to another indexed gallery piece."
+                )
 
         frames_payload = {
             "id": piece_slug,

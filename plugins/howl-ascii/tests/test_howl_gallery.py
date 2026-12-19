@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -281,6 +282,67 @@ class TestHowlParserAndGallery(unittest.TestCase):
             self.assertNotIn("frames", manifest["pieces"][0])
             frames_file = gal / manifest["pieces"][0]["frames_file"]
             self.assertTrue(frames_file.is_file())
+
+    def test_case_variant_and_sibling_extension_adoption_without_dropping_or_clobbering(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1. Sibling .txt and .howl.txt sharing stem "moon": both adopted, and --replace on one preserves the other.
+            gal_sib = Path(tmp) / "gal_sib"
+            gal_sib.mkdir()
+            (gal_sib / "moon.txt").write_text("# title: Moon Txt\n# author: Gemini\n---\nTXT MOON\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal_sib)]), 0)
+            (gal_sib / "moon.howl.txt").write_text("# title: Moon Howl\n# author: Gemini\n---\nHOWL MOON\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal_sib)]), 0)
+            sib_manifest = json.loads((gal_sib / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(sib_manifest["pieces"]), 2)
+
+            replacement = Path(tmp) / "rep.howl.txt"
+            replacement.write_text("# title: Moon Txt v2\n# author: Gemini\n---\nTXT MOON V2\n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--slug", "moon", "--replace", str(replacement), "--gallery-dir", str(gal_sib)]),
+                0,
+            )
+            self.assertIn("TXT MOON V2", (gal_sib / "moon.txt").read_text(encoding="utf-8"))
+            self.assertIn("HOWL MOON", (gal_sib / "moon.howl.txt").read_text(encoding="utf-8"))
+
+            # 2. Case-sensitive Moon.howl.txt + moon.howl.txt adoption (native on Linux; two real inodes on case-insensitive FS).
+            gal_cs = Path(tmp) / "gal_cs"
+            gal_cs.mkdir()
+            upper_probe = gal_cs / "Moon.howl.txt"
+            upper_probe.write_text("# title: Upper Moon\n# author: Gemini\n---\nUPPER\n", encoding="utf-8")
+            fs_is_case_insensitive = (gal_cs / "moon.howl.txt").exists() and os.path.samefile(
+                upper_probe, gal_cs / "moon.howl.txt"
+            )
+            if not fs_is_case_insensitive:
+                (gal_cs / "moon.howl.txt").write_text("# title: Lower Moon\n# author: Claude\n---\nLOWER\n", encoding="utf-8")
+                self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal_cs)]), 0)
+                cs_manifest = json.loads((gal_cs / "manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(cs_manifest["pieces"]), 2)
+                self.assertEqual({it["file"] for it in cs_manifest["pieces"]}, {"Moon.howl.txt", "moon.howl.txt"})
+                self.assertEqual(len({it["id"] for it in cs_manifest["pieces"]}), 2)
+            else:
+                upper_probe.unlink()
+                dir_a, dir_b = Path(tmp) / "a", Path(tmp) / "b"
+                dir_a.mkdir()
+                dir_b.mkdir()
+                f_upper = dir_a / "Moon.howl.txt"
+                f_lower = dir_b / "moon.howl.txt"
+                f_upper.write_text("# title: Upper Moon\n# author: Gemini\n---\nUPPER\n", encoding="utf-8")
+                f_lower.write_text("# title: Lower Moon\n# author: Claude\n---\nLOWER\n", encoding="utf-8")
+                orig_iterdir = Path.iterdir
+
+                def fake_iterdir(path_obj: Path):  # type: ignore[no-untyped-def]
+                    if path_obj == gal_cs:
+                        return iter([f_upper, f_lower, *list(orig_iterdir(gal_cs))])
+                    return orig_iterdir(path_obj)
+
+                with mock.patch.object(Path, "iterdir", autospec=True, side_effect=fake_iterdir):
+                    items, dirty = howl_gallery._reconcile_locked(gal_cs)
+                self.assertTrue(dirty)
+                self.assertEqual(len(items), 2)
+                self.assertEqual({it["file"] for it in items}, {"Moon.howl.txt", "moon.howl.txt"})
+                self.assertEqual(len({it["id"] for it in items}), 2)
+                for it in items:
+                    self.assertTrue((gal_cs / str(it["frames_file"])).is_file())
 
 
 if __name__ == "__main__":
