@@ -39,7 +39,7 @@ class WindowHeightTest(unittest.TestCase):
 class BridgeTest(unittest.TestCase):
     def test_only_these_requests_can_be_made_from_the_page(self):
         public = sorted(name for name in dir(app.Bridge) if not name.startswith("_"))
-        self.assertEqual(public, ["fit", "open", "pin", "put_away", "quit", "read", "save", "snapshot"])
+        self.assertEqual(public, ["allow", "fit", "open", "pin", "put_away", "quit", "read", "save", "snapshot"])
 
     def test_without_real_records_the_page_is_told_to_use_made_up_data(self):
         bridge = app.Bridge()

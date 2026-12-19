@@ -1,6 +1,7 @@
 // The usage view: one card per app that has something to show.
 
 import { arrange, el } from '../dom.js';
+import { host } from '../host.js';
 import { cards } from '../model/usage.js';
 import { scrollBody } from './inbox.js';
 import { agentsCard, askCard, quotaCard } from './usage-card.js';
@@ -39,8 +40,14 @@ export function mountUsage(root, store, now) {
   const env = {
     store,
     text: () => words,
-    // Until the panel is connected to the real records, both of these only change what the page holds.
-    allow: (id) => store.set((state) => ({ ...state, usageAllowed: { ...state.usageAllowed, [id]: true } })),
+    // The switch is the permission: the window is told, and from then on asks that app's vendor for its usage.
+    allow: async (id) => {
+      const set = (on) => store.set((state) => ({ ...state, usageAllowed: { ...state.usageAllowed, [id]: on } }));
+      set(true);
+      // If the window could not take it, the switch comes back.
+      if ((await host.allow(id)) === false) set(false);
+    },
+    // Refreshing still only changes what the page holds.
     refresh: (id) => store.set((state) => ({ ...state, usage: { ...state.usage, [id]: { ...state.usage[id], updatedAt: now() } } })),
   };
   return (state, text) => {

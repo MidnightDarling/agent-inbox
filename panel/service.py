@@ -25,12 +25,16 @@ import feeds  # noqa: E402
 import grok  # noqa: E402
 import system  # noqa: E402
 import usage  # noqa: E402
+import usage_antigravity  # noqa: E402
+import usage_codex  # noqa: E402
 from desktop_feeds import Kimi, hermes, zcode  # noqa: E402
-from questions import PREFIX as QUESTION, Questions  # noqa: E402
+from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
 
 from panel_links import address, jump  # noqa: E402,F401
-from panel_prefs import IDS, connected as _connected, load as _load, merged, page_settings  # noqa: E402
+from panel_asking import Asked  # noqa: E402
+from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
@@ -45,35 +49,17 @@ NEWEST = 50
 LONGEST_KEY = 400
 
 
-def bot_looks(rows):
-    """Each of Grok's bots by id, with the look it was given, under the names the page uses.
-
-    Grok's record calls the look `avatarShape` and `avatarColor`. A look that is not text is left out, and the page
-    then gives the bot the look that follows from its id.
-    """
-    looks = {}
-    for row in rows:
-        look = {name: row.get(key) for name, key in (("shape", "avatarShape"), ("color", "avatarColor")) if isinstance(row.get(key), str)}
-        looks[row["id"]] = {"id": row["id"], **look}
-    return looks
+# What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
+FIGURES = {0: usage_codex.codex, 2: usage.claude}
+# What asks an app's vendor for its usage, through the vendor's own tool. Only for an app the user has allowed.
+ASKING = {1: usage_antigravity.read}
+# What finds that tool on this computer. Where it is missing there is nothing to allow, so the switch is not offered.
+TOOLS = {1: usage_antigravity.find}
 
 
-def reply(note, bots=None):
-    """A stored reply in the shape the page draws. A reply from one of Grok's bots carries that bot, for its head."""
-    bot = (bots or {}).get(note.target, {"id": note.target}) if note.app == GROK else None
-    return {"id": note.key, "app": IDS[note.app], "title": note.title, "body": note.body, "full": note.body, "steps": [],
-            "at": note.at, "unread": bool(note.unread), "agent": None, "bot": bot,
-            # A question is not a finished reply: the agent is waiting for the user to choose.
-            "question": note.key.startswith(QUESTION)}
-
-
-def usage_entry(windows):
-    """Usage windows in the shape the page draws, or None when there are none."""
-    if not windows:
-        return None
-    return {"windows": [{"kind": window.kind, "used": window.used, "span": usage.SPANS[window.kind], "resetsAt": window.resets_at}
-                        for window in windows],
-            "week": None, "onRequest": False, "updatedAt": max(window.seen_at for window in windows)}
+def readers():
+    """What finds each app's replies, in the order of feeds.NAMES."""
+    return (feeds.gpt, feeds.antigravity, feeds.Claude().scan, zcode, Kimi().scan, hermes, grok.Grok().scan)
 
 
 def _key(value):
@@ -85,10 +71,12 @@ def _key(value):
 class Service:
     """The records behind one panel.
 
-    `folder` holds the panel's history and settings; `figures` reads Claude's usage and `roster` Grok's bots.
+    `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
+    computer, `asking` an app to what asks its vendor for it, `tools` such an app to what finds the vendor's
+    tool, and `roster` reads Grok's bots.
     """
 
-    def __init__(self, folder=None, figures=usage.claude, roster=grok.bots):
+    def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None):
         self.folder = Path(folder) if folder else system.data_dir()
         self.folder.mkdir(parents=True, exist_ok=True)
         own = self.folder / OWN
@@ -99,8 +87,11 @@ class Service:
         # Which apps were connected at the last look, and since when each app connected later has been.
         self._was = None
         self._since = {}
-        self._figures = figures
+        self._figures = FIGURES if figures is None else figures
         self._roster = roster
+        self._looks = {}
+        self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
+        self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
         self.stopped = threading.Event()
         self._player = alerts.Player(lambda text: logging.warning("%s", text))
@@ -122,14 +113,18 @@ class Service:
                     for app in connected]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
-        entry = usage_entry(self._claude_usage()) if 2 in connected else None
+        may = {app for app, on in enumerate(_allowed(prefs)) if on}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may).items() if windows}
+        # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
+        entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
+                        if app in connected and app not in may and self._able(app)})
         return {
             "version": alerts.VERSION,
             "apps": [{"id": name, "name": feeds.NAMES[IDS.index(name)]} for name in SHOWN],
             "replies": replies,
-            "usage": {"claude": entry} if entry else {},
-            # Figures an app leaves on this computer need no further permission.
-            "usageAllowed": {"claude": True},
+            "usage": entries,
+            # Figures an app leaves on this computer need no further permission than connecting it.
+            "usageAllowed": {IDS[app]: True for app in [*self._figures, *may]},
             "defaults": {"tones": dict(zip(IDS, alerts.DEFAULT_TONES))},
             # The sounds this program can play; the page offers no others.
             "tones": list(alerts.TONE_NAMES),
@@ -138,19 +133,45 @@ class Service:
         }
 
     def _bots(self):
-        try:
-            return bot_looks(self._roster())
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            # The replies already say that Grok cannot be read; without the list each bot gets the look of its id.
-            logging.warning("Grok's bots could not be read: %s", type(error).__name__)
-            return {}
+        """Each bot's look. Grok rewrites its list after every change, so a list caught half-written keeps the looks we have."""
+        looks = self._attempt(GROK, "bots", lambda: bot_looks(self._roster()))
+        with self._lock:
+            if looks is not None:
+                self._looks = looks
+            return self._looks
 
-    def _claude_usage(self):
-        try:
-            return self._figures()
-        except (OSError, ValueError) as error:
-            logging.warning("Claude usage could not be read: %s", type(error).__name__)
-            return []
+    def _usages(self, connected, may):
+        """The usage figures of each connected app, by the app's place in feeds.NAMES.
+
+        Figures an app leaves on this computer are read; figures a vendor has to be asked for are only asked for
+        when the user has allowed it for that app (`may`), and then no more often than the asking allows.
+        """
+        local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
+        # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
+        now = time.time()
+        asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
+                 for app, asking in self._asking.items() if app in connected and app in may}
+        return {**local, **asked}
+
+    def _able(self, app):
+        """Whether the vendor's tool an app would ask through is on this computer."""
+        tool = self._tools.get(app)
+        return tool is None or tool() is not None
+
+    def allow(self, name):
+        """Let one app ask its vendor for usage: only a connected app that is offered the switch.
+
+        Allowing an app that is allowed already changes nothing, so it cannot bring the next question forward.
+        """
+        if not isinstance(name, str) or name not in IDS or IDS.index(name) not in self._asking:
+            raise ValueError("not an app that asks for its usage")
+        app = IDS.index(name)
+        with self._lock:
+            if not _connected(self._prefs)[app] or not self._able(app):
+                raise ValueError("not an app that can be allowed now")
+            if not _allowed(self._prefs)[app]:
+                self._keep(allowing(self._prefs, app))
+        return True
 
     def read(self, key):
         """Mark one reply read."""
@@ -236,7 +257,7 @@ class Service:
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        figures = self._claude_usage() if 2 in connected else []
+        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on})
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed
@@ -252,13 +273,12 @@ class Service:
         Nothing that goes wrong in one look may end the watch: it is written down and the next look goes ahead.
         """
         store = self.store()
-        readers = (feeds.gpt, feeds.antigravity, feeds.Claude().scan, zcode, Kimi().scan, hermes, grok.Grok().scan)
-        receipts, questions = Receipts(), Questions()
+        sources, receipts, questions = readers(), Receipts(), Questions()
         shown, due, failure = None, True, None
         while not self.stopped.is_set():
             try:
                 now = _connected(self.prefs())
-                due = self.scan(store, readers, receipts, questions) or due or now != shown
+                due = self.scan(store, sources, receipts, questions) or due or now != shown
                 if due:
                     push(self.snapshot())
                     shown, due = now, False

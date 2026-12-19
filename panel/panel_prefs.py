@@ -31,6 +31,18 @@ def connected(prefs):
     return [isinstance(visible, list) and name in visible for name in feeds.NAMES]
 
 
+def allowed(prefs):
+    """Whether each app, in the order of IDS, may ask its vendor for usage. None may until the user says so."""
+    names = prefs.get("usage_allowed")
+    return [isinstance(names, list) and name in names for name in feeds.NAMES]
+
+
+def allowing(prefs, app):
+    """`prefs` with one more app, given by its place in feeds.NAMES, allowed to ask its vendor for usage."""
+    names = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on]
+    return {**prefs, "usage_allowed": [*names, feeds.NAMES[app]] if feeds.NAMES[app] not in names else names}
+
+
 def page_settings(prefs):
     """Saved settings in the shape the page uses."""
     sound, tones, volume = alerts.read_options(prefs)
@@ -68,6 +80,8 @@ def merged(prefs, settings):
         now["tones"] = {name: chosen.get(name, tone) for name, tone in now["tones"].items()}
     if isinstance(hidden, dict):
         now["hidden"] = {name: hidden[name] if isinstance(hidden.get(name), bool) else off for name, off in now["hidden"].items()}
+    visible = [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]
+    # Leave to ask a vendor ends when its app is disconnected: connecting the app again asks the user again.
+    asking = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on and name in visible]
     return {**prefs, "language": now["language"], "motion": now["motion"], "sync_reads": now["sync"], "sound": now["sound"],
-            "volume": now["volume"], "tones": [now["tones"][name] for name in IDS],
-            "visible": [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]}
+            "volume": now["volume"], "tones": [now["tones"][name] for name in IDS], "visible": visible, "usage_allowed": asking}

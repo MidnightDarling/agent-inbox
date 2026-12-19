@@ -108,3 +108,36 @@ test('a recorded figure that is no longer fresh says how old it is instead of co
 test('an app that keeps no record of the week has no week to show', () => {
   assert.equal(quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], week: null }, NOW, zh, 'zh-CN').days, null);
 });
+
+test('a window is called by its own label, else by its kind, else by its length', () => {
+  const windows = [
+    { kind: 'five_hour', used: 1, span: 18000, resetsAt: NOW + 60 },
+    { kind: 'five_hour', label: '第三方 5 小时', used: 2, span: 18000, resetsAt: NOW + 60 },
+    { kind: 'window', used: 3, span: 30 * 86400, resetsAt: NOW + 60 },
+    { kind: 'window', used: 4, span: 3 * 3600, resetsAt: NOW + 60 },
+    { kind: 'toString', used: 5, resetsAt: null },
+  ];
+  const card = quota({ windows, week: null }, NOW, zh, 'zh-CN');
+  assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '第三方 5 小时', '30 天', '3 小时', 'toString']);
+});
+
+test('an app whose vendor has to be asked offers the switch first, and shows figures once it has them', () => {
+  assert.equal(kindOf({ windows: [], askable: true }, false), 'ask');
+  assert.equal(kindOf({ windows: [], askable: true }, true), null, 'allowed, and the answer has not come yet');
+  assert.equal(kindOf({ windows: [{}], askable: true }, true), 'quota');
+  assert.equal(kindOf({ windows: [] }, false), null);
+});
+
+test('a window of another allowance of the same app says which one', () => {
+  const windows = [
+    { kind: 'five_hour', used: 0, span: 18000, resetsAt: NOW + 60, group: null },
+    { kind: 'seven_day', used: 44, span: 604800, resetsAt: NOW + 86400, group: null },
+    { kind: 'five_hour', used: 0, span: 18000, resetsAt: null, group: 'third_party' },
+    { kind: 'seven_day', used: 89, span: 604800, resetsAt: NOW + 86400, group: 'third_party' },
+    { kind: 'seven_day', used: 5, span: 604800, resetsAt: NOW + 86400, group: 'Imagen' },
+  ];
+  const card = quota({ windows, week: null }, NOW, zh, 'zh-CN');
+  assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '本周', '第三方 5 小时', '第三方 本周', 'Imagen 本周']);
+  // 89 % used with six of seven days gone: at that rate the last 11 % lasts under a day.
+  assert.equal(card.chip, '第三方 本周 18 小时后用完');
+});

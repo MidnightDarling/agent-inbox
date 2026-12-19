@@ -102,6 +102,10 @@ class Bridge:
         """Keep the page's settings."""
         return self._service.save(settings) if self._service else None
 
+    def allow(self, app):
+        """Let one app ask its vendor for its usage: the user has switched it on."""
+        return self._service.allow(app) if self._service else None
+
     def put_away(self):
         """Take the panel off the screen.
 

@@ -14,8 +14,11 @@ export const TICKS = Math.floor((TRACK + 3) / STEP);
 const CLEAR = 5;
 /** Height of the dot column for one day, in dots. */
 const DOTS = 6;
-/** A recorded figure older than this, in seconds, is no longer shown as if it were live. */
-const FRESH = 600;
+/**
+ * A recorded figure older than this, in seconds, is no longer shown as if it were live. A vendor
+ * is asked every ten minutes and takes a moment to answer, so the limit sits a little above that.
+ */
+const FRESH = 720;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -62,8 +65,10 @@ export function pace(windows) {
 export function kindOf(entry, allowed) {
   if (!entry) return null;
   if (Array.isArray(entry.agents)) return entry.agents.length ? 'agents' : null;
-  if (!Array.isArray(entry.windows) || !entry.windows.length) return null;
-  return allowed ? 'quota' : 'ask';
+  const figures = Array.isArray(entry.windows) && entry.windows.length > 0;
+  // An app whose vendor has to be asked offers the switch before there are any figures.
+  if (!allowed) return figures || entry.askable === true ? 'ask' : null;
+  return figures ? 'quota' : null;
 }
 
 /** Whether an app has something to show in the usage view without asking first. */
@@ -94,6 +99,16 @@ function warning(windows, words) {
   return soonest ? words.runsOut(soonest.window.label, span(soonest.hoursLeft, words)) : '';
 }
 
+/** What a window is called: its own label, the name of its kind, or failing both its length. */
+function nameOf(window, words) {
+  if (typeof window.label === 'string' && window.label) return window.label;
+  const length = Object.hasOwn(words.windows, window.kind) ? words.windows[window.kind]
+    : window.span > 0 ? span(window.span / 3600, words) : String(window.kind);
+  // An app with more than one allowance says which one a window belongs to.
+  if (window.group === 'third_party') return words.thirdParty(length);
+  return typeof window.group === 'string' && window.group ? `${window.group} ${length}` : length;
+}
+
 /**
  * The quiet line at the top of a card: when the first window resets, or, for a figure that
  * is not live (it has no reset time, or was recorded a while ago), how old it is.
@@ -108,7 +123,7 @@ export function quota(entry, now, words, language) {
   const windows = entry.windows.map((window) => ({
     ...window,
     used: percent(window.used),
-    label: window.label ?? words.windows[window.kind] ?? String(window.kind),
+    label: nameOf(window, words),
     share: elapsedShare(window, now),
   }));
   const [first, ...others] = windows;

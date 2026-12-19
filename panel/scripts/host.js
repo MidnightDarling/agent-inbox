@@ -30,6 +30,8 @@ export const host = {
   open: (id) => ask('open', id),
   /** Keep the settings. */
   save: (settings) => ask('save', settings),
+  /** Let one app ask its vendor for its usage: the user has switched it on. */
+  allow: (app) => ask('allow', app),
 };
 
 /** How long, in ms, the page waits for the window's requests before it goes on without them. */
