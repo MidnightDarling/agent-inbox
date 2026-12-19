@@ -2,7 +2,7 @@
 
 Agent Inbox's own front-end: the panel drawn with web technology and shown by the system's own web engine (WKWebView on macOS, WebView2 on Windows, through `pywebview`), with no bundled browser and no network use.
 
-It replaces the experiment in `../webshell/`, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
+It replaces an earlier experiment, no longer in the repository, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
 
 It shows the real records, through the project's own readers (`service.py`). An app is read only once it is ticked in the setup view; with none ticked, nothing is read.
 
@@ -18,11 +18,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-The app marks belong to their owners and are not kept in the repository. Copy them from a canvas export (see `../webshell/README.md`) into `marks/`:
-
-```bash
-cp ../webshell/page/marks/{claude,gpt,kimi,ag,zcode,hermes-girl}.png marks/
-```
+The app marks belong to their owners and are not kept in the repository. Put them into `marks/` yourself, one PNG for each app: `claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png` and `hermes-girl.png`. Each is used as a mask, so what counts is its shape on a transparent ground.
 
 Run it:
 
