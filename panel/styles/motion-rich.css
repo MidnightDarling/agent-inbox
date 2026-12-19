@@ -94,9 +94,11 @@
   98%, 100% { transform: translateY(-36px); }
 }
 
+/* The reply has five seconds to drift in, so it goes 150px at most, 30px a second: a long reply
+   shows a little more of itself and the rest is read by opening the row. */
 @keyframes roll-x {
   0%, 34% { transform: translateX(0); }
-  84%, 100% { transform: translateX(min(0px, calc(252px - 100%))); }
+  84%, 100% { transform: translateX(max(-150px, min(0px, calc(252px - 100%)))); }
 }
 
 @keyframes band-cut {

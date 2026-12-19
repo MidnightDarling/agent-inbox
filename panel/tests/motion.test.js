@@ -51,3 +51,18 @@ test('no style sheet or script reaches for the network', () => {
   // The one address allowed is the name of the SVG vocabulary, which is never fetched.
   for (const name of scripts) assert.doesNotMatch(read(`scripts/${name}`), /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|['"`]https?:\/\/(?!www\.w3\.org\/2000\/svg['"`])|['"`]\/\/\w/, name);
 });
+
+test('a long reply drifts along its line no faster than it can be read', () => {
+  // A real reply can be a couple of hundred characters, far wider than its line. The line has a
+  // fixed time to move in, so the distance it may cover has to be limited, or the speed is not.
+  const READABLE = 40; // px a second
+  const css = read(`styles/${RICH}`);
+  const seconds = Number(css.match(/\.rx\s*\{[^}]*animation:\s*roll-x\s+([\d.]+)s/)[1]);
+  const frames = css.match(/@keyframes roll-x\s*\{([\s\S]*?\})\s*\}/)[1];
+  const [, rests] = frames.match(/0%,\s*([\d.]+)%\s*\{\s*transform:\s*translateX\(0\)/);
+  const [, arrives, end] = frames.match(/([\d.]+)%,\s*100%\s*\{\s*transform:\s*translateX\(([^;]+)\);/);
+  const limit = end.match(/^max\(-([\d.]+)px,/);
+  assert.ok(limit, `the line may travel any distance: ${end}`);
+  const moving = seconds * (Number(arrives) - Number(rests)) / 100;
+  assert.ok(Number(limit[1]) / moving <= READABLE, `${limit[1]}px in ${moving}s`);
+});
