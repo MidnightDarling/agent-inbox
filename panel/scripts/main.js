@@ -1,9 +1,11 @@
-// Where the panel starts: make the state, bring each part to life, and redraw every part
+// Where the panel starts: get the state, bring each part to life, and redraw every part
 // whenever the state changes.
 
+import { adopt, records } from './data/adopt.js';
 import { arrival, snapshot } from './data/mock.js';
+import { firstState, pendingReads } from './data/source.js';
 import { enter, mountFrame } from './frame.js';
-import { hosted, keepFitted, watchVisibility } from './host.js';
+import { host, hosted, keepFitted, ready, watchVisibility } from './host.js';
 import { receive } from './model/inbox.js';
 import { mountNav } from './nav.js';
 import { mountRail } from './rail.js';
@@ -15,6 +17,8 @@ import { mountUsage } from './views/usage.js';
 
 /** Seconds between two replies of the demonstration. */
 const DEMO_PACE = 9;
+/** How long, in ms, the settings rest before they are saved, so a dragged level is saved once. */
+const SAVE_REST = 250;
 
 const now = () => Date.now() / 1000;
 const options = new URLSearchParams(location.search);
@@ -30,11 +34,51 @@ function demonstrate(store) {
   }, DEMO_PACE * 1000);
 }
 
-function start() {
+// The window hands over a new snapshot whenever the records change. One that arrives before
+// the panel is ready for it is kept, so it is not lost.
+let waiting = null;
+window.agentInbox = { receive: (raw) => { waiting = raw; } };
+
+/**
+ * Keep the window's records in step with what is done on the page (replies read here, settings
+ * changed), and take over the snapshots it hands over. `whole` is false while the settings
+ * are still to come, because the first snapshot could not be had.
+ */
+function keep(store, whole) {
+  let resting = 0;
+  let complete = whole;
+  const reads = pendingReads();
+  store.subscribe((state, before) => {
+    if (state.replies !== before.replies) {
+      const unread = new Set(before.replies.filter((reply) => reply.unread).map((reply) => reply.id));
+      for (const reply of state.replies) {
+        if (reply.unread || !unread.has(reply.id)) continue;
+        reads.add(reply.id);
+        host.read(reply.id);
+      }
+    }
+    if (complete && state.settings !== before.settings) {
+      clearTimeout(resting);
+      resting = setTimeout(() => host.save(store.get().settings), SAVE_REST);
+    }
+  });
+  const receive = (raw) => store.set((state) => {
+    // What is being done on the page (an open reply, a setting being changed) is left alone.
+    const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
+    complete = true;
+    return { ...next, replies: reads.over(next.replies) };
+  });
+  window.agentInbox = { receive };
+  if (waiting) receive(waiting);
+}
+
+async function start() {
   if (hosted()) document.documentElement.dataset.host = 'window';
-  // The panel is not connected to the real records yet: it starts from made-up data.
-  const first = snapshot(now());
-  const store = createStore(options.get('motion') === 'rich' ? withSettings(first, { motion: 'rich' }) : first);
+  const { state: first, live, whole } = await firstState({
+    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now()),
+  });
+  // Starting in rich motion is for looking at made-up data; with the real records the saved setting stands.
+  const store = createStore(!live && options.get('motion') === 'rich' ? withSettings(first, { motion: 'rich' }) : first);
   const parts = [
     mountFrame(document),
     mountRail(document.querySelector('.rail'), store),
@@ -49,6 +93,7 @@ function start() {
   };
   store.subscribe(draw);
   draw(store.get(), null);
+  if (live) keep(store, whole);
   keepFitted(document.getElementById('stage'));
   let entered = false;
   watchVisibility(() => {

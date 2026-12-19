@@ -5,11 +5,15 @@ keyboard, and shows `index.html` drawn by the system's own web engine (WKWebView
 WebView2 on Windows, both through `pywebview`). The window is cropped to the panel and
 follows its height.
 
-The page is not connected to the real records yet: it shows made-up data.
+By default the page shows the real records, read through `service.py`. With `--mock` it shows
+made-up data and nothing is read.
 """
+import json
+import logging
 import math
 from pathlib import Path
 import sys
+import threading
 
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
@@ -21,7 +25,10 @@ WIDTH = PANEL_WIDTH + 2 * MARGIN
 INSET = 24
 # The compact panel is only its header and the app bar.
 LOWEST = 2 * MARGIN + 52
-OPTIONS = {"--demo": "demo", "--rich": "motion=rich"}
+OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich"}
+DATA = "--data="
+LOG = "panel.log"
+RECEIVE = "window.agentInbox && window.agentInbox.receive(%s)"
 
 MEASURE = "Math.ceil(document.getElementById('stage').getBoundingClientRect().height)"
 ROOM = "document.documentElement.style.setProperty('--room', '%dpx')"
@@ -44,12 +51,22 @@ def window_height(asked, tallest):
     return max(LOWEST, min(int(tallest), round(asked)))
 
 
-class Bridge:
-    """What the page may ask of the window. Only the public methods can be called from the page."""
+def data_folder(arguments):
+    """The folder named by `--data=`, for trying the panel without touching the real history, or None."""
+    named = [argument[len(DATA):] for argument in arguments if argument.startswith(DATA)]
+    return named[-1] if named and named[-1] else None
 
-    def __init__(self):
+
+class Bridge:
+    """What the page may ask of the window. Only the public methods can be called from the page.
+
+    `service` is the link to the real records, or None when the page shows made-up data.
+    """
+
+    def __init__(self, service=None):
         self._window = None
         self._tallest = LOWEST
+        self._service = service
 
     def _attach(self, window, tallest):
         self._window = window
@@ -65,18 +82,37 @@ class Bridge:
     def pin(self, on):
         """Keep the window above the others, or let them cover it."""
         self._window.on_top = on is True
+        if self._service:
+            self._service.remember("pinned", on is True)
         return True
+
+    def snapshot(self):
+        """Everything the page shows, or None when it is to use made-up data."""
+        return self._service.snapshot() if self._service else None
+
+    def read(self, key):
+        """Mark one reply read."""
+        return self._service.read(key) if self._service else None
+
+    def open(self, key):
+        """Open a reply's conversation in its own app."""
+        return self._service.open(key) if self._service else None
+
+    def save(self, settings):
+        """Keep the page's settings."""
+        return self._service.save(settings) if self._service else None
 
     def put_away(self):
         """Take the panel off the screen.
 
         Nothing can bring it back yet (there is no menu bar icon), so for now this ends the program.
         """
-        self._window.destroy()
-        return True
+        return self.quit()
 
     def quit(self):
         """End the program."""
+        if self._service:
+            self._service.stopped.set()
         self._window.destroy()
         return True
 
@@ -91,22 +127,57 @@ def place(window, bridge, screen, left):
     window.show()
 
 
+def create(arguments):
+    """The window with its bridge and, unless made-up data was asked for, its link to the real records."""
+    import webview
+
+    # Only the bare header drags the window, not the keys that sit on it.
+    webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True
+    live = None
+    if "--mock" not in arguments:
+        from service import Service
+        live = Service(data_folder(arguments))
+        # What goes wrong while reading is written beside the panel's history. Only kinds of error are written, never what a record says.
+        logging.basicConfig(filename=live.folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s")
+    bridge = Bridge(live)
+    pinned = live.prefs().get("pinned", True) is not False if live else True
+    window = webview.create_window(
+        "Agent Inbox", url=address(arguments), js_api=bridge, width=WIDTH, height=900, hidden=True,
+        frameless=True, transparent=True, on_top=pinned, focus=False, easy_drag=False, resizable=False,
+        shadow=False,
+    )
+    window.events.loaded += lambda: place(window, bridge, webview.screens[0], "--left" in arguments)
+    if live:
+        window.events.loaded += once(threading.Thread(target=live.watch, args=(hand_over(window),), daemon=True).start)
+    return window, live
+
+
+def once(act):
+    """A function that carries out `act` the first time it is called and does nothing after: the page may load again."""
+    done = threading.Event()
+
+    def first():
+        if not done.is_set():
+            done.set()
+            act()
+    return first
+
+
+def hand_over(window):
+    """The function that gives the page a new snapshot whenever the records have changed."""
+    return lambda snapshot: window.evaluate_js(RECEIVE % json.dumps(snapshot))
+
+
 def main(arguments):
     import webview
 
     if not PAGE.is_file():
         print(f"{PAGE} is missing.", file=sys.stderr)
         return 1
-    # Only the bare header drags the window, not the keys that sit on it.
-    webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True
-    bridge = Bridge()
-    window = webview.create_window(
-        "Agent Inbox", url=address(arguments), js_api=bridge, width=WIDTH, height=900, hidden=True,
-        frameless=True, transparent=True, on_top=True, focus=False, easy_drag=False, resizable=False,
-        shadow=False,
-    )
-    window.events.loaded += lambda: place(window, bridge, webview.screens[0], "--left" in arguments)
+    _, live = create(arguments)
     webview.start()
+    if live:
+        live.stopped.set()
     return 0
 
 

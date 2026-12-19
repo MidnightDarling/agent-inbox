@@ -2,7 +2,7 @@
 // drawer of all the sounds where the chosen row is a raised card with a white check key.
 
 import { el, flag, mark, picture, replay, say } from '../dom.js';
-import { TONES, bars, toneOf } from '../model/tones.js';
+import { bars, offered, toneOf } from '../model/tones.js';
 import { withSettings, withUi } from '../store.js';
 
 const CHEVRON = '<svg aria-hidden="true" class="chev" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -56,7 +56,9 @@ export function toneSelect(app, up, store) {
     clearTimeout(lingering);
     lingering = setTimeout(shut, LINGER);
   };
-  const options = TONES.map((tone, at) => option(tone, at, list, pick));
+  // Which sounds exist does not change while the panel runs.
+  const tones = offered(store.get());
+  const options = tones.map((tone, at) => option(tone, at, list, pick));
   list.append(...options.map((entry) => entry.node));
   const drawer = el('div', { class: up ? 'drawer up' : 'drawer', role: 'listbox', on: {
     click: (event) => event.stopPropagation(),
@@ -83,7 +85,7 @@ export function toneSelect(app, up, store) {
     if (!open && drawer.contains(document.activeElement)) trigger.focus();
     drawer.inert = !open;
     mark(drawer, 'aria-label', label);
-    list.style.setProperty('--at', Math.max(0, TONES.indexOf(tone)));
+    list.style.setProperty('--at', Math.max(0, tones.indexOf(tone)));
     options.forEach((entry) => {
       entry.node.classList.toggle('on', entry.tone === tone);
       mark(entry.node, 'aria-selected', entry.tone === tone);

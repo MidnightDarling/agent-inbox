@@ -14,6 +14,8 @@ export const TICKS = Math.floor((TRACK + 3) / STEP);
 const CLEAR = 5;
 /** Height of the dot column for one day, in dots. */
 const DOTS = 6;
+/** A recorded figure older than this, in seconds, is no longer shown as if it were live. */
+const FRESH = 600;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -71,10 +73,10 @@ export function hasUsage(state, id) {
 }
 
 function days(week, words) {
-  const values = week?.values ?? [];
+  const values = Array.isArray(week.values) ? week.values : [];
   return words.dayNames.map((label, at) => {
     const value = percent(values[at]);
-    return { label, dots: value ? Math.max(1, Math.round((DOTS * value) / 100)) : 0, today: at === week?.today };
+    return { label, dots: value ? Math.max(1, Math.round((DOTS * value) / 100)) : 0, today: at === week.today };
   });
 }
 
@@ -92,6 +94,15 @@ function warning(windows, words) {
   return soonest ? words.runsOut(soonest.window.label, span(soonest.hoursLeft, words)) : '';
 }
 
+/**
+ * The quiet line at the top of a card: when the first window resets, or, for a figure that
+ * is not live (it has no reset time, or was recorded a while ago), how old it is.
+ */
+function note(entry, first, now, words) {
+  const old = Number.isFinite(entry.updatedAt) && now - entry.updatedAt > FRESH;
+  return first.share === null || old ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
+}
+
 /** Everything a quota card shows, ready to draw. */
 export function quota(entry, now, words, language) {
   const windows = entry.windows.map((window) => ({
@@ -105,12 +116,12 @@ export function quota(entry, now, words, language) {
     percent: first.used,
     label: first.label,
     chip: warning(windows, words),
-    reset: first.share === null ? '' : countdown(first.resetsAt - now, words),
+    reset: note(entry, first, now, words),
     ruler: ruler(first.used, first.share),
     barLabel: words.used(first.label, first.used),
     others: others.map((window) => ({ label: window.label, percent: window.used, aria: words.used(window.label, window.used) })),
     pills: others.length * 19 + 2,
-    days: days(entry.week, words),
+    days: entry.week ? days(entry.week, words) : null,
     resets: windows.map((window) => ({
       label: window.label,
       clock: window.share === null ? '—' : clock(window.resetsAt, now, language),

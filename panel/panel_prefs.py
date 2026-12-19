@@ -1,0 +1,73 @@
+"""The panel's settings: reading them, giving them to the page, and taking them back from it.
+
+The page is not trusted: every value it sends is checked, and one that makes no sense is left out.
+"""
+import json
+import logging
+
+import alerts
+import feeds
+import languages
+
+# The panel's name for each app, in the order of feeds.NAMES.
+IDS = ("gpt", "ag", "claude", "zcode", "kimi", "hermes")
+MOTIONS = ("calm", "rich")
+
+
+def load(path):
+    try:
+        data = json.loads(path.read_text("utf8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        logging.warning("Settings in %s could not be read: %s", path.name, type(error).__name__)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def connected(prefs):
+    """Whether each app, in the order of IDS, is connected. With no saved choice, none is."""
+    visible = prefs.get("visible")
+    return [isinstance(visible, list) and name in visible for name in feeds.NAMES]
+
+
+def page_settings(prefs):
+    """Saved settings in the shape the page uses."""
+    sound, tones, volume = alerts.read_options(prefs)
+    return {
+        "language": languages.language(prefs.get("language")),
+        "motion": prefs["motion"] if isinstance(prefs.get("motion"), str) and prefs["motion"] in MOTIONS else MOTIONS[0],
+        # Starting at login is not connected yet: the page leaves that line out.
+        "startup": None,
+        "sync": prefs.get("sync_reads", True) is not False,
+        "sound": sound,
+        "volume": volume,
+        "tones": dict(zip(IDS, tones)),
+        "hidden": {name: not on for name, on in zip(IDS, connected(prefs))},
+    }
+
+
+def merged(prefs, settings):
+    """`prefs` with the page's settings taken over. The page is not trusted: a value that makes no sense is left out."""
+    if not isinstance(settings, dict):
+        raise ValueError("not a set of settings")
+    now = page_settings(prefs)
+    language, motion, volume = settings.get("language"), settings.get("motion"), settings.get("volume")
+    tones, hidden = settings.get("tones"), settings.get("hidden")
+    if isinstance(language, str) and language in languages.LANGUAGES:
+        now["language"] = language
+    if isinstance(motion, str) and motion in MOTIONS:
+        now["motion"] = motion
+    for name in ("sync", "sound"):
+        if isinstance(settings.get(name), bool):
+            now[name] = settings[name]
+    if type(volume) is int and 1 <= volume <= 100:
+        now["volume"] = volume
+    if isinstance(tones, dict):
+        chosen = {name: tone for name, tone in tones.items() if isinstance(tone, str) and tone in alerts.TONE_NAMES}
+        now["tones"] = {name: chosen.get(name, tone) for name, tone in now["tones"].items()}
+    if isinstance(hidden, dict):
+        now["hidden"] = {name: hidden[name] if isinstance(hidden.get(name), bool) else off for name, off in now["hidden"].items()}
+    return {**prefs, "language": now["language"], "motion": now["motion"], "sync_reads": now["sync"], "sound": now["sound"],
+            "volume": now["volume"], "tones": [now["tones"][name] for name in IDS],
+            "visible": [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]}

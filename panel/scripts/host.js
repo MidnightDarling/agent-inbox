@@ -22,7 +22,32 @@ export const host = {
   quit: () => ask('quit'),
   /** Make the window as tall as the panel, in px. Answers true once the window has done it. */
   fit: (height) => ask('fit', height),
+  /** Everything the panel shows, from the real records; null when the page is to use made-up data. */
+  snapshot: () => ask('snapshot'),
+  /** Mark one reply read in the panel's history. */
+  read: (id) => ask('read', id),
+  /** Open a reply's conversation in its own app. */
+  open: (id) => ask('open', id),
+  /** Keep the settings. */
+  save: (settings) => ask('save', settings),
 };
+
+/** How long, in ms, the page waits for the window's requests before it goes on without them. */
+const PATIENCE = 5000;
+
+/**
+ * Resolves with true once the window's requests can be made, or with false if they have not
+ * become available in time. The window puts its request object on the page before the
+ * requests themselves, so the object being there is not enough.
+ */
+export const ready = () => new Promise((resolve) => {
+  if (typeof window.pywebview?.api?.fit === 'function') return resolve(true);
+  const giveUp = setTimeout(() => resolve(false), PATIENCE);
+  window.addEventListener('pywebviewready', () => {
+    clearTimeout(giveUp);
+    resolve(true);
+  }, { once: true });
+});
 
 /** Whether the page was opened by the panel's own window. */
 export const hosted = () => new URLSearchParams(location.search).has('hosted');

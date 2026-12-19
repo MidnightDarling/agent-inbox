@@ -2,7 +2,9 @@
 
 Agent Inbox's own front-end: the panel drawn with web technology and shown by the system's own web engine (WKWebView on macOS, WebView2 on Windows, through `pywebview`), with no bundled browser and no network use.
 
-It replaces the experiment in `../webshell/`, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works. The data is still made up: the panel is not connected to the real records yet.
+It replaces the experiment in `../webshell/`, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
+
+It shows the real records, through the project's own readers (`service.py`). An app is read only once it is ticked in the setup view; with none ticked, nothing is read.
 
 ## Quick start
 
@@ -32,8 +34,10 @@ Run it:
 
 | Option | What it does |
 |--------|--------------|
-| (none) | The panel with made-up data, economy motion |
-| `--demo` | A made-up reply arrives every nine seconds, six in all |
+| (none) | The panel with the real records of the connected apps |
+| `--mock` | Made-up data; nothing is read and nothing is saved |
+| `--demo` | With `--mock`: a made-up reply arrives every nine seconds, seven in all |
+| `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
 | `--rich` | Start with the rich motion setting |
 | `--left` | Place the window at the left of the screen |
 
@@ -65,9 +69,12 @@ The existing Qt panel uses about 61 MB.
 - `scripts/main.js`: where the panel starts. `store.js` holds the state, which is never changed in place.
 - `scripts/model/`: what each view shows, worked out from the state as pure functions.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
-- `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only four requests it accepts.
+- `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
+- `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
+- `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged, and keeps the panel's settings in `panel.json` beside the old panel's `settings.json`, which it reads once and never writes.
+- `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
 - `scripts/strings.js`: every word the panel says, in each language.
-- `scripts/data/mock.js`: the made-up data, in the shape the real data will take.
+- `scripts/data/mock.js`: the made-up data, in the shape of the real data.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
 
 ## Tests
@@ -80,11 +87,11 @@ node --test
 python3 -B -m unittest discover -s tests
 ```
 
-The project's Windows workflow does not run these yet.
+The Python tests use made-up records in throwaway folders; they read nothing real. The project's Windows workflow does not run these yet.
 
 ## Not done yet
 
-- Real data: replies from the existing readers, Claude usage from `usage.py`. Until then "open conversation", the usage switch, refresh and every setting change only what the page holds, and nothing is saved.
+- Real data is connected for the six apps of the existing readers, for marking read, opening a conversation, sounds, Claude's usage and the settings. Still missing: Grok (its reader is on another branch), the names of Hermes agents, usage for apps other than Claude, start at login (the line is left out), and showing a source that cannot be read. The usage switch and refresh still change only what the page holds.
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
 - Clicks on the see-through margin around the panel, the Dock icon, and focus on launch have not been checked.
 - Windows has not been tried.

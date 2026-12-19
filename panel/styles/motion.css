@@ -1,6 +1,12 @@
 /* Motion that answers one event and then stops. Nothing in this file, or in any file but
    motion-rich.css, repeats: an idle panel does not move. tests/motion.test.js holds that line. */
 
+/* Until the panel has something to show and comes on screen, it is not drawn at all. */
+.shell:not(.rise),
+.perch:not(.peek) {
+  visibility: hidden;
+}
+
 /* The panel comes on screen: it rises out of a blur, and Clawd climbs onto its top edge. */
 .shell.rise {
   animation: shell-rise .85s var(--out) .05s both;

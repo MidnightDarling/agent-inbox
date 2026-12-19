@@ -32,8 +32,11 @@ function drawPills(holder, others) {
 }
 
 function drawWells(dayRow, resetList, card) {
-  resize(dayRow, card.days.length, day);
-  card.days.forEach((entry, at) => {
+  // An app that keeps no record of the week has no week to show.
+  const days = card.days ?? [];
+  dayRow.parentElement.hidden = card.days === null;
+  resize(dayRow, days.length, day);
+  days.forEach((entry, at) => {
     const column = dayRow.children[at];
     column.classList.toggle('today', entry.today);
     column.firstElementChild.firstElementChild.style.height = `${entry.dots * 8}px`;

@@ -15,6 +15,9 @@ export const SHAPES = {
 /** The sounds in the order the list shows them. */
 export const TONES = Object.keys(SHAPES);
 
+/** The sounds to offer: those the window can play, or all of them when it did not say. */
+export const offered = (state) => (state.sounds ? TONES.filter((tone) => state.sounds.includes(tone)) : TONES);
+
 /** The heights of a sound's bars, in px. */
 export const bars = (tone) => (SHAPES[tone] ?? SHAPES.off).map((height) => Math.max(2, Math.round(height * 0.78)));
 

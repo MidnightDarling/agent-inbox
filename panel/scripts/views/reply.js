@@ -3,6 +3,7 @@
 
 import { el, flag, picture, say } from '../dom.js';
 import { figure } from '../figures.js';
+import { host } from '../host.js';
 import { leaveFor, toggleReply } from '../model/inbox.js';
 import { ago } from '../model/time.js';
 
@@ -26,10 +27,10 @@ function step({ sign, label, time }) {
     picture(DONE));
 }
 
-/** What the drawer holds: the steps, the whole reply when the line could not show it all, and the way out. */
+/** What the drawer holds: the steps, what was said (in full where the record has it), and the way out. */
 function drawer(reply, open) {
-  const more = reply.full && reply.full !== reply.body;
-  return [...reply.steps.map(step), more ? el('p', { class: 'dp', text: reply.full }) : null, open].filter(Boolean);
+  const said = reply.full || reply.body;
+  return [...reply.steps.map(step), said ? el('p', { class: 'dp', text: said }) : null, open].filter(Boolean);
 }
 
 function heading(reply, strip) {
@@ -74,7 +75,10 @@ export function replyPart(reply, env) {
     mouseenter: stamp,
   } }, el('span', { class: 'strip', 'aria-hidden': 'true', text: env.strip }), slot, head.node, time, picture(CHEVRON));
   const leave = el('span');
-  const open = el('div', { class: 'lk' }, el('button', { type: 'button', on: { click: () => env.store.set((state) => leaveFor(state, reply.id)) } }, leave, picture(OUT)));
+  const open = el('div', { class: 'lk' }, el('button', { type: 'button', on: { click: () => {
+    host.open(reply.id);
+    env.store.set((state) => leaveFor(state, reply.id));
+  } } }, leave, picture(OUT)));
   const inner = el('div', { class: 'dr-in' });
   const node = el('div', { class: 'item' }, row, el('div', { class: 'dr fold-y' }, inner));
   let drawn = null;
@@ -95,14 +99,17 @@ export function replyPart(reply, env) {
     face.update(next);
     flag(row, 'aria-expanded', next.open);
     name(next.agent);
-    say(head.title, next.title);
-    say(head.again, next.title);
-    say(head.body, next.body);
+    // A reply with no title is named after its app; one with no words says that the answer is done.
+    const named = next.title || env.text().conversation(next.appName ?? '');
+    const title = next.question ? env.text().choose(named) : named;
+    say(head.title, title);
+    say(head.again, title);
+    say(head.body, next.body || env.text().finished);
     say(leave, env.text().openConversation);
     time.dataset.at = next.at;
     stamp();
     // The drawer is only built again when what it shows has changed, so an open one keeps its place.
-    const shape = JSON.stringify([next.steps, next.full]);
+    const shape = JSON.stringify([next.steps, next.full, next.body]);
     if (shape !== drawn) inner.replaceChildren(...drawer(next, open));
     drawn = shape;
     inner.inert = !next.open;

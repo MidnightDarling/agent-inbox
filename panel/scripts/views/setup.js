@@ -1,7 +1,7 @@
 // The setup view, the panel's third view: language, motion, start-up, sounds, which apps are
 // shown and what each one plays, and at the very bottom the way out of the program.
 
-import { el, flag, mark, picture, say } from '../dom.js';
+import { arrange, el, flag, mark, picture, say } from '../dom.js';
 import { flatMark } from '../figures.js';
 import { host } from '../host.js';
 import { setHidden } from '../model/inbox.js';
@@ -26,22 +26,23 @@ function general(store) {
   const language = segment(LANGUAGES.map((entry) => entry.code), (code) => set(store, { language: code }));
   const motionLabel = explained();
   const motion = segment(MOTIONS, (value) => set(store, { motion: value }));
-  const switches = ['startup', 'sync'].map((name) => ({
-    name,
-    label: explained(),
-    control: toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] }))),
-  }));
-  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node),
-    ...switches.map((entry) => line(entry.label.node, entry.control.node)));
+  const switches = ['startup', 'sync'].map((name) => {
+    const label = explained();
+    const control = toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] })));
+    return { name, label, control, node: line(label.node, control.node) };
+  });
+  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), ...switches.map((entry) => entry.node));
   const update = ({ settings }, text) => {
     say(cap, text.general);
     say(languageLabel, text.language);
     language.update(settings.language, LANGUAGE_NAMES, text.language);
     motionLabel.update(text.motion, text.motionTip);
     motion.update(settings.motion, text.motions, text.motion);
-    switches.forEach(({ name, label, control }) => {
+    switches.forEach(({ name, label, control, node: row }) => {
+      // null means the window cannot do this yet, so the line is left out.
+      row.hidden = settings[name] === null;
       label.update(text[name], text[`${name}Tip`]);
-      control.update(settings[name], text[name]);
+      control.update(settings[name] === true, text[name]);
     });
   };
   return { node, update };
@@ -87,18 +88,26 @@ function appLine(app, row, store) {
   return { node, update };
 }
 
-function apps(store, list) {
+function apps(store) {
   const cap = el('p', { class: 'cap' });
   const restore = el('button', { type: 'button', class: 'tl', on: { click: () => set(store, { tones: {} }) } });
-  const lines = list.map((app, row) => appLine(app, row, store));
-  const node = section(el('div', { class: 'sect-head' }, cap, restore), ...lines.map((entry) => entry.node));
+  const node = section(el('div', { class: 'sect-head' }, cap, restore));
+  let lines = new Map();
+  let current = null;
+  let words = null;
+  // The list of apps can arrive after the view was made, when the first look at the records failed.
+  const make = (app) => {
+    const line = appLine(app, current.apps.indexOf(app), store);
+    return { node: line.node, update: () => line.update(current, words) };
+  };
   const update = (state, text) => {
     const changed = tonesChanged(state);
+    [current, words] = [state, text];
     say(cap, text.apps);
     say(restore, text.resetSounds);
     restore.classList.toggle('gone', !changed);
     restore.disabled = !changed;
-    lines.forEach((entry) => entry.update(state, text));
+    lines = arrange(node, lines, state.apps, (app) => app.id, make, 1);
   };
   return { node, update };
 }
@@ -108,7 +117,7 @@ export function mountSetup(root, store) {
   const { content } = scrollBody(root);
   const version = el('span', { class: 'num ver' });
   const quit = el('button', { type: 'button', class: 'tl', on: { click: () => host.quit() } });
-  const parts = [general(store), sounds(store), apps(store, store.get().apps)];
+  const parts = [general(store), sounds(store), apps(store)];
   content.className = 'sbody';
   content.append(...parts.map((part) => part.node), el('div', { class: 'sfoot' }, version, quit));
   // A press anywhere else, or Escape, shuts an open list of sounds.

@@ -14,6 +14,12 @@ class AddressTest(unittest.TestCase):
 
     def test_options_are_passed_on_and_unknown_ones_are_not(self):
         self.assertEqual(app.address(["--rich", "--demo", "--nonsense"]), app.PAGE.as_uri() + "?hosted&demo&motion=rich")
+        self.assertEqual(app.address(["--mock", "--data=/tmp/x"]), app.PAGE.as_uri() + "?hosted&mock")
+
+    def test_a_folder_can_be_named_for_trying_the_panel_out(self):
+        self.assertEqual(app.data_folder(["--rich", "--data=/tmp/a", "--data=/tmp/b"]), "/tmp/b")
+        self.assertIsNone(app.data_folder(["--rich"]))
+        self.assertIsNone(app.data_folder(["--data="]))
 
 
 class WindowHeightTest(unittest.TestCase):
@@ -31,13 +37,26 @@ class WindowHeightTest(unittest.TestCase):
 
 
 class BridgeTest(unittest.TestCase):
-    def test_only_the_four_requests_can_be_made_from_the_page(self):
+    def test_only_these_requests_can_be_made_from_the_page(self):
         public = sorted(name for name in dir(app.Bridge) if not name.startswith("_"))
-        self.assertEqual(public, ["fit", "pin", "put_away", "quit"])
+        self.assertEqual(public, ["fit", "open", "pin", "put_away", "quit", "read", "save", "snapshot"])
+
+    def test_without_real_records_the_page_is_told_to_use_made_up_data(self):
+        bridge = app.Bridge()
+        self.assertEqual((bridge.snapshot(), bridge.read("c:x"), bridge.open("c:x"), bridge.save({})), (None, None, None, None))
 
 
     def test_a_request_to_fit_before_the_window_is_in_place_is_declined(self):
         self.assertIs(app.Bridge().fit(700), False)
+
+
+class OnceTest(unittest.TestCase):
+    def test_the_watch_is_started_once_however_often_the_page_loads(self):
+        calls = []
+        start = app.once(lambda: calls.append(1))
+        start()
+        start()
+        self.assertEqual(calls, [1])
 
 
 if __name__ == "__main__":

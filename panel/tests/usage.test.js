@@ -97,3 +97,14 @@ test('figures fetched on request say how old they are, in words that still read 
   assert.equal(quota(entry(30 * 3600), NOW, zh, 'zh-CN').updated, '30 小时前更新');
   assert.equal(quota({ ...entry(0), updatedAt: null }, NOW, zh, 'zh-CN').updated, '');
 });
+
+test('a recorded figure that is no longer fresh says how old it is instead of counting down', () => {
+  const entry = (age, resetsAt) => ({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt }], week: null, updatedAt: NOW - age });
+  assert.equal(quota(entry(60, NOW + 3600), NOW, zh, 'zh-CN').reset, '1 小时 00 分后重置');
+  assert.equal(quota(entry(3 * 3600, NOW + 3600), NOW, zh, 'zh-CN').reset, '3 小时前更新');
+  assert.equal(quota(entry(60, null), NOW, zh, 'zh-CN').reset, '1 分钟前更新');
+});
+
+test('an app that keeps no record of the week has no week to show', () => {
+  assert.equal(quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], week: null }, NOW, zh, 'zh-CN').days, null);
+});

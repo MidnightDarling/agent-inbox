@@ -19,7 +19,7 @@ export function groups(state) {
       const mine = state.replies.filter((reply) => reply.app === app.id).sort(newestFirst);
       const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).map((reply) => {
         const open = reply.id === openReply;
-        return { ...reply, open, lit: reply.unread || open };
+        return { ...reply, open, lit: reply.unread || open, appName: app.name };
       });
       return { app, rows, shown: chosen === ALL || chosen === app.id };
     })

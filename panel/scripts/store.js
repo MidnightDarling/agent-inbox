@@ -22,6 +22,9 @@ export function createStore(initial) {
   };
 }
 
+/** What the panel shows when it opens, before anyone has touched it. */
+export const initialUi = () => ({ view: 'inbox', app: 'all', openReply: null, openUsage: 'claude', openTone: null, compact: false, pinned: true });
+
 /** A copy of `state` with some of its `ui` fields replaced. */
 export const withUi = (state, fields) => ({ ...state, ui: { ...state.ui, ...fields } });
 

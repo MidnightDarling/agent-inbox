@@ -1,5 +1,6 @@
-// Made-up data in the shape the window will hand over once the panel is connected to the real
-// records. Times are set relative to the moment the panel opens, so the mock never looks stale.
+// Made-up data in the shape the window hands over when the panel shows the real records. Times are set relative to the moment the panel opens, so the mock never looks stale.
+
+import { initialUi } from '../store.js';
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -106,7 +107,7 @@ export function snapshot(now) {
     usageAllowed: { claude: true, gpt: true, ag: true, kimi: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', kimi: 'glass', zcode: 'drum', hermes: 'flute', grok: 'pulse' } },
     settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, sound: true, volume: 55, tones: {}, hidden: {} },
-    ui: { view: 'inbox', app: 'all', openReply: null, openUsage: 'claude', openTone: null, compact: false, pinned: true },
+    ui: initialUi(),
   };
 }
 
