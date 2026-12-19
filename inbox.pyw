@@ -496,11 +496,13 @@ class Panel(QWidget):
     def at(self,pos):
         return next(((key,tip) for rect,key,tip in self.hits if rect.contains(pos)),(None,''))
     def wheelEvent(self,e):
-        if self.compact:return
+        # A touchpad also reports sideways movement and the start and end of a gesture.
+        turn=e.angleDelta().y() or e.pixelDelta().y()
+        if self.compact or not turn:return
         slot,inside=divmod(e.position().toPoint().y()-TOP,self.block)
         if slot not in range(min(self.shown,len(self.visible_ids))):return
         a=self.visible_ids[self.first+slot]
-        step=-1 if (e.angleDelta().y() or e.pixelDelta().y())>0 else 1
+        step=-1 if turn>0 else 1
         hidden=len(self.visible_ids)-self.shown
         offset=max(0,min(len(self.items[a])-self.display_rows,self.offsets[a]+step))
         # Over a title, or at the end of a group's replies, the wheel moves through the groups.
