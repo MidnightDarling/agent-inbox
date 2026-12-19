@@ -7,9 +7,14 @@
   position: relative;
 }
 
+/* The line that parts a group from the one above it. */
 .rule {
   height: 1px;
   background: rgba(255, 255, 255, .06);
+}
+
+.grp.first .rule {
+  display: none;
 }
 
 /* The highlight that slides to the row under the pointer, and turns into a white key while pressed. */
