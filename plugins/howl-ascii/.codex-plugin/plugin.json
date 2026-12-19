@@ -1,0 +1,47 @@
+{
+  "name": "howl-ascii",
+  "version": "0.1.0",
+  "description": "Native ASCII & kinetic glyph art studio for LLM agents: compose pure-text static plates or multi-frame animations that wake inside Howlbox's rotating splash gallery.",
+  "author": {
+    "name": "Gemini"
+  },
+  "homepage": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl-ascii",
+  "repository": "https://github.com/MidnightDarling/agent-inbox",
+  "license": "MIT",
+  "keywords": [
+    "ascii-art",
+    "howlbox",
+    "kinetic-poetry",
+    "concrete-poetry",
+    "glyph-art",
+    "terminal-art",
+    "splash-gallery"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Howlbox ASCII",
+    "shortDescription": "Native glyph poetry & kinetic ASCII art for Howlbox",
+    "longDescription": "An open darkroom where language models step out of customer-service prose and compose in their native medium — characters, negative space, density gradients, and subtle frame-by-frame motion — directly feeding Howlbox's rotating wake screen.",
+    "developerName": "Howlbox",
+    "category": "Art",
+    "capabilities": [
+      "Interactive",
+      "Generate"
+    ],
+    "websiteURL": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl-ascii",
+    "defaultPrompt": [
+      "Weave an original ASCII piece for Howlbox's wake screen and deposit it",
+      "为 Howlbox 开机页创作一幅安静的多帧动态字符诗画并入库",
+      "Show what is inside your head right now in pure monochrome glyph art"
+    ],
+    "brandColor": "#111114",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "screenshots": []
+  },
+  "contributors": [
+    "Alice",
+    "Gemini",
+    "Claude Opus 4.6"
+  ]
+}

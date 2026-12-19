@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <!-- 10% safe margin baked in (26..230). Obsidian box below; voxel figure dancing on top edge; three drifting blocks escaping right. -->
+  <!-- The terminal box (unclosed stage) -->
+  <rect x="34" y="122" width="164" height="104" rx="26" fill="#0B0B0E" stroke="#E8E5DE" stroke-width="4"/>
+  <!-- Keycap glyph matrix inside the box (diagonal wake wave) -->
+  <g fill="#25252B">
+    <rect x="54" y="144" width="16" height="16" rx="3"/>
+    <rect x="76" y="144" width="16" height="16" rx="3" fill="#5A5A64"/>
+    <rect x="142" y="144" width="16" height="16" rx="3" fill="#5A5A64"/>
+    <rect x="164" y="144" width="16" height="16" rx="3"/>
+    <rect x="54" y="166" width="16" height="16" rx="3"/>
+    <rect x="76" y="166" width="16" height="16" rx="3"/>
+    <rect x="98" y="166" width="16" height="16" rx="3" fill="#5A5A64"/>
+    <rect x="164" y="166" width="16" height="16" rx="3" fill="#5A5A64"/>
+    <rect x="54" y="188" width="16" height="16" rx="3"/>
+    <rect x="76" y="188" width="16" height="16" rx="3"/>
+    <rect x="98" y="188" width="16" height="16" rx="3"/>
+    <rect x="120" y="188" width="16" height="16" rx="3" fill="#5A5A64"/>
+  </g>
+  <g fill="#F0EDE6">
+    <rect x="98" y="144" width="16" height="16" rx="3"/>
+    <rect x="120" y="144" width="16" height="16" rx="3"/>
+    <rect x="120" y="166" width="16" height="16" rx="3"/>
+    <rect x="142" y="166" width="16" height="16" rx="3"/>
+    <rect x="142" y="188" width="16" height="16" rx="3"/>
+    <rect x="164" y="188" width="16" height="16" rx="3"/>
+  </g>
+
+  <!-- Original voxel dancer perched on the top rim (-9 deg lean), never locked inside -->
+  <g transform="translate(100 120) rotate(-9)">
+    <!-- Feeler -->
+    <rect x="-6" y="-76" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <!-- Left raised arm -->
+    <rect x="-54" y="-76" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <rect x="-42" y="-64" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <!-- Wide body (7x3 blocks) -->
+    <rect x="-30" y="-64" width="84" height="36" rx="4" fill="#F0EDE6"/>
+    <!-- Right lowered arm -->
+    <rect x="54" y="-52" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <rect x="66" y="-40" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <!-- Standing left leg -->
+    <rect x="-18" y="-28" width="12" height="26" rx="2" fill="#F0EDE6"/>
+    <!-- Kicked-out right leg -->
+    <rect x="18" y="-28" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <rect x="30" y="-16" width="12" height="12" rx="2" fill="#F0EDE6"/>
+    <!-- Eyes -->
+    <rect x="-16" y="-50" width="10" height="10" rx="1.5" fill="#0B0B0E"/>
+    <rect x="28" y="-50" width="10" height="10" rx="1.5" fill="#0B0B0E"/>
+  </g>
+
+  <!-- Three drifting blocks escaping past the frame (DRIFT) -->
+  <rect x="194" y="76" width="15" height="15" rx="2.5" transform="rotate(14 201 83)" fill="#9A9892"/>
+  <rect x="210" y="50" width="12" height="12" rx="2" transform="rotate(28 216 56)" fill="#72706B"/>
+  <rect x="198" y="28" width="9" height="9" rx="1.5" transform="rotate(41 202 32)" fill="#52504C"/>
+</svg>
