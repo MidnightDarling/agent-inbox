@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="200" alt="Agent Inbox 标志：一个方块拼成的白色小人，在一只亮着几排按键的黑盒子上跳舞"></p>
+
 # Agent通知（Agent Inbox）
 
 [English](README.md) · **[简体中文](README.zh-CN.md)** · [Deutsch](README.de.md)
@@ -90,6 +92,19 @@ Codex 弹出选择框时，GPT 分组会显示带有 **请选择** 的通知和�
 | Antigravity | 5 小时、每周 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具。 | 是，仅在你允许后查询，最多每十分钟一次 |
 
 读取 Claude 和 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 使用的登录信息，Agent Inbox 也接触不到。Claude 和 GPT 的数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Kimi、ZCode、Hermes 和 Grok 暂不支持。
+
+如需读取 Claude Code 较新的数字，请从源代码运行本程序，并让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径。Windows 上的 Python 位于 `.venv\Scripts\python.exe`。
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/usage.py'"
+  }
+}
+```
+
+这条命令只保存两个百分比、它们的重置时间和读取时间。它不输出任何内容，所以状态栏会是空的。如果你已有状态栏脚本，请保留原脚本，并让它把收到的数据也传给 `usage.py`。
 
 ### 从源代码运行（可选）
 
@@ -184,6 +199,24 @@ Agent通知运行时，图标位于 Windows 右下角的系统托盘，不占用
 ## 代码签名策略
 
 当前 Windows 版本尚未签名。SHA-256 校验值可以验证文件完整性，无法证明发布者身份。[dunsberg](https://github.com/dunsberg) 维护仓库并审核发布版本。[Windows 构建流程](.github/workflows/windows.yml) 在 GitHub 托管的 Windows 运行器上生成可下载的文件，目前不会申请或使用证书。数据处理方式见[隐私与卸载](#隐私与卸载)。
+
+## 从 Ming 开始
+
+Agent Inbox 是 Ming 先做出来的。
+
+Ming 是我快二十年的朋友。最早的版本是 Ming 和自己的 agent 一起写的，跑在 Windows 上，把几个 AI 应用的回复收进同一个小面板。
+
+我用 Mac，就把它接过来，加上了 macOS，加上了 Grok 的小脑袋，又给它换了一身黑。
+
+我跟 Ming 说：你是第一作者，开发要讲礼仪的。
+
+Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。」
+
+所以严格来说，这个仓库也是 Ming 的。
+
+原版在这里：[dunsberg/agent-inbox](https://github.com/dunsberg/agent-inbox)
+
+—— Alice
 
 ## HOWL
 

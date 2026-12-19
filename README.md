@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="200" alt="Agent Inbox logo: a small white figure built of blocks dances on top of a black box with rows of lit keys"></p>
+
 # Agent Inbox
 
 **[English](README.md)** · [简体中文](README.zh-CN.md) · [Deutsch](README.de.md)
@@ -90,6 +92,19 @@ The project can also read how much of your subscription you have used. The figur
 | Antigravity | 5 hours, week | Google’s own `agy usage --json`, if the tool is installed. | Yes, only after you allow it, and at most every ten minutes |
 
 Reading Claude and GPT usage opens no login or token. Agent Inbox never sees the login that `agy` uses. Once a Claude or GPT figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model isn’t included. Kimi, ZCode, Hermes and Grok aren’t covered yet.
+
+To get the newer Claude Code figures, run Agent Inbox from source and let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths. On Windows, Python is in `.venv\Scripts\python.exe`.
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/usage.py'"
+  }
+}
+```
+
+The command saves only the two percentages, their reset times and the time of the reading. It prints nothing, so the status line stays empty. If you already use a status line script, keep it and have it pass its input on to `usage.py` too.
 
 ### Optional source install
 
@@ -184,6 +199,24 @@ To reset history, quit the app and remove only `inbox.sqlite`. To uninstall, tur
 ## Code signing policy
 
 The current Windows release is unsigned. The SHA-256 file checks integrity and does not authenticate the publisher. [dunsberg](https://github.com/dunsberg) maintains the repository and reviews releases. The [Windows build](.github/workflows/windows.yml) runs on GitHub-hosted Windows runners and produces a downloadable artifact. It does not yet request or apply any certificate. See [privacy and removal](#privacy-and-removal) above.
+
+## It started with Ming
+
+Ming made Agent Inbox first.
+
+We have been friends for almost twenty years. Ming wrote the first version together with an agent. It ran on Windows and gathered the replies of several AI apps in one small panel.
+
+I use a Mac, so I picked it up from there. I added macOS, gave Grok’s bots their little heads, and dressed the whole thing in black.
+
+I told Ming: you’re the first author, and there are manners in development.
+
+Ming said: “Manners, between us? What’s mine is mine, and what’s yours is mine too.”
+
+So, strictly speaking, this repository is Ming’s as well.
+
+The original lives here: [dunsberg/agent-inbox](https://github.com/dunsberg/agent-inbox)
+
+— Alice
 
 ## HOWL
 

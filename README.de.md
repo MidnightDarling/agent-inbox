@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="200" alt="Logo von Agent Inbox: Eine kleine weiße Figur aus Blöcken tanzt auf einem schwarzen Kasten mit leuchtenden Tastenreihen"></p>
+
 # Agent Inbox
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Deutsch](README.de.md)**
@@ -90,6 +92,19 @@ Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Wer
 | Antigravity | 5 Stunden, Woche | Googles eigener Befehl `agy usage --json`, sofern das Werkzeug installiert ist. | Ja, nur mit deiner Erlaubnis und höchstens alle zehn Minuten |
 
 Für Claude und GPT werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy` verwendet, bekommt Agent Inbox nie zu sehen. Ist die Rücksetzzeit eines Werts von Claude oder GPT vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nicht enthalten. Kimi, ZCode, Hermes und Grok werden noch nicht unterstützt.
+
+Für die neueren Werte aus Claude Code startest du Agent Inbox aus dem Quellcode und lässt Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein. Unter Windows liegt Python in `.venv\Scripts\python.exe`.
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/usage.py'"
+  }
+}
+```
+
+Der Befehl speichert nur die beiden Prozentwerte, ihre Rücksetzzeiten und den Zeitpunkt der Messung. Er gibt nichts aus, die Statuszeile bleibt also leer. Wenn du schon ein Skript für die Statuszeile verwendest, behalte es und lass es seine Eingabe auch an `usage.py` weitergeben.
 
 ### Aus dem Quellcode starten (optional)
 
@@ -184,6 +199,24 @@ Um den Verlauf zurückzusetzen, beende das Programm und lösche nur `inbox.sqlit
 ## Richtlinie zur Codesignatur
 
 Die aktuelle Windows-Version ist nicht signiert. Die SHA-256-Prüfsumme bestätigt die Integrität der Datei, gibt aber keine Auskunft über die Identität des Herausgebers. [dunsberg](https://github.com/dunsberg) pflegt das Repository und prüft die Veröffentlichungen. Der [Windows-Build](.github/workflows/windows.yml) läuft auf von GitHub gehosteten Windows-Systemen und erzeugt eine herunterladbare Datei. Derzeit wird kein Zertifikat angefordert oder verwendet. Angaben zur Datenverarbeitung findest du unter [Datenschutz und Deinstallation](#datenschutz-und-deinstallation).
+
+## Mit Ming fing es an
+
+Ming hat Agent Inbox zuerst gebaut.
+
+Wir sind seit fast zwanzig Jahren befreundet. Die erste Version hat Ming zusammen mit einem Agenten geschrieben. Sie lief unter Windows und sammelte die Antworten mehrerer KI-Apps in einem kleinen Fenster.
+
+Ich benutze einen Mac, also habe ich dort weitergemacht. macOS kam dazu, die kleinen Köpfe der Grok-Bots und ein neues Kleid ganz in Schwarz.
+
+Ich sagte zu Ming: Du stehst als Autor an erster Stelle, und beim Entwickeln gibt es Anstandsregeln.
+
+Ming sagte: „Anstand, zwischen uns beiden? Was mir gehört, gehört mir, und was dir gehört, gehört auch mir.“
+
+Streng genommen gehört dieses Repository also auch Ming.
+
+Das Original liegt hier: [dunsberg/agent-inbox](https://github.com/dunsberg/agent-inbox)
+
+— Alice
 
 ## HOWL
 
