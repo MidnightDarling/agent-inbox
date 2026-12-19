@@ -47,7 +47,7 @@ def panel_shown(window, pinned):
 
 def app_files():
     # One entry per app, in the order of feeds.NAMES.
-    return [None] * 6
+    return [None] * 7
 
 
 def foreground(app):

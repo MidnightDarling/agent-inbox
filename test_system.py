@@ -106,6 +106,21 @@ class SystemSeam(unittest.TestCase):
             system_windows.set_startup(False)
             registry.DeleteValue.assert_called_once_with(key, "AgentInbox")
 
+    def test_grok_is_found_and_opened_through_its_own_link_handler(self):
+        registry = MagicMock()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"winreg": registry}):
+            exe = Path(tmp) / "Grok Bot.exe"
+            registry.QueryValueEx.return_value = (f'"{exe}" "%1"', 1)
+            self.assertIsNone(system_windows._grok())
+            exe.touch()
+            self.assertEqual(system_windows._grok(), exe)
+            registry.OpenKey.side_effect = FileNotFoundError()
+            self.assertIsNone(system_windows._grok())
+        windows = {name: MagicMock() for name in ("psutil", "win32gui", "win32process")}
+        with patch.dict(sys.modules, windows), patch.object(system_windows.os, "startfile", create=True) as start:
+            system_windows.foreground(6)
+        start.assert_called_once_with("grokbot://app/v1/open")
+
     def test_windows_library_errors_reach_the_panel_as_oserror(self):
         class Win32Error(Exception):
             pass
@@ -167,12 +182,14 @@ class Jump(unittest.TestCase):
             monitor.jump(note)
         return [(c[0], c[1]) for c in steps.mock_calls if c[0] != "sidebar_title"], said
 
-    def test_links_open_codex_threads_claude_desktop_sessions_and_hermes_sessions(self):
+    def test_links_open_codex_claude_desktop_hermes_and_grok_conversations(self):
         self.assertEqual(self.jump(0, self.id), ([("open_uri", ("codex://threads/"+self.id,))], []))
         local = "local_" + self.id
         self.assertEqual(self.jump(2, local), ([("open_uri", ("claude://claude.ai/epitaxy/"+local,))], []))
         self.assertEqual(self.jump(5, "session_1"), ([("open_uri", ("hermes://open/session_1",))], []))
         self.assertEqual(self.jump(5, "not a session id"), ([("foreground", (5,))], [TRIED]))
+        self.assertEqual(self.jump(6, self.id), ([("open_uri", ("grokbot://app/v1/agent?id="+self.id,))], []))
+        self.assertEqual(self.jump(6, "bot&id=other"), ([("foreground", (6,))], [TRIED]))
 
     def test_a_failed_link_falls_back_to_the_app_window(self):
         calls, said = self.jump(0, self.id, open_uri=OSError())

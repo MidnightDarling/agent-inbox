@@ -10,6 +10,8 @@ from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
 import alerts, system
 import agent_icons, struct
 from desktop_feeds import hermes, HERMES_DB, HERMES_ID, zcode, Kimi, sidebar_title
+import grok
+from heads import Heads
 from preferences import Preferences
 from receipts import Receipts
 from questions import Questions, PREFIX as QUESTION_PREFIX
@@ -20,7 +22,7 @@ from system import maintain_topmost, hermes_taskbar_icon, app_files as paths
 DIR=system.data_dir()
 DATA=DIR/'inbox.sqlite'
 PREF=DIR/'settings.json'
-COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1','#f3c66d']
+COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1','#f3c66d','#ff9ecb']
 FG='#f1f4fb'
 SUB='#a6b1c4'
 MUTED='#919fb6'
@@ -52,6 +54,7 @@ def valid_icon(path):
 
 def uri_for(n):
     if n.app==5 and re.fullmatch(HERMES_ID,n.target):return 'hermes://open/'+n.target
+    if n.app==6 and re.fullmatch(grok.BOT_ID,n.target):return 'grokbot://app/v1/agent?id='+n.target
     if n.app==0 and re.fullmatch(UUID,n.target):return 'codex://threads/'+n.target
     if n.app==2 and re.fullmatch('local_'+UUID,n.target):return 'claude://claude.ai/epitaxy/'+n.target
 
@@ -63,7 +66,7 @@ class Monitor(QObject):
         db=Store(DATA)
         receipts=Receipts()
         questions=Questions()
-        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan,hermes]
+        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan,hermes,grok.Grok().scan]
         previous=[None]*len(NAMES)
         while not self.stop.is_set():
             for a,source in enumerate(sources):
@@ -154,9 +157,10 @@ class Panel(QWidget):
         self.watch.sync_reads=self.prefs.get('sync_reads',True) is not False
         shown=self.prefs.get('visible',NAMES)
         prior=self.prefs.get('tones')
-        if (isinstance(shown,list) and shown and isinstance(prior,list) and len(prior)==5
-                and HERMES_DB.is_file() and 'Hermes' not in shown):
-            shown=shown+['Hermes']
+        # Settings saved before an app was supported hold fewer tones. Show that app if it is in use.
+        if isinstance(shown,list) and shown and isinstance(prior,list):
+            for app,in_use in ((5,HERMES_DB.is_file),(6,grok.rosters)):
+                if 5<=len(prior)<=app and NAMES[app] not in shown and in_use():shown=shown+[NAMES[app]]
         self.visible_ids=[a for a,name in enumerate(NAMES) if not isinstance(shown,list) or name in shown]
         self.pinned=self.prefs.get('pinned',True)
         self.compact=self.prefs.get('compact',False)
@@ -176,6 +180,7 @@ class Panel(QWidget):
         self.fade.setSingleShot(True)
         self.fade.timeout.connect(lambda:self.notice(''))
         self.icons=[QIcon() for _ in NAMES]
+        self.heads=Heads()
         self.icon_retry=QTimer(self)
         self.icon_retry.timeout.connect(self.load_missing_icons)
         self.load_missing_icons()
@@ -290,6 +295,7 @@ class Panel(QWidget):
     def scanned(self,a,changed,error):
         self.errors[a]=error
         if changed:
+            if a==6:self.heads.refresh()
             after=self.db.items(a)
             if self.sound and a in self.visible_ids and alerts.fresh_reply(self.items[a],after,self.started):
                 self.player.play(self.tones[a],self.volume)
@@ -398,8 +404,9 @@ class Panel(QWidget):
             box(12,52,w-24,46,'#283749' if hot else '#1b2432')
             label(15,52,w-30,46,t('所有应用已隐藏  ·  点击选择要显示的应用'),COLORS[0],13,True,Qt.AlignCenter)
             return
-        # 360 divides evenly for all one-to-six app layouts at the current width.
+        # An even total leaves the same margin on both sides for any number of apps.
         pitch=(w-18)//count
+        pitch-=pitch*count%2
         left=(w-(pitch*count-6))//2
         for slot,a in enumerate(self.visible_ids):
             items=self.items[a]
@@ -464,11 +471,17 @@ class Panel(QWidget):
                 if n.unread:box(16,yy,w-32,RH-2,c,7,.045+.13*blink)
                 elif j or not selected:box(26,yy,w-53,1,'#2b3545',0)
                 if selected:box(16,yy,w-32,RH-2,'#e2edff',7,.075)
-                if n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
+                # Every Grok row shows which bot wrote it. The unread dot then sits on its head.
+                indent=32 if a==6 else 0
+                if indent:self.heads.draw(p,QRect(23,yy+10,32,32),n.target)
+                if n.unread and indent:
+                    box(47,yy+7,11,11,'#111823',5.5)
+                    box(49,yy+9,7,7,c,3.5)
+                elif n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
                 alpha=.68+.32*blink if n.unread else 1
-                label(35,yy+3,260 if len(date)==5 else 225,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
+                label(35+indent,yy+3,(260 if len(date)==5 else 225)-indent,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
                 label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
-                label(35,yy+24,w-65,22,body,FG if n.unread else SUB,12,alpha=alpha)
+                label(35+indent,yy+24,w-65-indent,22,body,FG if n.unread else SUB,12,alpha=alpha)
         if not self.compact:
             online=sum(not self.errors[i] for i in self.visible_ids)
             box(19,h-22,7,7,'#51d8ad' if online==count else '#ffad7c',3.5)

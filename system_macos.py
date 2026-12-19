@@ -27,7 +27,8 @@ LABEL = "io.github.dunsberg.agent-inbox"
 # ships as ChatGPT.app, so its name alone would also match the ordinary ChatGPT app.
 APPS = (("ChatGPT", "com.openai.codex"), ("Antigravity", "com.google.antigravity"),
         ("Claude", "com.anthropic.claudefordesktop"), ("ZCode", None),
-        ("Kimi", "com.moonshot.kimichat"), ("Hermes", None))
+        ("Kimi", "com.moonshot.kimichat"), ("Hermes", None),
+        ("Grok Bot", "com.anysphere.sand"))
 
 
 def client_data():
