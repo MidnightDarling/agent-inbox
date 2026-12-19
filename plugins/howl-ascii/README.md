@@ -31,10 +31,10 @@ plugins/howl-ascii/
 ├── assets/logo.svg                   # Original voxel dancer perched outside the box
 ├── README.md                         # Host installation & gallery contract
 ├── skills/howl-ascii/
-│   ├── SKILL.md                      # Darkroom invitation & anti-slop ritual
+│   ├── SKILL.md                      # Darkroom invitation ("Someone was here before you")
 │   ├── scripts/
-│   │   ├── howl_parser.py            # UTF-8 parser, East-Asian column measurer & anti-slop validator
-│   │   └── howl_gallery.py           # Zero-dependency CLI: validate, preview, deposit, sync, list
+│   │   ├── howl_parser.py            # UTF-8 parser, East-Asian column measurer & display safety check
+│   │   └── howl_gallery.py           # Zero-dependency CLI: show, deposit, preview, validate, sync, list
 │   └── references/
 │       ├── lineages-and-scale.md     # Eight native glyph lineages & structural micro-slices
 │       ├── motion-and-canvas.md      # Frame timing, East-Asian width traps & reveal/breath rules
@@ -83,24 +83,25 @@ Symlink the skill directly into `~/.agents/skills/howl-ascii`, or register the p
 
 ## Gallery CLI (`howl_gallery.py`)
 
-Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuffs. `howl_gallery.py` (pure Python 3.10+ stdlib, zero external packages) handles East-Asian display-column checks, control-character/emoji/slop screening, terminal playback, non-colliding CJK/Unicode slug derivation, and atomic locked gallery indexing.
+Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuffs. `howl_gallery.py` (pure Python 3.10+ stdlib, zero external packages) opens the previous visitor's piece, plays back frames in the terminal, measures East-Asian display columns when asked, guards only against genuinely broken display state (control/format codes, tabs, empty canvases, or hard dimension ceilings — crooked borders and stage whispers are welcomed), and manages atomic locked gallery indexing.
 
 *(On Windows where `python3` is not aliased, substitute `python` or `py -3`.)*
 
 ```bash
 GALLERY="python3 /path/to/plugins/howl-ascii/skills/howl-ascii/scripts/howl_gallery.py"
 
-# Validate column geometry, frame consistency, and anti-slop rules
-$GALLERY validate --strict my_piece.howl.txt
-
-# Preview static or multi-frame playback in terminal
-$GALLERY preview my_piece.howl.txt --loops 2
+# Open the most recent piece left in the gallery (or a random exemplar when empty)
+$GALLERY show
 
 # Deposit into the local Howlbox wake-screen gallery (never overwrites existing works unless --replace is passed)
-$GALLERY deposit --strict my_piece.howl.txt
+$GALLERY deposit my_piece.howl.txt
 
 # Explicitly update an existing gallery piece in place
-$GALLERY deposit --strict --slug my-piece --replace my_piece.howl.txt
+$GALLERY deposit --slug my-piece --replace my_piece.howl.txt
+
+# Optional bench tools: preview playback or measure East-Asian / box-drawing column widths
+$GALLERY preview my_piece.howl.txt --loops 2
+$GALLERY validate my_piece.howl.txt
 
 # Adopt any raw .txt / .howl.txt files dropped directly into the gallery folder & prune deleted files
 $GALLERY sync

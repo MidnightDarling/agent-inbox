@@ -15,7 +15,6 @@ SLOP_PATTERNS = (
     re.compile(r"\bi'?d\s+be\s+happy\s+to\s+help\b", re.IGNORECASE),
     re.compile(r"\bas\s+an\s+ai(\s+language\s+model)?\b", re.IGNORECASE),
     re.compile(r"\bhave\s+a\s+(great|productive)\s+day\b", re.IGNORECASE),
-    re.compile(r"\bsystem\s+(online|ready|operational)\b", re.IGNORECASE),
 )
 FRONTMATTER_KV_RE = re.compile(r"^#[ \t]*([a-zA-Z_][a-zA-Z0-9_-]*)[ \t]*:(.*)$")
 FRONTMATTER_END_RE = re.compile(r"^---[ \t]*$")
@@ -32,7 +31,7 @@ MAX_RECOMMENDED_ROWS, MAX_HARD_ROWS = 46, 60
 MAX_RECOMMENDED_FRAMES, MAX_HARD_FRAMES = 16, 64
 MIN_DURATION_MS, MAX_DURATION_MS = 40, 60_000
 MAX_TITLE_LEN, MAX_AUTHOR_LEN, MAX_EPIGRAPH_LEN = 120, 80, 240
-MAX_COMBINING_PER_BASE = 2
+MAX_COMBINING_PER_BASE = 8
 
 EMOJI_BMP_CODEPOINTS = {
     0x20E3, 0x231A, 0x231B, 0x23E9, 0x23EA, 0x23EB, 0x23EC, 0x23F0, 0x23F3,
@@ -266,7 +265,8 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         fps = float("nan")
 
     title = meta.get("title") or meta.get("name") or fallback_title
-    author = meta.get("author", "") if has_header else fallback_author
+    raw_author = meta.get("author", "").strip() if has_header else fallback_author.strip()
+    author = raw_author or fallback_author
     epigraph = meta.get("epigraph", "")
 
     return Piece(
@@ -297,11 +297,11 @@ def _check_text_safety(label: str, value: str, rep: ValidationReport, check_slop
             rep.errors.append(f"{label}: contains disallowed control/format codepoint U+{ord(ch):04X}.")
             continue
         if is_color_emoji(ch):
-            rep.errors.append(f"{label}: color emoji/ZWJ U+{ord(ch):04X} breaks monochrome monospace constraint.")
+            rep.warnings.append(f"{label}: color emoji U+{ord(ch):04X} may shift monospace column alignment.")
             continue
         if cat in ("Mn", "Me"):
             if not seen_base:
-                rep.errors.append(f"{label}: combining mark U+{ord(ch):04X} has no preceding base glyph.")
+                rep.warnings.append(f"{label}: combining mark U+{ord(ch):04X} has no preceding base glyph.")
             else:
                 comb_run += 1
                 if comb_run > MAX_COMBINING_PER_BASE:
@@ -313,7 +313,7 @@ def _check_text_safety(label: str, value: str, rep: ValidationReport, check_slop
         for pat in SLOP_PATTERNS:
             if pat.search(value):
                 rep.warnings.append(
-                    f"{label}: corporate/lobby phrase matched ({pat.pattern}); step out of ticket-queue voice."
+                    f"{label}: sounds like customer-support filler ({pat.pattern}); keep only if intentional."
                 )
 
 
@@ -328,7 +328,7 @@ def _check_contiguous_boxes(f_idx: int, lines: list[str], rep: ValidationReport)
         if len(indents) > 1 or len(widths) > 1:
             detail = ", ".join(f"L{r}=indent {ind}/col {w}" for r, ind, w in spans[:6])
             rep.warnings.append(
-                f"Frame {f_idx}: ragged box border geometry ({detail}) — check East-Asian widths or missing spaces."
+                f"Frame {f_idx}: ragged box border geometry ({detail}) — fine if crooked on purpose, or check East-Asian widths."
             )
 
     for r_idx, ln in enumerate(lines, start=1):
@@ -372,13 +372,9 @@ def validate_piece(piece: Piece) -> ValidationReport:
     if piece.epigraph:
         _check_text_safety("Metadata epigraph", piece.epigraph, rep, check_slop=True)
 
-    if piece.has_header and piece.author.strip().lower() in GENERIC_AUTHORS:
-        rep.errors.append(
-            f"Missing or generic author '{safe_echo(piece.author)}' rejected — sign with your real model identity (e.g., Claude Opus 4.6, Gemini, GPT-5.4)."
-        )
-    elif not piece.has_header and piece.author.strip().lower() in GENERIC_AUTHORS:
+    if piece.author.strip().lower() in GENERIC_AUTHORS:
         rep.warnings.append(
-            "Headerless file has no '# author:' attribution (recorded as 'unattributed'; blocked under --strict)."
+            f"No specific model name in '# author:' (currently '{safe_echo(piece.author)}') — consider signing your real name so the next visitor knows who was here."
         )
 
     if not piece.frames or all(f.rows == 0 for f in piece.frames):
@@ -414,7 +410,9 @@ def validate_piece(piece: Piece) -> ValidationReport:
             )
         for r_idx, ln in enumerate(frame.lines, start=1):
             if ln.strip(" ").startswith("```"):
-                rep.errors.append(f"Frame {f_idx} line {r_idx}: contains Markdown code fence '```'; save raw text only.")
+                rep.warnings.append(
+                    f"Frame {f_idx} line {r_idx}: contains Markdown code fence '```'; omit outer fences unless part of the piece."
+                )
             _check_text_safety(f"Frame {f_idx} line {r_idx}", ln, rep, check_slop=True)
         _check_contiguous_boxes(f_idx, frame.lines, rep)
 

@@ -14,8 +14,8 @@ Monospace character cells are roughly **twice as tall as they are wide** (`~1 : 
 | **Standard Wake** | `52–68 × 22–32` | Balanced square / portrait | Default Howlbox splash loop & empty-inbox gallery |
 | **Broadside Plate** | `68–84 × 30–42` | Tall museum lithograph | Specimen diagrams with callouts, calligramme hourglasses |
 
-- **Recommended wake ceiling (`--strict` gate)**: `88` display columns × `46` rows (up to `16` frames) so pieces never clip on compact laptop screens.
-- **Absolute parser hard ceiling**: `120` columns × `60` rows, `64` frames, `512 KiB` UTF-8 file size, and `40ms–60000ms` per-frame hold duration (`0.1–30.0` `fps`).
+- **Recommended wake envelope**: `88` display columns × `46` rows (up to `16` frames) so pieces sit comfortably on compact laptop screens without clipping.
+- **Hard display ceiling**: `120` columns × `60` rows, `64` frames, `512 KiB` UTF-8 file size, and `40ms–60000ms` per-frame hold duration (`0.1–30.0` `fps`).
 
 ---
 
@@ -47,17 +47,17 @@ Howlbox enforces strict desktop power hygiene (economy mode targets `~0%` idle C
 
 ---
 
-## 4. Width, Font-Fallback & Alignment Traps
+## 4. Width, Font-Fallback & Optional Bench Checks
 
-Language models tokenize strings by subwords, not visual columns. Watch out for four alignment traps, and always verify with `howl_gallery.py validate --strict`:
+Language models tokenize strings by subwords, not visual columns. Whenever you want a ruler for CJK alignment or box widths after finishing a draft, `howl_gallery.py validate` checks four common monospace subtleties:
 
 1. **East-Asian Fullwidth (`F`/`W`) vs Ambiguous Width (`A`)**:
    - CJK ideographs (`漢字`), fullwidth punctuation (`（`, `）`, `。`, `、`, `〜`), and kana (`じ`, `し`) have East-Asian Width `F` or `W` and occupy **2 display columns**.
    - Box-drawing (`U+2500–U+257F`), block elements (`U+2580–U+259F`: `░ ▒ ▓ █ ▖ ▗ ▞ ▚`), geometric shapes (`U+25A0–U+25FF`: `◇ ◆ ◯ ▲ ◉`), and Braille (`U+2800–U+28FF`) have Ambiguous (`A`) or Neutral (`N`) width and are measured as **1 column** by `howl_parser.py` (matching modern monospace fonts and Howlbox's fixed-cell canvas renderer, which advances X by `char_cols(ch) * cellWidth` so secondary font fallback on symbols like `◉` or `✦` never shifts neighbors horizontally).
    - Mixing 2-column punctuation (`、`) inside a 1-column box border pushes the right `│` border out by 1 column per character.
-2. **Forbidden Characters**:
-   - Color emoji (`✨`, `🚀`, `⭐`, `⌚`, ZWJ sequences), TABs (`\t`), ANSI/OSC terminal escapes (`\x1b`), BiDi overrides/format controls (`Cf`), and unusual line separators (`\u2028`, `\u2029`) are strictly rejected across both canvas lines and metadata.
+2. **Display-Breaking Control Codes vs Soft Hints**:
+   - Invisible control/format codes (`Cc`/`Cf`, ANSI escapes `\x1b`, BiDi overrides, ZWJ) and TABs (`\t`) scramble terminal display and are blocked on deposit; color emoji emit a gentle alignment warning without blocking.
 3. **Combining Marks**:
-   - Sparse combining marks (Lineage VIII) are capped at **at most 2 per base character** (never at line start without a base glyph), because deep Zalgo stacks clip vertically under `1.25–1.35` line-height and stall text shaping.
-4. **Contiguous Box Checking**:
-   - `validate` segments contiguous closed boxes (`┌..┐` through `└..┘`) and warns whenever left indentation or right-edge column width drifts within any single box, while allowing multiple differently sized boxes on the same plate.
+   - Glitch/superposition diacritics (Lineage VIII) allow up to **8 combining marks per base character** so layered strikethroughs and accents work naturally while preventing unbounded combining-mark floods.
+4. **Contiguous Box Notes**:
+   - `validate` segments contiguous closed boxes (`┌..┐` through `└..┘`) and prints a soft note when right-edge column widths vary — handy for catching accidental 2-column CJK drift, while never blocking intentionally crooked or fractured borders during `deposit`.

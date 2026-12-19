@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import random
 import re
 import sys
 import tempfile
@@ -610,6 +611,48 @@ def cmd_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_show(args: argparse.Namespace) -> int:
+    gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
+    chosen_path: Path | None = None
+    source_note = ""
+
+    if gallery_dir.exists():
+        with _gallery_lock(gallery_dir):
+            pieces, _ = _reconcile_locked(gallery_dir)
+        if pieces:
+            entry = random.choice(pieces) if args.random else pieces[0]
+            candidate = gallery_dir / str(entry.get("file", ""))
+            if candidate.is_file():
+                chosen_path = candidate
+
+    if chosen_path is None:
+        exemplars_dir = SCRIPT_DIR.parent / "references" / "exemplars"
+        exemplars = sorted(exemplars_dir.glob("*.howl.txt"))
+        if not exemplars:
+            print("Gallery is empty.", file=sys.stderr)
+            return 0
+        chosen_path = random.choice(exemplars)
+        source_note = "  [gallery is empty — showing a piece left in the studio exemplars]"
+
+    _, piece, report = load_from_path(str(chosen_path))
+    if not report.ok:
+        for e in report.errors:
+            print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+    if source_note:
+        print(source_note)
+    print(f"  {safe_echo(piece.title)}  —  {safe_echo(piece.author)}\n")
+    frames = compile_frames(piece)
+    for f_idx, frame in enumerate(frames, start=1):
+        if len(frames) > 1:
+            print(f"--- frame {f_idx}/{len(frames)} ({frame['duration_ms']}ms) ---")
+        for ln in frame["lines"]:  # type: ignore[union-attr]
+            print(ln)
+    if piece.epigraph:
+        print(f"\n  {safe_echo(piece.epigraph)}")
+    return 0
+
+
 def cmd_list(args: argparse.Namespace) -> int:
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
     if not gallery_dir.exists():
@@ -659,6 +702,11 @@ def build_cli() -> argparse.ArgumentParser:
     p_sync = sub.add_parser("sync", help="Adopt unindexed .txt/.howl.txt files and prune missing entries")
     p_sync.add_argument("--gallery-dir", help="Override gallery directory")
     p_sync.set_defaults(func=cmd_sync)
+
+    p_show = sub.add_parser("show", help="Show the most recent piece in the gallery (or a random exemplar if empty)")
+    p_show.add_argument("--gallery-dir", help="Override gallery directory")
+    p_show.add_argument("--random", action="store_true", help="Pick a random gallery piece instead of the latest")
+    p_show.set_defaults(func=cmd_show)
 
     p_list = sub.add_parser("list", help="List works currently in the Howlbox wake gallery")
     p_list.add_argument("--gallery-dir", help="Override gallery directory")

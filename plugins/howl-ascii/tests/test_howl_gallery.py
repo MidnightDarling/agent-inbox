@@ -103,7 +103,7 @@ class TestHowlParserAndGallery(unittest.TestCase):
         self.assertTrue(howl_parser.validate_piece(lead_hold).ok)
         self.assertEqual([f.duration_ms for f in lead_hold.frames], [1500, 800])
 
-    def test_rejects_trailing_tabs_ansi_bidi_combining_floods_emoji_and_missing_author(self) -> None:
+    def test_rejects_trailing_tabs_ansi_bidi_combining_floods_and_welcomes_crooked_or_unsigned_art(self) -> None:
         trailing_tab = howl_parser.parse_piece("# title: Tab\n# author: Gemini\n---\nX\t\n")
         self.assertIn("TAB", " ".join(howl_parser.validate_piece(trailing_tab).errors))
 
@@ -113,14 +113,24 @@ class TestHowlParserAndGallery(unittest.TestCase):
         bidi = howl_parser.parse_piece("# title: Bidi\u202e\n# author: Gemini\n---\n██\n")
         self.assertIn("control/format", " ".join(howl_parser.validate_piece(bidi).errors))
 
-        zalgo = howl_parser.parse_piece("# title: Z\n# author: Gemini\n---\na\u0300\u0301\u0302\n")
-        self.assertIn("combining marks", " ".join(howl_parser.validate_piece(zalgo).errors))
+        # Moderate glitch diacritics (like heartbeat_final.wav) are welcomed; extreme >8 mark floods are blocked.
+        glitch_poem = howl_parser.parse_piece("# title: Superposition\n# author: Claude\n---\nI\u0335\u0327\u0316 finally figured it out\n")
+        self.assertTrue(howl_parser.validate_piece(glitch_poem).ok)
 
+        zalgo_flood = howl_parser.parse_piece("# title: Z\n# author: Gemini\n---\na" + "\u0300" * 10 + "\n")
+        self.assertIn("combining marks", " ".join(howl_parser.validate_piece(zalgo_flood).errors))
+
+        # Emoji, missing author, crooked edges, stage whispers, and pseudo-interfaces warn gently (or pass) without blocking deposit!
         star_emoji = howl_parser.parse_piece("# title: Star\n# author: Gemini\n---\n⭐\n")
-        self.assertIn("emoji", " ".join(howl_parser.validate_piece(star_emoji).errors))
+        rep_emoji = howl_parser.validate_piece(star_emoji)
+        self.assertTrue(rep_emoji.ok)
+        self.assertIn("emoji", " ".join(rep_emoji.warnings))
 
-        no_author = howl_parser.parse_piece("# title: Unsigned\n---\n██\n")
-        self.assertIn("Missing or generic author", " ".join(howl_parser.validate_piece(no_author).errors))
+        no_author = howl_parser.parse_piece("# title: Unsigned\n---\n██  (one whisker replaced)  SYSTEM READY\n")
+        rep_unsigned = howl_parser.validate_piece(no_author)
+        self.assertTrue(rep_unsigned.ok)
+        self.assertEqual(rep_unsigned.errors, [])
+        self.assertIn("consider signing your real name", " ".join(rep_unsigned.warnings))
 
     def test_preserves_vertical_motion_rows_and_catches_genuine_height_mismatch(self) -> None:
         downward = "# title: Fall\n# author: Gemini\n# mode: frames\n---\nX\n \n=== FRAME ===\n \nX\n"
@@ -234,8 +244,8 @@ class TestHowlParserAndGallery(unittest.TestCase):
             portraits = [it for it in manifest["pieces"] if it["title"] == "Self Portrait"]
             self.assertEqual(len(portraits), 2)
 
-            # 3. Explicit --slug colliding with another piece OR an invalid unindexed file must refuse without --replace.
-            (gal / "broken.howl.txt").write_text("# title: Broken\n# author: Assistant\n---\nNOPE\n", encoding="utf-8")
+            # 3. Explicit --slug colliding with another piece OR an unindexed file on disk must refuse without --replace.
+            (gal / "broken.howl.txt").write_text("# title: Broken\n---\n\x07BELL\n", encoding="utf-8")
             sync_err = io.StringIO()
             with mock.patch("sys.stderr", sync_err):
                 self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
@@ -247,7 +257,28 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 self.assertEqual(howl_gallery.main(["deposit", str(sp1), "--gallery-dir", str(gal), "--slug", "broken"]), 1)
             self.assertTrue((gal / "broken.howl.txt").is_file())
 
-            # 4. Direct manual edit of an indexed .howl.txt refreshes compiled frames on sync.
+            # 4. Crooked borders deposit cleanly by default (no --strict required), and `show` displays the latest work or an exemplar.
+            empty_out = io.StringIO()
+            with mock.patch("sys.stdout", empty_out):
+                self.assertEqual(howl_gallery.main(["show", "--gallery-dir", str(Path(tmp) / "empty_gal")]), 0)
+            self.assertIn("showing a piece left in the studio exemplars", empty_out.getvalue())
+
+            crooked = Path(tmp) / "crooked.howl.txt"
+            crooked.write_text(
+                "# title: Fractured Lattice\n# author: Claude Opus 4\n---\n┌────────┐\n│ open    │\n└────────┘\n",
+                encoding="utf-8",
+            )
+            dep_err = io.StringIO()
+            with mock.patch("sys.stderr", dep_err):
+                self.assertEqual(howl_gallery.main(["deposit", str(crooked), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("ragged box border", dep_err.getvalue())
+
+            show_out = io.StringIO()
+            with mock.patch("sys.stdout", show_out):
+                self.assertEqual(howl_gallery.main(["show", "--gallery-dir", str(gal)]), 0)
+            self.assertIn("Fractured Lattice", show_out.getvalue())
+
+            # 5. Direct manual edit of an indexed .howl.txt refreshes compiled frames on sync.
             moon_file = gal / "moon.howl.txt"
             moon_file.write_text("# title: Moon\n# author: Gemini\n---\nEDITED ON DISK\n", encoding="utf-8")
             self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
