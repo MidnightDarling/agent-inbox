@@ -55,7 +55,7 @@ Die Synchronisierung erfolgt nur in eine Richtung. Agent Inbox ändert den Leses
 
 ### Sichtbare Apps auswählen
 
-Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst auf **Speichern**. Anfangs sind alle sieben sichtbar. Für ausgeblendete Apps wird der lokale Verlauf weitergeführt. Ihre Antworten lösen keinen Ton aus und zählen nicht zur Summe der ungelesenen Antworten. Beim Einblenden siehst du wieder, was noch ungelesen ist. Sind alle Apps ausgeblendet, öffnet die verbleibende Schaltfläche die Einstellungen. Auf kleinen Bildschirmen siehst du weniger Zeilen pro Gruppe. Mit dem Mausrad kannst du in jeder Gruppe durch ältere Antworten blättern.
+Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst auf **Speichern**. Anfangs sind alle sieben sichtbar. Für ausgeblendete Apps wird der lokale Verlauf weitergeführt. Ihre Antworten lösen keinen Ton aus und zählen nicht zur Summe der ungelesenen Antworten. Beim Einblenden siehst du wieder, was noch ungelesen ist. Sind alle Apps ausgeblendet, öffnet die verbleibende Schaltfläche die Einstellungen. Auf kleinen Bildschirmen siehst du weniger Zeilen pro Gruppe. Mit dem Mausrad kannst du in jeder Gruppe durch ältere Antworten blättern. Passen nicht alle Gruppen auf den Bildschirm, erreichst du die übrigen mit dem Mausrad über einem App-Namen.
 
 ### Töne und Autostart
 

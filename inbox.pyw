@@ -169,6 +169,7 @@ class Panel(QWidget):
         self.items=[db.items(a) for a in range(len(NAMES))]
         self.errors=['连接中']*len(NAMES)
         self.offsets=[0]*len(NAMES)
+        self.first=0
         self.hits=[]
         self.hover=self.pressed=self.drag=None
         self.status=''
@@ -271,10 +272,13 @@ class Panel(QWidget):
     def resize_panel(self):
         count=len(self.visible_ids)
         available=self.screen().availableGeometry().height()-TOP-57
-        capacity=(available//max(count,1)-HEAD-6)//RH
+        # A small screen can't hold every group. The wheel then moves through them.
+        self.shown=max(1,min(count,available//(HEAD+RH+6)))
+        self.first=max(0,min(self.first,count-self.shown))
+        capacity=(available//self.shown-HEAD-6)//RH
         self.display_rows=max(1,min(capacity,self.rows))
         self.block=HEAD+self.display_rows*RH+6
-        self.setFixedSize(WIDTH,112 if self.compact or not count else TOP+count*self.block+37)
+        self.setFixedSize(WIDTH,112 if self.compact or not count else TOP+self.shown*self.block+37)
     def layout_change(self,rows,persist=True):
         old=self.height()
         self.compact=not rows
@@ -408,7 +412,8 @@ class Panel(QWidget):
         pitch=(w-18)//count
         pitch-=pitch*count%2
         left=(w-(pitch*count-6))//2
-        for slot,a in enumerate(self.visible_ids):
+        groups=self.visible_ids if self.compact else self.visible_ids[self.first:self.first+self.shown]
+        for slot,a in enumerate(groups):
             items=self.items[a]
             c=COLORS[a]
             unread=self.counts[a]
@@ -483,6 +488,11 @@ class Panel(QWidget):
                 label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
                 label(35+indent,yy+24,w-65-indent,22,body,FG if n.unread else SUB,12,alpha=alpha)
         if not self.compact:
+            if count>self.shown:
+                # Green while a group out of sight has something unread.
+                away=any(self.counts[a] for a in self.visible_ids if a not in groups)
+                area=self.shown*self.block-6
+                box(w-6,TOP+area*self.first/count,3,area*self.shown/count,COLORS[0] if away else '#53617a',1.5)
             online=sum(not self.errors[i] for i in self.visible_ids)
             box(19,h-22,7,7,'#51d8ad' if online==count else '#ffad7c',3.5)
             label(34,h-32,w-45,27,t(self.status) if self.status else t('本地监听')+'  '+str(online)+'/'+str(count),SUB,11)
@@ -491,11 +501,16 @@ class Panel(QWidget):
         return next(((key,tip) for rect,key,tip in self.hits if rect.contains(pos)),(None,''))
     def wheelEvent(self,e):
         if self.compact:return
-        slot=(e.position().toPoint().y()-TOP)//self.block
-        if slot not in range(len(self.visible_ids)):return
-        a=self.visible_ids[slot]
-        d=e.angleDelta().y() or e.pixelDelta().y()
-        self.offsets[a]=max(0,min(len(self.items[a])-self.display_rows,self.offsets[a]+(-1 if d>0 else 1)))
+        slot,inside=divmod(e.position().toPoint().y()-TOP,self.block)
+        if slot not in range(min(self.shown,len(self.visible_ids))):return
+        a=self.visible_ids[self.first+slot]
+        step=-1 if (e.angleDelta().y() or e.pixelDelta().y())>0 else 1
+        hidden=len(self.visible_ids)-self.shown
+        offset=max(0,min(len(self.items[a])-self.display_rows,self.offsets[a]+step))
+        # Over a title, or at the end of a group's replies, the wheel moves through the groups.
+        if hidden>0 and (inside<HEAD or offset==self.offsets[a]):
+            self.first=max(0,min(hidden,self.first+step))
+        else:self.offsets[a]=offset
         QToolTip.hideText()
         self.hover=None
         self.update()

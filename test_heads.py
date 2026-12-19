@@ -140,7 +140,7 @@ class HeadTests(unittest.TestCase):
 class PanelHeads(GrokPanel):
     def test_only_grok_rows_show_heads_and_a_new_message_updates_them(self):
         self.write(bot(avatarShape="square", avatarColor="green"))
-        panel = self.panel(rows=1)
+        panel = self.panel(rows=1, visible=["Claude Code", "Grok"], tones=["off"]*7)
         now = time.time()
         for app, target in ((2, "t"), (6, BOT)):
             with panel.db.c:
