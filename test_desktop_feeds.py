@@ -12,6 +12,41 @@ import desktop_feeds as feeds
 
 
 class TestDesktopFeeds(unittest.TestCase):
+    def test_hermes_completed_desktop_replies_and_read_boundary(self):
+        import receipts
+        from feeds import Store
+        path = self.root / "state.db"
+        c = sqlite3.connect(path)
+        self.addCleanup(c.close)
+        c.executescript("""
+          CREATE TABLE sessions(id,title,source,hidden,archived,parent_session_id,last_read_at);
+          CREATE TABLE messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls);
+          INSERT INTO sessions VALUES ('local-abc','Demo','local',0,0,NULL,NULL),
+            ('gui-demo','Other','gui',0,0,NULL,0),('hidden','Hidden','gui',1,0,NULL,NULL),
+            ('nested','Child','local',0,0,'local-abc',NULL);
+          INSERT INTO messages VALUES (1,'local-abc','assistant','Tools',10,'tool_calls',1,'[]'),
+            (2,'local-abc','assistant','First',11,'stop',1,NULL),
+            (3,'local-abc','assistant','Next',13,'stop',1,NULL),
+            (4,'gui-demo','assistant','Other',13,'end_turn',1,NULL),
+            (5,'hidden','assistant','Hidden',13,'stop',1,NULL),
+            (6,'nested','assistant','Nested',13,'stop',1,NULL),
+            (7,'local-abc','assistant','Removed',13,'stop',0,NULL);
+        """)
+        with patch.object(feeds,'HERMES_DB',path), patch.object(receipts,'HERMES_DB',path):
+            self.assertEqual({n.body for n in feeds.hermes(12)}, {'Next','Other'})
+            store = Store(':memory:')
+            self.addCleanup(store.c.close)
+            reader = receipts.Receipts()
+            with patch('feeds.time.time',return_value=15):
+                self.assertTrue(store.collect(5, feeds.hermes, 9))
+                self.assertFalse(store.collect(5, feeds.hermes, 9))
+            self.assertEqual(len(store.items(5)), 3)
+            self.assertFalse(reader.sync(store,5))
+            with c:
+                c.execute("UPDATE sessions SET last_read_at=12 WHERE id='local-abc'")
+            self.assertTrue(reader.sync(store,5))
+            self.assertEqual({n.body for n in store.items(5) if n.unread}, {'Next','Other'})
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

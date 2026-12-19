@@ -1,62 +1,31 @@
-"""Original notification sounds and per-user Windows sign-in settings."""
+"""Original notification sounds. Playback and sign-in settings come from the system backend."""
 from array import array
 from functools import lru_cache
 from io import BytesIO
 from math import exp, sin, tau
-from pathlib import Path
 from queue import Queue
 from threading import Thread
 import logging
-import sys
 import wave
 
-VERSION = "0.6.4"
-START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-START_NAME = "AgentInbox"
+# The preferences dialog reaches the three sign-in functions as alerts.<name>.
+from system import current_startup, play_wave, set_startup, startup_command
+
+VERSION = "0.7.5"
 TONE_NAMES = {
     "wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦",
-    "drum": "低音鼓点", "glass": "玻璃风铃", "off": "静音",
+    "drum": "低音鼓点", "glass": "玻璃风铃", "flute": "双音短笛",
+    "pulse": "电子脉冲", "off": "静音",
 }
 AVAILABLE_TONES = tuple(key for key in TONE_NAMES if key != "off")
 # Match the app order in feeds.NAMES. Saved choices take precedence.
-DEFAULT_TONES = ("wood", "water", "strings", "drum", "glass")
+DEFAULT_TONES = ("wood", "water", "strings", "drum", "glass", "flute", "pulse")
 TONE_LEVELS = {  # Duration in seconds and peak level at full volume.
     "wood": (.39, .86), "water": (.49, .53), "strings": (.78, .65),
-    "drum": (.47, .89), "glass": (.82, .53),
+    "drum": (.47, .89), "glass": (.82, .53), "flute": (.52, .48),
+    "pulse": (.46, .50),
 }
 RATE = 32000
-
-
-def startup_command():
-    # Use the persistent executable, never the one-file bundle's temp folder.
-    if getattr(sys, "frozen", False):
-        return f'"{sys.executable}"'
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    return f'"{pythonw}" -B "{Path(__file__).with_name("inbox.pyw").resolve()}"'
-
-
-def current_startup():
-    import winreg
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, START_KEY) as key:
-            return winreg.QueryValueEx(key, START_NAME)[0]
-    except FileNotFoundError:
-        return ""
-
-
-def set_startup(enabled):
-    import winreg
-    command = startup_command()
-    if enabled and len(command) > 259:
-        raise ValueError("请将程序放到较短的路径后重试。")
-    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, START_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        if enabled:
-            winreg.SetValueEx(key, START_NAME, 0, winreg.REG_SZ, command)
-        else:
-            try:
-                winreg.DeleteValue(key, START_NAME)
-            except FileNotFoundError:
-                pass
 
 
 def read_options(prefs):
@@ -72,7 +41,25 @@ def read_options(prefs):
     return bool(prefs.get("sound", True)), tones, max(1, min(volume, 100))
 
 
+def _pulse(t):
+    """Three soft electronic blips on one note, each quieter than the last."""
+    value = 0
+    for start, level in ((0, 1), (.095, .62), (.19, .38)):
+        u = t - start
+        if u < 0:
+            break
+        phase = tau*830.61*u
+        value += level*(1-exp(-420*u))*exp(-21*u)*sin(phase + 1.7*exp(-34*u)*sin(2*phase))
+    return value
+
+
 def _voice(tone, t):
+    if tone == "pulse":
+        return _pulse(t)
+    if tone == "flute":
+        u, hz = (t, 587.33) if t < .19 else (t-.19, 880)
+        phase = tau*hz*u
+        return (1-exp(-90*u))*exp(-10*u)*(sin(phase)+.16*sin(2*phase))
     if tone == "drum":
         # A single low strike. The higher modes carry on small speakers.
         phase = tau * (176*t + 5.4*(1-exp(-t/.023)))
@@ -148,7 +135,6 @@ class Player:
         self.generation += 1
 
     def _run(self):
-        import winsound
         while True:
             generation, tone, volume = self.jobs.get()
             if generation != self.generation:
@@ -156,7 +142,7 @@ class Player:
             try:
                 data = wave_bytes(tone, volume)
                 if data:
-                    winsound.PlaySound(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT)
+                    play_wave(data)
             except (RuntimeError, OSError):
                 logging.warning("No playback device or audio unavailable")
                 self.report("无法播放提示音，请检查音频输出设备")

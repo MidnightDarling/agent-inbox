@@ -1,38 +1,28 @@
-import sys, math, subprocess, threading, html, logging
-from pathlib import Path
-import os, re, time, json
+import sys, math, threading, html, logging
+import re, time, json
 from datetime import datetime
-import psutil, win32con, win32gui, win32process
-from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo
+from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo, QSize
 from PySide6.QtGui import QPainter, QFont, QColor, QPen, QIcon, QPixmap, QFontMetrics
 from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystemTrayIcon,
                               QMenu, QToolTip)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from feeds import Store, Note, NAMES, UUID, Claude, gpt, antigravity
-import alerts, base64
-from desktop_feeds import zcode, Kimi, sidebar_title
+import alerts, system
+import agent_icons, struct
+from desktop_feeds import hermes, HERMES_DB, HERMES_ID, zcode, Kimi, sidebar_title
+import grok
+from heads import Heads
 from preferences import Preferences
 from receipts import Receipts
 from questions import Questions, PREFIX as QUESTION_PREFIX
 from languages import APP_NAMES, language, translate
+# Tests reach these three by name in this file.
+from system import maintain_topmost, hermes_taskbar_icon, app_files as paths
 
-BASE=Path(__file__).resolve().parent
-LOCAL=Path(os.environ['LOCALAPPDATA'])
-DIR=LOCAL/'AgentInbox'
+DIR=system.data_dir()
 DATA=DIR/'inbox.sqlite'
 PREF=DIR/'settings.json'
-AGEXE=LOCAL/'Programs/antigravity/Antigravity.exe'
-POWERSHELL=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-AUMIDS=['OpenAI.Codex_2p2nqsd0c76g0!App',None,'Claude_pzs8sxrjxfjjc!Claude']
-COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1']
-PROGS=Path(os.environ['ProgramFiles'])
-DESKTOP_APPS={
-    3: (PROGS/'ZCode/ZCode.exe',LOCAL/'Programs/ZCode/ZCode.exe'),
-    4: (LOCAL/'Programs/kimi-desktop/Kimi.exe',PROGS/'Kimi/Kimi.exe'),
-}
-
-def installed(a):
-    return next((p for p in DESKTOP_APPS[a] if p.is_file()),None)
+COLORS=['#52ddba','#81baff','#ffa784','#baafff','#6eddf1','#f3c66d','#ff9ecb']
 FG='#f1f4fb'
 SUB='#a6b1c4'
 MUTED='#919fb6'
@@ -41,42 +31,30 @@ TOP=56
 RH=54
 HEAD=44
 
-def paths():
-    files=[None,AGEXE,None,installed(3),installed(4)]
-    for p in psutil.process_iter(['exe','name']):
-        path=p.info['exe'] or ''
-        if 'windowsapps' not in path.lower():continue
-        if 'openai.codex_' in path.lower() and path.lower().endswith('chatgpt.exe'):files[0]=Path(path)
-        if 'claude_' in path.lower() and path.lower().endswith('claude.exe'): files[2]=Path(path)
-    return files
+def snapshot_icon(source):
+    """Keep real pixels, not a lazy shell icon tied to a versioned EXE path."""
+    if source.isNull():return QIcon()
+    for size in (48,32,16):
+        pix=source.pixmap(QSize(size,size),1.0)
+        if pix.isNull():continue
+        sample=pix.toImage().scaled(16,16,Qt.IgnoreAspectRatio,Qt.SmoothTransformation)
+        if not any(sample.pixelColor(x,y).alpha()>16 for y in range(16) for x in range(16)):
+            continue
+        owned=pix.copy()
+        owned.setDevicePixelRatio(1.0)
+        return QIcon(owned)
+    return QIcon()
 
-def foreground(a):
-    found=[]
-    def enum(h,unused):
-        if not win32gui.IsWindowVisible(h) or not win32gui.GetWindowText(h): return True
-        try:
-            p=psutil.Process(win32process.GetWindowThreadProcessId(h)[1])
-            if p.name().lower()==['chatgpt.exe','antigravity.exe','claude.exe','zcode.exe','kimi.exe'][a]:
-                if a==1 and Path(p.exe())!=AGEXE: return True
-                if a in DESKTOP_APPS and Path(p.exe()) not in DESKTOP_APPS[a]: return True
-                x,y,r,b=win32gui.GetWindowRect(h)
-                found.append(((r-x)*(b-y),h))
-        except (psutil.Error,OSError): pass
-        return True
-    win32gui.EnumWindows(enum,None)
-    if found:
-        h=max(found)[1]
-        if win32gui.IsIconic(h):win32gui.ShowWindow(h,9)
-        try:win32gui.SetForegroundWindow(h)
-        except Exception: win32gui.FlashWindow(h,True)
-    elif a in DESKTOP_APPS:
-        executable=installed(a)
-        if not executable: raise FileNotFoundError()
-        os.startfile(str(executable))
-    elif a==1:os.startfile(str(AGEXE))
-    else:os.startfile('shell:AppsFolder\\'+AUMIDS[a])
+
+def saved_icon(path):
+    return snapshot_icon(QIcon(str(path))) if path.is_file() else QIcon()
+
+def valid_icon(path):
+    return not saved_icon(path).isNull()
 
 def uri_for(n):
+    if n.app==5 and re.fullmatch(HERMES_ID,n.target):return 'hermes://open/'+n.target
+    if n.app==6 and re.fullmatch(grok.BOT_ID,n.target):return 'grokbot://app/v1/agent?id='+n.target
     if n.app==0 and re.fullmatch(UUID,n.target):return 'codex://threads/'+n.target
     if n.app==2 and re.fullmatch('local_'+UUID,n.target):return 'claude://claude.ai/epitaxy/'+n.target
 
@@ -88,7 +66,7 @@ class Monitor(QObject):
         db=Store(DATA)
         receipts=Receipts()
         questions=Questions()
-        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan]
+        sources=[gpt,antigravity,Claude().scan,zcode,Kimi().scan,hermes,grok.Grok().scan]
         previous=[None]*len(NAMES)
         while not self.stop.is_set():
             for a,source in enumerate(sources):
@@ -116,23 +94,15 @@ class Monitor(QObject):
             uri=uri_for(n)
             if uri:
                 try:
-                    os.startfile(uri)
+                    system.open_uri(uri)
                     return
                 except OSError:pass
-            foreground(n.app)
+            system.foreground(n.app)
             if not n.target:return
-            if n.app in DESKTOP_APPS:
-                title=sidebar_title(n)
-                if title:
-                    r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
-                        str(BASE/'sidebar.ps1'),'-App',NAMES[n.app]],timeout=10,
-                        input=base64.b64encode(title.encode('utf8'))+b'\n',
-                        creationflags=subprocess.CREATE_NO_WINDOW)
-                    if r.returncode==0:return
-            if n.app==1 and re.fullmatch(UUID,n.target):
-                r=subprocess.run([str(POWERSHELL),'-NoProfile','-NonInteractive','-File',
-                    str(BASE/'antigravity.ps1'),'-Id',n.target],timeout=10,creationflags=subprocess.CREATE_NO_WINDOW)
-                if r.returncode==0:return
+            # Only ZCode and Kimi have a sidebar title to select.
+            title=sidebar_title(n)
+            if title and system.select_conversation(NAMES[n.app],title):return
+            if n.app==1 and re.fullmatch(UUID,n.target) and system.open_antigravity(n.target):return
             self.result.emit('已尝试打开应用，请按标题查找对话')
         except Exception:
             self.result.emit('未能定位对话，可右键复制标题')
@@ -143,7 +113,7 @@ def color(value,alpha=1):
     return c
 
 def font(size,heavy=False):
-    f=QFont('Microsoft YaHei UI')
+    f=QFont(system.ui_font())
     f.setPixelSize(size)
     if heavy:f.setWeight(QFont.Weight.DemiBold)
     return f
@@ -165,40 +135,14 @@ def tray_icon(num):
     p.end()
     return QIcon(pix)
 
-def maintain_topmost(hwnd):
-    """A player entering fullscreen can move above an already topmost tool."""
-    try:
-        if not win32gui.IsWindowVisible(hwnd) or win32gui.IsIconic(hwnd):
-            return
-        style=win32gui.GetWindowLong(hwnd,win32con.GWL_EXSTYLE)
-        if style & win32con.WS_EX_TOPMOST:
-            # Sample inside the painted panel, away from its transparent corners.
-            x,y,r,b=win32gui.GetWindowRect(hwnd)
-            for point in [((x+r)//2,(y+b)//2),((x+r)//2,y+20),((x+r)//2,b-20)]:
-                hit=win32gui.WindowFromPoint(point)
-                if not hit or hit==hwnd:continue
-                root=win32gui.GetAncestor(hit,win32con.GA_ROOT)
-                if not root or win32process.GetWindowThreadProcessId(root)[1]==os.getpid():continue
-                if win32gui.GetClassName(root) in ('#32768','tooltips_class32','Shell_TrayWnd',
-                                                   'Shell_SecondaryTrayWnd','Progman','WorkerW'):continue
-                if root==win32gui.GetForegroundWindow() or (
-                        win32gui.GetWindowLong(root,win32con.GWL_EXSTYLE) & win32con.WS_EX_TOPMOST):
-                    break
-            else:
-                return
-        flags=(win32con.SWP_NOACTIVATE|win32con.SWP_NOMOVE|win32con.SWP_NOSIZE|
-               win32con.SWP_NOOWNERZORDER)
-        win32gui.SetWindowPos(hwnd,win32con.HWND_TOPMOST,0,0,0,0,flags)
-    except win32gui.error:
-        pass  # The covering window can disappear between calls.
-
-
 class Panel(QWidget):
     def __init__(self,db,watch):
         # Use a Windows tool window so only the tray icon represents the panel.
         super().__init__(None,Qt.FramelessWindowHint|Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
+        # macOS hides tool windows while another app is active unless told otherwise.
+        self.setAttribute(Qt.WA_MacAlwaysShowToolWindow)
         self.setMouseTracking(True)
         self.db=db
         self.watch=watch
@@ -212,6 +156,11 @@ class Panel(QWidget):
         self.sound,self.tones,self.volume=alerts.read_options(self.prefs)
         self.watch.sync_reads=self.prefs.get('sync_reads',True) is not False
         shown=self.prefs.get('visible',NAMES)
+        prior=self.prefs.get('tones')
+        # Settings saved before an app was supported hold fewer tones. Show that app if it is in use.
+        if isinstance(shown,list) and shown and isinstance(prior,list):
+            for app,in_use in ((5,HERMES_DB.is_file),(6,grok.in_use)):
+                if 5<=len(prior)<=app and NAMES[app] not in shown and in_use():shown=shown+[NAMES[app]]
         self.visible_ids=[a for a,name in enumerate(NAMES) if not isinstance(shown,list) or name in shown]
         self.pinned=self.prefs.get('pinned',True)
         self.compact=self.prefs.get('compact',False)
@@ -220,6 +169,7 @@ class Panel(QWidget):
         self.items=[db.items(a) for a in range(len(NAMES))]
         self.errors=['连接中']*len(NAMES)
         self.offsets=[0]*len(NAMES)
+        self.first=0
         self.hits=[]
         self.hover=self.pressed=self.drag=None
         self.status=''
@@ -230,9 +180,11 @@ class Panel(QWidget):
         self.fade=QTimer(self)
         self.fade.setSingleShot(True)
         self.fade.timeout.connect(lambda:self.notice(''))
-        self.files=paths()
-        provider=QFileIconProvider()
-        self.icons=[provider.icon(QFileInfo(str(f))) if f and f.exists() else QIcon() for f in self.files]
+        self.icons=[QIcon() for _ in NAMES]
+        self.heads=Heads()
+        self.icon_retry=QTimer(self)
+        self.icon_retry.timeout.connect(self.load_missing_icons)
+        self.load_missing_icons()
         self.tray=QSystemTrayIcon(self)
         self.setWindowIcon(tray_icon(0))
         self.tray.activated.connect(self.tray_clicked)
@@ -255,6 +207,37 @@ class Panel(QWidget):
                   max(bounds.top(), min(pos.y(),bounds.bottom()-self.height()+1)))
         watch.scanned.connect(self.scanned)
         watch.result.connect(self.notice)
+    def load_missing_icons(self):
+        files=None
+        for i,icon in enumerate(self.icons):
+            if not icon.isNull():continue
+            target=DIR/'icons'/agent_icons.FILES[i]
+            self.icons[i]=saved_icon(target)
+            if not self.icons[i].isNull():continue
+            legacy=DIR/'Hermes.ico'
+            if i==5 and valid_icon(legacy):
+                self.icons[i]=saved_icon(legacy)
+                if not target.exists():
+                    try:agent_icons.save_missing(target,legacy.read_bytes(),valid_icon)
+                    except OSError:pass
+                continue
+            if files is None:files=paths()
+            path=files[i]
+            # An app is one file on Windows and a folder on macOS.
+            if not path or not path.exists():continue
+            if not target.exists():
+                try:
+                    agent_icons.save_missing(target,system.extract_icon(path),valid_icon,i==5)
+                    self.icons[i]=saved_icon(target)
+                except (OSError,IndexError,ValueError,struct.error):
+                    logging.debug('Icon extraction unavailable for %s',target.name,exc_info=True)
+            if self.icons[i].isNull():
+                self.icons[i]=snapshot_icon(QFileIconProvider().icon(QFileInfo(str(path))))
+        if any(icon.isNull() for icon in self.icons):
+            self.icon_retry.start(30000)
+        else:
+            self.icon_retry.stop()
+        self.update()
     def t(self,source,**values):
         return translate(self.language,source,**values)
     def title_for(self,n):
@@ -289,10 +272,13 @@ class Panel(QWidget):
     def resize_panel(self):
         count=len(self.visible_ids)
         available=self.screen().availableGeometry().height()-TOP-57
-        capacity=(available//max(count,1)-HEAD-6)//RH
+        # A small screen can't hold every group. The wheel then moves through them.
+        self.shown=max(1,min(count,available//(HEAD+RH+6)))
+        self.first=max(0,min(self.first,count-self.shown))
+        capacity=(available//self.shown-HEAD-6)//RH
         self.display_rows=max(1,min(capacity,self.rows))
         self.block=HEAD+self.display_rows*RH+6
-        self.setFixedSize(WIDTH,112 if self.compact or not count else TOP+count*self.block+37)
+        self.setFixedSize(WIDTH,112 if self.compact or not count else TOP+self.shown*self.block+37)
     def layout_change(self,rows,persist=True):
         old=self.height()
         self.compact=not rows
@@ -311,6 +297,7 @@ class Panel(QWidget):
         self.clock.start(55 if num and self.isVisible() else 15000)
         self.update()
     def scanned(self,a,changed,error):
+        if a==6 and (changed or error!=self.errors[a]):self.heads.refresh()
         self.errors[a]=error
         if changed:
             after=self.db.items(a)
@@ -342,6 +329,7 @@ class Panel(QWidget):
     def hideEvent(self,event):
         self.pin_check.stop()
     def showEvent(self,event):
+        system.panel_shown(int(self.winId()),self.pinned)
         self.refresh()
         if self.pinned:self.pin_check.start(1000)
     def mark(self,a,key=None):
@@ -420,35 +408,41 @@ class Panel(QWidget):
             box(12,52,w-24,46,'#283749' if hot else '#1b2432')
             label(15,52,w-30,46,t('所有应用已隐藏  ·  点击选择要显示的应用'),COLORS[0],13,True,Qt.AlignCenter)
             return
-        for slot,a in enumerate(self.visible_ids):
+        # An even total leaves the same margin on both sides for any number of apps.
+        pitch=(w-18)//count
+        pitch-=pitch*count%2
+        left=(w-(pitch*count-6))//2
+        groups=self.visible_ids if self.compact else self.visible_ids[self.first:self.first+self.shown]
+        for slot,a in enumerate(groups):
             items=self.items[a]
             c=COLORS[a]
             unread=self.counts[a]
-            pitch=(w-16)/count
-            x=11+round(slot*pitch) if self.compact else 10
+            x=left+slot*pitch if self.compact else 10
             y=TOP+slot*self.block if not self.compact else TOP-4
-            width=round((slot+1)*pitch)-round(slot*pitch)-6 if self.compact else w-20
-            hot=hit(x,y,width,HEAD,('agent',a),NAMES[a]+' · '+t('打开最新通知并将本组标为已读'))
-            box(x,y,width,48 if self.compact else self.block-6,'#1b2432',11)
-            if hot:box(x,y,width,HEAD,'#283749',10)
-            if unread:box(x,y,width,HEAD,c,10,.045+.095*blink)
+            width=pitch-6 if self.compact else w-20
+            height=48 if self.compact else HEAD
+            tip=NAMES[a]+' · '+(t('{n} 条未读',n=unread)+' · ' if unread else '')+t('打开最新通知并将本组标为已读')
+            hot=hit(x,y,width,height,('agent',a),tip)
+            box(x,y,width,height if self.compact else self.block-6,'#1b2432',11)
+            if hot:box(x,y,width,height,'#283749',10)
+            if unread:box(x,y,width,height,c,10,.045+.095*blink)
+            size=34 if self.compact else 26
+            # Kimi's artwork occupies about 80% of its transparent icon canvas.
+            if a==4 and not self.icons[a].isNull():size=42 if self.compact else 32
+            ix=x+(width-size)//2 if self.compact else x+24-size//2
+            iy=y+(height-size)//2
+            p.setOpacity(.45+.55*blink if unread else 1)
             if not self.icons[a].isNull():
-                p.setOpacity(.45+.55*blink if unread else 1)
-                if a==0:box(x+11,y+9,26,26,'#f5f8fa',8)
-                self.icons[a].paint(p,QRect(x+11,y+9,26,26))
-                p.setOpacity(1)
+                if a==0:box(ix,iy,size,size,'#f5f8fa',size*.30)
+                self.icons[a].paint(p,QRect(ix,iy,size,size))
             else:
-                box(x+11,y+10,24,24,c,7)
-                label(x+11,y+10,24,24,'GACZK'[a],'#122031',14,True,Qt.AlignCenter)
+                box(ix,iy,size,size,c,9)
+                for j in range(3):box(ix+size/2-8+j*6,iy+size/2-2,4,4,'#122031',2)
+            p.setOpacity(1)
             if self.compact:
-                if width<100:
-                    text=(str(unread) if unread<100 else '99+') if unread else ['GPT','AG','CC','ZC','K'][a]
-                    label(x+38,y,width-39,HEAD,text,c if unread else SUB,11,True,Qt.AlignCenter)
-                else:
-                    text=t('{n} 未读',n=unread) if unread else ['GPT','AG','Claude','ZCode','Kimi'][a]
-                    if unread and QFontMetrics(font(12,True)).horizontalAdvance(text)>width-46:
-                        text=str(unread)
-                    label(x+43,y,width-46,HEAD,text,c if unread else SUB,12,True)
+                if unread:
+                    box(x+width-13,y+3,11,11,'#111823',5.5)
+                    box(x+width-11,y+5,7,7,c,3.5)
                 continue
             label(x+47,y,180,HEAD,NAMES[a],FG,15,True)
             if self.errors[a]:
@@ -482,12 +476,23 @@ class Panel(QWidget):
                 if n.unread:box(16,yy,w-32,RH-2,c,7,.045+.13*blink)
                 elif j or not selected:box(26,yy,w-53,1,'#2b3545',0)
                 if selected:box(16,yy,w-32,RH-2,'#e2edff',7,.075)
-                if n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
+                # Every Grok row shows which bot wrote it. The unread dot then sits on its head.
+                indent=32 if a==6 else 0
+                if indent:self.heads.draw(p,QRect(23,yy+10,32,32),n.target)
+                if n.unread and indent:
+                    box(47,yy+7,11,11,'#111823',5.5)
+                    box(49,yy+9,7,7,c,3.5)
+                elif n.unread:box(23,yy+12,6,6,c,3,.45+.55*blink)
                 alpha=.68+.32*blink if n.unread else 1
-                label(35,yy+3,260 if len(date)==5 else 225,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
+                label(35+indent,yy+3,(260 if len(date)==5 else 225)-indent,23,title,c if n.unread else '#e2e8f2',13,True,alpha=alpha)
                 label(w-113,yy+4,83,21,date,MUTED,11,False,Qt.AlignRight)
-                label(35,yy+24,w-65,22,body,FG if n.unread else SUB,12,alpha=alpha)
+                label(35+indent,yy+24,w-65-indent,22,body,FG if n.unread else SUB,12,alpha=alpha)
         if not self.compact:
+            if count>self.shown:
+                # Green while a group out of sight has something unread.
+                away=any(self.counts[a] for a in self.visible_ids if a not in groups)
+                area=self.shown*self.block-6
+                box(w-6,TOP+area*self.first/count,3,area*self.shown/count,COLORS[0] if away else '#53617a',1.5)
             online=sum(not self.errors[i] for i in self.visible_ids)
             box(19,h-22,7,7,'#51d8ad' if online==count else '#ffad7c',3.5)
             label(34,h-32,w-45,27,t(self.status) if self.status else t('本地监听')+'  '+str(online)+'/'+str(count),SUB,11)
@@ -496,11 +501,16 @@ class Panel(QWidget):
         return next(((key,tip) for rect,key,tip in self.hits if rect.contains(pos)),(None,''))
     def wheelEvent(self,e):
         if self.compact:return
-        slot=(e.position().toPoint().y()-TOP)//self.block
-        if slot not in range(len(self.visible_ids)):return
-        a=self.visible_ids[slot]
-        d=e.angleDelta().y() or e.pixelDelta().y()
-        self.offsets[a]=max(0,min(len(self.items[a])-self.display_rows,self.offsets[a]+(-1 if d>0 else 1)))
+        slot,inside=divmod(e.position().toPoint().y()-TOP,self.block)
+        if slot not in range(min(self.shown,len(self.visible_ids))):return
+        a=self.visible_ids[self.first+slot]
+        step=-1 if (e.angleDelta().y() or e.pixelDelta().y())>0 else 1
+        hidden=len(self.visible_ids)-self.shown
+        offset=max(0,min(len(self.items[a])-self.display_rows,self.offsets[a]+step))
+        # Over a title, or at the end of a group's replies, the wheel moves through the groups.
+        if hidden>0 and (inside<HEAD or offset==self.offsets[a]):
+            self.first=max(0,min(hidden,self.first+step))
+        else:self.offsets[a]=offset
         QToolTip.hideText()
         self.hover=None
         self.update()
@@ -577,20 +587,21 @@ class Panel(QWidget):
 
 
 def main():
-    DIR.mkdir(exist_ok=True)
+    DIR.mkdir(parents=True,exist_ok=True)
     logging.basicConfig(filename=DIR/'events.log',level=logging.WARNING,format='%(asctime)s %(message)s')
     def report(t,v,tb):logging.error('UI error',exc_info=(t,v,tb))
     sys.excepthook=report
     app=QApplication(sys.argv)
     app.setApplicationName('Agent Inbox')
     app.setQuitOnLastWindowClosed(False)
+    system.app_started()
     app.setStyleSheet("""
-    QMenu,QToolTip {background:#1c2737;color:#edf1fb;border:1px solid #38495e;padding:6px;font:13px 'Microsoft YaHei UI'}
+    QMenu,QToolTip {background:#1c2737;color:#edf1fb;border:1px solid #38495e;padding:6px;font:13px 'UI_FONT'}
     QMenu::item {padding:7px 22px}
     QMenu::item:selected {background:#354765;border-radius:4px}
     QMenu::separator {height:1px;background:#38495e;margin:4px}
-    """)
-    name='AgentInbox-v1-'+os.environ['USERNAME']
+    """.replace('UI_FONT',system.ui_font()))
+    name='AgentInbox-v1-'+system.user()
     client=QLocalSocket()
     client.connectToServer(name)
     if client.waitForConnected(400):
@@ -603,6 +614,18 @@ def main():
     watcher=Monitor()
     watcher.stop=threading.Event()
     panel=Panel(db,watcher)
+    try:icon_path=agent_icons.custom_hermes(DIR,valid_icon)
+    except OSError:icon_path=None
+    if icon_path:
+        try:
+            hermes_icon=system.hermes_window_icon(icon_path)
+            if hermes_icon:
+                icon_timer=QTimer(panel)
+                icon_timer.timeout.connect(hermes_icon.sync)
+                icon_timer.start(2500)
+                app.aboutToQuit.connect(lambda:hermes_icon.sync(restore=True))
+        except OSError:
+            logging.warning('Cannot load custom Hermes icon')
     def bring_back():
         conn=server.nextPendingConnection()
         if conn:conn.deleteLater()

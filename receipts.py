@@ -1,13 +1,14 @@
 """Read the desktop clients' local view receipts. Never write to client data."""
 from collections import defaultdict
 import json
-import os
 import re
 import sqlite3
 import time
 
 from feeds import AG, CODEX, DESKTOP, HOME, UUID, db
-from desktop_feeds import K_DB, KIMI
+from desktop_feeds import HERMES_DB, K_DB, KIMI
+import grok
+from system import claude_foreground
 
 TASKS = HOME / ".zcode/v2/tasks-index.sqlite"
 KIMI_AGENT = KIMI / "kimi-agent"
@@ -55,30 +56,6 @@ def antigravity(groups):
                 yield from (key for key, at in notes if at <= viewed)
 
 
-def claude_foreground():
-    """Get the exact desktop conversation caption, never a terminal title."""
-    if os.name != "nt":
-        return None
-    import psutil
-    import win32gui
-    import win32process
-    try:
-        window = win32gui.GetForegroundWindow()
-        if not window or win32gui.IsIconic(window) or not win32gui.IsWindowVisible(window):
-            return None
-        pid = win32process.GetWindowThreadProcessId(window)[1]
-        exe = psutil.Process(pid).exe().lower()
-        if "\\windowsapps\\claude_" not in exe or not exe.endswith("\\app\\claude.exe"):
-            return None
-        caption = win32gui.GetWindowText(window)
-        suffix = " — Claude"
-        if caption.endswith(suffix) and win32gui.GetForegroundWindow() == window:
-            return window, caption.removesuffix(suffix)
-    except (OSError, psutil.Error, win32gui.error):
-        pass
-    return None
-
-
 def unique_claude_session(title, target):
     # Include sessions without inbox messages. A duplicate caption is ambiguous.
     found = False
@@ -117,6 +94,14 @@ def claude(groups):
                         and unique_claude_session(active[1], target) and claude_foreground() == active):
                     viewed = time.time()
                 yield from (key for key, at in notes if at <= viewed)
+
+
+def hermes(groups):
+    with db(HERMES_DB) as c:
+        for target, notes in groups.items():
+            row = c.execute("SELECT last_read_at FROM sessions WHERE id=?", (target,)).fetchone()
+            if row and isinstance(row[0], (float, int)) and 0 < row[0] <= time.time()+1:
+                yield from (key for key, at in notes if at <= row[0])
 
 
 class Receipts:
@@ -179,7 +164,7 @@ class Receipts:
             self.badges[app].intersection_update(k for notes in groups.values() for k, _ in notes)
         if not groups:
             return False
-        reader = (codex, antigravity, claude, self.zcode, self.kimi)[app]
+        reader = (codex, antigravity, claude, self.zcode, self.kimi, hermes, grok.viewed)[app]
         try:
             keys = list(reader(groups))
         except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):

@@ -3,14 +3,15 @@ from pathlib import Path
 from datetime import datetime
 from contextlib import closing
 from dataclasses import dataclass
-import json, sqlite3, re, time, os
+import json, sqlite3, re, time
+import system
 
 HOME = Path.home()
 CODEX = HOME / '.codex'
 AG = HOME / '.gemini/antigravity/conversation_summaries.db'
 CLAUDE = HOME / '.claude/projects'
-DESKTOP = Path(os.environ['APPDATA']) / 'Claude/claude-code-sessions'
-NAMES = ['GPT','Antigravity','Claude Code','ZCode','Kimi']
+DESKTOP = system.client_data() / 'Claude/claude-code-sessions'
+NAMES = ['GPT','Antigravity','Claude Code','ZCode','Kimi','Hermes','Grok']
 UUID = r'[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}'
 
 def clean(s, n=220):

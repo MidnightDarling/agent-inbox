@@ -1,17 +1,39 @@
-"""Local reply events from ZCode desktop and Kimi desktop's agent sessions."""
+"""Local reply events from ZCode desktop, Hermes and Kimi desktop's agent sessions."""
 from collections import Counter
 import json
-import os
 from pathlib import Path
 import re
 
 from feeds import db, clean, Note, UUID
+import system
 
 Z_DB = Path.home() / ".zcode/cli/db/db.sqlite"
-KIMI = Path(os.environ["APPDATA"]) / "kimi-desktop"
+KIMI = system.client_data() / "kimi-desktop"
 DAIMON = KIMI / "daimon-share/daimon"
 K_DB = DAIMON / "agents/main/sessions/hosted-logical/conversations.sqlite"
 K_ROOT = DAIMON / "runtime/kimi-code/home/sessions"
+
+
+HERMES_DB = system.hermes_data() / "state.db"
+HERMES_ID = r"[A-Za-z0-9_][A-Za-z0-9_-]{0,159}"
+
+
+def hermes(since):
+    with db(HERMES_DB) as c:
+        rows = c.execute("""
+            SELECT m.id,m.session_id,s.title,m.content,m.timestamp
+            FROM messages m JOIN sessions s ON s.id=m.session_id
+            WHERE m.timestamp>=? AND m.role='assistant' AND m.active=1
+            AND m.finish_reason IN ('stop','end_turn') AND m.tool_calls IS NULL
+            AND s.source IN ('local','gui') AND s.hidden=0 AND s.archived=0
+            AND s.parent_session_id IS NULL ORDER BY m.timestamp DESC,m.id DESC
+        """, (since,))
+        for mid, sid, title, text, at in rows:
+            if not isinstance(sid, str) or not re.fullmatch(HERMES_ID, sid):
+                continue
+            body = clean(text) if isinstance(text, str) else ""
+            if body:
+                yield Note(5, f"h:{sid}:{mid}", sid, clean(title, 96), body, at)
 
 
 def zcode(since):

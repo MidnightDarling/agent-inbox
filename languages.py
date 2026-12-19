@@ -1,4 +1,6 @@
 """Interface strings only. Never translate a user's titles or replies."""
+import sys
+
 LANGUAGES = {"en": "English", "zh-CN": "简体中文", "de": "Deutsch"}
 APP_NAMES = {"en": "Agent Inbox", "zh-CN": "Agent通知", "de": "Agent Inbox"}
 DEFAULT = "en"
@@ -17,6 +19,10 @@ TEXT = {
     "折叠": ("Collapse", "Einklappen"),
     "显示设置与退出": ("Settings and more", "Einstellungen und mehr"),
     "隐藏到系统托盘": ("Hide in system tray", "In den Infobereich minimieren"),
+    "隐藏到菜单栏": ("Hide in menu bar", "In die Menüleiste ausblenden"),
+    "点击菜单栏图标即可找回面板。重新打开程序也可以。": (
+        "Click the menu bar icon to show the panel again. Reopening the app works too.",
+        "Klicke auf das Symbol in der Menüleiste, um das Fenster wieder anzuzeigen. Erneutes Öffnen der App geht auch."),
     "从 ∧ 拖出图标即可常显。重新打开程序也能找回面板。": (
         "Drag the icon out of ∧ to keep it visible. Reopen the app to restore the panel.",
         "Ziehe das Symbol aus ∧ auf die Taskleiste. Öffne die App erneut, um das Fenster anzuzeigen."),
@@ -51,6 +57,7 @@ TEXT = {
     "未能定位对话，可右键复制标题": (
         "Chat not found. Right-click to copy the title.", "Chat fehlt. Titel per Rechtsklick kopieren."),
     "登录 Windows 后自动启动": ("Start when I sign in to Windows", "Bei der Windows-Anmeldung starten"),
+    "登录后自动启动": ("Start when I sign in", "Bei der Anmeldung starten"),
     "仅对当前账户生效。移动程序后请重新设置。": (
         "This account only. Save again if you move the app.",
         "Nur für dieses Konto. Nach dem Verschieben erneut speichern."),
@@ -74,6 +81,8 @@ TEXT = {
     "低音鼓点": ("Low drum", "Tiefe Trommel"),
     "玻璃风铃": ("Glass chime", "Glaswindspiel"),
     "恢复默认音效": ("Reset sounds", "Standardtöne"),
+    "双音短笛": ("Flute duo", "Zwei Flötentöne"),
+    "电子脉冲": ("Electronic pulse", "Elektronischer Impuls"),
     "静音": ("Mute", "Stumm"),
     "取消": ("Cancel", "Abbrechen"),
     "保存": ("Save", "Speichern"),
@@ -95,7 +104,17 @@ def language(value):
     return value if isinstance(value, str) and value in LANGUAGES else DEFAULT
 
 
+# Wording that names a Windows-only place, and what to say on macOS instead.
+MACOS = {
+    "隐藏到系统托盘": "隐藏到菜单栏",
+    "从 ∧ 拖出图标即可常显。重新打开程序也能找回面板。": "点击菜单栏图标即可找回面板。重新打开程序也可以。",
+    "登录 Windows 后自动启动": "登录后自动启动",
+}
+
+
 def translate(lang, source, **values):
+    if sys.platform == "darwin":
+        source = MACOS.get(source, source)
     if source in TEXT and lang in ("en", "de"):
         source = TEXT[source][0 if lang == "en" else 1]
     return source.format(**values) if values else source
