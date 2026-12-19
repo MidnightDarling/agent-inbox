@@ -18,7 +18,6 @@ BOT_ID = r"[A-Za-z0-9_-]{1,128}"
 # A turn's own prompt and its attachments end in "u". Offers to buy more usage aren't replies.
 NOT_A_REPLY = re.compile(r"t[0-9a-z]+u(a\d+)?|usage-offer:.*")
 DAY = 86400
-REPEAT = 30
 
 
 def _record(name):
@@ -95,29 +94,28 @@ def _silenced(bot):
 
 class Grok:
     def __init__(self):
-        # The latest message of each bot: its key, its time, and when it took the place of an
-        # earlier one. That is 0 if it was there first or was left by a deletion, and None if it
-        # came while the bot was muted or hidden. Such a message stays silent for good.
+        # The latest message of each bot: its key, its time, whether it came while the bot was
+        # muted or hidden, and the start of the scans that deliver it although it is older.
         self.seen = {}
 
     def scan(self, since):
-        now, seen, fresh = time.time(), dict(self.seen), []
+        seen, fresh = dict(self.seen), []
         for bot in bots():
             note, silenced = _note(bot), _silenced(bot)
             if not note:
                 continue
             known = note.target in seen
-            key, at, joined = seen.get(note.target, (None, 0, 0))
+            key, at, muted, late = seen.get(note.target, (None, 0, False, None))
             if key != note.key:
-                joined = None if silenced else now if known and note.at >= at else 0
-                seen[note.target] = note.key, note.at, joined
-            if silenced or joined is None:
-                continue
-            # A message can reach this computer long after it was written, so one that replaces an
-            # earlier one counts whatever its time, for a few scans in case the panel couldn't save it.
-            # For a bot seen for the first time, only an unread message may be up to a day older.
-            late = now - joined < REPEAT if known else note.at >= since - DAY and bot.get("hasUnread")
-            if note.at >= since or late:
+                # A message can reach this computer long after it was written, so one that replaces
+                # an earlier one counts whatever its time. For a bot seen for the first time, only
+                # an unread message may be up to a day older.
+                missed = note.at >= at if known else note.at >= since - DAY and bot.get("hasUnread")
+                muted, late = silenced, since if missed else None
+                seen[note.target] = note.key, note.at, muted, late
+            # The start moves on once the panel has saved a message, so a failed save is repeated.
+            # A message that came while its bot was muted stays silent for good.
+            if not silenced and not muted and (note.at >= since or late == since):
                 fresh.append(note)
         self.seen = seen
         yield from fresh

@@ -240,6 +240,22 @@ class GrokTests(GrokPanel):
                 feeds.Store.collect(locked, 6, source.scan, 60)
             self.assertTrue(store.collect(6, source.scan, 60))
 
+    def test_an_older_unread_message_of_a_new_bot_survives_failed_writes(self):
+        store, source = self.store(), grok.Grok()
+        self.write(bot(at=1000, viewed=1000))
+        with patch("feeds.time.time", return_value=5000):
+            store.collect(6, source.scan, 1000)
+        self.write(bot(at=1000, viewed=1000), bot(OTHER, at=2000, viewed=1))
+        locked = Mock(c=MagicMock(execute=store.c.execute))
+        locked.c.__enter__.side_effect = sqlite3.OperationalError("database is locked")
+        for clock in (5010, 5100):
+            with patch("feeds.time.time", return_value=clock), patch("grok.time.time", return_value=clock):
+                with self.assertRaises(sqlite3.OperationalError):
+                    feeds.Store.collect(locked, 6, source.scan, 1000)
+        with patch("feeds.time.time", return_value=5200), patch("grok.time.time", return_value=5200):
+            self.assertTrue(store.collect(6, source.scan, 1000))
+        self.assertEqual([n.target for n in store.items(6)], [OTHER, BOT])
+
     def test_a_message_that_syncs_late_is_delivered_once(self):
         # Bots work on Grok's servers. After the app was closed, its list catches up with older times.
         store, source = self.store(), grok.Grok()

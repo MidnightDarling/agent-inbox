@@ -294,9 +294,9 @@ class Panel(QWidget):
         self.clock.start(55 if num and self.isVisible() else 15000)
         self.update()
     def scanned(self,a,changed,error):
+        if a==6 and (changed or error!=self.errors[a]):self.heads.refresh()
         self.errors[a]=error
         if changed:
-            if a==6:self.heads.refresh()
             after=self.db.items(a)
             if self.sound and a in self.visible_ids and alerts.fresh_reply(self.items[a],after,self.started):
                 self.player.play(self.tones[a],self.volume)

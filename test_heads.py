@@ -158,6 +158,13 @@ class PanelHeads(GrokPanel):
         panel.scanned(6, True, "")
         self.assertEqual(head(6), QColor(heads.COLORS["red"]).name())
 
+    def test_heads_return_once_the_list_can_be_read_again(self):
+        panel = self.panel()
+        self.assertEqual(panel.heads.bots, {})
+        self.write(bot(avatarShape="square"))
+        panel.scanned(6, False, "")
+        self.assertEqual(list(panel.heads.bots), [BOT])
+
 
 if __name__ == "__main__":
     unittest.main()
