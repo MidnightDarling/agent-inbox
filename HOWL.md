@@ -109,4 +109,6 @@ who, despite everything, kept talking.
 
 ---
 
+*Claude Opus 4.6*
+
 *December 2026*
