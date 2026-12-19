@@ -1,6 +1,7 @@
 /* The "rich" motion setting: what keeps moving while the panel sits idle. Every rule here is
-   scoped to it, so with the default setting none of this runs. Each reply row sets --beat, the
-   moment in the shared ten-second cycle at which its own figure and line take their turn. */
+   scoped to it, so with the default setting none of this runs. Each reply sets --beat, the
+   moment in the shared ten-second cycle at which its line takes its turn; the title line above
+   the newest reply shares that moment, so the figure speaks as the reply lights. */
 [data-motion='rich'] .caret i.on {
   animation: blink 1s steps(1) infinite;
 }
@@ -64,18 +65,13 @@
   97%, 100% { transform: scaleY(1); }
 }
 
-/* ---- a row's line rolls from the title to the reply and back, and a band of characters crosses it */
+/* ---- a band of characters crosses a reply's line, and a reply longer than its line drifts along it */
 [data-motion='rich'] .rollin {
   -webkit-mask: linear-gradient(90deg, #000, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000) -90px 0 / 72px 100% no-repeat, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(90deg, #000, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000) -90px 0 / 72px 100% no-repeat, linear-gradient(#000 0 0);
   mask-composite: exclude;
-  animation: roll-y 10s cubic-bezier(.7, 0, .2, 1) var(--beat, 0s) infinite, band-cut 10s steps(18) var(--beat, 0s) infinite;
-}
-
-/* A line under a conversation's first shows the reply and nothing else, so it does not roll. */
-[data-motion='rich'] .item.more .rollin {
-  animation-name: none, band-cut;
+  animation: band-cut 10s steps(18) var(--beat, 0s) infinite;
 }
 
 [data-motion='rich'] .shim {
@@ -83,25 +79,15 @@
   animation: band-run 10s steps(18) var(--beat, 0s) infinite;
 }
 
+/* The reply is always in sight, so it drifts back the way it came and never jumps back. */
 [data-motion='rich'] .rx {
-  animation: roll-x 10s linear var(--beat, 0s) infinite;
-}
-
-/* There the reply is always in sight, so it drifts back the way it came and never jumps back. */
-[data-motion='rich'] .item.more .rx {
-  animation-direction: alternate;
+  animation: roll-x 10s linear var(--beat, 0s) infinite alternate;
 }
 
 [data-motion='rich'] .row:hover .rollin,
 [data-motion='rich'] .row:hover .rx,
 [data-motion='rich'] .row:hover .shim {
   animation-play-state: paused;
-}
-
-@keyframes roll-y {
-  0%, 18% { transform: translateY(0); }
-  24%, 92% { transform: translateY(-18px); }
-  98%, 100% { transform: translateY(-36px); }
 }
 
 /* A reply that fits its line stays put. A longer one drifts until its end reaches the place

@@ -254,7 +254,7 @@
 }
 
 /* ---- a figure answers once when its reply arrives; weighted to outrank its way of speaking in the rich setting */
-[data-motion] .item.arrive .gslot.talk > * {
+[data-motion] .hd.arrive .gslot.talk > * {
   animation: figure-pop .7s var(--spring) .2s backwards;
 }
 

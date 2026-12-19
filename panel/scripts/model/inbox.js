@@ -33,10 +33,37 @@ function conversations(replies) {
 const spoken = (talk, least, openReply) => talk.filter((reply, at) => at < least || reply.unread || reply.id === openReply);
 
 /**
- * One group per shown app that has replies. Its rows are the lines of its conversations, one
- * conversation after the other; the first line of each is its `head`. A chosen app shows all its
- * conversations, and of each its newest SAID replies; with every app on screen each shows its
- * newest few, and of each only the newest reply. What is unread or open is shown either way.
+ * The rows of one conversation: its title line (`kind: 'head'`), which says who is speaking and
+ * names the conversation after its newest reply, and under it one line for each reply shown.
+ */
+function talkRows(talk, least, openReply, appName) {
+  const [newest] = talk;
+  const said = spoken(talk, least, openReply).map((reply) => {
+    const open = reply.id === openReply;
+    return { ...reply, kind: 'reply', open, lit: reply.unread || open, appName };
+  });
+  const head = {
+    kind: 'head',
+    // A conversation and a reply that names none are told apart, so one cannot take the other's line.
+    id: newest.thread ? `head:t:${newest.thread}` : `head:r:${newest.id}`,
+    app: newest.app,
+    appName,
+    thread: newest.thread,
+    newest: newest.id,
+    title: newest.title,
+    question: newest.question,
+    agent: newest.agent,
+    bot: newest.bot,
+    lit: said.some((reply) => reply.lit),
+  };
+  return [head, ...said];
+}
+
+/**
+ * One group per shown app that has replies. Its rows are those of its conversations, one
+ * conversation after the other. A chosen app shows all its conversations, and of each its
+ * newest SAID replies; with every app on screen each shows its newest few, and of each only
+ * the newest reply. What is unread or open is shown either way.
  */
 export function groups(state) {
   const { app: chosen, openReply } = state.ui;
@@ -44,10 +71,7 @@ export function groups(state) {
   return shownApps(state)
     .map((app) => {
       const mine = conversations(state.replies.filter((reply) => reply.app === app.id));
-      const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).flatMap((talk) => spoken(talk, least, openReply).map((reply, at) => {
-        const open = reply.id === openReply;
-        return { ...reply, open, lit: reply.unread || open, appName: app.name, head: at === 0 };
-      }));
+      const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).flatMap((talk) => talkRows(talk, least, openReply, app.name));
       return { app, rows, shown: chosen === ALL || chosen === app.id };
     })
     .filter((group) => group.rows.length > 0);

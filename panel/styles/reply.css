@@ -178,8 +178,14 @@
   transform: translate(1.5px, -1.5px);
 }
 
-/* ---- a reply arrives: its row opens, its words are typed in, and the characters behind it flare */
+/* ---- a reply arrives: its row opens, its words are typed in, and the characters behind it
+   flare; the title line of a conversation that begins with it opens in the same way */
 .item.arrive {
+  animation: row-open .3s ease backwards;
+}
+
+.hd.opens {
+  overflow: hidden;
   animation: row-open .3s ease backwards;
 }
 
@@ -197,7 +203,7 @@
   }
 
   to {
-    max-height: 80px;
+    max-height: 56px;
   }
 }
 
@@ -221,19 +227,4 @@
   to {
     opacity: 0;
   }
-}
-
-/* A conversation: its newest reply is a row with the app's figure; what it said before are
-   shorter lines under that row, beside the same figure, each showing its own first words. */
-.item.more .row {
-  height: 30px;
-}
-
-.item.more .rollin {
-  transform: translateY(-18px);
-}
-
-/* What was said is set lighter than the title above it, so the title still names the conversation. */
-.item.more .rl.body {
-  font-weight: 400;
 }

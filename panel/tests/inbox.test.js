@@ -4,11 +4,14 @@ import { test } from 'node:test';
 import { ALL, PEEK, SAID, drumSlot, groups, leaveFor, receive, setHidden, tabs, toggleReply } from '../scripts/model/inbox.js';
 import { NOW, state } from './helpers.js';
 
+/** The replies among a group's rows, without the title lines of their conversations. */
+const replies = (group) => group.rows.filter((row) => row.kind === 'reply');
+
 test('with every app on screen each app shows only its newest replies', () => {
   const [claude, gpt] = groups(state());
-  assert.deepEqual(claude.rows.map((row) => row.id), ['c1', 'c2']);
-  assert.equal(claude.rows.length, PEEK);
-  assert.deepEqual(gpt.rows.map((row) => row.id), ['g1']);
+  assert.deepEqual(replies(claude).map((row) => row.id), ['c1', 'c2']);
+  assert.equal(replies(claude).length, PEEK);
+  assert.deepEqual(replies(gpt).map((row) => row.id), ['g1']);
 });
 
 test('an app with no replies gets no group', () => {
@@ -17,13 +20,13 @@ test('an app with no replies gets no group', () => {
 
 test('a chosen app shows all its replies and the other groups are folded away', () => {
   const [claude, gpt] = groups(state({ ui: { app: 'claude' } }));
-  assert.deepEqual(claude.rows.map((row) => row.id), ['c1', 'c2', 'c3']);
+  assert.deepEqual(replies(claude).map((row) => row.id), ['c1', 'c2', 'c3']);
   assert.equal(claude.shown, true);
   assert.equal(gpt.shown, false);
 });
 
 test('a row is lit while it is unread or open', () => {
-  const rows = groups(state({ ui: { openReply: 'c2' } }))[0].rows;
+  const rows = replies(groups(state({ ui: { openReply: 'c2' } }))[0]);
   assert.deepEqual(rows.map((row) => [row.id, row.lit, row.open]), [['c1', true, false], ['c2', true, true]]);
 });
 
@@ -80,25 +83,35 @@ const said = (id, thread, age, unread = false) => ({ id, app: 'claude', thread, 
 const talks = (ui = {}) => state({ replies: [
   said('a4', 'a', 10), said('b1', 'b', 20), said('a3', 'a', 30), said('c1', 'c', 40), said('a2', 'a', 50, true), said('a1', 'a', 60, true),
 ], ui });
-const lines = (rows) => rows.map((row) => `${row.id}${row.head ? '*' : ''}`);
+// A conversation's title line is written [conversation]; under it stand its replies.
+const lines = (rows) => rows.map((row) => (row.kind === 'head' ? `[${row.thread ?? row.newest}]` : row.id));
 
-test('the replies of one conversation stay together, under the newest of them', () => {
+test('the replies of one conversation stay together, under its title', () => {
   const [claude] = groups(talks({ app: 'claude' }));
-  // Conversations by their newest reply; inside one, newest first. Only the first line is the head.
-  assert.deepEqual(lines(claude.rows), ['a4*', 'a3', 'a2', 'a1', 'b1*', 'c1*']);
+  // Conversations by their newest reply; inside one, newest first, the newest one included.
+  assert.deepEqual(lines(claude.rows), ['[a]', 'a4', 'a3', 'a2', 'a1', '[b]', 'b1', '[c]', 'c1']);
+});
+
+test('a title line names its conversation after the newest reply and is lit while a line under it is', () => {
+  const rows = groups(talks({ app: 'claude' }))[0].rows.filter((row) => row.kind === 'head');
+  assert.deepEqual(rows.map((row) => [row.id, row.title, row.newest, row.lit]), [['head:t:a', 'a', 'a4', true], ['head:t:b', 'b', 'b1', false], ['head:t:c', 'c', 'c1', false]]);
+  const opened = groups(talks({ app: 'claude', openReply: 'b1' }))[0].rows.find((row) => row.id === 'head:t:b');
+  assert.equal(opened.lit, true);
+  // A reply that names no conversation gets a title line of its own, which cannot be taken for a conversation's.
+  assert.deepEqual(groups(state())[0].rows.filter((row) => row.kind === 'head').map((row) => row.id), ['head:r:c1', 'head:r:c2']);
 });
 
 test('a conversation shows only its newest few replies once they are read', () => {
   const [claude] = groups(state({ replies: [said('r5', 'r', 10), said('r4', 'r', 20), said('r3', 'r', 30), said('r2', 'r', 40), said('r1', 'r', 50)], ui: { app: 'claude' } }));
-  assert.deepEqual(lines(claude.rows), ['r5*', 'r4', 'r3']);
-  assert.equal(claude.rows.length, SAID);
+  assert.deepEqual(lines(claude.rows), ['[r]', 'r5', 'r4', 'r3']);
+  assert.equal(replies(claude).length, SAID);
 });
 
 test('every unread reply of a conversation on screen has a line, so the count in the app bar can be found', () => {
   const many = state({ replies: [1, 2, 3, 4, 5].map((n) => said(`m${6 - n}`, 'm', n * 10, true)) });
   for (const ui of [{ app: 'claude' }, {}]) {
     const [claude] = groups({ ...many, ui: { ...many.ui, ...ui } });
-    assert.deepEqual(lines(claude.rows), ['m5*', 'm4', 'm3', 'm2', 'm1']);
+    assert.deepEqual(lines(claude.rows), ['[m]', 'm5', 'm4', 'm3', 'm2', 'm1']);
   }
   assert.equal(tabs(many, () => true).find((tab) => tab.id === 'claude').count, 5);
 });
@@ -106,20 +119,20 @@ test('every unread reply of a conversation on screen has a line, so the count in
 test('a line that is opened stays on screen, though it is read now', () => {
   // With every app on screen an older line is there only because it is unread, and opening it reads it.
   const [claude] = groups(toggleReply(talks(), 'a2'));
-  assert.deepEqual(lines(claude.rows), ['a4*', 'a2', 'b1*']);
+  assert.deepEqual(lines(claude.rows), ['[a]', 'a4', 'a2', '[b]', 'b1']);
   assert.equal(claude.rows.find((row) => row.id === 'a2').open, true);
 });
 
 test('with every app on screen a conversation shows its newest reply and what is still unread', () => {
   const [claude] = groups(talks());
   // The newest conversations only; a3 was read and is not the newest, so it gives way to the unread ones.
-  assert.deepEqual(lines(claude.rows), ['a4*', 'a2', 'a1', 'b1*']);
+  assert.deepEqual(lines(claude.rows), ['[a]', 'a4', 'a2', 'a1', '[b]', 'b1']);
   assert.equal(new Set(claude.rows.map((row) => row.thread)).size, PEEK);
 });
 
 test('a reply that belongs to no conversation is a conversation of its own', () => {
   const [claude] = groups(state({ ui: { app: 'claude' } }));
-  assert.deepEqual(lines(claude.rows), ['c1*', 'c2*', 'c3*']);
+  assert.deepEqual(lines(claude.rows), ['[c1]', 'c1', '[c2]', 'c2', '[c3]', 'c3']);
 });
 
 test('opening a reply also reads what the conversation said before it, and nothing else', () => {
@@ -141,4 +154,17 @@ test('what is read with a reply stays inside its own conversation', () => {
   assert.deepEqual(unreadAfter([{ ...said('n2', null, 50, true) }, { ...said('n1', null, 60, true) }], 'n2'), ['n1']);
   // Two replies of the same moment: neither came before the other.
   assert.deepEqual(unreadAfter([said('t2', 't', 50, true), said('t1', 't', 50, true)], 't1'), ['t2']);
+});
+
+test('a title line stays the same line when its conversation is answered again, and follows the new reply', () => {
+  const before = talks({ app: 'claude' });
+  const scout = { name: 'scout', route: 'Codex', inverse: false };
+  const after = receive(before, { ...said('b2', 'b', 0, true), title: 'renamed', agent: scout, question: true });
+  const head = (state) => groups(state)[0].rows.find((row) => row.kind === 'head' && row.thread === 'b');
+  // The same id, so the line on the page is kept and its figure can answer the reply.
+  assert.equal(head(after).id, head(before).id);
+  assert.deepEqual([head(before).newest, head(before).title, head(before).agent, head(before).lit], ['b1', 'b', null, false]);
+  assert.deepEqual([head(after).newest, head(after).title, head(after).agent, head(after).question, head(after).lit], ['b2', 'renamed', scout, true, true]);
+  // The conversation that was answered last now comes first.
+  assert.deepEqual(lines(groups(after)[0].rows).slice(0, 3), ['[b]', 'b2', 'b1']);
 });

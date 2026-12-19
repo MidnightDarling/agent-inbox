@@ -1,25 +1,51 @@
-// The reply list: one group per app, a highlight that follows the pointer from row to row,
-// and a row that arrives with its words typed in.
+// The reply list: one group per app; in it each conversation's title line with its replies
+// under it, a highlight that follows the pointer from reply to reply, and a reply that
+// arrives with its words typed in.
 
 import { strips } from '../ascii.js';
 import { arrange, el } from '../dom.js';
 import { groups } from '../model/inbox.js';
+import { headPart } from './head.js';
 import { replyPart } from './reply.js';
 
-/** How long, in ms, a new row keeps the class that plays its arrival. */
+/** How long, in ms, a line keeps the class that plays an arrival. */
 const ARRIVAL = 2200;
 
-/** When each row takes its turn in the shared cycle of the rich motion setting, in seconds. */
-const beat = (row, appId) => 1.4 + row * 1.7 + (appId.length % 3) * 0.6;
+/** Play an arrival on a line: a reply types itself in, a title line's figure answers (`arrive`) or a new title line opens (`opens`). */
+function arrive(node, name = 'arrive') {
+  node.classList.add(name);
+  setTimeout(() => node.classList.remove(name), ARRIVAL);
+}
+
+/** When each reply takes its turn in the shared cycle of the rich motion setting, in seconds. */
+const beat = (reply, appId) => 1.4 + reply * 1.7 + (appId.length % 3) * 0.6;
+
+/** Give each line of a group what depends on where it stands: its beat, its arrival, and for a reply the title above it. */
+function place(parts, group, env) {
+  let said = 0;
+  let head = null;
+  for (const row of group.rows) {
+    const part = parts.get(row.id);
+    const mine = row.kind === 'head';
+    // A title line takes its turn with the reply under it, so the figure speaks as that reply's line lights.
+    part.node.style.setProperty('--beat', `${beat(mine ? said : said++, group.app.id).toFixed(1)}s`);
+    // The figure on a title line answers the reply that has just arrived under it.
+    if (mine && env.arrived(row.newest)) arrive(part.node);
+    // A reply is read out with the name of its conversation, which stands on the title line and not on the reply.
+    if (mine) head = part;
+    else part.describe(head.titleId);
+  }
+}
 
 function groupPart(group, env) {
   const hover = el('span', { class: 'hov', 'aria-hidden': 'true' });
   let rows = new Map();
   let under = null;
-  const list = el('div', { class: 'list', on: { mouseleave: () => {
+  const rest = () => {
     under = null;
     hover.style.opacity = 0;
-  } } }, hover);
+  };
+  const list = el('div', { class: 'list', on: { mouseleave: rest } }, hover);
   const node = el('div', { class: 'grp fold-y' }, el('div', { class: 'grp-in' }, el('div', { class: 'rule' }), list));
   const follow = (part) => {
     under = part;
@@ -27,23 +53,29 @@ function groupPart(group, env) {
     hover.style.height = `${part.row.offsetHeight - 6}px`;
     hover.style.opacity = 1;
   };
-  const make = (reply) => {
-    const part = replyPart(reply, { ...env, strip: env.nextStrip() });
+  const title = (row) => {
+    const part = headPart(env);
+    // A title line is not a control, so the highlight does not stay behind on the reply the pointer has left.
+    part.node.addEventListener('mouseenter', rest);
+    // The title line of a conversation that has only just begun opens, as its reply does.
+    if (env.arrived(row.newest)) arrive(part.node, 'opens');
+    return part;
+  };
+  const make = (row) => {
+    if (row.kind === 'head') return title(row);
+    const part = replyPart(row, { ...env, strip: env.nextStrip() });
     part.row.addEventListener('mouseenter', () => follow(part));
-    if (env.arrived(reply.id)) {
-      part.node.classList.add('arrive');
-      setTimeout(() => part.node.classList.remove('arrive'), ARRIVAL);
-    }
+    if (env.arrived(row.id)) arrive(part.node);
     return part;
   };
   const update = (next) => {
     node.classList.toggle('shut', !next.shown);
     node.inert = !next.shown;
-    rows = arrange(list, rows, next.rows, (reply) => reply.id, make, 1);
-    next.rows.forEach((reply, at) => rows.get(reply.id).node.style.setProperty('--beat', `${beat(at, next.app.id).toFixed(1)}s`));
+    rows = arrange(list, rows, next.rows, (row) => row.id, make, 1);
+    place(rows, next, env);
     // A reply that arrived above the row under the pointer has moved it: the highlight goes with it.
     if (under && rows.get(under.reply) === under) follow(under);
-    else if (under) list.dispatchEvent(new Event('mouseleave'));
+    else if (under) rest();
   };
   return { node, update };
 }

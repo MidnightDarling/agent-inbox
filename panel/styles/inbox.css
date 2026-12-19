@@ -1,5 +1,5 @@
-/* The reply list: one line per reply, which unfolds into what the agent did and said. The
-   replies of one conversation stand together beside one figure (see reply.css). */
+/* The reply list. A conversation is a title line with the figure of who is speaking, and under
+   it one line per reply, which unfolds into what the agent did and said. */
 .grp.shut {
   opacity: 0;
 }
@@ -41,6 +41,20 @@
   overflow: hidden;
 }
 
+/* The title line of a conversation. It is not a control: the replies under it are. */
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 6px 16px 0 18px;
+}
+
+.hd.tall {
+  height: 54px;
+}
+
 .row {
   position: relative;
   z-index: 1;
@@ -48,7 +62,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 40px;
+  height: 30px;
   box-sizing: border-box;
   padding: 0 16px 0 18px;
   border: 0;
@@ -59,16 +73,11 @@
   transition: transform .12s ease;
 }
 
-.item.tall .row {
-  height: 60px;
-}
-
 .row:active {
   transform: scale(.985);
 }
 
-.row:active .rl,
-.row:active .ag {
+.row:active .rl {
   color: var(--night) !important;
 }
 
@@ -153,8 +162,8 @@
   box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(0, 0, 0, .16);
 }
 
-/* One line that holds the title and, rolled up from below, the first words of the reply. What
-   moves inside it measures itself against the line's own width (100cqw). */
+/* The line that holds the first words of a reply. What moves inside it measures itself
+   against the line's own width (100cqw). */
 .roll {
   position: relative;
   display: block;
@@ -166,9 +175,7 @@
 }
 
 .rollin {
-  display: flex;
-  flex-direction: column;
-  transition: transform .5s cubic-bezier(.7, 0, .2, 1);
+  display: block;
 }
 
 .rl {
@@ -184,11 +191,13 @@
   transition: color .2s ease;
 }
 
+/* What was said is set lighter than the title above it, so the title still names the conversation. */
 .rl.body {
+  font-weight: 400;
   color: rgb(var(--ink-rgb) / .5);
 }
 
-.item.lit .rl {
+.hd.lit .rl {
   color: var(--ink);
 }
 
@@ -196,7 +205,7 @@
   color: rgb(var(--ink-rgb) / .86);
 }
 
-.row:hover .rl.title {
+.row:hover .rl.body {
   color: #fff;
 }
 
@@ -223,11 +232,6 @@
 
 .rx {
   display: inline-block;
-}
-
-/* Under the pointer the line rolls to the reply; an open row shows the whole reply below, so it keeps its title. */
-.item:not(.open) .row:hover .rollin {
-  transform: translateY(-18px);
 }
 
 /* When the reply arrived: a small pill that slides in under the pointer. */
