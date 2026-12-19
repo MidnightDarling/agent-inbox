@@ -38,15 +38,23 @@ class HeadTests(unittest.TestCase):
         image.fill(QColor(color))
         self.assertTrue(image.save(str(self.root / "roster-avatars" / key), "PNG"))
 
-    def paint(self, bot_id, *rows):
+    def book(self, *rows):
         with patch.object(grok, "bots", return_value=iter(rows)):
-            book = heads.Heads()
+            return heads.Heads()
+
+    def draw(self, book, bot_id=BOT):
         canvas = QImage(SIDE, SIDE, QImage.Format_ARGB32_Premultiplied)
         canvas.fill(0)
         painter = QPainter(canvas)
         book.draw(painter, QRect(0, 0, SIDE, SIDE), bot_id)
         painter.end()
         return canvas
+
+    def middle(self, book):
+        return self.draw(book).pixelColor(SIDE//2, SIDE//2).name()
+
+    def paint(self, bot_id, *rows):
+        return self.draw(self.book(*rows), bot_id)
 
     def test_a_bot_without_a_chosen_look_gets_the_one_grok_gives_it(self):
         # Computed with the rule inside Grok Bot 1.10.2.
@@ -95,6 +103,31 @@ class HeadTests(unittest.TestCase):
         self.save_picture("d"*32)
         self.assertEqual(self.paint(BOT, row).pixelColor(SIDE//2, SIDE//2).name(), "#336699")
 
+    def test_a_head_is_made_once_and_not_on_every_repaint(self):
+        self.save_picture("a"*32)
+        book = self.book(bot(avatarPhoto=dict(key="a"*32)), bot(OTHER, avatarShape="heart", avatarColor="red"))
+        first = [self.draw(book, target) for target in (BOT, OTHER, "unknown")]
+        with patch.object(heads, "picture", side_effect=AssertionError("looked up again")), \
+                patch.object(heads, "look", side_effect=AssertionError("looked up again")):
+            self.assertEqual([self.draw(book, target) for target in (BOT, OTHER, "unknown")], first)
+
+    def test_a_missing_picture_is_tried_again_after_a_while(self):
+        book = self.book(bot(avatarShape="square", avatarColor="red", avatarPhoto=dict(key="e"*32)))
+        with patch("heads.time.monotonic", return_value=1000):
+            self.assertEqual(self.middle(book), QColor(heads.COLORS["red"]).name())
+        self.save_picture("e"*32)
+        with patch("heads.time.monotonic", return_value=1000 + heads.RETRY - 1), \
+                patch.object(heads, "_round", side_effect=AssertionError("read too early")):
+            self.assertEqual(self.middle(book), QColor(heads.COLORS["red"]).name())
+        with patch("heads.time.monotonic", return_value=1000 + heads.RETRY):
+            self.assertEqual(self.middle(book), "#336699")
+
+    def test_bots_of_a_previous_account_keep_their_heads(self):
+        book = self.book(bot(avatarShape="square", avatarColor="green"))
+        with patch.object(grok, "bots", return_value=iter([bot(OTHER)])):
+            book.refresh()
+        self.assertEqual(self.middle(book), QColor(heads.COLORS["green"]).name())
+
     def test_an_unreadable_list_keeps_the_heads_already_known(self):
         with patch.object(grok, "bots", return_value=iter([bot(avatarShape="star")])):
             book = heads.Heads()
@@ -107,7 +140,7 @@ class HeadTests(unittest.TestCase):
 class PanelHeads(GrokPanel):
     def test_only_grok_rows_show_heads_and_a_new_message_updates_them(self):
         self.write(bot(avatarShape="square", avatarColor="green"))
-        panel = self.panel(rows=1)
+        panel = self.panel(rows=1, visible=["Claude Code", "Grok"], tones=["off"]*7)
         now = time.time()
         for app, target in ((2, "t"), (6, BOT)):
             with panel.db.c:
@@ -124,6 +157,13 @@ class PanelHeads(GrokPanel):
         self.write(bot(avatarShape="square", avatarColor="red"))
         panel.scanned(6, True, "")
         self.assertEqual(head(6), QColor(heads.COLORS["red"]).name())
+
+    def test_heads_return_once_the_list_can_be_read_again(self):
+        panel = self.panel()
+        self.assertEqual(panel.heads.bots, {})
+        self.write(bot(avatarShape="square"))
+        panel.scanned(6, False, "")
+        self.assertEqual(list(panel.heads.bots), [BOT])
 
 
 if __name__ == "__main__":

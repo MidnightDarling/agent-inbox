@@ -55,7 +55,7 @@ This is one-way. The panel never writes read state back to the source. It uses C
 
 ### Choose which apps appear
 
-In **Notification settings**, check the apps you want and click **Save**. All seven are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies.
+In **Notification settings**, check the apps you want and click **Save**. All seven are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies. If some groups still don’t fit, use the wheel over an app’s title to reach them.
 
 ### Sounds and sign-in
 
@@ -91,6 +91,26 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\pythonw.exe -B inbox.pyw
 ```
 
+### Source install on macOS (beta)
+
+Tested on macOS 26 on Apple silicon with CPython 3.14. Other versions and Intel Macs are untested, and there is no packaged app yet. Install [Python for macOS](https://www.python.org/downloads/macos/), download and extract the source ZIP, open the extracted folder in Terminal and run
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -B inbox.pyw
+```
+
+The panel has a menu bar icon instead of a tray or Dock icon. Choose **Quit** there to stop it. Closing the Terminal window stops it too. To start it without Terminal, turn on **Start when I sign in** in **Notification settings**. It then starts at your next sign-in.
+
+Some things work differently for now.
+
+- Codex and Claude desktop conversations and Grok bots open through their own links. For Antigravity, ZCode, Kimi and Hermes, a click only brings the app forward.
+- Read sync uses the apps' saved records. It can't yet tell which conversation is in front, so some replies and GPT questions stay unread until you click them or the app records that you viewed them.
+- A sound is skipped if it hasn't finished within 10 seconds, which can happen while the Mac is very busy. The panel then asks you to check the audio output, even if it works. The reply itself still appears.
+
+History and settings are in `~/Library/Application Support/AgentInbox`.
+
 ## Controls
 
 Agent Inbox runs in the Windows system tray without a separate taskbar button. Click the tray icon to bring the panel back, or right-click for settings and **Quit**. You can also launch the EXE again to restore the panel.
@@ -117,7 +137,7 @@ The panel reads local application records. It does not require API keys or acces
 | ZCode | Final text from a completed, interactive desktop session in the local CLI database | Opens ZCode and tries to select a unique matching sidebar title. |
 | Kimi | A completed main-agent turn in Kimi desktop’s locally indexed Kimi Code sessions | Opens Kimi and tries to select a unique matching sidebar title. Browser chats and the separate Kimi CLI are outside this integration. |
 | Hermes | Completed replies in local desktop sessions. Read sync uses the saved view time when available. | Opens the session via `hermes://open/`. |
-| Grok | A new message from a bot in Grok Bot desktop, titled with the bot’s name and shown with its head. Several messages within one scan appear as the latest one. Bots you muted or hid in Grok stay silent. Read sync uses the bot’s last view time. | Opens the bot via `grokbot://app/v1/agent`. The Grok CLI, grok.com and the Cursor editor are outside this integration. Tested on macOS only. |
+| Grok | A new message from a bot in Grok Bot desktop, titled with the bot’s name and shown with its head. Several messages within one scan appear as the latest one. Bots you muted or hid in Grok stay silent. Only the account signed in to Grok Bot is read. After you switch accounts, earlier messages stay in the history. Read sync uses the bot’s last view time. | Opens the bot via `grokbot://app/v1/agent`. The Grok CLI, grok.com and the Cursor editor are outside this integration. Tested on macOS only. |
 
 Agent Inbox saves icons in `%LOCALAPPDATA%\AgentInbox\icons`. To change one, replace the matching file (GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico, Grok.ico) and restart. Missing icons are extracted from installed apps when available.
 

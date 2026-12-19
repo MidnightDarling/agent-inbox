@@ -5,6 +5,7 @@ Grok stores a shape and a color by name. The drawings here are our own.
 from functools import lru_cache
 import math
 import re
+import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPixmap, QPolygonF
@@ -12,6 +13,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPixmap, QPoly
 import grok
 
 PICTURE = re.compile(r"[0-9a-f]{32}")
+RETRY = 30  # Seconds until a picture that couldn't be read is tried again.
 EYES = "#111823"  # The panel's own background, so the eyes look cut out.
 COLORS = {"brown": "#a5744a", "red": "#f23d4f", "orange": "#ff7420", "yellow": "#ffa21f", "green": "#10b96f",
           "cyan": "#14b3a2", "blue": "#2f8bfa", "violet": "#9466f5", "magenta": "#f2489c", "gray": "#8b919c",
@@ -51,13 +53,12 @@ def look(bot):
 
 
 def picture(bot):
-    """The bot's saved picture, or None."""
+    """Where the bot's picture is saved, or None if it has none. Grok may still be loading it."""
     saved = bot.get("avatarPhoto")
     key = saved.get("key") if isinstance(saved, dict) else None
     if not isinstance(key, str) or not PICTURE.fullmatch(key):
         return None
-    path = grok.RECORDS.parent / "roster-avatars" / key
-    return path if path.is_file() else None
+    return grok.RECORDS.parent / "roster-avatars" / key
 
 
 # Every outline sits in a square from -1 to 1 with y pointing down.
@@ -246,21 +247,30 @@ class Heads:
     """Looks up and draws heads by bot id, from the list as of the last refresh."""
     def __init__(self):
         self.bots = {}
+        self.ready = {}  # Finished heads and when to look again, so that repainting reads no files.
         self.refresh()
 
     def refresh(self):
         try:
-            self.bots = {bot["id"]: bot for bot in grok.bots()}
+            # Earlier messages can come from another account, so keep its bots too.
+            self.bots = {**self.bots, **{bot["id"]: bot for bot in grok.bots()}}
+            self.ready = {}
         except (OSError, ValueError, KeyError, TypeError):
             pass  # The group already reports a read error. Keep the heads we have.
 
     def draw(self, painter, rect, bot_id):
-        bot = self.bots.get(bot_id, {"id": bot_id})
         side = round(rect.width() * painter.device().devicePixelRatioF())
-        path = picture(bot)
-        try:
-            head = _round(path, side) if path else None
-        except ValueError:
-            head = None
-        head = head or _drawn(*look(bot), side)
+        head, until = self.ready.get((bot_id, side), (None, 0))
+        if head is None or time.monotonic() >= until:
+            head, until = self.ready[bot_id, side] = self._make(bot_id, side)
         painter.drawPixmap(QRectF(rect), head, QRectF(head.rect()))
+
+    def _make(self, bot_id, side):
+        bot = self.bots.get(bot_id, {"id": bot_id})
+        path = picture(bot)
+        if path:
+            try:
+                return _round(path, side), math.inf
+            except ValueError:
+                pass
+        return _drawn(*look(bot), side), time.monotonic() + RETRY if path else math.inf

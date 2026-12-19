@@ -55,7 +55,7 @@ Die Synchronisierung erfolgt nur in eine Richtung. Agent Inbox ändert den Leses
 
 ### Sichtbare Apps auswählen
 
-Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst auf **Speichern**. Anfangs sind alle sieben sichtbar. Für ausgeblendete Apps wird der lokale Verlauf weitergeführt. Ihre Antworten lösen keinen Ton aus und zählen nicht zur Summe der ungelesenen Antworten. Beim Einblenden siehst du wieder, was noch ungelesen ist. Sind alle Apps ausgeblendet, öffnet die verbleibende Schaltfläche die Einstellungen. Auf kleinen Bildschirmen siehst du weniger Zeilen pro Gruppe. Mit dem Mausrad kannst du in jeder Gruppe durch ältere Antworten blättern.
+Unter **Benachrichtigungen** wählst du die gewünschten Apps aus und klickst auf **Speichern**. Anfangs sind alle sieben sichtbar. Für ausgeblendete Apps wird der lokale Verlauf weitergeführt. Ihre Antworten lösen keinen Ton aus und zählen nicht zur Summe der ungelesenen Antworten. Beim Einblenden siehst du wieder, was noch ungelesen ist. Sind alle Apps ausgeblendet, öffnet die verbleibende Schaltfläche die Einstellungen. Auf kleinen Bildschirmen siehst du weniger Zeilen pro Gruppe. Mit dem Mausrad kannst du in jeder Gruppe durch ältere Antworten blättern. Passen nicht alle Gruppen auf den Bildschirm, erreichst du die übrigen mit dem Mausrad über einem App-Namen.
 
 ### Töne und Autostart
 
@@ -91,6 +91,26 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\pythonw.exe -B inbox.pyw
 ```
 
+### Aus dem Quellcode unter macOS starten (Beta)
+
+Getestet unter macOS 26 auf einem Mac mit Apple-Chip und CPython 3.14. Andere Versionen und Intel-Macs sind nicht getestet, und eine fertige App gibt es noch nicht. Installiere [Python für macOS](https://www.python.org/downloads/macos/), lade den Quellcode als ZIP-Datei herunter und entpacke ihn. Öffne den entpackten Ordner im Terminal und führe die folgenden Befehle aus.
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -B inbox.pyw
+```
+
+Das Symbol von Agent Inbox liegt in der Menüleiste, nicht im Dock. Mit **Beenden** in seinem Menü stoppst du das Programm. Auch das Schließen des Terminalfensters beendet es. Für den Start ohne Terminal aktivierst du unter **Benachrichtigungen** die Option **Bei der Anmeldung starten**. Sie gilt ab der nächsten Anmeldung.
+
+Einiges funktioniert vorerst anders.
+
+- Chats aus Codex und der Claude-Desktop-App sowie Grok-Bots öffnen sich über ihre eigenen Links. Bei Antigravity, ZCode, Kimi und Hermes holt ein Klick nur die App nach vorn.
+- Der Lesestatus folgt den gespeicherten Daten der Apps. Welcher Chat gerade im Vordergrund ist, erkennt Agent Inbox noch nicht. Manche Antworten und GPT-Fragen bleiben deshalb ungelesen, bis du sie anklickst oder die App deine Ansicht speichert.
+- Ein Ton wird übersprungen, wenn er nach 10 Sekunden nicht fertig abgespielt ist. Das kann bei sehr hoher Auslastung des Macs vorkommen. Agent Inbox bittet dich dann, die Audioausgabe zu prüfen, auch wenn sie funktioniert. Die Antwort selbst erscheint trotzdem.
+
+Verlauf und Einstellungen liegen in `~/Library/Application Support/AgentInbox`.
+
 ## Bedienung
 
 Agent Inbox läuft im Infobereich der Windows-Taskleiste ohne eigene Schaltfläche. Ein Klick auf das Symbol holt das Fenster zurück. Per Rechtsklick öffnest du die Einstellungen oder wählst **Beenden**. Du kannst die EXE auch erneut starten, um das Fenster einzublenden.
@@ -117,7 +137,7 @@ Agent Inbox liest lokale Anwendungsdaten. Es benötigt weder API-Schlüssel noch
 | ZCode | Die letzte Textantwort einer abgeschlossenen interaktiven Desktop-Sitzung in der lokalen CLI-Datenbank | Öffnet ZCode und sucht in der Seitenleiste nach einem eindeutigen Titel. |
 | Kimi | Eine abgeschlossene Antwort des Hauptagenten in einer lokal erfassten Kimi-Code-Sitzung der Desktop-App | Öffnet Kimi und sucht in der Seitenleiste nach einem eindeutigen Titel. Browser-Chats und die eigenständige Kimi CLI werden nicht unterstützt. |
 | Hermes | Abgeschlossene Antworten in lokalen Desktop-Sitzungen. Der Lesestatus folgt der gespeicherten Lesezeit, sofern verfügbar. | Öffnet die Sitzung über `hermes://open/`. |
-| Grok | Eine neue Nachricht eines Bots in der Desktop-App Grok Bot, mit Namen und Kopf des Bots. Mehrere Nachrichten innerhalb einer Prüfung erscheinen als die neueste. In Grok stummgeschaltete oder ausgeblendete Bots melden sich nicht. Der Lesestatus folgt der letzten Ansicht des Bots. | Öffnet den Bot über `grokbot://app/v1/agent`. Grok CLI, grok.com und der Cursor-Editor gehören nicht dazu. Bisher nur unter macOS getestet. |
+| Grok | Eine neue Nachricht eines Bots in der Desktop-App Grok Bot, mit Namen und Kopf des Bots. Mehrere Nachrichten innerhalb einer Prüfung erscheinen als die neueste. In Grok stummgeschaltete oder ausgeblendete Bots melden sich nicht. Gelesen wird nur das in Grok Bot angemeldete Konto. Nach einem Kontowechsel bleiben frühere Nachrichten im Verlauf. Der Lesestatus folgt der letzten Ansicht des Bots. | Öffnet den Bot über `grokbot://app/v1/agent`. Grok CLI, grok.com und der Cursor-Editor gehören nicht dazu. Bisher nur unter macOS getestet. |
 
 Agent Inbox speichert Symbole unter %LOCALAPPDATA%\AgentInbox\icons. Ersetze die entsprechende Datei (GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico, Grok.ico) und starte Agent Inbox neu. Fehlende Symbole werden nach Möglichkeit aus installierten Apps ausgelesen.
 

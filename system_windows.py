@@ -2,7 +2,8 @@
 import base64
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+import re
 import subprocess
 import sys
 
@@ -85,8 +86,17 @@ def _grok():
             command = winreg.QueryValueEx(key, "")[0]
     except OSError:
         return None
-    path = Path(command.split('"')[1] if command.startswith('"') else command.split(" %")[0])
-    return path if path.is_file() else None
+    path = command[1:].split('"')[0] if command.startswith('"') else command.split(" %")[0]
+    return Path(path) if _on_this_computer(path) and Path(path).is_file() else None
+
+
+def _on_this_computer(path):
+    """Whether a path leads to a local drive. Looking for a file on the network could stall the panel."""
+    import win32con
+    import win32file
+    path = PureWindowsPath(path)
+    return bool(path.is_absolute() and re.fullmatch("[A-Za-z]:", path.drive)
+                and win32file.GetDriveType(path.drive + "\\") in (win32con.DRIVE_FIXED, win32con.DRIVE_REMOVABLE))
 
 
 def app_files():
