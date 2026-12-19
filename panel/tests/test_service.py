@@ -63,6 +63,30 @@ class Settings(Folder):
         self.assertEqual(settings["tones"]["claude"], "wood")
         self.assertEqual([name for name, off in settings["hidden"].items() if not off], ["claude"])
 
+    def test_a_tone_the_page_no_longer_names_goes_back_to_the_apps_own(self):
+        # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
+        subject = self.service()
+        subject.save({"tones": {"claude": "wood", "gpt": "off", "kimi": "drum"}})
+        subject.save({"tones": {"kimi": "drum"}})
+        saved = service.Service(self.folder, figures={}, asking={}).snapshot()
+        self.assertEqual({name: saved["settings"]["tones"][name] for name in ("claude", "gpt", "kimi")},
+                         {"claude": saved["defaults"]["tones"]["claude"], "gpt": saved["defaults"]["tones"]["gpt"], "kimi": "drum"})
+        subject.save({"tones": {}})
+        self.assertEqual(subject.snapshot()["settings"]["tones"], subject.snapshot()["defaults"]["tones"])
+
+    def test_settings_saved_without_tones_leave_the_tones_alone(self):
+        subject = self.service()
+        subject.save({"tones": {"claude": "wood"}})
+        subject.save({"volume": 80})
+        subject.save({"volume": 70, "tones": "none"})
+        self.assertEqual(subject.snapshot()["settings"]["tones"]["claude"], "wood")
+
+    def test_a_tone_that_makes_no_sense_leaves_the_saved_one(self):
+        subject = self.service()
+        subject.save({"tones": {"claude": "wood"}})
+        subject.save({"tones": {"claude": "siren"}})
+        self.assertEqual(subject.snapshot()["settings"]["tones"]["claude"], "wood")
+
     def test_values_that_make_no_sense_are_not_saved(self):
         subject = self.service(visible=["Kimi"], volume=30, language="de")
         subject.save({"language": "klingon", "motion": 3, "sync": "yes", "sound": None, "volume": 900,

@@ -59,6 +59,22 @@ def page_settings(prefs):
     }
 
 
+def _tones(saved, given):
+    """The tone of each app after the page sent `given`.
+
+    The page keeps only the tones the user chose, and shows an app's own sound for the rest. So an app it no
+    longer names goes back to its own sound: that is how "reset sounds" arrives. A tone that makes no sense
+    leaves the saved one.
+    """
+    own = dict(zip(IDS, alerts.DEFAULT_TONES))
+
+    def tone(name):
+        if name not in given:
+            return own[name]
+        return given[name] if isinstance(given[name], str) and given[name] in alerts.TONE_NAMES else saved[name]
+    return {name: tone(name) for name in saved}
+
+
 def merged(prefs, settings):
     """`prefs` with the page's settings taken over. The page is not trusted: a value that makes no sense is left out."""
     if not isinstance(settings, dict):
@@ -76,8 +92,7 @@ def merged(prefs, settings):
     if type(volume) is int and 1 <= volume <= 100:
         now["volume"] = volume
     if isinstance(tones, dict):
-        chosen = {name: tone for name, tone in tones.items() if isinstance(tone, str) and tone in alerts.TONE_NAMES}
-        now["tones"] = {name: chosen.get(name, tone) for name, tone in now["tones"].items()}
+        now["tones"] = _tones(now["tones"], tones)
     if isinstance(hidden, dict):
         now["hidden"] = {name: hidden[name] if isinstance(hidden.get(name), bool) else off for name, off in now["hidden"].items()}
     visible = [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]
