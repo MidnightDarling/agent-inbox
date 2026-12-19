@@ -152,12 +152,14 @@
   box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(0, 0, 0, .16);
 }
 
-/* One line that holds the title and, rolled up from below, the first words of the reply. */
+/* One line that holds the title and, rolled up from below, the first words of the reply. What
+   moves inside it measures itself against the line's own width (100cqw). */
 .roll {
   position: relative;
   display: block;
   height: 18px;
   overflow: hidden;
+  container-type: inline-size;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
   mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
 }

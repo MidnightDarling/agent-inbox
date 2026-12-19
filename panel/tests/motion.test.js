@@ -66,3 +66,17 @@ test('a long reply drifts along its line no faster than it can be read', () => {
   const moving = seconds * (Number(arrives) - Number(rests)) / 100;
   assert.ok(Number(limit[1]) / moving <= READABLE, `${limit[1]}px in ${moving}s`);
 });
+
+test('a reply stops drifting where its own line ends, whatever the width of the line', () => {
+  // The line is as wide as the panel leaves it, so the place to stop is measured from the line
+  // itself (it is the container the lengths are taken from), not written down as a number of px.
+  const frames = read(`styles/${RICH}`).match(/@keyframes roll-x\s*\{([\s\S]*?\})\s*\}/)[1];
+  const [, end] = frames.match(/[\d.]+%,\s*100%\s*\{\s*transform:\s*translateX\(([^;]+)\);/);
+  assert.match(end, /calc\(100cqw - \d+px - 100%\)/, end);
+  assert.doesNotMatch(end.replace(/max\(-[\d.]+px,/, ''), /\(\s*\d+px\s*-\s*100%/, `a fixed width is assumed: ${end}`);
+  const line = rules(read('styles/inbox.css')).find(([selector]) => selector === '.roll');
+  assert.match(line[1], /container-type:\s*inline-size/);
+  // It stops short of the line's end by the stretch over which the line fades out.
+  const fade = line[1].match(/mask-image:\s*linear-gradient\(90deg, #000 calc\(100% - (\d+)px\), transparent\)/)[1];
+  assert.equal(end.match(/100cqw - (\d+)px/)[1], fade);
+});

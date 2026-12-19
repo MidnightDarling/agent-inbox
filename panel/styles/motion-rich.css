@@ -94,11 +94,13 @@
   98%, 100% { transform: translateY(-36px); }
 }
 
-/* The reply has five seconds to drift in, so it goes 150px at most, 30px a second: a long reply
-   shows a little more of itself and the rest is read by opening the row. */
+/* A reply that fits its line stays put. A longer one drifts until its end reaches the place
+   where the line fades out, 18px before the line's end. It has five seconds to drift in, so it
+   goes 150px at most, 30px a second: a long reply shows a little more of itself and the rest
+   is read by opening the row. */
 @keyframes roll-x {
   0%, 34% { transform: translateX(0); }
-  84%, 100% { transform: translateX(max(-150px, min(0px, calc(252px - 100%)))); }
+  84%, 100% { transform: translateX(max(-150px, min(0px, calc(100cqw - 18px - 100%)))); }
 }
 
 @keyframes band-cut {
