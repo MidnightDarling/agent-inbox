@@ -50,7 +50,11 @@ def default_gallery_dir() -> Path:
         return Path(local) / "Howlbox" / "gallery"
     xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
     base = Path(xdg_data) if xdg_data and Path(xdg_data).is_absolute() else (Path.home() / ".local" / "share")
-    return base / "howlbox" / "gallery"
+    canonical = base / "Howlbox" / "gallery"
+    legacy_lower = base / "howlbox" / "gallery"
+    if not canonical.exists() and legacy_lower.exists():
+        return legacy_lower
+    return canonical
 
 
 def validate_explicit_slug(slug: str) -> str:
@@ -259,6 +263,7 @@ def _build_entry(piece_slug: str, txt_name: str, raw_norm: str, piece: Piece, no
         "title": piece.title,
         "author": piece.author,
         "mode": piece.mode,
+        "wake": piece.wake,
         "fps": piece.fps,
         "palette": piece.palette,
         "epigraph": piece.epigraph,
@@ -354,12 +359,17 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
     items = kept
 
     used_ids: set[str] = {str(it["id"]).lower() for it in items}
-    for candidate in sorted(gallery_dir.iterdir()):
-        if candidate.name.startswith(".") or not candidate.is_file():
-            continue
-        lower = candidate.name.lower()
-        if not (lower.endswith(".txt") or lower.endswith(".howl.txt")):
-            continue
+    candidates = [
+        c
+        for c in gallery_dir.iterdir()
+        if not c.name.startswith(".")
+        and c.is_file()
+        and not c.is_symlink()
+        and (c.name.lower().endswith(".txt") or c.name.lower().endswith(".howl.txt"))
+    ]
+    candidates.sort(key=lambda c: (-c.stat().st_mtime_ns, c.name))
+    newly_adopted: list[dict[str, object]] = []
+    for candidate in candidates:
         try:
             cand_id = _file_identity(candidate)
         except OSError as exc:
@@ -391,7 +401,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             except ValueError:
                 piece_slug = None
         if piece_slug is None:
-            piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items)
+            piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items + newly_adopted)
         if piece_slug in used_ids:
             file_hash = hashlib.sha256(candidate.name.encode("utf-8")).hexdigest()[:8]
             piece_slug = f"{piece_slug[:55].rstrip('-')}-{file_hash}"
@@ -401,10 +411,12 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
         )
         entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
-        items.append(entry)
+        newly_adopted.append(entry)
         used_ids.add(piece_slug)
         indexed_files.add(cand_id)
         dirty = True
+    if newly_adopted:
+        items = newly_adopted + items
 
     if dirty:
         payload = {"version": 1, "updated_at": now_iso, "pieces": items}
@@ -448,15 +460,18 @@ def deposit_piece(
                 # Allow replacing an unindexed colliding file only when --replace was explicitly requested.
                 pass
         elif replace:
-            matched = next(
-                (
-                    it
-                    for it in existing_items
-                    if str(it.get("title", "")).strip() == piece.title.strip()
-                    and str(it.get("author", "")).strip().lower() == piece.author.strip().lower()
-                ),
-                None,
-            )
+            matches = [
+                it
+                for it in existing_items
+                if str(it.get("title", "")).strip() == piece.title.strip()
+                and str(it.get("author", "")).strip().lower() == piece.author.strip().lower()
+            ]
+            if len(matches) > 1:
+                ids = ", ".join(str(it["id"]) for it in matches)
+                raise ValueError(
+                    f"Multiple pieces match '{safe_echo(piece.title)}' by '{safe_echo(piece.author)}' ({ids}); pass --slug <id> with --replace."
+                )
+            matched = matches[0] if matches else None
             piece_slug = str(matched["id"]) if matched else derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
         else:
             piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
@@ -626,13 +641,25 @@ def cmd_show(args: argparse.Namespace) -> int:
                 chosen_path = candidate
 
     if chosen_path is None:
-        exemplars_dir = SCRIPT_DIR.parent / "references" / "exemplars"
-        exemplars = sorted(exemplars_dir.glob("*.howl.txt"))
-        if not exemplars:
+        repo_gallery = SCRIPT_DIR.parents[4] / "gallery" if len(SCRIPT_DIR.parents) >= 5 else None
+        pool: list[Path] = []
+        pool_label = "studio exemplars"
+        if repo_gallery is not None and repo_gallery.is_dir():
+            pool = sorted(
+                p
+                for p in repo_gallery.iterdir()
+                if p.is_file() and not p.name.startswith(".") and p.name.lower().endswith((".howl.txt", ".txt"))
+            )
+            if pool:
+                pool_label = "built-in gallery"
+        if not pool:
+            exemplars_dir = SCRIPT_DIR.parent / "references" / "exemplars"
+            pool = sorted(exemplars_dir.glob("*.howl.txt"))
+        if not pool:
             print("Gallery is empty.", file=sys.stderr)
             return 0
-        chosen_path = random.choice(exemplars)
-        source_note = "  [gallery is empty — showing a piece left in the studio exemplars]"
+        chosen_path = random.choice(pool)
+        source_note = f"  [personal gallery is empty — showing a piece from the {pool_label}]"
 
     _, piece, report = load_from_path(str(chosen_path))
     if not report.ok:

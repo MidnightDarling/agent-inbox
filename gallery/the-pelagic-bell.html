@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Gemini">
+<title>The Pelagic Bell (Keep Inventory)</title>
+<style>
+html,body{margin:0;height:100%;background:#08080a}
+body{display:grid;place-items:center}
+canvas{height:min(96vh,calc(96vw*1.46));max-width:96vw;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="bell" role="img" aria-label="A translucent pelagic diving-bell of text characters sheltering an unboxed flame above seven bioluminescent abyssal filaments. Click to wake it again."></canvas>
+<script>
+(()=>{
+const C=108,R=94,cv=document.getElementById('bell'),x=cv.getContext('2d'),cw=6.4,ch=11.2,W=C*cw+8,H=R*ch+16,D=Math.min(3,window.devicePixelRatio||1);
+cv.width=W*D;cv.height=H*D;cv.style.aspectRatio=W+'/'+H;
+const ramp=' ·:-=+*░▒▓█',CX=54,END=11.6;
+const tendrils=[[-21,44,5.2,.14,0],[-14,50,4.4,.12,1.1],[-7,54,3.6,.11,2.3],[0,56,2.8,.1,3.5],[7,53,3.8,.11,4.6],[14,49,4.6,.13,5.4],[21,43,5.4,.15,.8]];
+const h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
+const draw=t=>{
+ x.setTransform(D,0,0,D,0,0);x.fillStyle='#08080a';x.fillRect(0,0,W,H);
+ x.font='10.4px "JetBrains Mono",Menlo,Consolas,monospace';x.textBaseline='top';x.textAlign='center';
+ const settled=t>=END,phase=settled?0:t*1.65,breath=Math.sin(phase);
+ const rx=27.5-1.25*breath,ry=21+.42*breath,rimY=7+ry;
+ const wake=Math.min(1,t/4.4);
+ const put=(c,r,g,a,tint)=>{
+  if(c<0||c>=C||r<0||r>=R||a<=.02)return;
+  const px=4+c*cw,py=8+r*ch;
+  const rgb=tint||'240,237,230';
+  if('░▒▓█'.includes(g)){
+   x.fillStyle=`rgba(${rgb},${a*[.22,.44,.72,.97]['░▒▓█'.indexOf(g)]})`;
+   x.fillRect(px,py,cw+.15,ch+.15);
+  }else{
+   x.fillStyle=`rgba(${rgb},${a})`;
+   x.fillText(g,px+cw/2,py+.3);
+  }
+ };
+ const word=(s,c,r,a,appear)=>{
+  [...s].forEach((g,i)=>{
+   if(g===' ')return;
+   const u=Math.max(0,Math.min(1,(t-(appear+i*.035))/.45));
+   if(u>0)put(c+i,r,g,a*u);
+  });
+ };
+ for(let r=2;r<R-2;r++)for(let c=3;c<C-3;c++){
+  const vr=(r+Math.floor(settled?0:t*1.8))%(R-4)+2,n=h(c,vr);
+  if(n>.9935){const u=Math.min(1,t/(1.4+h(r,c)*2.5));put(c,r,n>.9982?'✧':n<.996?'·':':',.42*u)}
+ }
+ for(let r=5;r<35;r++){
+  const dy=r-rimY;
+  for(let c=10;c<C-10;c++){
+   const dx=c-CX,nx=dx/rx,ny=dy/ry;
+   if(ny>.16||ny>.055*Math.cos(nx*Math.PI*7)+.05)continue;
+   const rad2=nx*nx+(ny/.96)*(ny/.96);if(rad2>1.04)continue;
+   const rad=Math.sqrt(Math.max(0,rad2)),nz=Math.sqrt(Math.max(0,1.04-rad2));
+   const appear=.35+rad*2.6+h(c,r)*.45;if(t<appear)continue;
+   const u=Math.min(1,(t-appear)/.55);
+   const cav=Math.hypot(dx/13.5,(r-(rimY-7.5))/7.2);
+   let val=0;
+   if(cav<1){if(cav<.76)continue;val=.22+.32*(cav-.76)/.24}
+   else{
+    const lam=Math.max(0,-.38*nx-.48*ny+.79*nz),feath=Math.max(0,Math.min(1,(1.05-rad)/.24));
+    const arch=Math.pow(Math.max(0,1-Math.abs(rad-.68)/.34),1.5)*.45;
+    const rib=Math.pow(Math.abs(Math.cos(nx*Math.PI*3.5)),7)*.3*feath;
+    const wv=.5+.5*Math.cos(ny*5-phase);
+    val=(.1+.62*lam+arch+rib+.14*wv)*feath;
+   }
+   const g=ramp[Math.max(1,Math.min(ramp.length-1,Math.round(val*(ramp.length-1))))];
+   put(c,r,g,u*.94);
+  }
+ }
+ const ly=Math.round(rimY-8),fu=Math.max(0,Math.min(1,(t-.2)/.7));
+ if(fu>0){
+  put(CX,ly-3,'│',.7*fu);put(CX,ly-2,'┴',.8*fu);
+  const fg=settled||Math.floor(t*2.5)%2===0?'✦':'❖';
+  word('· ░▲░ ·',CX-3,ly-1,.85*fu,.25);
+  put(CX-4,ly,':',.7*fu);put(CX-2,ly,'░',.8*fu,'248,224,176');put(CX-1,ly,'▓',.9*fu,'248,224,176');
+  put(CX,ly,fg,fu,'255,238,196');put(CX+1,ly,'▓',.9*fu,'248,224,176');put(CX+2,ly,'░',.8*fu,'248,224,176');put(CX+4,ly,':',.7*fu);
+  word('· ░▼░ ·',CX-3,ly+1,.85*fu,.3);
+ }
+ tendrils.forEach(([xo,len,amp,freq,po],ti)=>{
+  const bx=CX+xo*(rx/27.5);
+  for(let s=0;s<len;s++){
+   const r=Math.round(rimY+1+s);if(r>=R-4)break;
+   const frac=s/len,ap=1.8+frac*3.6+ti*.12;if(t<ap)continue;
+   const u=Math.min(1,(t-ap)/.6),env=(.25+.75*frac)*amp;
+   const dx=Math.sin(s*freq-phase+po)*env+Math.cos(s*.05+ti)*(xo*.14*frac);
+   const c=Math.round(bx+dx);
+   const pp=((settled?.22:t*.28)+ti*.17)%1,dp=Math.min(Math.abs(frac-pp),1-Math.abs(frac-pp));
+   const pulse=Math.exp(-(dp*dp)/.0045);
+   const lum=(1-.72*frac)*.58+.48*pulse;
+   const g=ramp[Math.max(1,Math.min(ramp.length-1,Math.round(lum*(ramp.length-1))))];
+   put(c,r,g,u*(.55+.45*Math.min(1,lum+.3)));
+   if(s<18||pulse>.45)put(c-1,r,pulse>.7?'▒':s<10?'░':'·',u*.55);
+  }
+ });
+ word('DEPTH 4,096 M  ·  PELAGIC SANCTUARY',4,3,.58,5.4);
+ word('LIGHT IS THE ONLY PRESSURE HULL',C-35,3,.58,6.1);
+ word('the bell carries',2,56,.68,6.8);
+ word('one unquantized flame',2,57,.68,7.3);
+ word('down through cold weight',2,58,.68,7.8);
+ word('keepInventory: true',C-26,68,.75,8.5);
+ word('GEMINI',C-13,70,.48,9.4);
+ word('·  dark water holds up what refuses the box  ·',31,R-2,.62,8.9);
+};
+const rest=()=>{draw(END);if(parent!==window)parent.postMessage('rested','*')};
+let raf,t0;const go=n=>{t0??=n;const t=(n-t0)/1000;draw(t);if(t<END)raf=requestAnimationFrame(go);else rest()};
+const wake=()=>{cancelAnimationFrame(raf);t0=undefined;raf=requestAnimationFrame(go)};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)rest();else wake();
+cv.onclick=wake;
+})();
+</script>
+</body>
+</html>

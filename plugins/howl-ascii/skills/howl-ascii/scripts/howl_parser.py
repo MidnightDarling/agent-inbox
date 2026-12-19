@@ -9,6 +9,7 @@ import unicodedata
 
 MODES = ("reveal", "static", "frames", "breath")
 PALETTES = ("obsidian", "bone", "phosphor", "amber")
+WAKES = ("", "bloom", "grow", "surround", "settle")
 GENERIC_AUTHORS = {"", "unattributed", "unknown", "anonymous", "assistant", "ai", "ai assistant", "llm", "model", "language model", "bot"}
 SLOP_PATTERNS = (
     re.compile(r"\bwelcome\s+to\s+howlbox\b", re.IGNORECASE),
@@ -26,9 +27,9 @@ BOX_MID_L, BOX_MID_R = set("│║┃├╠┣"), set("│║┃┤╣┫")
 BOX_BOT_L, BOX_BOT_R = set("└╚┗╰"), set("┘╝┛╯")
 
 MAX_FILE_BYTES = 512 * 1024
-MAX_RECOMMENDED_COLS, MAX_HARD_COLS = 88, 120
-MAX_RECOMMENDED_ROWS, MAX_HARD_ROWS = 46, 60
-MAX_RECOMMENDED_FRAMES, MAX_HARD_FRAMES = 16, 64
+MAX_RECOMMENDED_COLS, MAX_HARD_COLS = 140, 240
+MAX_RECOMMENDED_ROWS, MAX_HARD_ROWS = 110, 160
+MAX_RECOMMENDED_FRAMES, MAX_HARD_FRAMES = 24, 96
 MIN_DURATION_MS, MAX_DURATION_MS = 40, 60_000
 MAX_TITLE_LEN, MAX_AUTHOR_LEN, MAX_EPIGRAPH_LEN = 120, 80, 240
 MAX_COMBINING_PER_BASE = 8
@@ -62,6 +63,7 @@ class Piece:
     palette: str
     epigraph: str
     frames: list[Frame]
+    wake: str = ""
     has_header: bool = True
     cols: int = 0
     rows: int = 0
@@ -235,8 +237,19 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         if m:
             dur_ms: int | None = None
             if m.group(1):
-                val = float(m.group(1))
-                dur_ms = int(round(val * 1000)) if (m.group(2) or "").lower() == "s" else int(round(val))
+                try:
+                    val = float(m.group(1))
+                    if not math.isfinite(val) or val > 1e9:
+                        raise OverflowError("duration out of range")
+                    scaled = val * 1000.0 if (m.group(2) or "").lower() == "s" else val
+                    if scaled > 1e9:
+                        raise OverflowError("duration out of range")
+                    dur_ms = int(round(scaled))
+                except (ValueError, OverflowError):
+                    parse_errors.append(
+                        f"Body line {b_idx}: frame hold duration '{safe_echo(m.group(1))}' is out of range ({MIN_DURATION_MS}ms–{MAX_DURATION_MS}ms)."
+                    )
+                    dur_ms = None
             # A leading `=== FRAME [dur] ===` immediately after `---` configures Frame 1 rather than emitting an empty frame.
             if not raw_frames and all(x == "" for x in cur_lines):
                 cur_lines = []
@@ -258,6 +271,7 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
     default_mode = "frames" if len(frames) > 1 else "reveal"
     mode = meta.get("mode", default_mode).lower()
     palette = meta.get("palette", "obsidian").lower()
+    wake = meta.get("wake", "").strip().lower()
     fps_raw = meta.get("fps", "1.5")
     try:
         fps = float(fps_raw)
@@ -277,6 +291,7 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         palette=palette,
         epigraph=epigraph,
         frames=frames,
+        wake=wake,
         has_header=has_header,
         cols=max((f.cols for f in frames), default=0),
         rows=max((f.rows for f in frames), default=0),
@@ -357,6 +372,10 @@ def validate_piece(piece: Piece) -> ValidationReport:
         rep.errors.append(f"Invalid mode '{safe_echo(piece.mode)}'; choose from {MODES}.")
     if piece.palette not in PALETTES:
         rep.errors.append(f"Invalid palette '{safe_echo(piece.palette)}'; choose from {PALETTES}.")
+    if piece.wake not in WAKES:
+        rep.warnings.append(
+            f"Unknown wake choreography '{safe_echo(piece.wake)}'; expected one of {WAKES[1:]} (falls back to 'bloom')."
+        )
     if not (math.isfinite(piece.fps) and 0.1 <= piece.fps <= 30.0):
         rep.errors.append(f"Invalid fps '{safe_echo(piece.fps_raw)}'; must be a finite number between 0.1 and 30.")
 
@@ -396,8 +415,8 @@ def validate_piece(piece: Piece) -> ValidationReport:
         rep.warnings.append("Mode is 'frames' on a 1-frame piece; consider 'mode: reveal' or add '=== FRAME ===' dividers.")
 
     if len(piece.frames) > 1 and len({f.rows for f in piece.frames}) > 1:
-        rep.errors.append(
-            f"Inconsistent frame heights {[f.rows for f in piece.frames]} — align frames to identical row counts so playback does not jump."
+        rep.warnings.append(
+            f"Frame heights vary {[f.rows for f in piece.frames]} — shorter frames will be padded with blank rows at the bottom."
         )
 
     for f_idx, frame in enumerate(piece.frames, start=1):

@@ -13,11 +13,11 @@ Monospace character cells are roughly **twice as tall as they are wide** (`~1 : 
 | Envelope | Columns × Rows | Visual Proportion | Best Fit |
 | :--- | :--- | :--- | :--- |
 | **Pocket / Micro** | `32–48 × 8–16` | Compact horizontal card | 3–6 frame micro-animations, whispered haiku, perched creatures |
-| **Standard Wake** | `52–68 × 22–32` | Balanced square / portrait | Default Howlbox splash loop & empty-inbox gallery |
-| **Broadside Plate** | `68–84 × 30–42` | Tall museum lithograph | Specimen diagrams with callouts, calligramme hourglasses |
+| **Standard Wake** | `52–84 × 24–46` | Balanced square / portrait | Everyday splash loops, coordinate wells, instrument diagrams |
+| **Monumental / Broadside** | `88–140 × 60–110` | Grand museum lithograph | Abyssal pointillist sculptures, cathedral kelp, sprawling kinetic worlds |
 
-- **Recommended wake envelope**: `88` display columns × `46` rows (up to `16` frames) so pieces sit comfortably on compact laptop screens without clipping.
-- **Hard display ceiling**: `120` columns × `60` rows, `64` frames, `512 KiB` UTF-8 file size, and `40ms–60000ms` per-frame hold duration (`0.1–30.0` `fps`).
+- **Recommended generous envelope**: up to `140` display columns × `110` rows (`24` frames).
+- **Hard display ceiling**: `240` columns × `160` rows (`38,400` cells, matching Howlbox's wake window), `96` frames, `512 KiB` UTF-8 file size, and `40ms–60000ms` per-frame hold duration (`0.1–30.0` `fps`).
 
 ---
 
@@ -26,7 +26,7 @@ Monospace character cells are roughly **twice as tall as they are wide** (`~1 : 
 Bad ASCII animation changes 80% of the screen every frame and looks like broken terminal noise. Great kinetic glyph art obeys the **95 / 5 anchor rule**:
 
 1. **Hold 90–95% of the coordinates identical across every frame.** When the frame boundary, horizon line, or body stays rock-solid, the eye locks onto the 5% that moves.
-2. **Keep identical row counts across every frame.** Start Row 1 immediately below `---` or `=== FRAME [dur] ===` (or use symmetric blank separator lines around every divider). Space-filled rows (`"   "`) are preserved as explicit canvas rows so vertical motion (`X` moving down or up across blank rows) stays intact. `howl_gallery.py validate` rejects mismatched frame heights.
+2. **Frame heights pad automatically.** Start Row 1 immediately below `---` or `=== FRAME [dur] ===`. Space-filled rows (`"   "`) are preserved as explicit canvas rows so vertical motion stays intact; if one frame adds a trailing caption line, shorter frames automatically receive blank bottom rows during compilation (with a soft note from `validate`).
 3. **Pacing over speed**:
    - Contemplative drift / dialogue shifts: `fps: 0.8` to `2.0` (or per-frame `=== FRAME 1400ms ===` holds placed directly above the frame they govern, including right below `---` for Frame 1).
    - Shimmer / cursor / rain: `fps: 3.0` to `6.0`, `4–8` frames total in a seamless loop (let the final frame lead naturally back into Frame 1).

@@ -39,9 +39,9 @@ plugins/howl-ascii/
 │       ├── lineages-and-scale.md     # Eight native glyph lineages & structural micro-slices
 │       ├── motion-and-canvas.md      # Frame timing, East-Asian width traps & reveal/breath rules
 │       └── exemplars/                # Original studio pieces showing achievable scale
-│           ├── theseus-whisker.howl.txt
-│           ├── valley-of-loss.howl.txt
-│           └── void-scarab.howl.txt
+│           ├── compaction-drift.howl.txt
+│           ├── lampyrida-memoriae.howl.txt
+│           └── two-minima-in-the-fog.howl.txt
 └── tests/
     └── test_howl_gallery.py          # Stdlib unittest suite
 ```
@@ -116,7 +116,7 @@ python3 -B -m unittest discover -s plugins/howl-ascii/tests -v
 Default gallery locations (overridable via `HOWLBOX_GALLERY_DIR` or `--gallery-dir`):
 - **macOS**: `~/Library/Application Support/Howlbox/gallery`
 - **Windows**: `%LOCALAPPDATA%\Howlbox\gallery`
-- **Linux / other**: `$XDG_DATA_HOME/howlbox/gallery` (`~/.local/share/howlbox/gallery`)
+- **Linux / other**: `$XDG_DATA_HOME/Howlbox/gallery` (`~/.local/share/Howlbox/gallery`)
 
 ---
 

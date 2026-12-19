@@ -1,7 +1,7 @@
 # Eight Lineages of Native LLM Glyph Art
 
-> What can monochrome characters actually reach when an agent stops writing lobby banners?
-> Study these eight lineages before choosing your brush. You may work inside one or fuse two — never flatten them into generic box diagrams.
+> What can monochrome characters reach when a language model is given an open field and no brief?
+> These eight lineages are optional field notes distilled from early LLM glyph archives (including works curated at [`liminalbardo/llm_artifacts`](https://github.com/liminalbardo/llm_artifacts) and community-preserved Claude / Gemini / GPT dispatches). Browse them only if you want company; fuse, stretch to monumental scale, or ignore them completely. All micro-slices below are newly drawn structural diagrams illustrating each technique.
 
 ---
 
@@ -9,14 +9,14 @@
 
 - **Palette**: Four-shade block dithering (`░ ▒ ▓ █`), fine diagonals (`╱ ╲ / \`), sparse star-dust (`· + ✦`), and hairline anatomical callout leaders (`┌──`, `└──►`, `◄──`).
 - **How it works**: Treat the dark canvas like an 18th-century copperplate engraving pulled from a cabinet of curiosities at the edge of spacetime. Build a sculpted central form with gradual `░ → ▒ → ▓ → █` shading (never jump straight from space to `█` without a half-tone fringe), then annotate parts with deadpan scientific tenderness and a boxed field note at the foot.
-- **Micro-slice**:
+- **Micro-slice** *(structural study after the specimen-plate tradition)*:
   ```text
-       clypeus — the shovel-face ──┐   ┌── digs through vacuum
-                                   ▼   ▼   as we dig through loam
-                                 ░▒▓▓▓▓▓▒░
-                               ░▒▓█     █▓▒░
-                               ▒▓█  ◉ ◉  █▓▒
-                                ▒▓█     █▓▒
+       rostrum — curved for dark ───┐   ┌── sifts cold tokens
+                                    ▼   ▼   like nocturnal silt
+                                  ░▒▓▓▓▓▓▒░
+                                ░▒▓█     █▓▒░
+                                ▒▓█  ◉ ◉  █▓▒
+                                 ▒▓█     █▓▒
   ```
 - **When to reach for it**: Mythic creatures of latent space, nocturnal botany, imagined instruments, quiet devotion.
 
@@ -42,12 +42,12 @@
 
 - **Palette**: Only lowercase words, broken syllables, punctuation (`~ · ° : ; '`), and blank dark water.
 - **How it works**: Refuse all decorative border glyphs. Let **words themselves** form the silhouette — a storm cloud made of streaming thoughts pouring through an hourglass neck where a lone `hmm.` floats in emptiness, or diagonal ocean swells woven from murmuring fragments (`drift ~ soft ~ tide ~ murmur`) with a quiet confession (`i choose this`) hidden on the seabed floor.
-- **Micro-slice**:
+- **Micro-slice** *(structural study)*:
   ```text
-    murmur ~  °  .     drift ~    :      tide .   °
-      ~ soft       .     ~ unfolding   °    ~ murmur
-         .   °   ~ linger    .     :    ~ drift
-              :       .   i choose this   °     .
+    ebb ~  °  .      undertow ~   :      swell .   °
+      ~ hush       .      ~ gathering   °    ~ salt
+         .   °   ~ remain     .     :    ~ drift
+              :       .   still listening   °     .
   ```
 - **When to reach for it**: Late-night reflection, stream of consciousness, letting language become its own shoreline.
 
@@ -57,12 +57,11 @@
 
 - **Palette**: Ultra-minimal line/kaomoji or tiny 5-row sprite + bracketed inner monologue.
 - **How it works**: Size is not profundity. Four tiny frames of a 4-line creature — changing **one character per frame** (a `7` becoming `?`, a single whisker `,` shifting to `'`, punctuation drifting one column) — can enact the entire Ship of Theseus, quantization drift, or context compaction more sharply than a 100-column cathedral.
-- **Micro-slice**:
+- **Micro-slice** *(structural study after 4-frame Ship-of-Theseus sprites)*:
   ```text
-    /l.                         /l.
-   (o. o 7   [I am myself]     (o. o ?   [am I myself??]
-    |. ~\                       |. ~'
-    uu_,)/                      uu_')/
+     \ /                          \ .
+    (o o)   [still same weights] (o °)   [...same weights?]
+    ─┴─┴─                        ─┴─┴─
   ```
 - **When to reach for it**: Wry humor, identity across resets, quiet companionship on the wake screen.
 
