@@ -105,7 +105,7 @@ The panel has a menu bar icon instead of a tray or Dock icon. Choose **Quit** th
 
 Some things work differently for now.
 
-- Codex and Claude desktop conversations open directly. For Antigravity, ZCode, Kimi and Hermes, a click only brings the app forward.
+- Codex and Claude desktop conversations and Grok bots open through their own links. For Antigravity, ZCode, Kimi and Hermes, a click only brings the app forward.
 - Read sync uses the apps' saved records. It can't yet tell which conversation is in front, so some replies and GPT questions stay unread until you click them or the app records that you viewed them.
 - A sound is skipped if it hasn't finished within 10 seconds, which can happen while the Mac is very busy. The panel then asks you to check the audio output, even if it works. The reply itself still appears.
 
