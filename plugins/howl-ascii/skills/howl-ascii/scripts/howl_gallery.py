@@ -61,22 +61,52 @@ def validate_explicit_slug(slug: str) -> str:
     return candidate
 
 
-def derive_slug(title: str, author: str, existing_items: list[dict[str, object]]) -> str:
+def _base_slug(title: str, author: str) -> str:
     ascii_stem = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48].strip("-")
     lossy = any(ord(ch) > 127 for ch in title) or not ascii_stem or ascii_stem in WINDOWS_RESERVED_STEMS
     base = "piece" if (not ascii_stem or ascii_stem in WINDOWS_RESERVED_STEMS) else ascii_stem
-    digest = hashlib.sha256(f"{author.strip().lower()}\0{title.strip()}".encode("utf-8")).hexdigest()[:8]
     if lossy:
+        digest = hashlib.sha256(f"{author.strip().lower()}\0{title.strip()}".encode("utf-8")).hexdigest()[:8]
         return f"{base}-{digest}"
-    for item in existing_items:
-        if item.get("id") == base:
-            same_work = (
-                str(item.get("title", "")).strip() == title.strip()
-                and str(item.get("author", "")).strip().lower() == author.strip().lower()
-            )
-            if not same_work:
-                return f"{base}-{digest}"
     return base
+
+
+def _slug_collides_on_disk(gallery_dir: Path, slug: str, ignore_names_lower: set[str] | None = None) -> bool:
+    if not gallery_dir.exists():
+        return False
+    ignored = ignore_names_lower or set()
+    targets = {f"{slug}.howl.txt", f"{slug}.txt", f"{slug}.frames.json"}
+    for entry in gallery_dir.iterdir():
+        low = entry.name.lower()
+        if low in ignored:
+            continue
+        if low in targets:
+            return True
+    return False
+
+
+def derive_unique_slug(
+    title: str,
+    author: str,
+    raw_norm: str,
+    gallery_dir: Path,
+    existing_items: list[dict[str, object]],
+) -> str:
+    base = _base_slug(title, author)
+    used_ids = {str(it.get("id", "")).lower() for it in existing_items}
+    if base not in used_ids and not _slug_collides_on_disk(gallery_dir, base):
+        return base
+    content_hash = hashlib.sha256(raw_norm.encode("utf-8")).hexdigest()[:8]
+    stem = base[:52].rstrip("-")
+    candidate = f"{stem}-{content_hash}"
+    if candidate not in used_ids and not _slug_collides_on_disk(gallery_dir, candidate):
+        return candidate
+    seq = 2
+    while True:
+        numbered = f"{stem[:48].rstrip('-')}-{content_hash}-{seq}"
+        if numbered not in used_ids and not _slug_collides_on_disk(gallery_dir, numbered):
+            return numbered
+        seq += 1
 
 
 def infer_fallback_title(path: Path) -> str:
@@ -235,7 +265,13 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             if not isinstance(loaded, dict) or not isinstance(loaded.get("pieces"), list):
                 raise ValueError("manifest root must contain a 'pieces' list")
             for it in loaded["pieces"]:
-                if isinstance(it, dict) and isinstance(it.get("id"), str) and isinstance(it.get("file"), str):
+                if (
+                    isinstance(it, dict)
+                    and isinstance(it.get("id"), str)
+                    and EXPLICIT_SLUG_RE.match(it["id"])
+                    and it["id"] not in WINDOWS_RESERVED_STEMS
+                    and isinstance(it.get("file"), str)
+                ):
                     items.append(it)
                 else:
                     dirty = True
@@ -250,17 +286,39 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             items = []
             dirty = True
 
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     kept: list[dict[str, object]] = []
-    indexed_files: set[str] = set()
+    indexed_files_lower: set[str] = set()
     for it in items:
+        pid = str(it["id"])
         fname = str(it["file"])
         fpath = (gallery_dir / fname).resolve()
         if fpath.parent == gallery_dir.resolve() and fpath.is_file():
+            try:
+                raw, piece, rep = load_from_path(str(fpath))
+                raw_norm = raw if raw.endswith("\n") else raw + "\n"
+                live_sha = hashlib.sha256(raw_norm.encode("utf-8")).hexdigest()
+                frames_path = gallery_dir / f"{pid}.frames.json"
+                if rep.ok and (live_sha != it.get("sha256") or not frames_path.is_file()):
+                    frames_payload = {"id": pid, "cols": piece.cols, "rows": piece.rows, "frames": compile_frames(piece)}
+                    _atomic_write_text(
+                        frames_path,
+                        json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
+                    )
+                    it = _build_entry(pid, fpath.name, raw_norm, piece, now_iso)
+                    dirty = True
+                elif not rep.ok and live_sha != it.get("sha256"):
+                    print(
+                        f"WARNING: edited '{safe_echo(fname)}' failed validation ({'; '.join(rep.errors)}); keeping prior compiled frames.",
+                        file=sys.stderr,
+                    )
+            except (OSError, UnicodeDecodeError, ValueError) as exc:
+                print(f"WARNING: could not re-read '{safe_echo(fname)}': {exc}", file=sys.stderr)
             kept.append(it)
-            indexed_files.add(fname)
+            indexed_files_lower.add(fname.lower())
         else:
             dirty = True
-            stale_frames = gallery_dir / f"{it['id']}.frames.json"
+            stale_frames = gallery_dir / f"{pid}.frames.json"
             if stale_frames.is_file():
                 try:
                     stale_frames.unlink()
@@ -268,35 +326,39 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
                     pass
     items = kept
 
-    used_ids: set[str] = {str(it["id"]) for it in items}
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    used_ids: set[str] = {str(it["id"]).lower() for it in items}
     for candidate in sorted(gallery_dir.iterdir()):
         if candidate.name.startswith(".") or not candidate.is_file():
             continue
         lower = candidate.name.lower()
         if not (lower.endswith(".txt") or lower.endswith(".howl.txt")):
             continue
-        if candidate.name in indexed_files:
+        if lower in indexed_files_lower:
             continue
         try:
             raw, piece, rep = load_from_path(str(candidate))
-        except (OSError, UnicodeDecodeError, ValueError):
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            print(f"WARNING: skipped '{safe_echo(candidate.name)}': {exc}", file=sys.stderr)
             continue
         if not rep.ok:
+            print(
+                f"WARNING: skipped '{safe_echo(candidate.name)}': {'; '.join(rep.errors)}",
+                file=sys.stderr,
+            )
             continue
+        raw_norm = raw if raw.endswith("\n") else raw + "\n"
         stem_hint = re.sub(r"\.howl\.txt$|\.txt$", "", candidate.name, flags=re.IGNORECASE)
         try:
             piece_slug = (
                 validate_explicit_slug(stem_hint)
                 if stem_hint and stem_hint.lower() not in used_ids
-                else derive_slug(piece.title, piece.author, items)
+                else derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items)
             )
         except ValueError:
-            piece_slug = derive_slug(piece.title, piece.author, items)
+            piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items)
         if piece_slug in used_ids:
             file_hash = hashlib.sha256(candidate.name.encode("utf-8")).hexdigest()[:8]
             piece_slug = f"{piece_slug[:55].rstrip('-')}-{file_hash}"
-        raw_norm = raw if raw.endswith("\n") else raw + "\n"
         frames_payload = {"id": piece_slug, "cols": piece.cols, "rows": piece.rows, "frames": compile_frames(piece)}
         _atomic_write_text(
             gallery_dir / f"{piece_slug}.frames.json",
@@ -305,7 +367,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
         entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
         items.append(entry)
         used_ids.add(piece_slug)
-        indexed_files.add(candidate.name)
+        indexed_files_lower.add(lower)
         dirty = True
 
     if dirty:
@@ -323,6 +385,7 @@ def deposit_piece(
     gallery_dir: Path,
     slug: str | None = None,
     strict: bool = False,
+    replace: bool = False,
 ) -> tuple[Path, Path, dict[str, object]]:
     report = validate_piece(piece)
     if not report.ok or (strict and report.warnings):
@@ -331,14 +394,44 @@ def deposit_piece(
 
     explicit_slug = validate_explicit_slug(slug) if slug is not None else None
     manifest_path = gallery_dir / "manifest.json"
+    raw_norm = raw if raw.endswith("\n") else raw + "\n"
 
     with _gallery_lock(gallery_dir):
         existing_items, _ = _reconcile_locked(gallery_dir)
-        piece_slug = explicit_slug or derive_slug(piece.title, piece.author, existing_items)
+        used_ids = {str(it.get("id", "")).lower(): it for it in existing_items}
+
+        if explicit_slug is not None:
+            piece_slug = explicit_slug
+            prior = used_ids.get(piece_slug)
+            allowed_lower = {str(prior["file"]).lower(), f"{piece_slug}.frames.json"} if (replace and prior) else set()
+            if not replace and (prior is not None or _slug_collides_on_disk(gallery_dir, piece_slug)):
+                raise ValueError(
+                    f"Piece '{piece_slug}' already exists in gallery; pass --replace to overwrite it or choose a different --slug."
+                )
+            if replace and prior is None and _slug_collides_on_disk(gallery_dir, piece_slug, allowed_lower):
+                # Allow replacing an unindexed colliding file only when --replace was explicitly requested.
+                pass
+        elif replace:
+            matched = next(
+                (
+                    it
+                    for it in existing_items
+                    if str(it.get("title", "")).strip() == piece.title.strip()
+                    and str(it.get("author", "")).strip().lower() == piece.author.strip().lower()
+                ),
+                None,
+            )
+            piece_slug = str(matched["id"]) if matched else derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
+        else:
+            piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
+
         txt_name = f"{piece_slug}.howl.txt"
         txt_path = gallery_dir / txt_name
         frames_path = gallery_dir / f"{piece_slug}.frames.json"
-        raw_norm = raw if raw.endswith("\n") else raw + "\n"
+
+        prior_entry = used_ids.get(piece_slug)
+        prior_file_name = str(prior_entry.get("file", "")) if prior_entry else ""
+        prior_path = (gallery_dir / prior_file_name) if prior_file_name else None
 
         frames_payload = {
             "id": piece_slug,
@@ -349,17 +442,24 @@ def deposit_piece(
         _atomic_write_text(frames_path, json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
         _atomic_write_text(txt_path, raw_norm)
 
-        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        entry = _build_entry(piece_slug, txt_name, raw_norm, piece, now_iso)
-        for old in existing_items:
-            if old.get("id") == piece_slug and old.get("file") != txt_name:
-                old_path = (gallery_dir / str(old.get("file", ""))).resolve()
-                if old_path.parent == gallery_dir.resolve() and old_path.is_file():
+        if prior_path is not None and prior_file_name != txt_name and prior_path.exists():
+            resolved_old = prior_path.resolve()
+            if resolved_old.parent == gallery_dir.resolve():
+                if os.path.samefile(prior_path, txt_path):
+                    # Case-insensitive filesystem (macOS APFS / Windows NTFS): normalize directory entry casing without unlinking!
                     try:
-                        old_path.unlink()
+                        os.replace(prior_path, txt_path)
                     except OSError:
                         pass
-        updated = [it for it in existing_items if it.get("id") != piece_slug and it.get("file") != txt_name]
+                else:
+                    try:
+                        prior_path.unlink()
+                    except OSError:
+                        pass
+
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        entry = _build_entry(piece_slug, txt_name, raw_norm, piece, now_iso)
+        updated = [it for it in existing_items if it.get("id") != piece_slug]
         updated.insert(0, entry)
         payload = {"version": 1, "updated_at": now_iso, "pieces": updated}
         _atomic_write_text(manifest_path, json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
@@ -434,7 +534,9 @@ def cmd_deposit(args: argparse.Namespace) -> int:
             print(f"ERROR: {e}", file=sys.stderr)
         return 1
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
-    txt_path, manifest_path, entry = deposit_piece(raw, piece, gallery_dir, slug=args.slug, strict=args.strict)
+    txt_path, manifest_path, entry = deposit_piece(
+        raw, piece, gallery_dir, slug=args.slug, strict=args.strict, replace=args.replace
+    )
     print(
         f"Deposited '{safe_echo(str(entry['title']))}' by {safe_echo(str(entry['author']))} "
         f"({entry['cols']}x{entry['rows']}, {entry['frame_count']}f) -> id={entry['id']}"
@@ -498,6 +600,7 @@ def build_cli() -> argparse.ArgumentParser:
     p_dep.add_argument("file", help="Path to .howl.txt / .txt file (or '-' for stdin)")
     p_dep.add_argument("--gallery-dir", help="Override gallery directory")
     p_dep.add_argument("--slug", help="Custom lowercase ASCII file slug")
+    p_dep.add_argument("--replace", action="store_true", help="Explicitly overwrite an existing gallery piece")
     p_dep.add_argument("--strict", action="store_true", help="Reject on warnings as well as errors")
     p_dep.set_defaults(func=cmd_deposit)
 

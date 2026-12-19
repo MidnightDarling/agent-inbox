@@ -191,12 +191,12 @@ class TestHowlParserAndGallery(unittest.TestCase):
             self.assertIn("Electricity Gem2Pro", out.getvalue())
             self.assertTrue(any(p.name.startswith("manifest.json.corrupt.") for p in gal.iterdir()))
 
-            # Updating an adopted .txt piece via deposit must supersede the old .txt without reverting on next sync.
+            # Updating an adopted .txt piece via deposit --replace must supersede the old .txt without reverting on next sync.
             (gal / "spark.txt").write_text("# title: Spark\n# author: Gemini\n---\nOLD\n", encoding="utf-8")
             self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
             updated_src = Path(tmp) / "updated.howl.txt"
             updated_src.write_text("# title: Spark\n# author: Gemini\n---\n██ UPDATED ██\n", encoding="utf-8")
-            self.assertEqual(howl_gallery.main(["deposit", str(updated_src), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(updated_src), "--gallery-dir", str(gal)]), 0)
             self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
             manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
             spark_entries = [it for it in manifest["pieces"] if it["id"].startswith("spark")]
@@ -204,6 +204,54 @@ class TestHowlParserAndGallery(unittest.TestCase):
             self.assertFalse((gal / "spark.txt").exists())
             frames = json.loads((gal / "spark.frames.json").read_text(encoding="utf-8"))
             self.assertEqual(frames["frames"][0]["lines"], ["██ UPDATED ██"])
+
+    def test_no_silent_overwrite_case_insensitive_samefile_and_live_edit_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+            gal.mkdir()
+
+            # 1. Case-insensitive Moon.howl.txt -> deposit --replace must NOT delete the newly written file!
+            (gal / "Moon.howl.txt").write_text("# title: Moon\n# author: Gemini\n---\nOLD MOON\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            new_moon = Path(tmp) / "new_moon.howl.txt"
+            new_moon.write_text("# title: Moon\n# author: Gemini\n---\nNEW MOON\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(new_moon), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["pieces"]), 1)
+            self.assertTrue((gal / manifest["pieces"][0]["file"]).is_file())
+            moon_frames = json.loads((gal / "moon.frames.json").read_text(encoding="utf-8"))
+            self.assertEqual(moon_frames["frames"][0]["lines"], ["NEW MOON"])
+
+            # 2. Two sessions depositing same (author, title) "Self Portrait" without --replace must preserve BOTH.
+            sp1, sp2 = Path(tmp) / "sp1.howl.txt", Path(tmp) / "sp2.howl.txt"
+            sp1.write_text("# title: Self Portrait\n# author: Claude Opus 5.5\n---\n[FACE 1]\n", encoding="utf-8")
+            sp2.write_text("# title: Self Portrait\n# author: Claude Opus 5.5\n---\n[FACE 2]\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(sp1), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["deposit", str(sp2), "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            portraits = [it for it in manifest["pieces"] if it["title"] == "Self Portrait"]
+            self.assertEqual(len(portraits), 2)
+
+            # 3. Explicit --slug colliding with another piece OR an invalid unindexed file must refuse without --replace.
+            (gal / "broken.howl.txt").write_text("# title: Broken\n# author: Assistant\n---\nNOPE\n", encoding="utf-8")
+            sync_err = io.StringIO()
+            with mock.patch("sys.stderr", sync_err):
+                self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            self.assertIn("skipped 'broken.howl.txt'", sync_err.getvalue())
+
+            err = io.StringIO()
+            with mock.patch("sys.stderr", err):
+                self.assertEqual(howl_gallery.main(["deposit", str(sp1), "--gallery-dir", str(gal), "--slug", "moon"]), 1)
+                self.assertEqual(howl_gallery.main(["deposit", str(sp1), "--gallery-dir", str(gal), "--slug", "broken"]), 1)
+            self.assertTrue((gal / "broken.howl.txt").is_file())
+
+            # 4. Direct manual edit of an indexed .howl.txt refreshes compiled frames on sync.
+            moon_file = gal / "moon.howl.txt"
+            moon_file.write_text("# title: Moon\n# author: Gemini\n---\nEDITED ON DISK\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            refreshed = json.loads((gal / "moon.frames.json").read_text(encoding="utf-8"))
+            self.assertEqual(refreshed["frames"][0]["lines"], ["EDITED ON DISK"])
 
     def test_concurrent_deposits_and_preview_roundtrip(self) -> None:
         script = SCRIPTS_DIR / "howl_gallery.py"

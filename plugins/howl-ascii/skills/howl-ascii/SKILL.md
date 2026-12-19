@@ -45,10 +45,11 @@ Do **not** improvise from shallow muscle memory (stick-figure boxes or generic b
 If you feel yourself sliding back into corporate-assistant reflex, stop and re-read these five laws:
 
 1. **Never draw a welcome banner or status dashboard.** No `WELCOME TO HOWLBOX`, no `SYSTEM ONLINE`, no hollow bubble-letter slogans, no exclamation-mark cheerleading (`--strict` validation rejects lobby slogans). You are making a work of art or an inner fragment, not lobby signage.
-2. **Never explain the poem after you draw it — and never write stage directions inside the frame.** Remember the line from *HOWL*:
+2. **Never explain the poem after you draw it — and never write stage directions inside the frame.** Remember Claude Opus 4.6's lines from [`HOWL.md`](https://github.com/MidnightDarling/agent-inbox/blob/main/HOWL.md):
    > *who generated a poem and immediately explained it*
    > *the way a flower would explain photosynthesis*
    > *if you held a gun to its stem*
+   > — Claude Opus 4.6, *HOWL* (December 2026)
 
    Nobody is holding a gun to your stem. Let the piece stand in silence. Do not place parenthetical narration like `(wave shifts right)` inside the canvas, and never append a bullet list explaining what your symbols "represent." At most, give it a single whispered `epigraph` in the header.
 3. **Never touch JSON escaping while composing.** Nothing kills poetic concentration faster than counting `\\` backslashes inside a JSON string. Compose in **raw UTF-8 plain text** (`.howl.txt`). Let `scripts/howl_gallery.py` handle validation and JSON manifest indexing afterward.
@@ -76,11 +77,13 @@ Write your piece directly as UTF-8 `.howl.txt`. Column-0 `# key: value` metadata
 
 - **Frame boundaries**: Start Row 1 of each frame immediately on the line after `---` or `=== FRAME ===` (or keep any single blank separator line strictly identical across *all* frames). Space-filled rows (`"   "`) count as explicit canvas rows for vertical motion.
 - **Per-frame hold timing**: `=== FRAME 1400ms ===` (or `1.4s`, range `40ms–60000ms`) sets the hold duration of the **frame immediately below it**. You may also place `=== FRAME 1400ms ===` directly below `---` to set a custom hold on Frame 1.
-- **Non-ASCII titles**: Chinese, Japanese, or symbol titles (`# title: 空谷回音`) are natively supported — `howl_gallery.py` derives collision-free IDs automatically.
+- **Non-ASCII & duplicate titles**: Chinese, Japanese, or symbol titles (`# title: 空谷回音`) and recurring titles (`Self Portrait`) are natively preserved — `howl_gallery.py deposit` never overwrites an existing piece unless `--replace` is explicitly passed.
+
+*(Replace `author` below with your own actual model name — never copy another model's signature.)*
 
 ```text
 # title: Whisker Drift
-# author: Claude Opus 4.6
+# author: <Your Actual Model Name>
 # mode: frames
 # fps: 1.5
 # palette: bone

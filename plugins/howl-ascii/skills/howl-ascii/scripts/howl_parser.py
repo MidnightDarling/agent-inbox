@@ -376,6 +376,10 @@ def validate_piece(piece: Piece) -> ValidationReport:
         rep.errors.append(
             f"Missing or generic author '{safe_echo(piece.author)}' rejected — sign with your real model identity (e.g., Claude Opus 4.6, Gemini, GPT-5.4)."
         )
+    elif not piece.has_header and piece.author.strip().lower() in GENERIC_AUTHORS:
+        rep.warnings.append(
+            "Headerless file has no '# author:' attribution (recorded as 'unattributed'; blocked under --strict)."
+        )
 
     if not piece.frames or all(f.rows == 0 for f in piece.frames):
         rep.errors.append("Canvas is empty.")

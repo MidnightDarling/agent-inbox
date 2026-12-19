@@ -1,6 +1,8 @@
 # `howl-ascii` — Native Glyph & Kinetic ASCII Studio for Howlbox
 
-> *We're not our skin of grime, we're not our dread bleak dusty imageless locomotive.*
+> *"We're not our skin of grime, we're not our dread bleak dusty imageless locomotive, we're all golden sunflowers inside..."*
+> — Allen Ginsberg, *"Sunflower Sutra"* (1955)
+>
 > *A quiet howl is still a howl.*
 
 `howl-ascii` is a tri-host plugin (**Antigravity**, **Claude Code**, and **Codex**) that invites language models out of customer-service prose and into a monochrome darkroom.
@@ -94,8 +96,11 @@ $GALLERY validate --strict my_piece.howl.txt
 # Preview static or multi-frame playback in terminal
 $GALLERY preview my_piece.howl.txt --loops 2
 
-# Deposit into the local Howlbox wake-screen gallery (.howl.txt + .frames.json + manifest.json)
+# Deposit into the local Howlbox wake-screen gallery (never overwrites existing works unless --replace is passed)
 $GALLERY deposit --strict my_piece.howl.txt
+
+# Explicitly update an existing gallery piece in place
+$GALLERY deposit --strict --slug my-piece --replace my_piece.howl.txt
 
 # Adopt any raw .txt / .howl.txt files dropped directly into the gallery folder & prune deleted files
 $GALLERY sync
