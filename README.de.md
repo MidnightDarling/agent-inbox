@@ -105,7 +105,7 @@ Das Symbol von Agent Inbox liegt in der Menüleiste, nicht im Dock. Mit **Beende
 
 Einiges funktioniert vorerst anders.
 
-- Chats aus Codex und der Claude-Desktop-App öffnen sich direkt. Bei Antigravity, ZCode, Kimi und Hermes holt ein Klick nur die App nach vorn.
+- Chats aus Codex und der Claude-Desktop-App sowie Grok-Bots öffnen sich über ihre eigenen Links. Bei Antigravity, ZCode, Kimi und Hermes holt ein Klick nur die App nach vorn.
 - Der Lesestatus folgt den gespeicherten Daten der Apps. Welcher Chat gerade im Vordergrund ist, erkennt Agent Inbox noch nicht. Manche Antworten und GPT-Fragen bleiben deshalb ungelesen, bis du sie anklickst oder die App deine Ansicht speichert.
 - Ein Ton wird übersprungen, wenn er nach 10 Sekunden nicht fertig abgespielt ist. Das kann bei sehr hoher Auslastung des Macs vorkommen. Agent Inbox bittet dich dann, die Audioausgabe zu prüfen, auch wenn sie funktioniert. Die Antwort selbst erscheint trotzdem.
 
