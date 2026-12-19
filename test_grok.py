@@ -198,6 +198,20 @@ class GrokTests(GrokPanel):
             with patch("grok.time.time", return_value=2000):
                 self.assertEqual(list(source.scan(1900)), [])
 
+    def test_a_message_that_arrived_while_muted_stays_silent_after_unmuting(self):
+        # The second scan still reaches back to a time before the message.
+        for muted in (dict(notifyOnUpdatesEnabled=False), dict(isHiddenFromSidebar=True)):
+            for earlier in ([], [bot(message="t2s1", at=90)]):
+                source = grok.Grok()
+                self.write(*earlier)
+                list(source.scan(0))
+                self.write(bot(**muted))
+                self.assertEqual(list(source.scan(0)), [])
+                self.write(bot())
+                self.assertEqual(list(source.scan(0)), [])
+                self.write(bot(message="t4s1", at=110))
+                self.assertEqual([n.key for n in source.scan(0)], [f"x:{BOT}:t4s1"])
+
     def test_one_damaged_row_does_not_hide_the_others(self):
         self.write("text", {}, bot(message=7), bot(lastActivityAt=None), bot(OTHER))
         self.assertEqual([n.target for n in grok.Grok().scan(0)], [OTHER])
@@ -301,11 +315,54 @@ class GrokTests(GrokPanel):
         self.assertGreater(tiles[0].left(), 0)
         self.assertEqual(tiles[0].left(), panel.width()-1-tiles[-1].right())
         self.assertGreaterEqual(min(tile.width() for tile in tiles), 42)
+        self.screen(panel, 1080)
         panel.layout_change(3, persist=False)
+        self.assertEqual(self.groups(panel), list(range(7)))
+
+    def screen(self, panel, height):
+        from PySide6.QtCore import QRect
+        panel.screen = lambda: Mock(availableGeometry=lambda: QRect(0, 0, 1366, height))
+
+    def groups(self, panel):
+        """The apps on show, each with its whole group inside the panel."""
         self.assertFalse(panel.grab().isNull())
-        groups = [rect for rect, key, _ in panel.hits if isinstance(key, tuple) and key[0] == "agent"]
-        self.assertEqual(len(groups), 7)
-        self.assertTrue(all(panel.rect().contains(group) for group in groups))
+        found = [(rect, key[1]) for rect, key, _ in panel.hits if isinstance(key, tuple) and key[0] == "agent"]
+        for rect, _ in found:
+            self.assertGreaterEqual(rect.top(), 0)
+            self.assertLess(rect.top() + panel.block, panel.height())
+        return [app for _, app in found]
+
+    def wheel(self, panel, slot, down=True, header=True):
+        from PySide6.QtCore import QPoint, QPointF
+        top = slot*panel.block + (10 if header else 60)
+        panel.wheelEvent(Mock(position=lambda: QPointF(100, 56 + top),
+                              angleDelta=lambda: QPoint(0, -120 if down else 120)))
+
+    def test_every_group_can_be_reached_on_a_small_screen(self):
+        panel = self.panel()
+        self.screen(panel, 720)  # 1366 x 768 with a taskbar.
+        panel.layout_change(3, persist=False)
+        self.assertLessEqual(panel.height(), 720)
+        self.assertEqual(self.groups(panel), [0, 1, 2, 3, 4])
+        for _ in range(4):
+            self.wheel(panel, 0)
+        self.assertEqual(self.groups(panel), [2, 3, 4, 5, 6])
+        self.wheel(panel, 4, down=False)
+        self.assertEqual(self.groups(panel), [1, 2, 3, 4, 5])
+        # Hiding apps can't leave an empty place at the end.
+        panel.visible_ids = [0, 1, 6]
+        panel.layout_change(3, persist=False)
+        self.assertEqual(self.groups(panel), [0, 1, 6])
+
+    def test_the_wheel_reads_replies_first_and_then_moves_on(self):
+        panel = self.panel()
+        self.screen(panel, 720)
+        panel.layout_change(1, persist=False)
+        panel.items[0] = [feeds.Note(0, f"g:{i}", "", "Title", "Text", 100 - i) for i in range(2)]
+        self.wheel(panel, 0, header=False)
+        self.assertEqual((panel.offsets[0], self.groups(panel)[0]), (1, 0))
+        self.wheel(panel, 0, header=False)
+        self.assertEqual((panel.offsets[0], self.groups(panel)[0]), (1, 1))
 
     def test_the_panel_polls_grok(self):
         self.write(bot(at=time.time()))

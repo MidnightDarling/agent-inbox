@@ -96,7 +96,8 @@ def _silenced(bot):
 class Grok:
     def __init__(self):
         # The latest message of each bot: its key, its time, and when it took the place of an
-        # earlier one, or 0 if it was there first, is silenced, or was left by a deletion.
+        # earlier one. That is 0 if it was there first or was left by a deletion, and None if it
+        # came while the bot was muted or hidden. Such a message stays silent for good.
         self.seen = {}
 
     def scan(self, since):
@@ -108,13 +109,15 @@ class Grok:
             known = note.target in seen
             key, at, joined = seen.get(note.target, (None, 0, 0))
             if key != note.key:
-                joined = now if known and not silenced and note.at >= at else 0
+                joined = None if silenced else now if known and note.at >= at else 0
                 seen[note.target] = note.key, note.at, joined
+            if silenced or joined is None:
+                continue
             # A message can reach this computer long after it was written, so one that replaces an
             # earlier one counts whatever its time, for a few scans in case the panel couldn't save it.
             # For a bot seen for the first time, only an unread message may be up to a day older.
             late = now - joined < REPEAT if known else note.at >= since - DAY and bot.get("hasUnread")
-            if not silenced and (note.at >= since or late):
+            if note.at >= since or late:
                 fresh.append(note)
         self.seen = seen
         yield from fresh

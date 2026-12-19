@@ -55,7 +55,7 @@ This is one-way. The panel never writes read state back to the source. It uses C
 
 ### Choose which apps appear
 
-In **Notification settings**, check the apps you want and click **Save**. All seven are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies.
+In **Notification settings**, check the apps you want and click **Save**. All seven are initially selected. Hidden groups still collect local history, without sounds or unread badges. Showing them again restores their unread list. If all are hidden, use the remaining button to reopen settings. The panel reduces the number of rows on smaller screens. Use the wheel over a group to read older replies. If some groups still don’t fit, use the wheel over an app’s title to reach them.
 
 ### Sounds and sign-in
 
