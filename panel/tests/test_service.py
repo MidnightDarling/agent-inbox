@@ -63,6 +63,13 @@ class Settings(Folder):
         self.assertEqual(settings["tones"]["claude"], "wood")
         self.assertEqual([name for name, off in settings["hidden"].items() if not off], ["claude"])
 
+    def test_the_wake_screen_is_on_until_it_is_switched_off(self):
+        subject = self.service()
+        self.assertIs(subject.snapshot()["settings"]["wake"], True)
+        subject.save({"wake": False})
+        subject.save({"wake": "yes"})
+        self.assertIs(service.Service(self.folder, figures={}, asking={}).prefs()["wake"], False)
+
     def test_a_tone_the_page_no_longer_names_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()
