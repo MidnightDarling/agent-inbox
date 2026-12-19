@@ -4,13 +4,12 @@ from pathlib import Path
 import struct
 import tempfile
 
-import win32api
-import win32con
-
 FILES = ("GPT.ico", "Antigravity.ico", "Claude.ico", "ZCode.ico", "Kimi.ico", "Hermes.ico")
 
 
 def extract(exe):
+    import win32api
+    import win32con
     lib = win32api.LoadLibraryEx(str(exe), 0, win32con.LOAD_LIBRARY_AS_DATAFILE)
     try:
         group_id = win32api.EnumResourceNames(lib, 14)[0]
