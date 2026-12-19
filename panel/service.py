@@ -12,7 +12,6 @@ import json
 import logging
 import os
 from pathlib import Path
-import re
 import sys
 import tempfile
 import threading
@@ -23,16 +22,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import alerts  # noqa: E402
 import feeds  # noqa: E402
+import grok  # noqa: E402
 import system  # noqa: E402
 import usage  # noqa: E402
-from desktop_feeds import HERMES_ID, Kimi, hermes, sidebar_title, zcode  # noqa: E402
+from desktop_feeds import Kimi, hermes, zcode  # noqa: E402
 from questions import PREFIX as QUESTION, Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
 
+from panel_links import address, jump  # noqa: E402,F401
 from panel_prefs import IDS, connected as _connected, load as _load, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
-SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes")
+SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
+GROK = IDS.index("grok")
 # The panel's own settings. The old panel's file is read once, on the first run, and never written.
 OWN = "panel.json"
 OLD = "settings.json"
@@ -43,10 +45,24 @@ NEWEST = 50
 LONGEST_KEY = 400
 
 
-def reply(note):
-    """A stored reply in the shape the page draws."""
+def bot_looks(rows):
+    """Each of Grok's bots by id, with the look it was given, under the names the page uses.
+
+    Grok's record calls the look `avatarShape` and `avatarColor`. A look that is not text is left out, and the page
+    then gives the bot the look that follows from its id.
+    """
+    looks = {}
+    for row in rows:
+        look = {name: row.get(key) for name, key in (("shape", "avatarShape"), ("color", "avatarColor")) if isinstance(row.get(key), str)}
+        looks[row["id"]] = {"id": row["id"], **look}
+    return looks
+
+
+def reply(note, bots=None):
+    """A stored reply in the shape the page draws. A reply from one of Grok's bots carries that bot, for its head."""
+    bot = (bots or {}).get(note.target, {"id": note.target}) if note.app == GROK else None
     return {"id": note.key, "app": IDS[note.app], "title": note.title, "body": note.body, "full": note.body, "steps": [],
-            "at": note.at, "unread": bool(note.unread), "agent": None, "bot": None,
+            "at": note.at, "unread": bool(note.unread), "agent": None, "bot": bot,
             # A question is not a finished reply: the agent is waiting for the user to choose.
             "question": note.key.startswith(QUESTION)}
 
@@ -60,47 +76,6 @@ def usage_entry(windows):
             "week": None, "onRequest": False, "updatedAt": max(window.seen_at for window in windows)}
 
 
-def address(note):
-    """The link that opens a reply's conversation in its own app, or None. Only a well-formed target makes a link."""
-    if note.app == 5 and re.fullmatch(HERMES_ID, note.target):
-        return "hermes://open/" + note.target
-    if note.app == 0 and re.fullmatch(feeds.UUID, note.target):
-        return "codex://threads/" + note.target
-    if note.app == 2 and re.fullmatch("local_" + feeds.UUID, note.target):
-        return "claude://claude.ai/epitaxy/" + note.target
-    return None
-
-
-def _bring_forward(note):
-    link = address(note)
-    if link:
-        try:
-            system.open_uri(link)
-            return
-        except OSError:
-            logging.warning("The link for %s could not be opened", feeds.NAMES[note.app])
-    system.foreground(note.app)
-    if not note.target:
-        return
-    # Only ZCode and Kimi have a sidebar title to select.
-    title = sidebar_title(note)
-    if title and system.select_conversation(feeds.NAMES[note.app], title):
-        return
-    if note.app == 1 and re.fullmatch(feeds.UUID, note.target):
-        system.open_antigravity(note.target)
-
-
-def jump(note):
-    """Bring a reply's conversation to the front in its own app, as far as that app allows.
-
-    It runs on a thread of its own, so a failure is written down here or it would be lost.
-    """
-    try:
-        _bring_forward(note)
-    except Exception as error:  # Whatever the app or the system refuses, the panel carries on.
-        logging.warning("The conversation in %s could not be opened: %s", feeds.NAMES[note.app], type(error).__name__)
-
-
 def _key(value):
     if not isinstance(value, str) or not 0 < len(value) <= LONGEST_KEY:
         raise ValueError("not a reply's key")
@@ -108,9 +83,12 @@ def _key(value):
 
 
 class Service:
-    """The records behind one panel. `folder` holds the panel's history and settings; `figures` reads Claude's usage."""
+    """The records behind one panel.
 
-    def __init__(self, folder=None, figures=usage.claude):
+    `folder` holds the panel's history and settings; `figures` reads Claude's usage and `roster` Grok's bots.
+    """
+
+    def __init__(self, folder=None, figures=usage.claude, roster=grok.bots):
         self.folder = Path(folder) if folder else system.data_dir()
         self.folder.mkdir(parents=True, exist_ok=True)
         own = self.folder / OWN
@@ -122,6 +100,7 @@ class Service:
         self._was = None
         self._since = {}
         self._figures = figures
+        self._roster = roster
         self.started = time.time()
         self.stopped = threading.Event()
         self._player = alerts.Player(lambda text: logging.warning("%s", text))
@@ -141,7 +120,8 @@ class Service:
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
                     for app in connected]
-        replies = sorted((reply(feeds.Note(*row)) for group in rows for row in group), key=lambda item: -item["at"])
+        bots = self._bots() if GROK in connected else {}
+        replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         entry = usage_entry(self._claude_usage()) if 2 in connected else None
         return {
             "version": alerts.VERSION,
@@ -156,6 +136,14 @@ class Service:
             "settings": page_settings(prefs),
             "pinned": prefs.get("pinned", True) is not False,
         }
+
+    def _bots(self):
+        try:
+            return bot_looks(self._roster())
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            # The replies already say that Grok cannot be read; without the list each bot gets the look of its id.
+            logging.warning("Grok's bots could not be read: %s", type(error).__name__)
+            return {}
 
     def _claude_usage(self):
         try:
@@ -264,7 +252,7 @@ class Service:
         Nothing that goes wrong in one look may end the watch: it is written down and the next look goes ahead.
         """
         store = self.store()
-        readers = (feeds.gpt, feeds.antigravity, feeds.Claude().scan, zcode, Kimi().scan, hermes)
+        readers = (feeds.gpt, feeds.antigravity, feeds.Claude().scan, zcode, Kimi().scan, hermes, grok.Grok().scan)
         receipts, questions = Receipts(), Questions()
         shown, due, failure = None, True, None
         while not self.stopped.is_set():

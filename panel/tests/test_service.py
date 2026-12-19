@@ -20,7 +20,7 @@ class Folder(unittest.TestCase):
     def service(self, **prefs):
         if prefs:
             (self.folder / "settings.json").write_text(json.dumps(prefs), "utf8")
-        return service.Service(self.folder, figures=list)
+        return service.Service(self.folder, figures=list, roster=list)
 
     def store(self, subject):
         store = subject.store()
@@ -167,7 +167,7 @@ class Recorder:
 class Boundaries(Scan):
     def test_with_no_saved_choice_nothing_at_all_is_read(self):
         called, receipts, questions, figures = [], Recorder(), Recorder(), []
-        subject = service.Service(self.folder, figures=lambda: figures.append(1) or [])
+        subject = service.Service(self.folder, figures=lambda: figures.append(1) or [], roster=lambda: figures.append(2) or [])
         subject.scan(self.store(subject), self.readers(called), receipts, questions)
         self.assertEqual((called, receipts.asked, questions.asked, figures), ([], [], [], []))
         self.assertEqual(subject.snapshot()["replies"], [])
@@ -222,6 +222,48 @@ class Watch(Folder):
         self.assertEqual(len(logs.output), 1)
 
 
+class Bots(Folder):
+    ROSTER = [{"id": "bot-a", "avatarShape": "cloud", "avatarColor": "violet", "name": "A", "lastMessageId": "m"},
+              {"id": "bot-b", "avatarShape": 7, "avatarColor": None, "lastMessageId": "m"}]
+
+    def grok(self, roster, visible=("Grok",)):
+        (self.folder / "settings.json").write_text(json.dumps({"visible": list(visible)}), "utf8")
+        return service.Service(self.folder, figures=list, roster=roster)
+
+    def test_a_reply_from_a_bot_carries_the_look_grok_gave_it_under_the_pages_names(self):
+        now = time.time()
+        self.note(6, "x:bot-a:m1", now, title="A")
+        self.note(6, "x:bot-b:m2", now - 1)
+        self.note(6, "x:bot-c:m3", now - 2)
+        for key, target in (("x:bot-a:m1", "bot-a"), ("x:bot-b:m2", "bot-b"), ("x:bot-c:m3", "bot-c")):
+            store = service.feeds.Store(self.folder / "inbox.sqlite")
+            with store.c:
+                store.c.execute("update notes set target=? where k=?", (target, key))
+            store.c.close()
+        replies = self.grok(lambda: self.ROSTER).snapshot()["replies"]
+        self.assertEqual([reply["bot"] for reply in replies],
+                         [{"id": "bot-a", "shape": "cloud", "color": "violet"}, {"id": "bot-b"}, {"id": "bot-c"}])
+        self.assertEqual({reply["app"] for reply in replies}, {"grok"})
+
+    def test_a_bot_list_that_cannot_be_read_still_leaves_every_reply_its_bot(self):
+        def broken():
+            raise ValueError("unknown format")
+        self.note(6, "x:bot-a:m1", time.time())
+        with self.assertLogs(level="WARNING"):
+            replies = self.grok(broken).snapshot()["replies"]
+        self.assertEqual([reply["bot"] for reply in replies], [{"id": "target"}])
+
+    def test_the_bot_list_is_not_read_while_grok_is_not_connected(self):
+        asked = []
+        self.grok(lambda: asked.append(1) or [], visible=("Kimi",)).snapshot()
+        self.assertEqual(asked, [])
+
+    def test_only_replies_of_grok_carry_a_bot(self):
+        self.note(4, "k:one", time.time())
+        replies = self.grok(lambda: self.ROSTER, visible=("Kimi",)).snapshot()["replies"]
+        self.assertEqual([reply["bot"] for reply in replies], [None])
+
+
 class Usage(unittest.TestCase):
     def test_claudes_windows_take_the_shape_the_page_draws(self):
         windows = [service.usage.Window("five_hour", 62.0, 1000.0, 5000.0), service.usage.Window("seven_day", 38.0, 900.0)]
@@ -243,6 +285,8 @@ class Links(unittest.TestCase):
         self.assertIsNone(service.address(Note(0, "g:x", "../../etc", "", "", 0)))
         self.assertIsNone(service.address(Note(2, "c:x", uuid, "", "", 0)))
         self.assertIsNone(service.address(Note(1, "a:x", uuid, "", "", 0)))
+        self.assertEqual(service.address(Note(6, "x:b:m", "bot_1-a", "", "", 0)), "grokbot://app/v1/agent?id=bot_1-a")
+        self.assertIsNone(service.address(Note(6, "x:b:m", "bot 1&x=y", "", "", 0)))
 
 
 if __name__ == "__main__":

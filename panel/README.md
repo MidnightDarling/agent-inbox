@@ -71,6 +71,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
+- `panel_links.py`: opening a reply's conversation in its own app.
 - `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged, and keeps the panel's settings in `panel.json` beside the old panel's `settings.json`, which it reads once and never writes.
 - `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
 - `scripts/strings.js`: every word the panel says, in each language.
@@ -91,7 +92,7 @@ The Python tests use made-up records in throwaway folders; they read nothing rea
 
 ## Not done yet
 
-- Real data is connected for the six apps of the existing readers, for marking read, opening a conversation, sounds, Claude's usage and the settings. Still missing: Grok (its reader is on another branch), the names of Hermes agents, usage for apps other than Claude, start at login (the line is left out), and showing a source that cannot be read. The usage switch and refresh still change only what the page holds.
+- Real data is connected for the seven apps of the existing readers, Grok and its bots' heads among them, for marking read, opening a conversation, sounds, Claude's usage and the settings. Still missing: the names of Hermes agents, usage for apps other than Claude, start at login (the line is left out), and showing a source that cannot be read. The usage switch and refresh still change only what the page holds.
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
 - Clicks on the see-through margin around the panel, the Dock icon, and focus on launch have not been checked.
 - Windows has not been tried.

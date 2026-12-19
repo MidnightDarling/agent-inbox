@@ -10,7 +10,7 @@ import feeds
 import languages
 
 # The panel's name for each app, in the order of feeds.NAMES.
-IDS = ("gpt", "ag", "claude", "zcode", "kimi", "hermes")
+IDS = ("gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok")
 MOTIONS = ("calm", "rich")
 
 
