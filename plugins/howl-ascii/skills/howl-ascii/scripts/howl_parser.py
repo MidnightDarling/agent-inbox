@@ -86,19 +86,75 @@ def line_cols(line: str) -> int:
     return sum(char_cols(ch) for ch in line)
 
 
-def _trim_blank_edges(lines: list[str]) -> list[str]:
-    cleaned = [ln.rstrip(" \t\r") for ln in lines]
-    start = 0
-    end = len(cleaned)
-    while start < end and cleaned[start] == "":
-        start += 1
-    while end > start and cleaned[end - 1] == "":
-        end -= 1
-    return cleaned[start:end]
+def _leading_blanks(lines: list[str]) -> int:
+    count = 0
+    while count < len(lines) and lines[count] == "":
+        count += 1
+    return count
+
+
+def _trailing_blanks(lines: list[str]) -> int:
+    count = 0
+    while count < len(lines) and lines[len(lines) - 1 - count] == "":
+        count += 1
+    return count
+
+
+def _normalize_raw_frames(raw_frames: list[tuple[list[str], int | None]]) -> list[Frame]:
+    cleaned_lists = [[ln.rstrip(" \t\r") for ln in flines] for flines, _ in raw_frames]
+    if len(cleaned_lists) == 1:
+        only = cleaned_lists[0]
+        top = _leading_blanks(only)
+        bot = _trailing_blanks(only)
+        trimmed = only[top : len(only) - bot if bot else len(only)]
+        return [
+            Frame(
+                lines=trimmed,
+                duration_ms=raw_frames[0][1],
+                cols=max((line_cols(ln) for ln in trimmed), default=0),
+                rows=len(trimmed),
+            )
+        ]
+
+    non_empty = [fl for fl in cleaned_lists if any(ln != "" for ln in fl)]
+    if not non_empty:
+        return [Frame(lines=[], duration_ms=dur, cols=0, rows=0) for _, dur in raw_frames]
+
+    # Strip only the blank margin shared across ALL frames so intentional per-frame vertical motion rows survive.
+    common_top = min(_leading_blanks(fl) for fl in cleaned_lists)
+    stripped = [fl[common_top:] for fl in cleaned_lists]
+
+    # If authors put a structural blank line before each `=== FRAME ===` separator (frames[:-1]),
+    # strip that separator margin first when doing so aligns frames[:-1] with the final frame's height.
+    if len(stripped) > 1:
+        prior_bot = min(_trailing_blanks(fl) for fl in stripped[:-1])
+        last_len = len(stripped[-1])
+        if prior_bot > 0 and all(len(fl) >= last_len for fl in stripped[:-1]):
+            deltas = {len(fl) - last_len for fl in stripped[:-1]}
+            if len(deltas) == 1:
+                sep_pad = next(iter(deltas))
+                if 0 < sep_pad <= prior_bot:
+                    stripped = [fl[: len(fl) - sep_pad] for fl in stripped[:-1]] + [stripped[-1]]
+
+    common_bot = min(_trailing_blanks(fl) for fl in stripped)
+    if common_bot > 0:
+        stripped = [fl[: len(fl) - common_bot] for fl in stripped]
+
+    return [
+        Frame(
+            lines=fl,
+            duration_ms=dur,
+            cols=max((line_cols(ln) for ln in fl), default=0),
+            rows=len(fl),
+        )
+        for fl, (_, dur) in zip(stripped, raw_frames)
+    ]
 
 
 def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str = "unattributed") -> Piece:
     text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    if text.endswith("\n"):
+        text = text[:-1]
     all_lines = text.split("\n")
     meta: dict[str, str] = {}
     body_lines = all_lines
@@ -139,12 +195,7 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         else:
             cur_lines.append(ln)
     raw_frames.append((cur_lines, cur_dur))
-
-    frames: list[Frame] = []
-    for flines, dur in raw_frames:
-        trimmed = _trim_blank_edges(flines)
-        f_cols = max((line_cols(ln) for ln in trimmed), default=0)
-        frames.append(Frame(lines=trimmed, duration_ms=dur, cols=f_cols, rows=len(trimmed)))
+    frames = _normalize_raw_frames(raw_frames)
 
     default_mode = "frames" if len(frames) > 1 else "reveal"
     mode = meta.get("mode", default_mode).lower()

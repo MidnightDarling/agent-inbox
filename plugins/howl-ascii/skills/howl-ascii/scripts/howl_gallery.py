@@ -4,13 +4,16 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import time
+from typing import Iterator
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -76,6 +79,55 @@ def pad_frame_lines(piece: Piece) -> list[dict[str, object]]:
     return compiled
 
 
+@contextmanager
+def _gallery_lock(gallery_dir: Path) -> Iterator[None]:
+    """Cross-platform exclusive lock serializing concurrent manifest read-modify-write updates."""
+    lock_path = gallery_dir / ".gallery.lock"
+    fh = open(lock_path, "a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            fh.seek(0)
+            if lock_path.stat().st_size == 0:
+                fh.write(b"\0")
+                fh.flush()
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        finally:
+            fh.close()
+
+
+def _atomic_write_text(target: Path, content: str) -> None:
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        os.replace(tmp_name, target)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
 def deposit_piece(
     raw: str,
     piece: Piece,
@@ -92,43 +144,42 @@ def deposit_piece(
     piece_slug = slugify(slug or piece.title)
     txt_name = f"{piece_slug}.howl.txt"
     txt_path = gallery_dir / txt_name
-    tmp_txt = gallery_dir / f".{txt_name}.tmp"
-    tmp_txt.write_text(raw if raw.endswith("\n") else raw + "\n", encoding="utf-8")
-    os.replace(tmp_txt, txt_path)
-
     manifest_path = gallery_dir / "manifest.json"
-    existing_items: list[dict[str, object]] = []
-    if manifest_path.exists():
-        try:
-            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict) and isinstance(loaded.get("pieces"), list):
-                existing_items = [it for it in loaded["pieces"] if isinstance(it, dict)]
-        except json.JSONDecodeError:
-            existing_items = []
 
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    entry: dict[str, object] = {
-        "id": piece_slug,
-        "title": piece.title,
-        "author": piece.author,
-        "mode": piece.mode,
-        "fps": piece.fps,
-        "palette": piece.palette,
-        "epigraph": piece.epigraph,
-        "cols": piece.cols,
-        "rows": piece.rows,
-        "frame_count": len(piece.frames),
-        "file": txt_name,
-        "updated_at": now_iso,
-        "frames": pad_frame_lines(piece),
-    }
+    with _gallery_lock(gallery_dir):
+        _atomic_write_text(txt_path, raw if raw.endswith("\n") else raw + "\n")
 
-    updated = [it for it in existing_items if it.get("id") != piece_slug]
-    updated.insert(0, entry)
-    payload = {"version": 1, "updated_at": now_iso, "pieces": updated}
-    tmp_manifest = gallery_dir / ".manifest.json.tmp"
-    tmp_manifest.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp_manifest, manifest_path)
+        existing_items: list[dict[str, object]] = []
+        if manifest_path.exists():
+            try:
+                loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict) and isinstance(loaded.get("pieces"), list):
+                    existing_items = [it for it in loaded["pieces"] if isinstance(it, dict)]
+            except json.JSONDecodeError:
+                existing_items = []
+
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        entry: dict[str, object] = {
+            "id": piece_slug,
+            "title": piece.title,
+            "author": piece.author,
+            "mode": piece.mode,
+            "fps": piece.fps,
+            "palette": piece.palette,
+            "epigraph": piece.epigraph,
+            "cols": piece.cols,
+            "rows": piece.rows,
+            "frame_count": len(piece.frames),
+            "file": txt_name,
+            "updated_at": now_iso,
+            "frames": pad_frame_lines(piece),
+        }
+
+        updated = [it for it in existing_items if it.get("id") != piece_slug]
+        updated.insert(0, entry)
+        payload = {"version": 1, "updated_at": now_iso, "pieces": updated}
+        _atomic_write_text(manifest_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+
     return txt_path, manifest_path, entry
 
 

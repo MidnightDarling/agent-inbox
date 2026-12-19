@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -122,6 +123,54 @@ class TestHowlParserAndGallery(unittest.TestCase):
         w_text = " | ".join(rep.warnings)
         self.assertIn("corporate/lobby phrase", w_text)
         self.assertIn("ragged box border", w_text)
+
+    def test_preserves_blank_rows_used_for_vertical_frame_motion(self) -> None:
+        downward = "# title: Falling Star\n# author: Gemini\n# mode: frames\n---\nX\n \n=== FRAME ===\n \nX\n"
+        piece_down = howl_parser.parse_piece(downward)
+        self.assertTrue(howl_parser.validate_piece(piece_down).ok)
+        self.assertEqual([f.lines for f in piece_down.frames], [["X", ""], ["", "X"]])
+
+        upward_spaced = (
+            "# title: Rising Star\n"
+            "# author: Gemini\n"
+            "# mode: frames\n"
+            "---\n\n"
+            " \n"
+            "X\n\n"
+            "=== FRAME ===\n\n"
+            "X\n"
+            " \n"
+        )
+        piece_up = howl_parser.parse_piece(upward_spaced)
+        self.assertTrue(howl_parser.validate_piece(piece_up).ok)
+        self.assertEqual([f.lines for f in piece_up.frames], [["", "X"], ["X", ""]])
+
+    def test_concurrent_deposits_preserve_all_manifest_entries(self) -> None:
+        script = SCRIPTS_DIR / "howl_gallery.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+            procs: list[subprocess.Popen[str]] = []
+            for idx in range(6):
+                src = Path(tmp) / f"p{idx}.howl.txt"
+                src.write_text(
+                    f"# title: Piece {idx}\n# author: Gemini\n---\n  [{idx}]  \n",
+                    encoding="utf-8",
+                )
+                procs.append(
+                    subprocess.Popen(
+                        [sys.executable, "-B", str(script), "deposit", str(src), "--gallery-dir", str(gal)],
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                    )
+                )
+            for p in procs:
+                _, err = p.communicate(timeout=15)
+                self.assertEqual(p.returncode, 0, err)
+
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            ids = {it["id"] for it in manifest["pieces"]}
+            self.assertEqual(ids, {f"piece-{idx}" for idx in range(6)})
 
     def test_deposit_list_and_preview_roundtrip(self) -> None:
         sample = (
