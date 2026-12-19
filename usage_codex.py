@@ -9,8 +9,8 @@ A session log also holds everything said in that session. Only lines that are
 `token_count` events are parsed, and only the limit figures and the time of
 the event are taken from them.
 
-The figures are as old as the last reply Codex gave: they are a snapshot, not
-a live reading.
+The figures are as old as the last reply Codex gave, or the last it has got to
+in a turn that is still running: they are a snapshot, not a live reading.
 """
 import json
 import stat
@@ -31,6 +31,13 @@ OTHER = "window"
 RECENT = 8
 # How much of the end of a session log is read, in bytes.
 TAIL = 524288
+# The sessions by what they did last, newest first. `{0}` is when a turn last did something.
+_ORDER = """SELECT thread_id, max({0}) FROM thread_turns WHERE {0} IS NOT NULL
+    GROUP BY thread_id ORDER BY 2 DESC LIMIT ?"""
+# A turn that is still running has no end yet, so when it began stands in for it.
+BY_ACTIVITY = _ORDER.format("coalesce(completed_at, started_at)")
+# A history that keeps no start times can only be read by when turns ended.
+BY_END = _ORDER.format("completed_at")
 
 # What each log last gave, by its size and time of change, so an unchanged log is not read again.
 _seen = {}
@@ -83,11 +90,16 @@ def _newest(path):
     return found
 
 
+def _recent(history):
+    """The most recently used sessions, newest first, including sessions whose turn is still running."""
+    columns = {column[1] for column in history.execute("PRAGMA table_info(thread_turns)")}
+    return history.execute(BY_ACTIVITY if "started_at" in columns else BY_END, (RECENT,)).fetchall()
+
+
 def _logs(root):
     """The logs of the most recently used sessions, newest first. Only files inside the sessions folder are named."""
     with feeds.db(root / "thread_history_1.sqlite") as history, feeds.db(root / "state_5.sqlite") as state:
-        threads = history.execute("""SELECT thread_id, max(completed_at) FROM thread_turns
-            WHERE completed_at IS NOT NULL GROUP BY thread_id ORDER BY 2 DESC LIMIT ?""", (RECENT,)).fetchall()
+        threads = _recent(history)
         paths = []
         for thread, _ in threads:
             row = state.execute("SELECT rollout_path FROM threads WHERE id=?", (thread,)).fetchone()

@@ -6,12 +6,14 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 import usage_codex
 
 NOW = 1_800_000_000.0
 THREAD = "01234567-89ab-cdef-0123-456789abcdef"
 OTHER = "fedcba98-7654-3210-fedc-ba9876543210"
+LATER = "00112233-4455-6677-8899-aabbccddeeff"
 
 
 def stamp(seconds):
@@ -35,15 +37,31 @@ class Records(unittest.TestCase):
         with closing(sqlite3.connect(self.root / "state_5.sqlite")) as state, state:
             state.execute("CREATE TABLE threads(id,name,title,archived,source,rollout_path)")
         with closing(sqlite3.connect(self.root / "thread_history_1.sqlite")) as history, history:
-            history.execute("CREATE TABLE thread_turns(thread_id,turn_id,status,completed_at)")
+            history.execute("CREATE TABLE thread_turns(thread_id,turn_id,status,started_at,completed_at)")
 
-    def thread(self, thread, completed_at, lines, name=None):
+    def turn(self, thread, started_at, completed_at=None, name="turn"):
+        """One turn of a session. A turn that is still running has no end yet."""
+        status = "inProgress" if completed_at is None else "completed"
+        with closing(sqlite3.connect(self.root / "thread_history_1.sqlite")) as history, history:
+            history.execute("INSERT INTO thread_turns VALUES(?,?,?,?,?)", (thread, name, status, started_at, completed_at))
+
+    def log(self, thread, lines, name=None):
         path = self.root / "sessions" / (name or f"rollout-demo-{thread}.jsonl")
         path.write_text("".join(json.dumps(line) + "\n" if isinstance(line, dict) else line for line in lines), "utf8")
         with closing(sqlite3.connect(self.root / "state_5.sqlite")) as state, state:
             state.execute("INSERT INTO threads VALUES(?,?,?,?,?,?)", (thread, "private name", "private title", 0, "vscode", str(path)))
-        with closing(sqlite3.connect(self.root / "thread_history_1.sqlite")) as history, history:
-            history.execute("INSERT INTO thread_turns VALUES(?,?,?,?)", (thread, "turn", "completed", completed_at))
+        return path
+
+    def thread(self, thread, completed_at, lines, name=None):
+        """A session whose one turn has finished."""
+        path = self.log(thread, lines, name)
+        self.turn(thread, completed_at - 30, completed_at)
+        return path
+
+    def running(self, thread, started_at, lines):
+        """A session whose one turn is still running."""
+        path = self.log(thread, lines)
+        self.turn(thread, started_at)
         return path
 
     def read(self):
@@ -86,6 +104,37 @@ class Snapshot(Records):
     def test_limits_of_another_allowance_are_left_out(self):
         self.thread(THREAD, NOW - 60, [event(NOW - 100, window(50.0, 10080, NOW + 86400), limit_id="other-model")])
         self.assertEqual(self.read(), ())
+
+
+class StillRunning(Records):
+    def test_a_session_in_its_first_turn_is_read(self):
+        self.running(THREAD, NOW - 60, [event(NOW - 30, window(25.0, 300, NOW + 600), window(41.5, 10080, NOW + 86400))])
+        self.assertEqual([(found.kind, found.used) for found in self.read()], [("five_hour", 25.0), ("seven_day", 41.5)])
+
+    def test_sessions_are_ordered_by_what_they_did_last_whether_or_not_it_has_ended(self):
+        with mock.patch.object(usage_codex, "RECENT", 1):
+            self.thread(OTHER, NOW - 5000, [event(NOW - 5000, window(10.0, 10080, NOW + 86400))])
+            self.running(THREAD, NOW - 60, [event(NOW - 30, window(30.0, 10080, NOW + 86400))])
+            self.assertEqual([found.used for found in self.read()], [30.0], "the running session is the most recent")
+            self.thread(LATER, NOW - 20, [event(NOW - 25, window(50.0, 10080, NOW + 86400))])
+            self.assertEqual([found.used for found in self.read()], [50.0], "a session that ended later comes first")
+
+    def test_a_new_turn_brings_an_old_session_forward(self):
+        with mock.patch.object(usage_codex, "RECENT", 1):
+            self.thread(THREAD, NOW - 9000, [event(NOW - 30, window(30.0, 10080, NOW + 86400))])
+            self.turn(THREAD, NOW - 60, name="second")
+            self.thread(OTHER, NOW - 5000, [event(NOW - 5000, window(10.0, 10080, NOW + 86400))])
+            self.assertEqual([found.used for found in self.read()], [30.0])
+
+    def test_a_history_that_keeps_no_start_times_is_read_by_when_turns_ended(self):
+        with closing(sqlite3.connect(self.root / "thread_history_1.sqlite")) as history, history:
+            history.execute("DROP TABLE thread_turns")
+            history.execute("CREATE TABLE thread_turns(thread_id,turn_id,status,completed_at)")
+            history.execute("INSERT INTO thread_turns VALUES(?,?,?,?)", (THREAD, "turn", "completed", NOW - 60))
+            history.execute("INSERT INTO thread_turns VALUES(?,?,?,?)", (OTHER, "turn", "inProgress", None))
+        self.log(THREAD, [event(NOW - 100, window(20.0, 10080, NOW + 86400))])
+        self.log(OTHER, [event(NOW - 30, window(30.0, 10080, NOW + 86400))])
+        self.assertEqual([found.used for found in self.read()], [20.0])
 
 
 class OutOfDate(Records):
@@ -134,8 +183,7 @@ class Damage(Records):
         outside.write_text(json.dumps(event(NOW - 100, window(20.0, 10080, NOW + 86400))) + "\n", "utf8")
         with closing(sqlite3.connect(self.root / "state_5.sqlite")) as state, state:
             state.execute("INSERT INTO threads VALUES(?,?,?,?,?,?)", (THREAD, "", "", 0, "vscode", str(outside)))
-        with closing(sqlite3.connect(self.root / "thread_history_1.sqlite")) as history, history:
-            history.execute("INSERT INTO thread_turns VALUES(?,?,?,?)", (THREAD, "turn", "completed", NOW - 60))
+        self.turn(THREAD, NOW - 90, NOW - 60)
         self.assertEqual(self.read(), ())
 
     def test_only_the_figures_leave_the_log(self):
