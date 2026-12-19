@@ -2,6 +2,7 @@
 // the views; the window controls are three small lights that grow into keys under the pointer.
 
 import { el, flag, mark, picture, replay, say } from './dom.js';
+import { hintDrum } from './drum-hint.js';
 import { host } from './host.js';
 import { drumSlot } from './model/inbox.js';
 import { withUi } from './store.js';
@@ -29,7 +30,7 @@ const turn = (store, steps) => store.set((state) => {
 });
 
 function mountDrum(drum, store) {
-  const pane = drum.querySelector('.dwin');
+  const pane = drum.querySelector('.dstrip');
   const words = VIEWS.map((view, index) => {
     // The showing word leads on to the next view; a neighbour brings its own.
     const pick = () => {
@@ -99,8 +100,21 @@ function mountLights(lights, store) {
   };
 }
 
+/** The cursor after the name is cut into one segment per view; the lit one says which view is showing. */
+function mountCursor(cursor) {
+  const segments = [...cursor.children];
+  return (state) => segments.forEach((segment, index) => segment.classList.toggle('on', index === VIEWS.indexOf(state.ui.view)));
+}
+
+/** When the pointer comes onto the panel the drum hints that it can be turned. */
+function hintOnArrival(panel, drum) {
+  panel.addEventListener('mouseenter', () => hintDrum(drum));
+}
+
 /** Bring the header to life. Returns the function that redraws it for a state. */
 export function mountRail(header, store) {
-  const parts = [mountDrum(header.querySelector('.drum'), store), mountLights(header.querySelector('.lights'), store)];
+  hintOnArrival(header.closest('.shell'), header.querySelector('.drum'));
+  const parts = [mountDrum(header.querySelector('.drum'), store), mountCursor(header.querySelector('.caret')),
+    mountLights(header.querySelector('.lights'), store)];
   return (state, text) => parts.forEach((update) => update(state, text));
 }

@@ -1,7 +1,7 @@
 /* The "rich" motion setting: what keeps moving while the panel sits idle. Every rule here is
    scoped to it, so with the default setting none of this runs. Each reply row sets --beat, the
    moment in the shared ten-second cycle at which its own figure and line take their turn. */
-[data-motion='rich'] .caret {
+[data-motion='rich'] .caret i.on {
   animation: blink 1s steps(1) infinite;
 }
 

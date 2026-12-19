@@ -2,6 +2,7 @@
 // folded away, the motion setting, and Clawd on the top edge.
 
 import { replay } from './dom.js';
+import { showDrum } from './drum-hint.js';
 import { VIEWS } from './rail.js';
 
 /** How long, in ms, the usage view keeps the class that plays its entrance. */
@@ -48,5 +49,15 @@ export function mountFrame(page) {
 /** Play the panel's entrance. Call it when the page first comes on screen. */
 export function enter(page) {
   page.getElementById('shell').classList.add('rise');
+  // The drum comes on screen open, so the other words are seen once, and is one line again a few
+  // seconds later. Where motion is to be reduced it neither opens nor rolls: it is simply there.
+  const drum = page.querySelector('.drum');
+  if (showDrum(drum, false)) {
+    // The class is taken off once the drum has settled, so that nothing later can set it rolling again.
+    drum.classList.add('settle');
+    drum.addEventListener('animationend', (event) => {
+      if (event.animationName === 'drum-settle') drum.classList.remove('settle');
+    });
+  }
   page.querySelector('.perch').classList.add('peek');
 }
