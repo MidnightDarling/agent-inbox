@@ -1,0 +1,223 @@
+"""Subscription usage, read only from records the apps leave on this computer.
+
+Nothing here reads a login or a token, and nothing here uses the network.
+Claude is covered by two sources that Anthropic's own apps write:
+
+* the usage history Claude desktop keeps. It is written at irregular moments,
+  a few times a day at most and sometimes not for days, and has no reset
+  times, so its figures can be a day or more behind;
+* the rate limits Claude Code hands to a status line command. A status line
+  that runs this file passes them to `record_status`, and they are read back
+  with their reset times. Only the command-line Claude Code runs a status
+  line command; the Claude desktop app does not.
+
+Claude's separate weekly limit for one model appears in neither source, so it
+is not reported.
+"""
+from dataclasses import dataclass, replace
+import json
+import logging
+import math
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+import system
+
+__all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "record_status", "current"]
+
+HISTORY = system.client_data() / "Claude/plan-usage-history.json"
+STATUS = system.data_dir() / "claude-usage.json"
+# How long each window lasts, in seconds, in the order they are reported.
+SPANS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400}
+_HISTORY_KEYS = {"five_hour": "fh", "seven_day": "sd"}
+# How far, in seconds, this computer's clock may differ from the clock that dated a figure or set a reset time.
+SKEW = 3600
+
+
+@dataclass(frozen=True)
+class Window:
+    """How much of one allowance was used when an app last recorded it."""
+    kind: str
+    used: float
+    seen_at: float
+    resets_at: float | None = None
+
+
+def _number(value):
+    """A finite number that is not a boolean, or None."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _percent(value):
+    number = _number(value)
+    return number if number is not None and 0 <= number <= 100 else None
+
+
+def _moment(value):
+    number = _number(value)
+    return number if number is not None and number > 0 else None
+
+
+def _load(path):
+    """The JSON object in a file. None when there is no file; None with a warning when it cannot be used."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, RecursionError) as error:
+        logging.warning("Usage record %s could not be read: %s", path, error)
+        return None
+    if not isinstance(data, dict):
+        logging.warning("Usage record %s is not a JSON object", path)
+        return None
+    return data
+
+
+def claude_history(path=None):
+    """The newest sample in Claude desktop's usage history.
+
+    Only the two percentages and the time of the sample are taken; the
+    organisation identifier stored beside them is never read.
+    """
+    path = HISTORY if path is None else path
+    data = _load(path)
+    if data is None:
+        return ()
+    samples = data.get("samples")
+    if not isinstance(samples, list):
+        logging.warning("Usage history %s has no list of samples", path)
+        return ()
+    dated = [(seen, entry) for entry in samples
+             if isinstance(entry, dict) and (seen := _moment(entry.get("t"))) is not None]
+    if not dated:
+        return ()
+    milliseconds, newest = max(dated, key=lambda pair: pair[0])
+    figures = newest.get("u")
+    if not isinstance(figures, dict):
+        return ()
+    return tuple(Window(kind, used, milliseconds / 1000) for kind, key in _HISTORY_KEYS.items()
+                 if (used := _percent(figures.get(key))) is not None)
+
+
+def _limits(source):
+    """The windows named in SPANS found in a `rate_limits` object, as plain figures."""
+    found = {}
+    for kind in SPANS:
+        window = source.get(kind)
+        if not isinstance(window, dict):
+            continue
+        used = _percent(window.get("used_percentage"))
+        if used is not None:
+            found[kind] = {"used_percentage": used, "resets_at": _moment(window.get("resets_at"))}
+    return found
+
+
+def _replace(path, text):
+    """Write a file in one step, so a reader never finds half of it."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            file.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def record_status(text, path=None, now=None):
+    """Keep the rate limits from one status line input, given as text or UTF-8 bytes. True when a record was written.
+
+    Claude Code leaves `rate_limits` out until the first reply of a session,
+    so input without usable limits keeps the previous record. Nothing else
+    from the input is stored.
+    """
+    try:
+        payload = json.loads(text)
+    except (ValueError, RecursionError):
+        return False
+    source = payload.get("rate_limits") if isinstance(payload, dict) else None
+    limits = _limits(source) if isinstance(source, dict) else {}
+    if not limits:
+        return False
+    record = {"seen_at": time.time() if now is None else now, "rate_limits": limits}
+    _replace(STATUS if path is None else path, json.dumps(record))
+    return True
+
+
+def claude_status(path=None):
+    """The rate limits last kept by `record_status`."""
+    path = STATUS if path is None else path
+    data = _load(path)
+    if data is None:
+        return ()
+    seen, source = _moment(data.get("seen_at")), data.get("rate_limits")
+    if seen is None or not isinstance(source, dict):
+        logging.warning("Usage record %s has no time or no limits", path)
+        return ()
+    return tuple(Window(kind, figures["used_percentage"], seen, figures["resets_at"])
+                 for kind, figures in _limits(source).items())
+
+
+def _believable(window, now):
+    """A figure as far as its dates can be trusted: None when dated in the future, and without a reset time no window could have."""
+    if window.kind not in SPANS or window.seen_at > now + SKEW:
+        return None
+    if window.resets_at is not None and window.resets_at > window.seen_at + SPANS[window.kind] + SKEW:
+        return replace(window, resets_at=None)
+    return window
+
+
+def current(windows, now):
+    """The freshest figure for each window, leaving out any that no longer describes the present.
+
+    A figure is out of date once its own reset time has passed, once any
+    source shows that the window reset after the figure was recorded, or,
+    when no reset time is known, once it is older than the window is long.
+    """
+    trusted = [checked for window in windows if (checked := _believable(window, now)) is not None]
+    newest = {}
+    for kind in SPANS:
+        candidates = [window for window in trusted if window.kind == kind]
+        resets = [window.resets_at for window in candidates if window.resets_at is not None and window.resets_at <= now]
+        last_reset = max(resets, default=None)
+        live = [window for window in candidates
+                if (window.resets_at is None or window.resets_at > now)
+                and (last_reset is None or window.seen_at >= last_reset)
+                and (window.resets_at is not None or now - window.seen_at < SPANS[kind])]
+        if live:
+            newest[kind] = max(live, key=lambda window: window.seen_at)
+    return tuple(newest[kind] for kind in SPANS if kind in newest)
+
+
+def claude(now=None, history=None, status=None):
+    """Claude's current usage from both local sources."""
+    now = time.time() if now is None else now
+    return current(claude_history(history) + claude_status(status), now)
+
+
+def main():
+    """Status line entry. Claude Code pipes its status line input here; nothing is printed.
+
+    The input is read as bytes because it is UTF-8 whatever encoding the
+    console uses. A record that cannot be written is left for the next run.
+    """
+    try:
+        record_status(sys.stdin.buffer.read())
+    except OSError as error:
+        logging.warning("Usage record %s could not be written: %s", STATUS, error)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
