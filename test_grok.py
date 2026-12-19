@@ -348,6 +348,17 @@ class GrokTests(GrokPanel):
             self.assertLess(rect.top() + panel.block, panel.height())
         return [app for _, app in found]
 
+    def test_a_touchpad_event_without_vertical_movement_scrolls_nothing(self):
+        from PySide6.QtCore import QPoint, QPointF
+        panel = self.panel()
+        self.screen(panel, 720)
+        panel.layout_change(1, persist=False)
+        panel.items[0] = [feeds.Note(0, f"g:{i}", "", "Title", "Text", 100 - i) for i in range(3)]
+        for y in (66, 116):  # The title, then the replies.
+            panel.wheelEvent(Mock(position=lambda: QPointF(100, y), angleDelta=lambda: QPoint(0, 0),
+                                  pixelDelta=lambda: QPoint(5, 0)))
+        self.assertEqual((panel.first, panel.offsets[0]), (0, 0))
+
     def wheel(self, panel, slot, down=True, header=True):
         from PySide6.QtCore import QPoint, QPointF
         top = slot*panel.block + (10 if header else 60)
