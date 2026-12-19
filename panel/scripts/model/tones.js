@@ -1,4 +1,5 @@
 // The sounds an app can be given, each with the shape it is drawn as: fourteen bars.
+// The names are those of the existing panel (alerts.py), which makes the sounds.
 
 export const SHAPES = {
   wood: [2, 14, 6, 2, 2, 14, 6, 2, 2, 2, 2, 2, 2, 2],
@@ -7,6 +8,7 @@ export const SHAPES = {
   drum: [18, 16, 13, 10, 8, 6, 5, 4, 3, 2, 2, 2, 2, 2],
   glass: [6, 2, 11, 3, 15, 2, 8, 2, 13, 4, 9, 2, 5, 2],
   flute: [9, 9, 9, 9, 9, 2, 14, 14, 14, 14, 14, 10, 6, 2],
+  pulse: [16, 9, 4, 2, 11, 6, 3, 2, 7, 4, 2, 2, 2, 2],
   off: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
 };
 

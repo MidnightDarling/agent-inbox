@@ -43,25 +43,43 @@ function heading(reply, strip) {
   return { node, title, body, again };
 }
 
+/** The figure in a row's slot. It is made again only when what it draws has changed: the app, or the look of the bot that spoke. */
+function facePart(slot) {
+  let face = null;
+  let drawn = null;
+  const update = (next) => {
+    const bot = next.bot ?? null;
+    const shape = JSON.stringify([next.app, bot?.id, bot?.shape, bot?.color]);
+    if (shape !== drawn) {
+      face = figure(next.app, bot);
+      slot.replaceChildren(face.node);
+      drawn = shape;
+    }
+    face.light(next.lit);
+  };
+  return { update };
+}
+
 /**
  * Make the part for one reply. `env` gives `store`, `now()` in seconds, `text()` for the
  * current words and `strip`, the characters behind the row.
  */
 export function replyPart(reply, env) {
-  const face = figure(reply.app);
   const head = heading(reply, env.strip);
   const time = el('span', { class: 'tm' });
+  const slot = el('span', { class: 'gslot talk' });
   const stamp = () => say(time, ago(env.now() - Number(time.dataset.at), env.text()));
   const row = el('button', { type: 'button', class: 'row', on: {
     click: () => env.store.set((state) => toggleReply(state, reply.id)),
     mouseenter: stamp,
-  } }, el('span', { class: 'strip', 'aria-hidden': 'true', text: env.strip }), el('span', { class: 'gslot talk' }, face.node), head.node, time, picture(CHEVRON));
+  } }, el('span', { class: 'strip', 'aria-hidden': 'true', text: env.strip }), slot, head.node, time, picture(CHEVRON));
   const leave = el('span');
   const open = el('div', { class: 'lk' }, el('button', { type: 'button', on: { click: () => env.store.set((state) => leaveFor(state, reply.id)) } }, leave, picture(OUT)));
   const inner = el('div', { class: 'dr-in' });
   const node = el('div', { class: 'item' }, row, el('div', { class: 'dr fold-y' }, inner));
   let drawn = null;
   let named = null;
+  const face = facePart(slot);
   // A reply from a container app says which of its agents spoke, on a line of its own above the title.
   const name = (agent) => {
     const shape = JSON.stringify(agent);
@@ -74,7 +92,7 @@ export function replyPart(reply, env) {
   const update = (next) => {
     node.classList.toggle('open', next.open);
     node.classList.toggle('lit', next.lit);
-    face.light(next.lit);
+    face.update(next);
     flag(row, 'aria-expanded', next.open);
     name(next.agent);
     say(head.title, next.title);

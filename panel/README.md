@@ -40,7 +40,7 @@ Run it:
 ## What works
 
 - **Header rail**: the second word of the name is a drum (INBOX / USAGE / SETUP) that shows its neighbours under the pointer and rolls on a click, the wheel or the arrow keys. The window controls are three lights (keep on top, compact, put away) that grow into keys under the pointer.
-- **Inbox**: the app bar with unread counts; a reply opens into the steps the agent took and what it said, and opening it marks it read; a new reply types itself in.
+- **Inbox**: the app bar with unread counts for seven apps, Grok among them, where each of Grok's bots shows its own head (shape and color by Grok's rule, drawn as in the existing panel); a reply opens into the steps the agent took and what it said, and opening it marks it read; a new reply types itself in.
 - **Usage**: one card per app with the first window as a large figure over a tick ruler, the other windows as pills, a warning chip when a window will run out before it resets, and wells for this week and the reset times.
 - **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, sound and volume, which apps are shown, and each app's sound.
 - **Window**: no frame, see-through, on top, does not take the keyboard, follows the panel's height, dragged by the bare header.
@@ -90,4 +90,5 @@ The project's Windows workflow does not run these yet.
 - Windows has not been tried.
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
+- A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.
 - The marks need a home that can be shipped: an app whose mark image is missing is not drawn.

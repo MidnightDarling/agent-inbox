@@ -40,6 +40,11 @@
   --mask-size: 104%;
 }
 
+/* Grok has no mark image here: its tab is a bot's head of our own drawing. */
+.m-grok {
+  --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M8 2.5h2a6.5 6.5 0 0 1 0 13H8a6.5 6.5 0 0 1 0-13zM5.9 9a1 2 0 1 0 2 0a1 2 0 1 0-2 0zM10.1 9a1 2 0 1 0 2 0a1 2 0 1 0-2 0z'/%3E%3C/svg%3E");
+}
+
 .m-all {
   --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Crect x='2.3' y='2.3' width='5.2' height='5.2' rx='1.4'/%3E%3Crect x='10.5' y='2.3' width='5.2' height='5.2' rx='1.4'/%3E%3Crect x='2.3' y='10.5' width='5.2' height='5.2' rx='1.4'/%3E%3Crect x='10.5' y='10.5' width='5.2' height='5.2' rx='1.4'/%3E%3C/g%3E%3C/svg%3E");
 }

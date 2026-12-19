@@ -161,6 +161,15 @@
   animation: zcode-say 10s steps(1) var(--beat, 0s) infinite;
 }
 
+[data-motion='rich'] .talk .head:not(.off) .he {
+  animation: head-blink 10s steps(1) var(--beat, 0s) infinite;
+}
+
+@keyframes head-blink {
+  0%, 16%, 18%, 61%, 63%, 100% { transform: scaleY(1); }
+  17%, 62% { transform: scaleY(.15); }
+}
+
 @keyframes clawd-say {
   0%, 14% { transform: translateY(0); }
   15%, 16% { transform: translateY(-1.5px); }

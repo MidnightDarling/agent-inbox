@@ -12,10 +12,14 @@ const APPS = [
   { id: 'kimi', name: 'Kimi' },
   { id: 'zcode', name: 'ZCode' },
   { id: 'hermes', name: 'Hermes' },
+  { id: 'grok', name: 'Grok' },
 ];
 
 const scout = { name: 'scout', route: 'Codex · 订阅', inverse: false };
 const muse = { name: 'muse', route: 'OpenRouter · API', inverse: true };
+// Two made-up Grok bots: one with a chosen look, one that gets its look from its id.
+const reader = { id: 'demo-bot-a', name: '读书搭子', shape: 'cloud', color: 'violet' };
+const planner = { id: 'demo-bot-b', name: '行程管家' };
 
 /** [id, app, seconds ago, unread, title, first words, extras] */
 const REPLIES = [
@@ -39,9 +43,12 @@ const REPLIES = [
   ['z1', 'zcode', 12 * MINUTE, true, '单元测试', '补了四个边界用例，全部通过。', {}],
   ['h1', 'hermes', 8 * MINUTE, true, '每日简报', '今天有三条值得看的更新。', { agent: scout }],
   ['h2', 'hermes', HOUR + 2 * MINUTE, false, '文案初稿', '写了两个版本，第二个更短。', { agent: muse }],
+  // A reply from one of Grok's bots is titled with the bot's name, as in the existing panel.
+  ['x1', 'grok', 6 * MINUTE, true, reader.name, '第三章读完了，摘了五句想留着的话。', { bot: reader }],
+  ['x2', 'grok', 2 * HOUR, false, planner.name, '周六上午的车还有票，要不要先订上？', { bot: planner }],
 ];
 
-/** Replies that arrive one by one in the demonstration: [app, title, first words, agent]. */
+/** Replies that arrive one by one in the demonstration: [app, title, first words, agent, bot]. */
 const ARRIVALS = [
   ['gpt', '接口文档', '补全了三个缺失的示例。'],
   ['hermes', '标题备选', '给了五个标题，标出了最顺口的一个。', muse],
@@ -49,6 +56,7 @@ const ARRIVALS = [
   ['claude', '主面板效果图', '折叠有了过渡，点击有了反馈。'],
   ['ag', '迁移脚本', '先在副本上跑了一遍，没有报错。'],
   ['hermes', '晚间简报', '两条新闻，一条提醒。', scout],
+  ['grok', planner.name, '订好了，周六 9:12 发车，靠窗。', null, planner],
 ];
 
 // One window of an allowance: percent used and how long it has run. A window that is not an
@@ -75,6 +83,7 @@ const reply = (now, [id, app, age, unread, title, body, extras]) => ({
   full: extras.full ?? null,
   steps: (extras.steps ?? []).map(([sign, label, time]) => ({ sign, label, time })),
   agent: extras.agent ?? null,
+  bot: extras.bot ?? null,
 });
 
 const usage = (now, entry) => ({
@@ -95,7 +104,7 @@ export function snapshot(now) {
       hermes: { agents: [{ name: scout.name, route: scout.route }, { name: muse.name, route: muse.route }] },
     },
     usageAllowed: { claude: true, gpt: true, ag: true, kimi: true },
-    defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', kimi: 'glass', zcode: 'drum', hermes: 'flute' } },
+    defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', kimi: 'glass', zcode: 'drum', hermes: 'flute', grok: 'pulse' } },
     settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, sound: true, volume: 55, tones: {}, hidden: {} },
     ui: { view: 'inbox', app: 'all', openReply: null, openUsage: 'claude', openTone: null, compact: false, pinned: true },
   };
@@ -105,6 +114,6 @@ export function snapshot(now) {
 export function arrival(index, now) {
   const row = ARRIVALS[index];
   if (!row) return null;
-  const [app, title, body, agent] = row;
-  return reply(now, [`demo-${index}`, app, 0, true, title, body, { agent }]);
+  const [app, title, body, agent, bot] = row;
+  return reply(now, [`demo-${index}`, app, 0, true, title, body, { agent, bot }]);
 }

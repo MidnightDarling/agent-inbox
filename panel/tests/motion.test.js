@@ -45,7 +45,9 @@ test('the page links every style sheet and stays a short skeleton', () => {
 });
 
 test('no style sheet or script reaches for the network', () => {
-  for (const name of sheets) assert.doesNotMatch(read(`styles/${name}`), /url\(\s*['"]?https?:/, name);
+  // An address that starts with two slashes borrows the page's scheme, and from a file can reach a network share.
+  for (const name of sheets) assert.doesNotMatch(read(`styles/${name}`), /url\(\s*['"]?(https?:|\/\/)/, name);
   const scripts = readdirSync(new URL('scripts/', root), { recursive: true }).filter((name) => name.endsWith('.js'));
-  for (const name of scripts) assert.doesNotMatch(read(`scripts/${name}`), /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|['"`]https?:\/\//, name);
+  // The one address allowed is the name of the SVG vocabulary, which is never fetched.
+  for (const name of scripts) assert.doesNotMatch(read(`scripts/${name}`), /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|['"`]https?:\/\/(?!www\.w3\.org\/2000\/svg['"`])|['"`]\/\/\w/, name);
 });

@@ -55,7 +55,7 @@ const zh = {
   showApp: (name) => `显示 ${name}`,
   showAppTip: '取消勾选后，这个应用不再显示。历史会保留，不响也不计入未读。',
   toneOf: (name, tone) => `${name} 的提示音：${tone}`,
-  tones: { wood: '木鱼双击', water: '水滴上滑', strings: '三拍拨弦', drum: '低音鼓点', glass: '玻璃风铃', flute: '双音短笛', off: '静音' },
+  tones: { wood: '木鱼双击', water: '水滴上滑', strings: '三拍拨弦', drum: '低音鼓点', glass: '玻璃风铃', flute: '双音短笛', pulse: '电子脉冲', off: '静音' },
   quit: '退出 Agent Inbox',
 };
 
@@ -111,7 +111,7 @@ const en = {
   showApp: (name) => `Show ${name}`,
   showAppTip: 'Unchecked, this app is no longer shown. Its history is kept; it makes no sound and is not counted as unread.',
   toneOf: (name, tone) => `Sound for ${name}: ${tone}`,
-  tones: { wood: 'Woodblock', water: 'Droplet', strings: 'Strings', drum: 'Low drum', glass: 'Chime', flute: 'Flute', off: 'Silent' },
+  tones: { wood: 'Woodblock', water: 'Droplet', strings: 'Strings', drum: 'Low drum', glass: 'Chime', flute: 'Flute', pulse: 'Pulse', off: 'Silent' },
   quit: 'Quit Agent Inbox',
 };
 
@@ -167,7 +167,7 @@ const de = {
   showApp: (name) => `${name} anzeigen`,
   showAppTip: 'Ohne Haken wird diese App nicht mehr angezeigt. Ihr Verlauf bleibt erhalten; sie gibt keinen Ton und zählt nicht als ungelesen.',
   toneOf: (name, tone) => `Ton für ${name}: ${tone}`,
-  tones: { wood: 'Holzblock', water: 'Tropfen', strings: 'Saiten', drum: 'Trommel', glass: 'Glasspiel', flute: 'Flöte', off: 'Stumm' },
+  tones: { wood: 'Holzblock', water: 'Tropfen', strings: 'Saiten', drum: 'Trommel', glass: 'Glasspiel', flute: 'Flöte', pulse: 'Impuls', off: 'Stumm' },
   quit: 'Agent Inbox beenden',
 };
 
