@@ -18,7 +18,7 @@ import system_windows
 
 ROOT = Path(__file__).resolve().parent
 WINDOWS_ONLY = {"psutil", "pythoncom", "win32api", "win32com", "win32con", "win32gui", "win32process",
-                "winreg", "winsound"}
+                "win32file", "winreg", "winsound"}
 TRIED = "已尝试打开应用，请按标题查找对话"
 MISSING = "未能定位对话，可右键复制标题"
 
@@ -106,20 +106,43 @@ class SystemSeam(unittest.TestCase):
             system_windows.set_startup(False)
             registry.DeleteValue.assert_called_once_with(key, "AgentInbox")
 
+    def grok_path(self, command, drive=3, exists=True):
+        """What the lookup returns for a registered command, and whether it touched the file."""
+        registry, files = MagicMock(), MagicMock()
+        registry.QueryValueEx.return_value = (command, 1)
+        files.GetDriveType.return_value = drive
+        with patch.dict(sys.modules, winreg=registry, win32file=files,
+                        win32con=Mock(DRIVE_REMOVABLE=2, DRIVE_FIXED=3)), \
+                patch.object(Path, "is_file", return_value=exists) as probe:
+            return system_windows._grok(), probe.called
+
     def test_grok_is_found_and_opened_through_its_own_link_handler(self):
+        exe = r"C:\Users\Example Name\AppData\Local\Programs\Grok Bot\Grok Bot.exe"
+        for command in (f'"{exe}" "%1"', f"{exe} %1"):
+            self.assertEqual(self.grok_path(command), (Path(exe), True))
+        self.assertEqual(self.grok_path(f'"{exe}" "%1"', exists=False), (None, True))
         registry = MagicMock()
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"winreg": registry}):
-            exe = Path(tmp) / "Grok Bot.exe"
-            registry.QueryValueEx.return_value = (f'"{exe}" "%1"', 1)
-            self.assertIsNone(system_windows._grok())
-            exe.touch()
-            self.assertEqual(system_windows._grok(), exe)
-            registry.OpenKey.side_effect = FileNotFoundError()
+        registry.OpenKey.side_effect = FileNotFoundError()
+        with patch.dict(sys.modules, winreg=registry):
             self.assertIsNone(system_windows._grok())
         windows = {name: MagicMock() for name in ("psutil", "win32gui", "win32process")}
         with patch.dict(sys.modules, windows), patch.object(system_windows.os, "startfile", create=True) as start:
             system_windows.foreground(6)
         start.assert_called_once_with("grokbot://app/v1/open")
+
+    def test_windows_looks_for_every_app(self):
+        with patch.dict(sys.modules, psutil=Mock(process_iter=Mock(return_value=[]))), \
+                patch.multiple(system_windows, _antigravity=Mock(), _installed=Mock(), _grok=Mock(), _packaged=Mock()):
+            self.assertEqual(len(system_windows.app_files()), len(feeds.NAMES))
+
+    def test_a_grok_handler_on_the_network_is_never_probed(self):
+        for command in (r'"\\server\share\Grok Bot.exe" "%1"', '"//server/share/Grok Bot.exe" "%1"',
+                        r'"\\?\UNC\server\share\Grok Bot.exe" "%1"', r'"Grok Bot.exe" "%1"',
+                        r'"C:Grok Bot.exe" "%1"', '', '"'):
+            self.assertEqual(self.grok_path(command), (None, False), command)
+        # A drive letter can stand for a network folder (4) or for nothing (1).
+        for drive in (1, 4):
+            self.assertEqual(self.grok_path(r'"Z:\Grok Bot.exe" "%1"', drive), (None, False), drive)
 
     def test_windows_library_errors_reach_the_panel_as_oserror(self):
         class Win32Error(Exception):
