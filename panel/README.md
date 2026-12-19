@@ -1,0 +1,110 @@
+# Panel
+
+Agent Inbox's own front-end: the panel drawn with web technology and shown by the system's own web engine (WKWebView on macOS, WebView2 on Windows, through `pywebview`), with no bundled browser and no network use.
+
+It replaces an earlier experiment, no longer in the repository, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
+
+It shows the real records, through the project's own readers (`service.py`). An app is read only once it is ticked in the setup view; with none ticked, nothing is read.
+
+## Quick start
+
+The panel has its own environment, separate from the project's.
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+The app marks belong to their owners and are not kept in the repository. Put them into `marks/` yourself, one PNG for each app: `claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png` and `hermes-girl.png`. Each is used as a mask, so what counts is its shape on a transparent ground.
+
+Run it:
+
+```bash
+.venv/bin/python app.py
+```
+
+## Options
+
+| Option | What it does |
+|--------|--------------|
+| (none) | The panel with the real records of the connected apps |
+| `--mock` | Made-up data; nothing is read and nothing is saved |
+| `--demo` | With `--mock`: a made-up reply arrives every nine seconds, seven in all |
+| `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
+| `--rich` | Start with the rich motion setting |
+| `--left` | Place the window at the left of the screen |
+
+## What works
+
+- **Header rail**: the second word of the name is a drum (INBOX / USAGE / SETUP) that shows its neighbours under the pointer and rolls on a click, the wheel or the arrow keys. The window controls are three lights (keep on top, compact, put away) that grow into keys under the pointer.
+- **Inbox**: the app bar with unread counts for seven apps, Grok among them, where each of Grok's bots shows its own head (shape and color by Grok's rule, drawn as in the existing panel); a conversation is a title line with the figure of who is speaking and, under it, one line for each reply with its first words, the conversation that spoke last first, so the next figure is the next conversation (a chosen app shows the newest three replies of each, the view of every app only the newest; what is unread or open always has a line); a reply opens into the steps the agent took and what it said, and opening it marks it read together with what its conversation said before it; a new reply types itself in.
+- **Usage**: one card per app with the first window as a large figure over a tick ruler, the other windows as pills, a warning chip when a window will run out before it resets, and wells for this week and the reset times.
+- **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, sound and volume, which apps are shown, and each app's sound.
+- **Window**: no frame, see-through, on top, does not take the keyboard, follows the panel's height, dragged by the bare header.
+
+## Motion
+
+Economy is the default: nothing moves while the panel is idle. Motion answers an event (a reply arrives, the pointer, a switch) and stops. Rich adds what keeps moving; all of it lives in `styles/motion-rich.css`, scoped to that setting. Everything holds while the panel is not on screen, and the system's "reduce motion" setting turns all motion off. `tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
+
+Measured on an M4 MacBook Air on 2026-12-18, idle, summed over the program and the web engine's three helper processes (processor time over 15 s, resident memory from `ps`):
+
+| Setting | One core | Memory |
+|---------|----------|--------|
+| Economy | 0.3 % | 172 MB |
+| Rich | 40 % | 329 MB |
+
+The existing Qt panel uses about 61 MB.
+
+## Files
+
+- `index.html`: the page's skeleton only.
+- `styles/`: one sheet per part. `tokens.css` holds the shared colours, type and curves; `fonts.css` the typefaces.
+- `scripts/main.js`: where the panel starts. `store.js` holds the state, which is never changed in place.
+- `scripts/model/`: what each view shows, worked out from the state as pure functions.
+- `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
+- `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
+- `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
+- `panel_links.py`: opening a reply's conversation in its own app.
+- `panel_shapes.py`: records in the shapes the page draws. `panel_asking.py`: usage that a vendor's own tool has to be asked for, only after the user allowed it.
+- `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged, and keeps the panel's settings in `panel.json` beside the old panel's `settings.json`, which it reads once and never writes.
+- `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
+- `scripts/strings.js`: every word the panel says, in each language.
+- `scripts/data/mock.js`: the made-up data, in the shape of the real data.
+- `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
+
+## Tests
+
+```bash
+node --test
+```
+
+```bash
+python3 -B -m unittest discover -s tests
+```
+
+The Python tests use made-up records in throwaway folders; they read nothing real. The project's Windows workflow does not run these yet.
+
+## The Dock picture
+
+`icon/agent-inbox.png` is what a Mac's Dock shows for the panel. It is a photograph of a small model: a black frame that lights part of a field of keys, a figure built of blocks dancing on the frame's top edge, outside it, and a few blocks drifting on past the frame. The model is `icon/model.py`, a Blender script. After changing it, make the picture again with Blender (5.2 was used):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P panel/icon/model.py -- agent-inbox.png
+```
+
+The figure is our own and must stay so: Clawd belongs to Anthropic, and its trademark rules ask for written permission before its marks are used in another program's icon.
+
+## Not done yet
+
+- Real data is connected for the seven apps of the existing readers, Grok and its bots' heads among them, for marking read, opening a conversation, sounds, the usage of Claude, of GPT (Codex) and of Antigravity, and the settings. Antigravity keeps no usage on disk: once the user switches it on in the usage view, the panel asks Google's own `agy` tool (`agy usage --json`), at most every ten minutes. Still missing: the names of Hermes agents, usage for Kimi and ZCode (they need the user's own key), start at login (the line is left out), and showing a source that cannot be read. The refresh key in the usage view still changes only what the page holds. Leave to ask a vendor ends when its app is disconnected; a switch to take it back while the app stays connected is not built. The time of the last question to a vendor is kept in memory only, so each start of the panel asks once. On Windows a vendor tool that hangs behind a `.cmd` shim may not be stopped by the time limit. A conversation is known by the target the reader stored with each reply; for Claude that can be one id before the desktop app's record of the session is found and another after, and such a conversation shows as two.
+- A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
+- Clicks on the see-through margin around the panel and focus on launch have not been checked.
+- The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.
+- Windows has not been tried.
+- The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
+- With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
+- A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.
+- The marks need a home that can be shipped: an app whose mark image is missing is not drawn.

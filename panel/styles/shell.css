@@ -1,0 +1,117 @@
+/* The panel's body: the stage its window is cropped to, the shell and the views. */
+.stage {
+  display: flow-root;
+  width: fit-content;
+  padding: var(--margin);
+}
+
+.dock {
+  position: relative;
+}
+
+.shell {
+  position: relative;
+  width: 392px;
+  box-sizing: border-box;
+  border-radius: 26px;
+  /* Nearly solid: see-through glass washes out over a bright page behind the window. */
+  background: linear-gradient(180deg, rgba(27, 27, 30, .95), rgba(13, 13, 15, .97));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .1), 0 36px 80px -28px rgba(0, 0, 0, .9), 0 12px 24px -12px rgba(0, 0, 0, .6);
+  isolation: isolate;
+}
+
+/* The lit rim. */
+.shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .04) 30%, rgba(255, 255, 255, 0) 68%, rgba(255, 255, 255, .06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.shell::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 0;
+  z-index: 2;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+}
+
+/* Clawd sits on the panel's top edge. */
+.perch {
+  position: absolute;
+  left: 268px;
+  top: -28px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+}
+
+.perch .cb,
+.perch .ch {
+  fill: #d97757;
+}
+
+.perch .cl {
+  fill: #c56a4c;
+}
+
+.perch .ce {
+  fill: var(--night);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---- what folds: the app bar leaves in the setup view, the whole body in the compact panel */
+.view {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--side, 1) * 22px));
+  transition: grid-template-rows .5s var(--out), opacity .22s ease, transform .5s var(--out);
+}
+
+.view > .view-in {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.view.on {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  transition: grid-template-rows .5s var(--out), opacity .32s ease .14s, transform .5s var(--out);
+}
+
+.scroll {
+  /* The header, the app bar, the margins and the menu bar take about 260px of the screen's height. */
+  max-height: min(668px, calc(var(--room, 928px) - 260px));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Only a list that goes on below the edge fades out there. */
+.scroll.more {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+}
+
+.foot-gap {
+  height: 10px;
+}

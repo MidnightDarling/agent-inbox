@@ -1,0 +1,102 @@
+"""The panel's settings: reading them, giving them to the page, and taking them back from it.
+
+The page is not trusted: every value it sends is checked, and one that makes no sense is left out.
+"""
+import json
+import logging
+
+import alerts
+import feeds
+import languages
+
+# The panel's name for each app, in the order of feeds.NAMES.
+IDS = ("gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok")
+MOTIONS = ("calm", "rich")
+
+
+def load(path):
+    try:
+        data = json.loads(path.read_text("utf8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        logging.warning("Settings in %s could not be read: %s", path.name, type(error).__name__)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def connected(prefs):
+    """Whether each app, in the order of IDS, is connected. With no saved choice, none is."""
+    visible = prefs.get("visible")
+    return [isinstance(visible, list) and name in visible for name in feeds.NAMES]
+
+
+def allowed(prefs):
+    """Whether each app, in the order of IDS, may ask its vendor for usage. None may until the user says so."""
+    names = prefs.get("usage_allowed")
+    return [isinstance(names, list) and name in names for name in feeds.NAMES]
+
+
+def allowing(prefs, app):
+    """`prefs` with one more app, given by its place in feeds.NAMES, allowed to ask its vendor for usage."""
+    names = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on]
+    return {**prefs, "usage_allowed": [*names, feeds.NAMES[app]] if feeds.NAMES[app] not in names else names}
+
+
+def page_settings(prefs):
+    """Saved settings in the shape the page uses."""
+    sound, tones, volume = alerts.read_options(prefs)
+    return {
+        "language": languages.language(prefs.get("language")),
+        "motion": prefs["motion"] if isinstance(prefs.get("motion"), str) and prefs["motion"] in MOTIONS else MOTIONS[0],
+        # Starting at login is not connected yet: the page leaves that line out.
+        "startup": None,
+        "sync": prefs.get("sync_reads", True) is not False,
+        "sound": sound,
+        "volume": volume,
+        "tones": dict(zip(IDS, tones)),
+        "hidden": {name: not on for name, on in zip(IDS, connected(prefs))},
+    }
+
+
+def _tones(saved, given):
+    """The tone of each app after the page sent `given`.
+
+    The page keeps only the tones the user chose, and shows an app's own sound for the rest. So an app it no
+    longer names goes back to its own sound: that is how "reset sounds" arrives. A tone that makes no sense
+    leaves the saved one.
+    """
+    own = dict(zip(IDS, alerts.DEFAULT_TONES))
+
+    def tone(name):
+        if name not in given:
+            return own[name]
+        return given[name] if isinstance(given[name], str) and given[name] in alerts.TONE_NAMES else saved[name]
+    return {name: tone(name) for name in saved}
+
+
+def merged(prefs, settings):
+    """`prefs` with the page's settings taken over. The page is not trusted: a value that makes no sense is left out."""
+    if not isinstance(settings, dict):
+        raise ValueError("not a set of settings")
+    now = page_settings(prefs)
+    language, motion, volume = settings.get("language"), settings.get("motion"), settings.get("volume")
+    tones, hidden = settings.get("tones"), settings.get("hidden")
+    if isinstance(language, str) and language in languages.LANGUAGES:
+        now["language"] = language
+    if isinstance(motion, str) and motion in MOTIONS:
+        now["motion"] = motion
+    for name in ("sync", "sound"):
+        if isinstance(settings.get(name), bool):
+            now[name] = settings[name]
+    if type(volume) is int and 1 <= volume <= 100:
+        now["volume"] = volume
+    if isinstance(tones, dict):
+        now["tones"] = _tones(now["tones"], tones)
+    if isinstance(hidden, dict):
+        now["hidden"] = {name: hidden[name] if isinstance(hidden.get(name), bool) else off for name, off in now["hidden"].items()}
+    visible = [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]
+    # Leave to ask a vendor ends when its app is disconnected: connecting the app again asks the user again.
+    asking = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on and name in visible]
+    return {**prefs, "language": now["language"], "motion": now["motion"], "sync_reads": now["sync"], "sound": now["sound"],
+            "volume": now["volume"], "tones": [now["tones"][name] for name in IDS], "visible": visible, "usage_allowed": asking}

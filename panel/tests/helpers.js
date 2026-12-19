@@ -1,0 +1,32 @@
+// A small state for the tests, in the shape the panel starts from.
+
+export const NOW = 1_800_000_000;
+
+export function state(overrides = {}) {
+  const base = {
+    version: '0.0.0',
+    apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'gpt', name: 'GPT' }, { id: 'hermes', name: 'Hermes' }],
+    replies: [
+      { id: 'c1', app: 'claude', at: NOW - 20, unread: true, title: 'one', body: 'first', full: null, steps: [], agent: null },
+      { id: 'c2', app: 'claude', at: NOW - 300, unread: false, title: 'two', body: 'second', full: null, steps: [], agent: null },
+      { id: 'c3', app: 'claude', at: NOW - 4000, unread: true, title: 'three', body: 'third', full: null, steps: [], agent: null },
+      { id: 'g1', app: 'gpt', at: NOW - 100, unread: true, title: 'four', body: 'fourth', full: null, steps: [], agent: null },
+    ],
+    usage: {
+      claude: { windows: [
+        { kind: 'five_hour', used: 62, span: 18000, resetsAt: NOW + 72 * 60 },
+        { kind: 'seven_day', used: 38, span: 7 * 86400, resetsAt: NOW + 2.4 * 86400 },
+      ], week: { values: [48, 71, 30, 85, 62], today: 4 } },
+      gpt: { windows: [
+        { kind: 'five_hour', used: 41, span: 18000, resetsAt: NOW + 160 * 60 },
+        { kind: 'seven_day', used: 73, span: 7 * 86400, resetsAt: NOW + 5.5 * 86400 },
+      ], week: { values: [], today: 0 } },
+      hermes: { agents: [{ name: 'scout', route: 'Codex' }] },
+    },
+    usageAllowed: { claude: true },
+    defaults: { tones: { claude: 'strings', gpt: 'wood', hermes: 'flute' } },
+    settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    ui: { view: 'inbox', app: 'all', openReply: null, openUsage: 'claude', openTone: null, compact: false, pinned: true },
+  };
+  return { ...base, ...overrides, settings: { ...base.settings, ...overrides.settings }, ui: { ...base.ui, ...overrides.ui } };
+}

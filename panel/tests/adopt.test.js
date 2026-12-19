@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { adopt, records } from '../scripts/data/adopt.js';
+
+const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', steps: [], agent: null, bot: null, question: false };
+const settings = { language: 'de', motion: 'rich', startup: null, sync: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true } };
+const whole = { version: '1.2.3', apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'gpt', name: 'GPT' }], replies: [reply],
+  usage: { claude: { windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: null }] } }, usageAllowed: { claude: true },
+  defaults: { tones: { claude: 'strings' } }, settings, pinned: false };
+
+test('a well-formed snapshot is taken over as it is', () => {
+  const state = adopt(whole);
+  assert.deepEqual(state.replies, [reply]);
+  assert.deepEqual(state.settings, settings);
+  assert.deepEqual(state.apps, whole.apps);
+  assert.equal(state.version, '1.2.3');
+  assert.equal(state.ui.pinned, false);
+  assert.equal(state.ui.view, 'inbox');
+  assert.equal(state.usageAllowed.claude, true);
+  assert.equal(state.sounds, null);
+  assert.deepEqual(adopt({ ...whole, tones: ['wood', 7, 'off'] }).sounds, ['wood', 'off']);
+});
+
+test('with no app connected the panel opens on the setup view', () => {
+  assert.equal(adopt({ ...whole, settings: { ...settings, hidden: { claude: true, gpt: true } } }).ui.view, 'setup');
+});
+
+test('what is not a snapshot gives an empty panel instead of a broken one', () => {
+  for (const raw of [null, undefined, 'text', 7, [], {}]) {
+    const state = adopt(raw);
+    assert.deepEqual([state.apps, state.replies, state.usage], [[], [], {}]);
+    assert.equal(state.settings.motion, 'calm');
+    assert.equal(state.settings.volume, 55);
+    assert.equal(typeof state.version, 'string');
+  }
+});
+
+test('replies that are not well-formed are left out, and the rest are tidied', () => {
+  const { replies } = records({ replies: [
+    reply,
+    null,
+    { id: 7, app: 'claude', at: 1 },
+    { id: 'c:2', app: 'claude', at: 'yesterday' },
+    { id: 'c:3', app: 'claude', thread: 7, at: 5, unread: 'yes', title: 9, body: null, full: {}, steps: [{ sign: '$', label: 'ran', time: 3 }, 'x'], agent: 'someone', bot: 'robot' },
+    { id: 'h:1', app: 'hermes', at: 6, agent: { name: 'scout', route: 'Codex', inverse: 1 } },
+  ] });
+  assert.deepEqual(replies.map((item) => item.id), ['c:1', 'c:3', 'h:1']);
+  assert.deepEqual(replies[1], { id: 'c:3', app: 'claude', thread: null, at: 5, unread: false, title: '', body: '', full: null, steps: [{ sign: '$', label: 'ran', time: '' }], agent: null, bot: null, question: false });
+  assert.deepEqual(replies[2].agent, { name: 'scout', route: 'Codex', inverse: false });
+  // A reply that names no conversation, or names it with nothing, belongs to none.
+  assert.equal(replies[2].thread, null);
+  assert.equal(records({ replies: [{ ...reply, thread: '' }] }).replies[0].thread, null);
+});
+
+test('settings that make no sense fall back one by one', () => {
+  const state = adopt({ settings: { language: 5, motion: 'frantic', startup: 'maybe', sync: 1, sound: 'on', volume: 400, tones: { claude: 3, gpt: 'wood' }, hidden: { claude: 'no', gpt: true } } });
+  assert.deepEqual(state.settings, { language: 'en', motion: 'calm', startup: null, sync: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true } });
+});

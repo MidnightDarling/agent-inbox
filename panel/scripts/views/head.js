@@ -1,0 +1,72 @@
+// The title line of a conversation: the figure of who is speaking and the conversation's
+// name. Its replies stand under it, so the next figure is the next conversation.
+
+import { el, say } from '../dom.js';
+import { figure } from '../figures.js';
+
+function who(agent) {
+  return el('span', { class: 'who' },
+    el('span', { class: 'av', 'aria-hidden': 'true', text: agent.name.slice(0, 1).toUpperCase() }),
+    el('span', { class: 'ag', text: agent.name }),
+    el('span', { class: agent.inverse ? 'tag inv' : 'tag', text: agent.route }));
+}
+
+/** The figure in the line's slot. It is made again only when what it draws has changed: the app, or the look of the bot that spoke. */
+function facePart(slot) {
+  let face = null;
+  let drawn = null;
+  const update = (next) => {
+    const bot = next.bot ?? null;
+    const shape = JSON.stringify([next.app, bot?.id, bot?.shape, bot?.color]);
+    if (shape !== drawn) {
+      face = figure(next.app, bot);
+      slot.replaceChildren(face.node);
+      drawn = shape;
+    }
+    face.light(next.lit);
+  };
+  return { update };
+}
+
+/**
+ * The line above the title that says which agent of a container app spoke. It is made again only
+ * when the agent changes; with none, the line is taken away.
+ */
+function agentPart(text, line) {
+  let named = null;
+  const update = (agent) => {
+    const shape = JSON.stringify(agent);
+    if (shape === named) return;
+    named = shape;
+    text.querySelector('.who')?.remove();
+    if (agent) text.prepend(who(agent));
+    line.classList.toggle('tall', Boolean(agent));
+  };
+  return { update };
+}
+
+/** How many title lines have been made, so each title has a name of its own on the page. */
+let made = 0;
+
+/**
+ * Make the title line of one conversation. `env` gives `text()` for the current words.
+ * `titleId` names the title, for the replies under it to point at.
+ */
+export function headPart(env) {
+  const slot = el('span', { class: 'gslot talk' });
+  const titleId = `talk-${++made}`;
+  const title = el('span', { class: 'rl title', id: titleId });
+  const text = el('span', { class: 'ty' }, title);
+  const node = el('div', { class: 'hd' }, slot, text);
+  const face = facePart(slot);
+  const agent = agentPart(text, node);
+  const update = (next) => {
+    node.classList.toggle('lit', next.lit);
+    face.update(next);
+    agent.update(next.agent);
+    // A conversation with no title is named after its app; one that waits for a choice says so.
+    const named = next.title || env.text().conversation(next.appName ?? '');
+    say(title, next.question ? env.text().choose(named) : named);
+  };
+  return { node, update, titleId };
+}

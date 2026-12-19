@@ -1,0 +1,274 @@
+/* The reply list. A conversation is a title line with the figure of who is speaking, and under
+   it one line per reply, which unfolds into what the agent did and said. */
+.grp.shut {
+  opacity: 0;
+}
+
+.list {
+  position: relative;
+}
+
+/* The line that parts a group from the one above it. */
+.rule {
+  height: 1px;
+  background: rgba(255, 255, 255, .06);
+}
+
+.grp.first .rule {
+  display: none;
+}
+
+/* The highlight that slides to the row under the pointer, and turns into a white key while pressed. */
+.hov {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .035));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .1);
+  opacity: 0;
+  pointer-events: none;
+  transition: top .34s var(--glide), height .34s var(--glide), opacity .22s ease;
+}
+
+.list:has(.row:active) .hov {
+  background: linear-gradient(180deg, #fff, #dedcd8);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, .16), 0 10px 24px -10px rgba(255, 255, 255, .35);
+}
+
+.item {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The title line of a conversation. It is not a control: the replies under it are. */
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 6px 16px 0 18px;
+}
+
+.hd.tall {
+  height: 54px;
+}
+
+.row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 16px 0 18px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+  transition: transform .12s ease;
+}
+
+.row:active {
+  transform: scale(.985);
+}
+
+.row:active .rl {
+  color: var(--night) !important;
+}
+
+.row:active .chev2 {
+  color: var(--night);
+}
+
+.row:active .strip {
+  opacity: 0;
+}
+
+/* The light is the characters: a strip of them shows faintly under the pointer and flares when a reply arrives. */
+.strip {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 400px;
+  font: 11px/13px var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  word-break: break-all;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+
+.row:hover .strip {
+  opacity: .06;
+}
+
+.ty {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Which agent of a container app said it. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.av {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font: 600 9px/1 var(--font-ui);
+  color: var(--ink);
+  background: linear-gradient(180deg, #2b2b2f, #17171a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 1px rgba(0, 0, 0, .6);
+}
+
+.ag {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--ink-rgb) / .86);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font: 500 10px/1 var(--font-ui);
+  color: rgb(var(--ink-rgb) / .74);
+  background: linear-gradient(180deg, #242427, #161618);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 0 0 1px rgba(0, 0, 0, .55);
+  white-space: nowrap;
+}
+
+.tag.inv {
+  color: var(--night);
+  background: linear-gradient(180deg, #fff, #dedcd8);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(0, 0, 0, .16);
+}
+
+/* The line that holds the first words of a reply. What moves inside it measures itself
+   against the line's own width (100cqw). */
+.roll {
+  position: relative;
+  display: block;
+  height: 18px;
+  overflow: hidden;
+  container-type: inline-size;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+
+.rollin {
+  display: block;
+}
+
+.rl {
+  display: block;
+  flex: none;
+  height: 18px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  color: rgb(var(--ink-rgb) / .56);
+  transition: color .2s ease;
+}
+
+/* What was said is set lighter than the title above it, so the title still names the conversation. */
+.rl.body {
+  font-weight: 400;
+  color: rgb(var(--ink-rgb) / .5);
+}
+
+.hd.lit .rl {
+  color: var(--ink);
+}
+
+.item.lit .rl.body {
+  color: rgb(var(--ink-rgb) / .86);
+}
+
+.row:hover .rl.body {
+  color: #fff;
+}
+
+/* With the rich motion setting a band of characters crosses the line; otherwise it is not drawn. */
+.shim {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  font: 12px/18px var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  letter-spacing: .05em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 8px currentColor;
+  -webkit-mask: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 30%, #000 70%, rgba(0, 0, 0, 0)) -90px 0 / 72px 100% no-repeat;
+  mask: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 30%, #000 70%, rgba(0, 0, 0, 0)) -90px 0 / 72px 100% no-repeat;
+}
+
+.rx {
+  display: inline-block;
+}
+
+/* When the reply arrived: a small pill that slides in under the pointer. */
+.row > .tm {
+  position: absolute;
+  right: 38px;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin-top: -10px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: rgba(22, 22, 24, .95);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 12px -6px rgba(0, 0, 0, .8);
+  font: 500 10.5px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .72);
+  opacity: 0;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .3s var(--out);
+}
+
+.row:hover > .tm {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.chev2 {
+  flex: none;
+  color: rgb(var(--ink-rgb) / .34);
+  transition: transform .42s var(--spring), color .2s ease;
+}
+
+.item.open .chev2 {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
