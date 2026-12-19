@@ -159,7 +159,7 @@ class Panel(QWidget):
         prior=self.prefs.get('tones')
         # Settings saved before an app was supported hold fewer tones. Show that app if it is in use.
         if isinstance(shown,list) and shown and isinstance(prior,list):
-            for app,in_use in ((5,HERMES_DB.is_file),(6,grok.rosters)):
+            for app,in_use in ((5,HERMES_DB.is_file),(6,grok.in_use)):
                 if 5<=len(prior)<=app and NAMES[app] not in shown and in_use():shown=shown+[NAMES[app]]
         self.visible_ids=[a for a,name in enumerate(NAMES) if not isinstance(shown,list) or name in shown]
         self.pinned=self.prefs.get('pinned',True)

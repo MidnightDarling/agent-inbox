@@ -137,7 +137,7 @@ Agent通知运行时，图标位于 Windows 右下角的系统托盘，不占用
 | ZCode | 本地 CLI 数据库中出现已完成的交互式桌面会话回复 | 打开 ZCode，尝试按唯一标题选择侧栏中的对话。 |
 | Kimi | Kimi 桌面版本地索引中的 Kimi Code 主助手完成一轮回复 | 打开 Kimi，尝试按唯一标题选择侧栏中的对话。暂不支持浏览器聊天和独立的 Kimi CLI。 |
 | Hermes | 本地桌面会话的最终回复。有查看时间记录时自动同步已读。 | 通过 `hermes://open/` 和会话编号打开对话。 |
-| Grok | Grok Bot 桌面版中 bot 发来的新消息，标题是 bot 的名字，旁边显示它的头像。同一次检查内的多条消息只显示最新一条。在 Grok 里静音或隐藏的 bot 不会提醒。已读状态按 bot 的最后查看时间同步。 | 通过 `grokbot://app/v1/agent` 打开对应的 bot。不包含 Grok 命令行、grok.com 网页和 Cursor 编辑器。目前只在 macOS 上测试过。 |
+| Grok | Grok Bot 桌面版中 bot 发来的新消息，标题是 bot 的名字，旁边显示它的头像。同一次检查内的多条消息只显示最新一条。在 Grok 里静音或隐藏的 bot 不会提醒。只读取 Grok Bot 当前登录的账号。切换账号后，之前的消息仍保留在历史中。已读状态按 bot 的最后查看时间同步。 | 通过 `grokbot://app/v1/agent` 打开对应的 bot。不包含 Grok 命令行、grok.com 网页和 Cursor 编辑器。目前只在 macOS 上测试过。 |
 
 应用图标保存在 %LOCALAPPDATA%\AgentInbox\icons。替换同名文件（GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico, Grok.ico）并重启即可更换图标。缺少图标时，程序会尝试从已安装的应用中提取。
 
