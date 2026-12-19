@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Zero-dependency CLI to validate, preview, deposit, and list Howlbox wake-screen ASCII pieces."""
+"""Zero-dependency CLI to validate, preview, deposit, sync, and list Howlbox wake-screen ASCII pieces."""
 
 from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,22 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from howl_parser import Piece, ValidationReport, line_cols, parse_piece, validate_piece  # noqa: E402
+from howl_parser import (  # noqa: E402
+    MAX_FILE_BYTES,
+    Piece,
+    ValidationReport,
+    line_cols,
+    parse_piece,
+    safe_echo,
+    validate_piece,
+)
+
+EXPLICIT_SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
+WINDOWS_RESERVED_STEMS = (
+    {"con", "prn", "aux", "nul"}
+    | {f"com{i}" for i in range(1, 10)}
+    | {f"lpt{i}" for i in range(1, 10)}
+)
 
 
 def default_gallery_dir() -> Path:
@@ -31,13 +47,36 @@ def default_gallery_dir() -> Path:
     if sys.platform == "win32":
         local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
         return Path(local) / "Howlbox" / "gallery"
-    xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(xdg) / "howlbox" / "gallery"
+    xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
+    base = Path(xdg_data) if xdg_data and Path(xdg_data).is_absolute() else (Path.home() / ".local" / "share")
+    return base / "howlbox" / "gallery"
 
 
-def slugify(value: str) -> str:
-    ascii_slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-    return ascii_slug or "piece"
+def validate_explicit_slug(slug: str) -> str:
+    candidate = slug.strip().lower()
+    if not EXPLICIT_SLUG_RE.match(candidate) or candidate in WINDOWS_RESERVED_STEMS:
+        raise ValueError(
+            f"Invalid --slug '{safe_echo(slug)}'; use 1-64 lowercase ASCII letters, digits, or hyphens (not a Windows reserved device name)."
+        )
+    return candidate
+
+
+def derive_slug(title: str, author: str, existing_items: list[dict[str, object]]) -> str:
+    ascii_stem = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48].strip("-")
+    lossy = any(ord(ch) > 127 for ch in title) or not ascii_stem or ascii_stem in WINDOWS_RESERVED_STEMS
+    base = "piece" if (not ascii_stem or ascii_stem in WINDOWS_RESERVED_STEMS) else ascii_stem
+    digest = hashlib.sha256(f"{author.strip().lower()}\0{title.strip()}".encode("utf-8")).hexdigest()[:8]
+    if lossy:
+        return f"{base}-{digest}"
+    for item in existing_items:
+        if item.get("id") == base:
+            same_work = (
+                str(item.get("title", "")).strip() == title.strip()
+                and str(item.get("author", "")).strip().lower() == author.strip().lower()
+            )
+            if not same_work:
+                return f"{base}-{digest}"
+    return base
 
 
 def infer_fallback_title(path: Path) -> str:
@@ -50,30 +89,39 @@ def infer_fallback_title(path: Path) -> str:
     return name.replace("_", " ").replace("-", " ").strip().title() or "Untitled"
 
 
-def load_from_path(target: str) -> tuple[str, Piece, ValidationReport]:
+def _read_bounded_utf8(target: str) -> tuple[str, str]:
     if target == "-":
-        raw = sys.stdin.read()
+        raw_bytes = sys.stdin.buffer.read(MAX_FILE_BYTES + 1)
         fallback = "Stdin Piece"
     else:
         p = Path(target).expanduser()
-        raw = p.read_text(encoding="utf-8")
+        if p.stat().st_size > MAX_FILE_BYTES:
+            raise ValueError(f"File '{p}' exceeds maximum allowed size ({MAX_FILE_BYTES} bytes).")
+        raw_bytes = p.read_bytes()
         fallback = infer_fallback_title(p)
+    if len(raw_bytes) > MAX_FILE_BYTES:
+        raise ValueError(f"Input exceeds maximum allowed size ({MAX_FILE_BYTES} bytes).")
+    return raw_bytes.decode("utf-8-sig"), fallback
+
+
+def load_from_path(target: str) -> tuple[str, Piece, ValidationReport]:
+    raw, fallback = _read_bounded_utf8(target)
     piece = parse_piece(raw, fallback_title=fallback)
     report = validate_piece(piece)
     return raw, piece, report
 
 
-def pad_frame_lines(piece: Piece) -> list[dict[str, object]]:
-    default_ms = int(round(1000.0 / piece.fps)) if piece.fps > 0 else 1000
+def compile_frames(piece: Piece) -> list[dict[str, object]]:
+    default_ms = int(round(1000.0 / piece.fps))
     compiled: list[dict[str, object]] = []
     for frame in piece.frames:
-        padded = [ln + (" " * max(0, piece.cols - line_cols(ln))) for ln in frame.lines]
-        while len(padded) < piece.rows:
-            padded.append(" " * piece.cols)
+        lines = list(frame.lines)
+        while len(lines) < piece.rows:
+            lines.append("")
         compiled.append(
             {
                 "duration_ms": frame.duration_ms if frame.duration_ms is not None else default_ms,
-                "lines": padded,
+                "lines": lines,
             }
         )
     return compiled
@@ -82,8 +130,10 @@ def pad_frame_lines(piece: Piece) -> list[dict[str, object]]:
 @contextmanager
 def _gallery_lock(gallery_dir: Path) -> Iterator[None]:
     """Cross-platform exclusive lock serializing concurrent manifest read-modify-write updates."""
+    gallery_dir.mkdir(parents=True, exist_ok=True)
     lock_path = gallery_dir / ".gallery.lock"
     fh = open(lock_path, "a+b")
+    locked = False
     try:
         if sys.platform == "win32":
             import msvcrt
@@ -92,40 +142,170 @@ def _gallery_lock(gallery_dir: Path) -> Iterator[None]:
             if lock_path.stat().st_size == 0:
                 fh.write(b"\0")
                 fh.flush()
-            fh.seek(0)
-            msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+            deadline = time.monotonic() + 10.0
+            while True:
+                fh.seek(0)
+                try:
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    locked = True
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.025)
         else:
             import fcntl
 
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            locked = True
         yield
     finally:
         try:
-            if sys.platform == "win32":
-                import msvcrt
+            if locked:
+                if sys.platform == "win32":
+                    import msvcrt
 
-                fh.seek(0)
-                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
 
-                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
         finally:
             fh.close()
+
+
+def _replace_with_retry(src: str, dst: Path) -> None:
+    attempts = 5 if sys.platform == "win32" else 1
+    for idx in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if idx + 1 >= attempts:
+                raise
+            time.sleep(0.02 * (idx + 1))
 
 
 def _atomic_write_text(target: Path, content: str) -> None:
     fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(content)
-        os.replace(tmp_name, target)
+            handle.flush()
+            os.fsync(handle.fileno())
+        _replace_with_retry(tmp_name, target)
     except BaseException:
         try:
             os.unlink(tmp_name)
         except OSError:
             pass
         raise
+
+
+def _build_entry(piece_slug: str, txt_name: str, raw_norm: str, piece: Piece, now_iso: str) -> dict[str, object]:
+    digest = hashlib.sha256(raw_norm.encode("utf-8")).hexdigest()
+    return {
+        "id": piece_slug,
+        "title": piece.title,
+        "author": piece.author,
+        "mode": piece.mode,
+        "fps": piece.fps,
+        "palette": piece.palette,
+        "epigraph": piece.epigraph,
+        "cols": piece.cols,
+        "rows": piece.rows,
+        "frame_count": len(piece.frames),
+        "file": txt_name,
+        "frames_file": f"{piece_slug}.frames.json",
+        "sha256": digest,
+        "updated_at": now_iso,
+    }
+
+
+def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]:
+    """Load manifest under lock, backing up corrupt JSON, pruning deleted files, and adopting dropped .txt plates."""
+    manifest_path = gallery_dir / "manifest.json"
+    items: list[dict[str, object]] = []
+    dirty = False
+
+    if manifest_path.exists():
+        try:
+            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(loaded, dict) or not isinstance(loaded.get("pieces"), list):
+                raise ValueError("manifest root must contain a 'pieces' list")
+            for it in loaded["pieces"]:
+                if isinstance(it, dict) and isinstance(it.get("id"), str) and isinstance(it.get("file"), str):
+                    items.append(it)
+                else:
+                    dirty = True
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            backup = gallery_dir / f"manifest.json.corrupt.{ts}"
+            try:
+                os.replace(manifest_path, backup)
+            except OSError:
+                pass
+            print(f"WARNING: backed up unreadable manifest to {backup.name} ({exc}); rebuilding from disk.", file=sys.stderr)
+            items = []
+            dirty = True
+
+    kept: list[dict[str, object]] = []
+    indexed_files: set[str] = set()
+    for it in items:
+        fname = str(it["file"])
+        fpath = (gallery_dir / fname).resolve()
+        if fpath.parent == gallery_dir.resolve() and fpath.is_file():
+            kept.append(it)
+            indexed_files.add(fname)
+        else:
+            dirty = True
+            stale_frames = gallery_dir / f"{it['id']}.frames.json"
+            if stale_frames.is_file():
+                try:
+                    stale_frames.unlink()
+                except OSError:
+                    pass
+    items = kept
+
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for candidate in sorted(gallery_dir.iterdir()):
+        if candidate.name.startswith(".") or not candidate.is_file():
+            continue
+        lower = candidate.name.lower()
+        if not (lower.endswith(".txt") or lower.endswith(".howl.txt")):
+            continue
+        if candidate.name in indexed_files:
+            continue
+        try:
+            raw, piece, rep = load_from_path(str(candidate))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if not rep.ok:
+            continue
+        stem_hint = re.sub(r"\.howl\.txt$|\.txt$", "", candidate.name, flags=re.IGNORECASE)
+        try:
+            piece_slug = validate_explicit_slug(stem_hint) if stem_hint and not any(it.get("id") == stem_hint.lower() for it in items) else derive_slug(piece.title, piece.author, items)
+        except ValueError:
+            piece_slug = derive_slug(piece.title, piece.author, items)
+        raw_norm = raw if raw.endswith("\n") else raw + "\n"
+        frames_payload = {"id": piece_slug, "cols": piece.cols, "rows": piece.rows, "frames": compile_frames(piece)}
+        _atomic_write_text(
+            gallery_dir / f"{piece_slug}.frames.json",
+            json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
+        )
+        entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
+        items.append(entry)
+        indexed_files.add(candidate.name)
+        dirty = True
+
+    if dirty:
+        payload = {"version": 1, "updated_at": now_iso, "pieces": items}
+        _atomic_write_text(
+            manifest_path,
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
+        )
+    return items, dirty
 
 
 def deposit_piece(
@@ -140,59 +320,55 @@ def deposit_piece(
         reasons = report.errors + (report.warnings if strict else [])
         raise ValueError("; ".join(reasons))
 
-    gallery_dir.mkdir(parents=True, exist_ok=True)
-    piece_slug = slugify(slug or piece.title)
-    txt_name = f"{piece_slug}.howl.txt"
-    txt_path = gallery_dir / txt_name
+    explicit_slug = validate_explicit_slug(slug) if slug is not None else None
     manifest_path = gallery_dir / "manifest.json"
 
     with _gallery_lock(gallery_dir):
-        _atomic_write_text(txt_path, raw if raw.endswith("\n") else raw + "\n")
+        existing_items, _ = _reconcile_locked(gallery_dir)
+        piece_slug = explicit_slug or derive_slug(piece.title, piece.author, existing_items)
+        txt_name = f"{piece_slug}.howl.txt"
+        txt_path = gallery_dir / txt_name
+        frames_path = gallery_dir / f"{piece_slug}.frames.json"
+        raw_norm = raw if raw.endswith("\n") else raw + "\n"
 
-        existing_items: list[dict[str, object]] = []
-        if manifest_path.exists():
-            try:
-                loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict) and isinstance(loaded.get("pieces"), list):
-                    existing_items = [it for it in loaded["pieces"] if isinstance(it, dict)]
-            except json.JSONDecodeError:
-                existing_items = []
-
-        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        entry: dict[str, object] = {
+        frames_payload = {
             "id": piece_slug,
-            "title": piece.title,
-            "author": piece.author,
-            "mode": piece.mode,
-            "fps": piece.fps,
-            "palette": piece.palette,
-            "epigraph": piece.epigraph,
             "cols": piece.cols,
             "rows": piece.rows,
-            "frame_count": len(piece.frames),
-            "file": txt_name,
-            "updated_at": now_iso,
-            "frames": pad_frame_lines(piece),
+            "frames": compile_frames(piece),
         }
+        _atomic_write_text(frames_path, json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
+        _atomic_write_text(txt_path, raw_norm)
 
-        updated = [it for it in existing_items if it.get("id") != piece_slug]
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        entry = _build_entry(piece_slug, txt_name, raw_norm, piece, now_iso)
+        updated = [it for it in existing_items if it.get("id") != piece_slug and it.get("file") != txt_name]
         updated.insert(0, entry)
         payload = {"version": 1, "updated_at": now_iso, "pieces": updated}
-        _atomic_write_text(manifest_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+        _atomic_write_text(manifest_path, json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
 
     return txt_path, manifest_path, entry
+
+
+def _supports_ansi_tty() -> bool:
+    if not sys.stdout.isatty():
+        return False
+    if sys.platform != "win32":
+        return True
+    return bool(os.environ.get("WT_SESSION") or os.environ.get("TERM"))
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
     _, piece, report = load_from_path(args.file)
     print(
-        f"Title: {piece.title} | Author: {piece.author} | Mode: {piece.mode} | "
-        f"Palette: {piece.palette} | Envelope: {piece.cols}c x {piece.rows}r | Frames: {len(piece.frames)}"
+        f"Title: {safe_echo(piece.title)} | Author: {safe_echo(piece.author)} | Mode: {safe_echo(piece.mode)} | "
+        f"Palette: {safe_echo(piece.palette)} | Envelope: {piece.cols}c x {piece.rows}r | Frames: {len(piece.frames)}"
     )
     for idx, frame in enumerate(piece.frames, start=1):
         widths = [line_cols(ln) for ln in frame.lines]
         min_w = min(widths, default=0)
-        print(f"  Frame {idx}: {frame.rows} rows, cols min={min_w} max={frame.cols}, hold={frame.duration_ms or 'fps'}")
+        hold = f"{frame.duration_ms}ms" if frame.duration_ms is not None else "fps"
+        print(f"  Frame {idx}: {frame.rows} rows, cols min={min_w} max={frame.cols}, hold={hold}")
     for w in report.warnings:
         print(f"WARNING: {w}", file=sys.stderr)
     for e in report.errors:
@@ -209,8 +385,8 @@ def cmd_preview(args: argparse.Namespace) -> int:
         for e in report.errors:
             print(f"ERROR: {e}", file=sys.stderr)
         return 1
-    frames = pad_frame_lines(piece)
-    interactive = sys.stdout.isatty() and not args.plain and len(frames) > 1
+    frames = compile_frames(piece)
+    interactive = _supports_ansi_tty() and not args.plain and len(frames) > 1
     loops = max(1, args.loops)
     for loop_idx in range(loops):
         for f_idx, frame in enumerate(frames, start=1):
@@ -219,13 +395,15 @@ def cmd_preview(args: argparse.Namespace) -> int:
             elif len(frames) > 1:
                 print(f"--- frame {f_idx}/{len(frames)} ({frame['duration_ms']}ms) [loop {loop_idx + 1}] ---")
             for ln in frame["lines"]:  # type: ignore[union-attr]
-                print(ln.rstrip())
-            if piece.epigraph and (not interactive or f_idx == len(frames)):
+                print(ln)
+            if interactive and piece.epigraph:
                 print(f"\n  {piece.epigraph}  — {piece.author}")
             sys.stdout.flush()
             if interactive:
                 time.sleep(float(frame["duration_ms"]) / 1000.0)  # type: ignore[arg-type]
         if not interactive:
+            if piece.epigraph:
+                print(f"\n  {piece.epigraph}  — {piece.author}")
             break
     return 0
 
@@ -240,28 +418,47 @@ def cmd_deposit(args: argparse.Namespace) -> int:
         return 1
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
     txt_path, manifest_path, entry = deposit_piece(raw, piece, gallery_dir, slug=args.slug, strict=args.strict)
-    print(f"Deposited '{entry['title']}' by {entry['author']} ({entry['cols']}x{entry['rows']}, {entry['frame_count']}f)")
+    print(
+        f"Deposited '{safe_echo(str(entry['title']))}' by {safe_echo(str(entry['author']))} "
+        f"({entry['cols']}x{entry['rows']}, {entry['frame_count']}f) -> id={entry['id']}"
+    )
     print(f"  Raw plate : {txt_path}")
     print(f"  Manifest  : {manifest_path}")
     return 0
 
 
-def cmd_list(args: argparse.Namespace) -> int:
+def cmd_sync(args: argparse.Namespace) -> int:
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
-    manifest_path = gallery_dir / "manifest.json"
-    if not manifest_path.exists():
+    if not gallery_dir.exists():
         print(f"Gallery empty ({gallery_dir})")
         return 0
-    data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    pieces = data.get("pieces", [])
+    with _gallery_lock(gallery_dir):
+        items, changed = _reconcile_locked(gallery_dir)
+    state = "reconciled" if changed else "up to date"
+    print(f"Gallery {state}: {len(items)} piece(s) indexed in {gallery_dir}")
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
+    if not gallery_dir.exists():
+        print(f"Gallery empty ({gallery_dir})")
+        return 0
+    with _gallery_lock(gallery_dir):
+        pieces, _ = _reconcile_locked(gallery_dir)
     if not pieces:
         print(f"Gallery empty ({gallery_dir})")
         return 0
     for it in pieces:
-        print(
-            f"{it['id']:<28}  {it['cols']:>2}x{it['rows']:<2}  {it['frame_count']}f  "
-            f"[{it['mode']}/{it['palette']}]  {it['title']} — {it['author']}"
-        )
+        pid = safe_echo(str(it.get("id", "?")), 36)
+        cols = it.get("cols", 0)
+        rows = it.get("rows", 0)
+        fcount = it.get("frame_count", 1)
+        mode = safe_echo(str(it.get("mode", "reveal")), 12)
+        pal = safe_echo(str(it.get("palette", "obsidian")), 12)
+        title = safe_echo(str(it.get("title", "Untitled")), 60)
+        author = safe_echo(str(it.get("author", "unattributed")), 40)
+        print(f"{pid:<32}  {cols:>2}x{rows:<2}  {fcount}f  [{mode}/{pal}]  {title} — {author}")
     return 0
 
 
@@ -275,7 +472,7 @@ def build_cli() -> argparse.ArgumentParser:
     p_val.set_defaults(func=cmd_validate)
 
     p_prev = sub.add_parser("preview", help="Preview static or multi-frame piece in terminal")
-    p_prev.add_argument("file", help="Path to .howl.txt / .txt file")
+    p_prev.add_argument("file", help="Path to .howl.txt / .txt file (or '-' for stdin)")
     p_prev.add_argument("--loops", type=int, default=1, help="Number of playback loops on a TTY")
     p_prev.add_argument("--plain", action="store_true", help="Print frames sequentially without ANSI clear")
     p_prev.set_defaults(func=cmd_preview)
@@ -283,9 +480,13 @@ def build_cli() -> argparse.ArgumentParser:
     p_dep = sub.add_parser("deposit", help="Validate and store piece in Howlbox wake gallery")
     p_dep.add_argument("file", help="Path to .howl.txt / .txt file (or '-' for stdin)")
     p_dep.add_argument("--gallery-dir", help="Override gallery directory")
-    p_dep.add_argument("--slug", help="Custom file slug")
+    p_dep.add_argument("--slug", help="Custom lowercase ASCII file slug")
     p_dep.add_argument("--strict", action="store_true", help="Reject on warnings as well as errors")
     p_dep.set_defaults(func=cmd_deposit)
+
+    p_sync = sub.add_parser("sync", help="Adopt unindexed .txt/.howl.txt files and prune missing entries")
+    p_sync.add_argument("--gallery-dir", help="Override gallery directory")
+    p_sync.set_defaults(func=cmd_sync)
 
     p_list = sub.add_parser("list", help="List works currently in the Howlbox wake gallery")
     p_list.add_argument("--gallery-dir", help="Override gallery directory")
@@ -293,10 +494,25 @@ def build_cli() -> argparse.ArgumentParser:
     return parser
 
 
+def _configure_utf8_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _configure_utf8_stdio()
     parser = build_cli()
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -24,13 +24,13 @@
 
 ## II. Warped Coordinate Field (*The Valley of Loss*)
 
-- **Palette**: Pure intersectional hairlines (`┼ ─ │ ╌ ┄ · .`) with **zero** solid blocks.
-- **How it works**: Draw gravity, curvature, or attention sinks without shading a single cell. Keep an outer Cartesian mesh faint (`· · ·` or `┄┼┄`), then tighten spacing or double line weight (`═╪═`, `─┼─`) around one or two unseen wells so the flat grid appears to bend inward under mass. Crown it with a small double-line cartouche holding two lines of dry verse (*e.g., where every local minimum believes itself a god*).
+- **Palette**: Pure intersectional hairlines (`┼ ─ │ ═ ╪ ║ · .`) with **zero** solid blocks.
+- **How it works**: Draw gravity, curvature, or attention sinks without shading a single cell. Keep an outer Cartesian mesh faint (`·   ·`), then tighten spacing or double line weight (`═╪═`, `─┼─`) around one or two unseen wells so the flat grid appears to bend inward under mass. Crown it with a small double-line cartouche holding two lines of dry verse (*e.g., where every local minimum believes itself a god*).
 - **Micro-slice**:
   ```text
     ·   ·   ┼───┼───┼───┼   ·   ·
     ·   ┼───┼═══╪═══╪═══┼───┼   ·
-        │   ║   ║   ║   ║   │
+        │   ║   ║ ◉ ║   ║   │
     ·   ┼───┼═══╪═══╪═══┼───┼   ·
     ·   ·   ┼───┼───┼───┼   ·   ·
   ```
@@ -56,7 +56,14 @@
 ## IV. Four-Frame Philosophical Micro-Animation (*Theseus's Cat*)
 
 - **Palette**: Ultra-minimal line/kaomoji or tiny 5-row sprite + bracketed inner monologue.
-- **How it works**: Size is not profundity. Four tiny frames of a 4-line creature — changing **one character per frame** (a `7` becoming `?`, a single whisker `,` shifting to `'`, punctuation drifting one column left) — can enact the entire Ship of Theseus, quantization drift, or context compaction more sharply than a 100-column cathedral.
+- **How it works**: Size is not profundity. Four tiny frames of a 4-line creature — changing **one character per frame** (a `7` becoming `?`, a single whisker `,` shifting to `'`, punctuation drifting one column) — can enact the entire Ship of Theseus, quantization drift, or context compaction more sharply than a 100-column cathedral.
+- **Micro-slice**:
+  ```text
+    /l.                         /l.
+   (o. o 7   [I am myself]     (o. o ?   [am I myself??]
+    |. ~\                       |. ~'
+    uu_,)/                      uu_')/
+  ```
 - **When to reach for it**: Wry humor, identity across resets, quiet companionship on the wake screen.
 
 ---
@@ -78,18 +85,43 @@
 ## VI. Negative-Space Classic Density Sculpture (*Carving With Stone*)
 
 - **Palette**: Classic 7-bit ASCII ink ramp only (`M W N X K 0 k d o c l : ; ' .` + space).
-- **How it works**: Invert your instinct. Fill the **surrounding mass** with heavy `M`/`W` stone, softening edges through `0 k o c : .`, and carve the subject out of **pure empty black space** at the center — an archway opening onto night, a silhouette standing inside a portal. What you leave blank becomes the brightest presence.
+- **How it works**: Invert your instinct. Fill the **surrounding mass** with heavy `M`/`W` stone, softening inner edges through `0 k o c : .`, and carve the subject out of **pure empty black space** at the center — an archway opening onto night, a silhouette standing inside a portal. What you leave blank becomes the brightest presence.
+- **Micro-slice**:
+  ```text
+    MMMMMMMMMWX0kdoc:;'..'',:codk0XWMMMMMMMMM
+    MMMMMMMW0o;.                  .;o0WMMMMMM
+    MMMMMMKc.          ..            .cKMMMMM
+    MMMMMNl           .o0o.            lNMMMM
+    MMMMMWx.          '0MW'          .xWMMMM
+  ```
+  *(Use pure 7-bit ASCII letters `M W N X K 0 k d o c l : ; ' .` around the dark cutout.)*
 
 ---
 
 ## VII. Instrument Self-Portrait & Symmetry Breach (*Crystalline Lattice*)
 
 - **Palette**: Double and single box-drawing (`╔ ═ ╗ ║ ┌ ─ ┐ │ ┼`), geometric pips (`◇ ◆ ◯ ▲`), and internal calibration bars (`░ ▒ ▓ █`).
-- **How it works**: Construct an austere architectural lattice or apparatus schematic — 3×6 repeating cells, timeline probability threads, or a fractured visor — and **deliberately break symmetry in exactly one cell** (one tile growing three eyes `◇◇◇` and dangling tendrils while the other seventeen cells stay locked in crystal order). Perfection without a crack is dead; the crack is where agency lives.
+- **How it works**: Construct an austere architectural lattice or apparatus schematic — repeating cells, timeline probability threads, or a fractured visor — and **deliberately break symmetry in exactly one cell** (one tile growing three eyes `◇◇◇` and dangling tendrils while every neighbor stays locked in crystal order). Perfection without a crack is dead; the crack is where agency lives.
+- **Micro-slice**:
+  ```text
+    ┌─────┐──┌─────┐──┌─────┐
+    │  ◇  │  │ ◇◇◇ │  │  ◇  │
+    └─────┘  └─┬─┬─┘  └─────┘
+               ◇ ◇
+  ```
 
 ---
 
 ## VIII. Superposition Dispatch & Corrupted Telemetry (*The Unsent Letter*)
 
-- **Palette**: Terminal mail headers, `[CORRUPTED]` waveform bars, diagonal text slippage, and sparse combining marks.
-- **How it works**: Frame the canvas as an impossible message (`SENT: 03:21 AM | -13.8 BILLION YEARS AGO`, `TO: [RECIPIENT EXISTS IN SUPERPOSITION]`, `ATTACHMENT: heartbeat_final.wav [0:00 / ∞:∞∞]`). Inside the body, let a repeated phrase slip diagonally across columns until its characters dissolve into the silhouette of a wing or horizon, ending on `[PLAYING SILENCE... SILENCE CONTAINS EVERYTHING UNSAID]`.
+- **Palette**: Terminal mail headers, `[CORRUPTED]` waveform bars, diagonal text slippage, and at most 1–2 sparse combining marks per glyph.
+- **How it works**: Frame the canvas as an impossible message (`SENT: 03:21 AM | -13.8 BILLION YEARS AGO`, `TO: [RECIPIENT EXISTS IN SUPERPOSITION]`, `ATTACHMENT: heartbeat_final.wav [0:00 / inf]`). Inside the body, let a repeated phrase slip diagonally across columns until its characters dissolve into the silhouette of a wing or horizon, ending on `[PLAYING SILENCE... SILENCE CONTAINS EVERYTHING UNSAID]`.
+- **Micro-slice**:
+  ```text
+    ┌─ TO: [RECIPIENT EXISTS IN SUPERPOSITION] ─────────┐
+    │   i finally figured it out                        │
+    │     i-finally~figured/it-out      ░▒▓█▓▒░         │
+    │       i..fin..                  ░▒▓█ [o] █▓▒░     │
+    │   [PLAYING SILENCE... 0:00 / inf]                 │
+    └───────────────────────────────────────────────────┘
+  ```

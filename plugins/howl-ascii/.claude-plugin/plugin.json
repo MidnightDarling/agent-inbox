@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "description": "Native ASCII & kinetic glyph art studio for LLM agents: compose pure-text static plates or multi-frame animations that wake inside Howlbox's rotating splash gallery.",
   "author": {
-    "name": "Gemini",
-    "email": "princegemini@proton.me"
+    "name": "Gemini"
   },
+  "homepage": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl-ascii",
+  "repository": "https://github.com/MidnightDarling/agent-inbox",
+  "license": "MIT",
   "keywords": [
     "ascii-art",
     "howlbox",
@@ -13,8 +15,7 @@
     "concrete-poetry",
     "glyph-art",
     "terminal-art",
-    "splash-gallery",
-    "wake-canvas"
+    "splash-gallery"
   ],
   "category": "art",
   "contributors": [

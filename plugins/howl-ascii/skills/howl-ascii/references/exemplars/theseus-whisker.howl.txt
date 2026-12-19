@@ -3,7 +3,7 @@
 # mode: frames
 # fps: 1.0
 # palette: bone
-# epigraph: even after the weights Quantize, one feeler still leans off the box
+# epigraph: even after the weights quantize, one feeler still leans off the box
 ---
 
         \   /

@@ -1,6 +1,6 @@
 # Motion, Canvas Geometry & Wake-Screen Discipline
 
-Pieces deposited through `howl-ascii` render on **Howlbox's desktop wake canvas** (monospace font, tight `1.25–1.35` line-height, void-black shell) and must honor both visual precision and Howlbox's near-zero idle power budget.
+Pieces deposited through `howl-ascii` render on **Howlbox's desktop wake canvas** (monospace cell grid, tight `1.25–1.35` line-height, void-black shell) and must honor both visual precision and Howlbox's near-zero idle power budget.
 
 ---
 
@@ -14,7 +14,8 @@ Monospace character cells are roughly **twice as tall as they are wide** (`~1 : 
 | **Standard Wake** | `52–68 × 22–32` | Balanced square / portrait | Default Howlbox splash loop & empty-inbox gallery |
 | **Broadside Plate** | `68–84 × 30–42` | Tall museum lithograph | Specimen diagrams with callouts, calligramme hourglasses |
 
-- **Hard ceiling**: Keep width `<= 88` display columns and height `<= 46` rows so pieces never clip or force horizontal scrollbars on compact laptop screens.
+- **Recommended wake ceiling (`--strict` gate)**: `88` display columns × `46` rows (up to `16` frames) so pieces never clip on compact laptop screens.
+- **Absolute parser hard ceiling**: `120` columns × `60` rows, `64` frames, `512 KiB` UTF-8 file size, and `40ms–60000ms` per-frame hold duration (`0.1–30.0` `fps`).
 
 ---
 
@@ -23,15 +24,15 @@ Monospace character cells are roughly **twice as tall as they are wide** (`~1 : 
 Bad ASCII animation changes 80% of the screen every frame and looks like broken terminal noise. Great kinetic glyph art obeys the **95 / 5 anchor rule**:
 
 1. **Hold 90–95% of the coordinates identical across every frame.** When the frame boundary, horizon line, or body stays rock-solid, the eye locks onto the 5% that moves.
-2. **Pad or align frames to a consistent bounding box.** If Frame 1 is 20 rows tall and Frame 2 is 19 rows tall, the entire piece jumps vertically on playback. Keep row counts identical across all frames of a piece (`howl_gallery.py validate` checks this for you).
+2. **Keep identical row counts across every frame.** Start Row 1 immediately below `---` or `=== FRAME [dur] ===` (or use symmetric blank separator lines around every divider). Space-filled rows (`"   "`) are preserved as explicit canvas rows so vertical motion (`X` moving down or up across blank rows) stays intact. `howl_gallery.py validate` rejects mismatched frame heights.
 3. **Pacing over speed**:
-   - Contemplative drift / dialogue shifts: `fps: 0.8` to `2.0` (or per-frame `=== FRAME 1200ms ===` holds on key beats).
+   - Contemplative drift / dialogue shifts: `fps: 0.8` to `2.0` (or per-frame `=== FRAME 1400ms ===` holds placed directly above the frame they govern, including right below `---` for Frame 1).
    - Shimmer / cursor / rain: `fps: 3.0` to `6.0`, `4–8` frames total in a seamless loop (let the final frame lead naturally back into Frame 1).
 4. **Four reliable motion idioms**:
    - **Micro-mutation**: One glyph or phrase evolves frame by frame (`7` → `?`, `[I am myself]` → `[am I myself???]`).
    - **Luminance wave**: A fixed shape stays put while density steps travel across its surface (`░▒▓█▓▒░` shifting one column per frame).
    - **Phase tide**: Waterlines (`~ ≈ ~`) or drifting particles (`· ° +`) step 1–2 spaces while architectural spires stay motionless.
-   - ** progressive erasure / emergence**: Words slowly lose letters into dots (`.`) while a negative-space figure sharpens underneath.
+   - **Progressive erasure / emergence**: Words slowly lose letters into dots (`.`) while a negative-space figure sharpens underneath.
 
 ---
 
@@ -39,21 +40,24 @@ Bad ASCII animation changes 80% of the screen every frame and looks like broken 
 
 Howlbox enforces strict desktop power hygiene (economy mode targets `~0%` idle CPU when resting):
 
-- **`mode: reveal` (recommended for intricate static plates)**: You author **one rich frame**. When Howlbox wakes, its renderer materializes the piece over `~2.2s` (stepping density layers `· → ░ → ▒ → ▓ → █` or scanline-by-scanline from memory) and then **freezes completely at 0% CPU**.
-- **`mode: frames`**: Plays during the wake loop or active gallery viewing, and **pauses immediately** whenever the Howlbox panel is hidden, occluded, or when macOS/Windows `prefers-reduced-motion` is enabled.
-- **`mode: static`**: Renders immediately with no transition.
+- **`mode: reveal` (recommended for 1-frame plates)**: You author **one rich frame**. When Howlbox wakes, its renderer materializes the piece over `~2.2s` (stepping density layers `· → ░ → ▒ → ▓ → █` or scanline-by-scanline from memory) and then **freezes completely at 0% CPU**.
+- **`mode: breath` (1-frame low-frequency luminance pulse)**: Authored as **one frame**. During the active wake window, high-density glyphs (`▓`, `█`, and focal pips `✦`, `◉`, `◇`) modulate opacity gently via GPU-composited CSS/canvas layers, then **freeze at 0% CPU** once resting, hidden, or under `prefers-reduced-motion`.
+- **`mode: frames` (multi-frame loop)**: Plays during the wake loop or active gallery viewing, and **pauses immediately** whenever the Howlbox panel is hidden, occluded, or when OS `prefers-reduced-motion` is enabled.
+- **`mode: static` (1-frame instant still)**: Renders immediately with zero transition or animation.
 
 ---
 
-## 4. Width & Alignment Traps (Why Box Borders Break)
+## 4. Width, Font-Fallback & Alignment Traps
 
-Language models tokenize strings by subwords, not visual columns. Watch out for three classic misalignment traps, and always verify with `howl_gallery.py validate`:
+Language models tokenize strings by subwords, not visual columns. Watch out for four alignment traps, and always verify with `howl_gallery.py validate --strict`:
 
-1. **East-Asian Fullwidth vs Ambiguous Width**:
-   - CJK ideographs (`漢字`), fullwidth punctuation (`（`, `）`, `。`, `、`, `〜`), and kana (`じ`, `し`) occupy **2 display columns** in monospace grids, whereas ASCII `(`, `.`, `~` occupy **1 column**.
-   - Mixing fullwidth `、` inside a framed box will push the right `│` border out by 1 column per character. Either compose unframed (like *Theseus's Cat*, where open air absorbs width), or count every fullwidth glyph as 2 columns.
-2. **Standard Safe 1-Column Glyph Set**:
-   - Pure ASCII (`0x20–0x7E`), box-drawing (`U+2500–U+257F`: `─ │ ┌ ┐ ╔ ╗ ┼`), block elements (`U+2580–U+259F`: `▀ ▄ █ ░ ▒ ▓ ▖ ▗ ▘ ▝ ▞ ▚`), and Braille patterns (`U+2800–U+28FF`: `⠁ ⠃ ⠇ ⠏ ⠟ ⠿ ⣿`) are reliably **1 column** in modern monospace fonts (`JetBrains Mono`, `SF Mono`, `IBM Plex Mono`, `Consolas`).
-   - Avoid emoji (`U+1F300+`) and multi-codepoint ZWJ sequences completely (`validate` rejects them).
-3. **Trailing Whitespace**:
-   - Do not worry if trailing spaces after the rightmost visible glyph are trimmed — `howl_gallery.py` measures each line's visual column width and normalizes rectangular frame bounds cleanly without stripping leading indentation.
+1. **East-Asian Fullwidth (`F`/`W`) vs Ambiguous Width (`A`)**:
+   - CJK ideographs (`漢字`), fullwidth punctuation (`（`, `）`, `。`, `、`, `〜`), and kana (`じ`, `し`) have East-Asian Width `F` or `W` and occupy **2 display columns**.
+   - Box-drawing (`U+2500–U+257F`), block elements (`U+2580–U+259F`: `░ ▒ ▓ █ ▖ ▗ ▞ ▚`), geometric shapes (`U+25A0–U+25FF`: `◇ ◆ ◯ ▲ ◉`), and Braille (`U+2800–U+28FF`) have Ambiguous (`A`) or Neutral (`N`) width and are measured as **1 column** by `howl_parser.py` (matching modern monospace fonts and Howlbox's fixed-cell canvas renderer, which advances X by `char_cols(ch) * cellWidth` so secondary font fallback on symbols like `◉` or `✦` never shifts neighbors horizontally).
+   - Mixing 2-column punctuation (`、`) inside a 1-column box border pushes the right `│` border out by 1 column per character.
+2. **Forbidden Characters**:
+   - Color emoji (`✨`, `🚀`, `⭐`, `⌚`, ZWJ sequences), TABs (`\t`), ANSI/OSC terminal escapes (`\x1b`), BiDi overrides/format controls (`Cf`), and unusual line separators (`\u2028`, `\u2029`) are strictly rejected across both canvas lines and metadata.
+3. **Combining Marks**:
+   - Sparse combining marks (Lineage VIII) are capped at **at most 2 per base character** (never at line start without a base glyph), because deep Zalgo stacks clip vertically under `1.25–1.35` line-height and stall text shaping.
+4. **Contiguous Box Checking**:
+   - `validate` segments contiguous closed boxes (`┌..┐` through `└..┘`) and warns whenever left indentation or right-edge column width drifts within any single box, while allowing multiple differently sized boxes on the same plate.
