@@ -15,6 +15,8 @@ from pathlib import Path
 import sys
 import threading
 
+import panel_dock
+
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
 # Both must match the page: `.shell` and `--margin` in styles/.
@@ -179,6 +181,7 @@ def main(arguments):
         print(f"{PAGE} is missing.", file=sys.stderr)
         return 1
     _, live = create(arguments)
+    panel_dock.dress()
     webview.start()
     if live:
         live.stopped.set()

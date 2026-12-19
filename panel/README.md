@@ -91,11 +91,22 @@ python3 -B -m unittest discover -s tests
 
 The Python tests use made-up records in throwaway folders; they read nothing real. The project's Windows workflow does not run these yet.
 
+## The Dock picture
+
+`icon/agent-inbox.png` is what a Mac's Dock shows for the panel. It is a photograph of a small model: a black frame that lights part of a field of keys, a figure built of blocks dancing on the frame's top edge, outside it, and a few blocks drifting on past the frame. The model is `icon/model.py`, a Blender script. After changing it, make the picture again with Blender (5.2 was used):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P panel/icon/model.py -- agent-inbox.png
+```
+
+The figure is our own and must stay so: Clawd belongs to Anthropic, and its trademark rules ask for written permission before its marks are used in another program's icon.
+
 ## Not done yet
 
 - Real data is connected for the seven apps of the existing readers, Grok and its bots' heads among them, for marking read, opening a conversation, sounds, the usage of Claude, of GPT (Codex) and of Antigravity, and the settings. Antigravity keeps no usage on disk: once the user switches it on in the usage view, the panel asks Google's own `agy` tool (`agy usage --json`), at most every ten minutes. Still missing: the names of Hermes agents, usage for Kimi and ZCode (they need the user's own key), start at login (the line is left out), and showing a source that cannot be read. The refresh key in the usage view still changes only what the page holds. Leave to ask a vendor ends when its app is disconnected; a switch to take it back while the app stays connected is not built. The time of the last question to a vendor is kept in memory only, so each start of the panel asks once. On Windows a vendor tool that hangs behind a `.cmd` shim may not be stopped by the time limit.
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
-- Clicks on the see-through margin around the panel, the Dock icon, and focus on launch have not been checked.
+- Clicks on the see-through margin around the panel and focus on launch have not been checked.
+- The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.
 - Windows has not been tried.
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
