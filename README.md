@@ -90,6 +90,26 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\pythonw.exe -B inbox.pyw
 ```
 
+### Source install on macOS (beta)
+
+Tested on macOS 26 on Apple silicon with CPython 3.14. Other versions and Intel Macs are untested, and there is no packaged app yet. Install [Python for macOS](https://www.python.org/downloads/macos/), download and extract the source ZIP, open the extracted folder in Terminal and run
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -B inbox.pyw
+```
+
+The panel has a menu bar icon instead of a tray or Dock icon. Choose **Quit** there to stop it. Closing the Terminal window stops it too. To start it without Terminal, turn on **Start when I sign in** in **Notification settings**. It then starts at your next sign-in.
+
+Some things work differently for now.
+
+- Codex and Claude desktop conversations open directly. For Antigravity, ZCode, Kimi and Hermes, a click only brings the app forward.
+- Read sync uses the apps' saved records. It can't yet tell which conversation is in front, so some replies and GPT questions stay unread until you click them or the app records that you viewed them.
+- A sound is skipped if it hasn't finished within 10 seconds, which can happen while the Mac is very busy. The panel then asks you to check the audio output, even if it works. The reply itself still appears.
+
+History and settings are in `~/Library/Application Support/AgentInbox`.
+
 ## Controls
 
 Agent Inbox runs in the Windows system tray without a separate taskbar button. Click the tray icon to bring the panel back, or right-click for settings and **Quit**. You can also launch the EXE again to restore the panel.

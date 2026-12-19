@@ -110,7 +110,7 @@ def color(value,alpha=1):
     return c
 
 def font(size,heavy=False):
-    f=QFont('Microsoft YaHei UI')
+    f=QFont(system.ui_font())
     f.setPixelSize(size)
     if heavy:f.setWeight(QFont.Weight.DemiBold)
     return f
@@ -138,6 +138,8 @@ class Panel(QWidget):
         super().__init__(None,Qt.FramelessWindowHint|Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
+        # macOS hides tool windows while another app is active unless told otherwise.
+        self.setAttribute(Qt.WA_MacAlwaysShowToolWindow)
         self.setMouseTracking(True)
         self.db=db
         self.watch=watch
@@ -215,7 +217,8 @@ class Panel(QWidget):
                 continue
             if files is None:files=paths()
             path=files[i]
-            if not path or not path.is_file():continue
+            # An app is one file on Windows and a folder on macOS.
+            if not path or not path.exists():continue
             if not target.exists():
                 try:
                     agent_icons.save_missing(target,system.extract_icon(path),valid_icon,i==5)
@@ -316,6 +319,7 @@ class Panel(QWidget):
     def hideEvent(self,event):
         self.pin_check.stop()
     def showEvent(self,event):
+        system.panel_shown(int(self.winId()),self.pinned)
         self.refresh()
         if self.pinned:self.pin_check.start(1000)
     def mark(self,a,key=None):
@@ -562,12 +566,13 @@ def main():
     app=QApplication(sys.argv)
     app.setApplicationName('Agent Inbox')
     app.setQuitOnLastWindowClosed(False)
+    system.app_started()
     app.setStyleSheet("""
-    QMenu,QToolTip {background:#1c2737;color:#edf1fb;border:1px solid #38495e;padding:6px;font:13px 'Microsoft YaHei UI'}
+    QMenu,QToolTip {background:#1c2737;color:#edf1fb;border:1px solid #38495e;padding:6px;font:13px 'UI_FONT'}
     QMenu::item {padding:7px 22px}
     QMenu::item:selected {background:#354765;border-radius:4px}
     QMenu::separator {height:1px;background:#38495e;margin:4px}
-    """)
+    """.replace('UI_FONT',system.ui_font()))
     name='AgentInbox-v1-'+system.user()
     client=QLocalSocket()
     client.connectToServer(name)

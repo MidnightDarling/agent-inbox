@@ -90,6 +90,26 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\pythonw.exe -B inbox.pyw
 ```
 
+### 在 macOS 上从源代码运行（测试版）
+
+测试环境为 Apple 芯片、macOS 26 和 CPython 3.14。其他系统版本和 Intel Mac 尚未测试，目前也没有打包好的应用。安装 [Python for macOS](https://www.python.org/downloads/macos/)，下载源代码 ZIP 文件并解压，在终端中进入解压目录，运行以下命令。
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -B inbox.pyw
+```
+
+面板的图标在菜单栏，不在程序坞。要停止运行，请在图标菜单中选择 **退出**。关闭终端窗口也会停止运行。如果不想每次打开终端，请在 **提醒设置** 中勾选 **登录后自动启动**，下次登录时生效。
+
+目前有以下不同。
+
+- Codex 和 Claude 桌面版的对话可以直接打开。点击 Antigravity、ZCode、Kimi 和 Hermes 的消息只会切换到对应的应用。
+- 已读状态根据各应用保存的记录同步，暂时无法判断最前面的窗口是哪个对话。因此部分回复和 GPT 选择题会保持未读，直到你点击它们，或应用记录了你的查看。
+- 提示音如果 10 秒内没有播放完就会跳过，Mac 非常繁忙时可能出现。这时面板会提示检查音频输出设备，即使设备正常。消息本身照常显示。
+
+历史记录和设置保存在 `~/Library/Application Support/AgentInbox`。
+
 ## 操作
 
 Agent通知运行时，图标位于 Windows 右下角的系统托盘，不占用任务栏中间的位置。单击图标可唤回面板，右键菜单可打开设置或选择 **退出**。再次双击 EXE 也能唤回面板。
