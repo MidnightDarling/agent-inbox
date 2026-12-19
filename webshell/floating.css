@@ -1,0 +1,8 @@
+/* Trial: show a canvas board as a floating panel. The board is a 1200x900 scene with a dark room
+   behind the panel; a floating window keeps only the panel, its perch and its dock. */
+html, body { margin: 0; background: transparent !important; overflow: hidden; }
+body > div { background: transparent !important; overflow: visible !important; }
+.floor, .streaks, .field { display: none !important; }
+/* The canvas panel is see-through glass over a dark room. Over a real desktop the room is gone,
+   and a bright page behind it washes the panel out, so the floating panel is nearly solid. */
+.shell { background: linear-gradient(180deg, rgba(27, 27, 30, .95), rgba(13, 13, 15, .97)) !important; }
