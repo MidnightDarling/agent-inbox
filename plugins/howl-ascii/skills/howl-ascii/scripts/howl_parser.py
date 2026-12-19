@@ -389,7 +389,9 @@ def validate_piece(piece: Piece) -> ValidationReport:
         )
 
     if len(piece.frames) > 1 and piece.mode != "frames":
-        rep.warnings.append(f"Piece has {len(piece.frames)} frames but mode is '{piece.mode}'; consider 'mode: frames'.")
+        rep.warnings.append(
+            f"Piece has {len(piece.frames)} frames but mode is '{safe_echo(piece.mode)}'; consider 'mode: frames'."
+        )
     if len(piece.frames) == 1 and piece.mode == "frames":
         rep.warnings.append("Mode is 'frames' on a 1-frame piece; consider 'mode: reveal' or add '=== FRAME ===' dividers.")
 

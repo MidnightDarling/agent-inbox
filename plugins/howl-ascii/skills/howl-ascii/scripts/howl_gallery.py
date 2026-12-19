@@ -268,6 +268,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
                     pass
     items = kept
 
+    used_ids: set[str] = {str(it["id"]) for it in items}
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for candidate in sorted(gallery_dir.iterdir()):
         if candidate.name.startswith(".") or not candidate.is_file():
@@ -285,9 +286,16 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             continue
         stem_hint = re.sub(r"\.howl\.txt$|\.txt$", "", candidate.name, flags=re.IGNORECASE)
         try:
-            piece_slug = validate_explicit_slug(stem_hint) if stem_hint and not any(it.get("id") == stem_hint.lower() for it in items) else derive_slug(piece.title, piece.author, items)
+            piece_slug = (
+                validate_explicit_slug(stem_hint)
+                if stem_hint and stem_hint.lower() not in used_ids
+                else derive_slug(piece.title, piece.author, items)
+            )
         except ValueError:
             piece_slug = derive_slug(piece.title, piece.author, items)
+        if piece_slug in used_ids:
+            file_hash = hashlib.sha256(candidate.name.encode("utf-8")).hexdigest()[:8]
+            piece_slug = f"{piece_slug[:55].rstrip('-')}-{file_hash}"
         raw_norm = raw if raw.endswith("\n") else raw + "\n"
         frames_payload = {"id": piece_slug, "cols": piece.cols, "rows": piece.rows, "frames": compile_frames(piece)}
         _atomic_write_text(
@@ -296,6 +304,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
         )
         entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
         items.append(entry)
+        used_ids.add(piece_slug)
         indexed_files.add(candidate.name)
         dirty = True
 
@@ -342,6 +351,14 @@ def deposit_piece(
 
         now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         entry = _build_entry(piece_slug, txt_name, raw_norm, piece, now_iso)
+        for old in existing_items:
+            if old.get("id") == piece_slug and old.get("file") != txt_name:
+                old_path = (gallery_dir / str(old.get("file", ""))).resolve()
+                if old_path.parent == gallery_dir.resolve() and old_path.is_file():
+                    try:
+                        old_path.unlink()
+                    except OSError:
+                        pass
         updated = [it for it in existing_items if it.get("id") != piece_slug and it.get("file") != txt_name]
         updated.insert(0, entry)
         payload = {"version": 1, "updated_at": now_iso, "pieces": updated}

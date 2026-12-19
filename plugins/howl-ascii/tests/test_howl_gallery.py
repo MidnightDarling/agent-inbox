@@ -191,6 +191,20 @@ class TestHowlParserAndGallery(unittest.TestCase):
             self.assertIn("Electricity Gem2Pro", out.getvalue())
             self.assertTrue(any(p.name.startswith("manifest.json.corrupt.") for p in gal.iterdir()))
 
+            # Updating an adopted .txt piece via deposit must supersede the old .txt without reverting on next sync.
+            (gal / "spark.txt").write_text("# title: Spark\n# author: Gemini\n---\nOLD\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            updated_src = Path(tmp) / "updated.howl.txt"
+            updated_src.write_text("# title: Spark\n# author: Gemini\n---\n██ UPDATED ██\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(updated_src), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            spark_entries = [it for it in manifest["pieces"] if it["id"].startswith("spark")]
+            self.assertEqual(len(spark_entries), 1)
+            self.assertFalse((gal / "spark.txt").exists())
+            frames = json.loads((gal / "spark.frames.json").read_text(encoding="utf-8"))
+            self.assertEqual(frames["frames"][0]["lines"], ["██ UPDATED ██"])
+
     def test_concurrent_deposits_and_preview_roundtrip(self) -> None:
         script = SCRIPTS_DIR / "howl_gallery.py"
         with tempfile.TemporaryDirectory() as tmp:
