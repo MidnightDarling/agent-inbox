@@ -7,7 +7,7 @@ Project-specific architecture invariants, privacy boundaries, local data contrac
 ## 1. Product Ethic & Privacy Invariants
 
 1. **Strictly read-only client access**:
-   - Agent Inbox inspects local desktop client records (`~/.codex`, `~/.gemini/antigravity`, `~/.claude/projects`, `Claude/claude-code-sessions`, `~/.zcode`, `kimi-desktop`) and **never writes back to, locks, or alters client files**.
+   - Agent Inbox inspects local desktop client records (`~/.codex`, `~/.gemini/antigravity`, `~/.claude/projects`, `Claude/claude-code-sessions`, `~/.zcode`, `kimi-desktop`, `~/.hermes/state.db` or `%LOCALAPPDATA%\hermes\state.db`, and `Grok Bot/sand-client-persistence` + `Grok Bot/roster-avatars` for the currently signed-in Grok Bot account only) and **never writes back to, locks, or alters client files**.
    - Always open external SQLite databases via read-only URI (`?mode=ro` with a short timeout, as in `feeds.db()`).
 2. **Zero credential harvesting & zero silent network calls**:
    - Never read user OAuth tokens, OS keychain secrets, browser cookies, or live daemon CSRF tokens (such as `~/.gemini/antigravity/daemon/hub_*.json`) to probe undocumented internal services or remote APIs.
@@ -22,17 +22,16 @@ Project-specific architecture invariants, privacy boundaries, local data contrac
 
 ## 2. Codebase Architecture & Cross-Platform Seam
 
-- **`feeds.py` & `desktop_feeds.py`**: Incremental read-only reply scanners (`gpt`, `antigravity`, `Claude.scan`, `zcode`, `Kimi.scan`) and the local SQLite `Store` (`notes` and `sync` tables, retaining recent history plus older unread items).
-- **`receipts.py`**: One-way read-receipt synchronization (`Receipts.sync`) mapping client view timestamps/ordinals back to `notes.unread = 0`.
+- **`feeds.py`, `desktop_feeds.py`, `grok.py` & `heads.py`**: Incremental read-only reply scanners across the seven sources (`gpt`, `antigravity`, `Claude.scan`, `zcode`, `Kimi.scan`, `hermes`, `grok.Grok.scan`), Grok bot head rendering (`Heads`, saved 32-hex `roster-avatars` photos or procedural two-eyed shapes cached off-disk during repaints), and the local SQLite `Store` (`notes` and `sync` tables, retaining recent history plus older unread items).
+- **`receipts.py`**: One-way read-receipt synchronization (`Receipts.sync`) across all seven sources (`codex`, `antigravity`, `claude`, `Receipts.zcode`, `Receipts.kimi`, `hermes`, `grok.viewed`) mapping client view timestamps/ordinals back to `notes.unread = 0`.
 - **`questions.py`**: Structured pending-question detection for in-progress local Codex turns (`请选择` / `Choose an option`), distinct from final turn replies.
-- **`alerts.py`**: Pure-Python PCM WAV synthesis for the five built-in tones, serialized background playback, and sign-in startup forwarding.
-- **`inbox.pyw`, `preferences.py`, `languages.py`**: Frameless PySide6 tool-window panel (expanded & compact views), tray / menu-bar icon, settings dialog, single-instance `QLocalServer` guard, and trilingual UI localization (`zh-CN` source keys mapped to `en` and `de` in `languages.TEXT`).
-- **Platform integration & cross-platform backend seam**:
-  - **Current `main` baseline**: Windows desktop integration lives in `inbox.pyw`, `alerts.py`, `receipts.py`, `questions.py`, and the Windows UI Automation PowerShell helpers (`antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`).
-  - **Cross-platform backend seam (when extracting or editing `system.py` / `system_<platform>.py` backends)**:
-    - **No top-level OS-specific imports**: Defer `win32*`, `winsound`, `winreg`, `AppKit`, `objc`, and `psutil` imports inside functions so every module can be imported and unit-tested on any OS.
-    - **Identical backend exports**: Keep `__all__` strictly synchronized across all platform backend modules.
-  - **Localization discipline**: Route all UI copy through `languages.translate()` (adding any platform-specific wording overrides in `languages.py`); never translate user conversation titles or reply excerpts.
+- **`alerts.py`**: Pure-Python PCM WAV synthesis for the seven built-in tones (`wood`, `water`, `strings`, `drum`, `glass`, `flute`, `pulse`), serialized background playback (`system.play_wave`), and sign-in startup forwarding (`system.startup_command`, `current_startup`, `set_startup`).
+- **`inbox.pyw`, `preferences.py`, `languages.py`, `agent_icons.py`**: Frameless PySide6 tool-window panel (expanded view with small-screen group scrolling & compact icon bar), tray / menu-bar icon, persistent app icon snapshots (plus optional custom Windows Hermes window/taskbar icon), settings dialog, single-instance `QLocalServer` guard, and trilingual UI localization (`zh-CN` source keys mapped to `en` and `de` in `languages.TEXT`, with macOS wording overrides in `languages.MACOS`).
+- **Platform integration & cross-platform backend seam (`system.py`)**:
+  - **`system.py` dispatcher**: Selects `system_windows.py` (`win32`, paired with the Windows UI Automation PowerShell helpers `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support`, Cocoa accessory activation policy & pinned all-Spaces `NSWindow` behavior, bundle-ID discovery/activation via `/usr/bin/open`, `/usr/bin/afplay` playback, and `~/Library/LaunchAgents` sign-in plist), or `system_other.py` (inert fallback).
+  - **No top-level OS-specific imports**: Defer `win32*`, `pythoncom`, `winsound`, `winreg`, `AppKit`, `objc`, `psutil`, and Qt GUI platform queries inside functions so every backend module can be imported and unit-tested on any OS.
+  - **Identical backend exports**: Keep `__all__` (all 23 callables, their signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` exception boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
+  - **Localization discipline**: Route all UI copy through `languages.translate()` (adding any platform-specific wording overrides in `languages.MACOS`); never translate user conversation titles or reply excerpts.
 
 ---
 
@@ -53,8 +52,8 @@ Verified across Windows (`Antigravity.exe`) and macOS (`Antigravity.app`, bundle
    - Use `conversation_summaries.last_modified_time` to narrow active conversations before reading `transcript.jsonl`, and **do not filter out `nesting_depth > 0`** when aggregating account-wide token usage because subagent trajectories consume the same account quota.
    - The desktop app does not persist official remaining quota percentages or reset timers to disk (`conversation_summaries.db`, `antigravity_state.pbtxt`, and `Application Support/Antigravity/app_storage.json` hold UI/session metadata only). Official CLI quota output exists only when `agy` CLI (`v1.5.22+`, `agy usage --json` or CLI-only `statusLine`) is installed.
 4. **App activation & conversation selection**:
-   - **Current Windows implementation**: `inbox.pyw` activates `Antigravity.exe` and invokes `/c/<conversation_id>` sidebar hyperlinks via `antigravity.ps1` UI Automation.
-   - **macOS target design (for cross-platform backend work)**: Activate bundle `com.google.antigravity` (e.g., `open -b com.google.antigravity`). Because `antigravity://` deep links in `Antigravity.app` currently handle `open?prompt=...` and auth callbacks rather than existing conversation IDs, selecting a specific sidebar `/c/<conversation_id>` entry on macOS requires Accessibility API support.
+   - **Windows (`system_windows.py`)**: `foreground(1)` activates `Antigravity.exe` and `open_antigravity(conversation_id)` invokes `/c/<conversation_id>` sidebar hyperlinks via `antigravity.ps1` UI Automation.
+   - **macOS (`system_macos.py`)**: `foreground(1)` activates bundle `com.google.antigravity` (`/usr/bin/open -b com.google.antigravity`), while `open_antigravity()` currently returns `False` (showing the find-by-title hint) until Accessibility API support is added, because `antigravity://` deep links in `Antigravity.app` currently handle `open?prompt=...` and auth callbacks rather than existing conversation IDs.
 
 ---
 
