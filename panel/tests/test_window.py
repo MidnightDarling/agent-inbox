@@ -1,0 +1,44 @@
+"""The parts of the window that can be checked without opening one."""
+import math
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import app
+
+
+class AddressTest(unittest.TestCase):
+    def test_the_page_is_always_told_it_is_in_its_window(self):
+        self.assertEqual(app.address([]), app.PAGE.as_uri() + "?hosted")
+
+    def test_options_are_passed_on_and_unknown_ones_are_not(self):
+        self.assertEqual(app.address(["--rich", "--demo", "--nonsense"]), app.PAGE.as_uri() + "?hosted&demo&motion=rich")
+
+
+class WindowHeightTest(unittest.TestCase):
+    def test_a_sensible_height_is_rounded_and_kept(self):
+        self.assertEqual(app.window_height(650.4, 900), 650)
+
+    def test_the_window_is_never_shorter_than_the_compact_panel_or_taller_than_the_screen(self):
+        self.assertEqual(app.window_height(0, 900), app.LOWEST)
+        self.assertEqual(app.window_height(5000, 900), 900)
+
+    def test_what_is_not_a_finite_number_is_refused(self):
+        for value in (None, "700", True, math.nan, math.inf, [700]):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                app.window_height(value, 900)
+
+
+class BridgeTest(unittest.TestCase):
+    def test_only_the_four_requests_can_be_made_from_the_page(self):
+        public = sorted(name for name in dir(app.Bridge) if not name.startswith("_"))
+        self.assertEqual(public, ["fit", "pin", "put_away", "quit"])
+
+
+    def test_a_request_to_fit_before_the_window_is_in_place_is_declined(self):
+        self.assertIs(app.Bridge().fit(700), False)
+
+
+if __name__ == "__main__":
+    unittest.main()

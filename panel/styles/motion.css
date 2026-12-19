@@ -1,0 +1,70 @@
+/* Motion that answers one event and then stops. Nothing in this file, or in any file but
+   motion-rich.css, repeats: an idle panel does not move. tests/motion.test.js holds that line. */
+
+/* The panel comes on screen: it rises out of a blur, and Clawd climbs onto its top edge. */
+.shell.rise {
+  animation: shell-rise .85s var(--out) .05s both;
+}
+
+@keyframes shell-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(.975);
+    filter: blur(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.perch.peek {
+  animation: perch-peek .6s steps(7) .9s both;
+}
+
+@keyframes perch-peek {
+  from {
+    transform: translateY(30px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* A reply from Claude arrives: Clawd hops twice. The selector is weighted to outrank
+   Clawd's idle loop in the rich setting. */
+[data-motion] .perch.hop .pg {
+  animation: perch-hop .7s steps(1);
+}
+
+@keyframes perch-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  10%,
+  30% {
+    transform: translateY(-1px);
+  }
+
+  40%,
+  50% {
+    transform: translateY(0);
+  }
+
+  60%,
+  80% {
+    transform: translateY(-1px);
+  }
+}
+
+/* While the panel is not on screen everything holds still, whatever the motion setting. */
+html[data-paused] *,
+html[data-paused] *::before,
+html[data-paused] *::after {
+  animation-play-state: paused !important;
+}

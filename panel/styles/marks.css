@@ -1,0 +1,270 @@
+/* The apps' marks and the small figures that stand for them beside a reply.
+   The mark images belong to their owners and are not kept in the repository: see the README. */
+@property --ga {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --gc {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.m-claude {
+  --mask: url(../marks/claude.png);
+}
+
+.m-gpt {
+  --mask: url(../marks/gpt.png);
+}
+
+.m-kimi {
+  --mask: url(../marks/kimi.png);
+  --mask-size: 92%;
+}
+
+.m-ag {
+  --mask: url(../marks/ag.png);
+  --mask-size: 90%;
+}
+
+.m-zcode {
+  --mask: url(../marks/zcode.png);
+  --mask-size: 86%;
+}
+
+.m-hermes {
+  --mask: url(../marks/hermes-girl.png);
+  --mask-size: 104%;
+}
+
+.m-all {
+  --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Crect x='2.3' y='2.3' width='5.2' height='5.2' rx='1.4'/%3E%3Crect x='10.5' y='2.3' width='5.2' height='5.2' rx='1.4'/%3E%3Crect x='2.3' y='10.5' width='5.2' height='5.2' rx='1.4'/%3E%3Crect x='10.5' y='10.5' width='5.2' height='5.2' rx='1.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* A mark in one flat colour: the app bar and the setup view. */
+.mark {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--mask) center / var(--mask-size, contain) no-repeat;
+  mask: var(--mask) center / var(--mask-size, contain) no-repeat;
+}
+
+.mark.m-hermes {
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.ntab .mark.m-hermes {
+  width: 21px;
+  height: 21px;
+}
+
+/* ---- the figures beside a reply: bright while there is something unread, sunk into the panel otherwise */
+.gslot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+}
+
+.g3 {
+  position: relative;
+  display: block;
+  width: 15px;
+  height: 15px;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .9)) drop-shadow(0 4px 5px rgba(0, 0, 0, .55));
+}
+
+.g3.off {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .13)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .9));
+}
+
+.mk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #fff 6%, #d6d4cf 56%, #8d8b87);
+  -webkit-mask: var(--mask) center / var(--mask-size, contain) no-repeat;
+  mask: var(--mask) center / var(--mask-size, contain) no-repeat;
+}
+
+/* GPT's own colour is white, so it is shown as chromatic silver. */
+.g3:has(.m-gpt) {
+  transform: scale(1.14);
+}
+
+.mk.m-gpt {
+  background: conic-gradient(from var(--gc), #fff 0deg, #d9d9d9 40deg, #8e8e8e 78deg, #f4f4f4 120deg, #c4c4c4 165deg, #7c7c7c 205deg, #fafafa 245deg, #cfcfcf 290deg, #9a9a9a 325deg, #fff 360deg);
+}
+
+/* One decided, matte colour each: no white mixed in, no glow. */
+.mk.m-hermes {
+  background: linear-gradient(180deg, #2230ff, #1a24e8);
+  transform-origin: 50% 85%;
+}
+
+.mk.m-zcode {
+  background: linear-gradient(180deg, #8669ff, #7757f5);
+}
+
+.g3.off .mk {
+  background: linear-gradient(180deg, #3b3b3f, #222224);
+}
+
+/* Claude is Clawd. */
+.clawd {
+  flex: none;
+  display: block;
+  margin: 0 -1.5px;
+  overflow: visible;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .9)) drop-shadow(0 3px 4px rgba(0, 0, 0, .5));
+}
+
+.clawd .cb,
+.clawd .ch {
+  fill: #d97757;
+}
+
+.clawd .cl {
+  fill: #c56a4c;
+}
+
+.clawd .ce {
+  fill: var(--night);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.clawd.off {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .12)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .9));
+}
+
+.clawd.off .cb {
+  fill: #333338;
+}
+
+.clawd.off .ch {
+  fill: #3c3c42;
+}
+
+.clawd.off .cl {
+  fill: #2a2a2e;
+}
+
+.clawd.off .ce {
+  fill: #141416;
+}
+
+/* Kimi is a glossy blue ball with two eyes. */
+.orb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #4f93ff 0%, #3c7df2 55%, #2f68dc 100%);
+  box-shadow: inset 0 -1.5px 2px rgba(0, 0, 50, .3), 0 1px 0 rgba(0, 0, 0, .9), 0 3px 5px rgba(0, 0, 0, .55);
+}
+
+.orb i {
+  position: absolute;
+  top: 3px;
+  display: block;
+  width: 2px;
+  height: 3.8px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.orb i:first-child {
+  left: 4px;
+}
+
+.orb i:last-child {
+  left: 7.3px;
+}
+
+.orb.off {
+  background: radial-gradient(circle at 34% 28%, #47474c, #2a2a2e 60%, #1b1b1e);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 1px 0 rgba(255, 255, 255, .1), 0 -1px 0 rgba(0, 0, 0, .9);
+}
+
+.orb.off i {
+  background: #111113;
+}
+
+/* Antigravity is the four-point star in Gemini's colours, kept restrained: a tight glow, never a wide blur. */
+.gem {
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C12 8 16 12 24 12C16 12 12 16 12 24C12 16 8 12 0 12C8 12 12 8 12 0Z'/%3E%3C/svg%3E");
+  position: relative;
+  display: block;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0 -1px;
+}
+
+.gem i,
+.gem b {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.gem b {
+  -webkit-mask: var(--star) center / contain no-repeat;
+  mask: var(--star) center / contain no-repeat;
+  background: conic-gradient(from var(--ga), #19c8ff 0deg, #2b6bff 55deg, #7a3cff 100deg, #ff2d75 150deg, #ff5a1f 200deg, #ffd400 250deg, #00d26a 310deg, #19c8ff 360deg);
+}
+
+.gem .gw {
+  filter: blur(2.2px);
+  opacity: .5;
+  mix-blend-mode: screen;
+}
+
+.gem .gm {
+  filter: blur(.9px);
+  opacity: .6;
+  mix-blend-mode: screen;
+}
+
+.gem.off {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .13)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .9));
+}
+
+.gem.off i {
+  display: none;
+}
+
+.gem.off .gs {
+  background: linear-gradient(180deg, #3b3b3f, #222224);
+}
+
+/* ---- a figure answers once when its reply arrives; weighted to outrank its way of speaking in the rich setting */
+[data-motion] .item.arrive .gslot.talk > * {
+  animation: figure-pop .7s var(--spring) .2s backwards;
+}
+
+@keyframes figure-pop {
+  0% {
+    transform: scale(.5);
+    opacity: 0;
+  }
+
+  60% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}

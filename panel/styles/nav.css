@@ -1,0 +1,189 @@
+/* The app bar: a plated track where a chrome key slides to the chosen app. */
+@property --pa {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --pb {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.nav {
+  /* --n is the number of tabs and --at the chosen one; both are set by the script. */
+  --tab: calc((100% - 8px) / var(--n, 7));
+  position: relative;
+  height: 44px;
+  margin: 10px 12px 8px;
+  border-radius: 17px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .012) 0 1px, rgba(255, 255, 255, 0) 1px 3px), linear-gradient(180deg, #141517, #0e0f10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .05), inset 0 -9px 12px -7px rgba(0, 0, 0, .6), 0 10px 18px -8px rgba(0, 0, 0, .75);
+}
+
+.nkey,
+.phalo {
+  position: absolute;
+  top: 4px;
+  left: calc(4px + var(--at, 0) * var(--tab));
+  right: calc(4px + (var(--n, 7) - 1 - var(--at, 0)) * var(--tab));
+  height: 36px;
+  border-radius: 13px;
+  pointer-events: none;
+}
+
+.nkey {
+  background: conic-gradient(from calc(var(--pa) + var(--pb)), #f4f7ff 0deg, #70747c 28deg, #e9edf5 62deg, #26282c 96deg, #cdd2db 138deg, #f7f9ff 176deg, #4c5056 214deg, #e2e6ee 252deg, #2e3035 296deg, #c3c8d1 328deg, #f4f7ff 360deg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 5px 7px rgba(0, 0, 0, .45), 0 0 14px rgba(190, 205, 230, .14);
+}
+
+/* The leading edge of the key moves first and the trailing edge catches up. */
+.nav.to-r .nkey,
+.nav.to-r .phalo {
+  transition: left .66s cubic-bezier(.3, 1.2, .4, 1), right .4s cubic-bezier(.3, 1.55, .5, 1);
+}
+
+.nav.to-l .nkey,
+.nav.to-l .phalo {
+  transition: left .4s cubic-bezier(.3, 1.55, .5, 1), right .66s cubic-bezier(.3, 1.2, .4, 1);
+}
+
+.pface {
+  position: absolute;
+  inset: 4.5px;
+  border-radius: 9px;
+  background: radial-gradient(60% 70% at 40% 18%, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0) 70%), repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 1px, rgba(255, 255, 255, 0) 1px 2px), linear-gradient(180deg, #34373d, #2b2e33 55%, #26282d);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+/* On a switch the key squashes, its plating turns once, and a rainbow flare leaves it. */
+.nkey.squash {
+  animation: key-squash .56s cubic-bezier(.3, 1.2, .5, 1);
+}
+
+@keyframes key-squash {
+  0% {
+    transform: scale(.965, .95);
+    --pb: 0deg;
+  }
+
+  34% {
+    transform: scale(1, .8);
+  }
+
+  100% {
+    transform: scale(1, 1);
+    --pb: 360deg;
+  }
+}
+
+.phalo {
+  opacity: 0;
+  filter: blur(5px);
+  background: conic-gradient(from var(--pa), #ff7a7a, #ffe07a, #7affa6, #7ad6ff, #a67aff, #ff7ae0, #ff7a7a);
+}
+
+.phalo.flare {
+  animation: key-flare .7s ease-out;
+}
+
+@keyframes key-flare {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  26% {
+    opacity: .5;
+    transform: scale(1.1, 1.16);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.ntabs {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+}
+
+.ntab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: rgba(255, 255, 255, .42);
+  transition: color .3s ease;
+}
+
+.ntab:hover {
+  color: rgba(255, 255, 255, .72);
+  transition-duration: 0s;
+}
+
+.ntab.on {
+  color: #fff;
+}
+
+.ntab:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: -3px;
+}
+
+.ntab .mark {
+  transition: transform .16s ease, opacity .3s ease;
+}
+
+.ntab:active .mark {
+  transform: scale(.86);
+}
+
+/* In the usage view an app that reports no usage is dimmed. */
+.ntab.off .mark {
+  opacity: .32;
+}
+
+/* How many replies are unread. */
+.nb {
+  position: absolute;
+  left: calc(50% + 7px);
+  top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: 7px;
+  pointer-events: none;
+  font: 600 9px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff, #dedcd8);
+  color: var(--night);
+  box-shadow: 0 0 0 2px #0e0f10;
+  animation: badge-in .36s var(--spring) both;
+}
+
+@keyframes badge-in {
+  from {
+    opacity: 0;
+    transform: scale(.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

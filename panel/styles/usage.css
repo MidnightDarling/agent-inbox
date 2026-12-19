@@ -1,0 +1,298 @@
+/* The usage view: one glass card per app, with a large figure, a tick ruler and the other windows as pills. */
+.usage-top {
+  height: 4px;
+}
+
+.usage-end {
+  height: 8px;
+}
+
+.uitem.shut {
+  opacity: 0;
+}
+
+.wc {
+  position: relative;
+  margin: 0 10px 8px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 0 0 1px rgba(255, 255, 255, .055), 0 14px 28px -18px rgba(0, 0, 0, .9);
+  transition: background .25s ease;
+}
+
+.wc::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .34), transparent);
+}
+
+.wc:has(.ubtn:hover) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .032));
+}
+
+.ubtn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+/* The top line: which window, then when it resets or the one white chip that warns. */
+.wa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  white-space: nowrap;
+}
+
+.wa .chev2 {
+  margin-left: 8px;
+}
+
+.uitem.open .chev2 {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+
+.ulab {
+  font-size: 11.5px;
+  color: rgb(var(--ink-rgb) / .56);
+}
+
+.urst {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .46);
+}
+
+.uchip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--night);
+  background: var(--white-key);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(0, 0, 0, .16), 0 6px 16px -6px rgba(255, 255, 255, .4);
+}
+
+.wa.man .urst,
+.wa.man .uchip {
+  margin-right: 26px;
+}
+
+/* The figure and, beside it, the other windows. */
+.wb {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: max(40px, var(--pills, 0px));
+  margin-top: 5px;
+  transition: height .45s var(--out);
+}
+
+.upct {
+  display: block;
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -1.3px;
+  line-height: 40px;
+  font-variant-numeric: tabular-nums;
+  transition: font-size .45s var(--out), line-height .45s var(--out), letter-spacing .45s ease;
+}
+
+.upct i {
+  margin-left: 2px;
+  font-style: normal;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: rgb(var(--ink-rgb) / .4);
+  transition: font-size .45s var(--out);
+}
+
+.wk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+
+.wr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 15px;
+  white-space: nowrap;
+}
+
+.wn {
+  font-size: 11.5px;
+  color: rgb(var(--ink-rgb) / .56);
+}
+
+.wr b {
+  width: 30px;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .9);
+}
+
+.pl {
+  position: relative;
+  display: block;
+  width: 107px;
+  height: 5px;
+  border-radius: 2.5px;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .12) 0 8px, transparent 8px 11px);
+}
+
+.pl i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(90deg, rgb(var(--ink-rgb) / .82) 0 8px, transparent 8px 11px);
+}
+
+/* The ruler: tall ticks for what is used, short ticks for what is left, a marker for how far the
+   window's time has run, and the app's figure standing at the head as the pointer. */
+.rul {
+  position: relative;
+  display: block;
+  height: 28px;
+  margin-top: 8px;
+}
+
+.rb {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .15) 0 2px, transparent 2px 5px);
+}
+
+.rf {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px);
+}
+
+.rm {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top: 5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.rm::after {
+  content: '';
+  position: absolute;
+  left: -.5px;
+  top: 0;
+  width: 1px;
+  height: 23px;
+  background: #fff;
+  opacity: .6;
+  mix-blend-mode: difference;
+}
+
+.run {
+  position: absolute;
+  bottom: 1px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  transform: scale(1.3);
+  transform-origin: 50% 100%;
+  transition: transform .45s var(--out);
+}
+
+/* One app chosen: its card becomes the hero. */
+.hero .wb {
+  height: max(62px, var(--pills, 0px));
+}
+
+.hero .upct {
+  font-size: 56px;
+  letter-spacing: -2.2px;
+  line-height: 62px;
+}
+
+.hero .upct i {
+  font-size: 22px;
+}
+
+.hero .run {
+  transform: scale(1.5);
+}
+
+/* ---- on entering the view the figures rise and the rulers fill, once */
+.view.enter .rf {
+  animation: usage-grow 1s steps(30, end) .5s both;
+}
+
+.view.enter .run {
+  animation: usage-slide 1s steps(30, end) .5s both;
+}
+
+.view.enter .pl i {
+  animation: usage-grow .9s cubic-bezier(.3, .7, .2, 1) .7s both;
+}
+
+.view.enter .upct {
+  animation: usage-figure .7s var(--out) .35s both;
+}
+
+@keyframes usage-grow {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes usage-slide {
+  from {
+    left: 0;
+  }
+}
+
+@keyframes usage-figure {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}

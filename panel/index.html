@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-motion="calm">
+<head>
+<meta charset="utf-8">
+<title>Agent Inbox</title>
+<link rel="stylesheet" href="styles/fonts.css">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/shell.css">
+<link rel="stylesheet" href="styles/rail.css">
+<link rel="stylesheet" href="styles/marks.css">
+<link rel="stylesheet" href="styles/nav.css">
+<link rel="stylesheet" href="styles/inbox.css">
+<link rel="stylesheet" href="styles/reply.css">
+<link rel="stylesheet" href="styles/usage.css">
+<link rel="stylesheet" href="styles/usage-detail.css">
+<link rel="stylesheet" href="styles/setup.css">
+<link rel="stylesheet" href="styles/tone-select.css">
+<link rel="stylesheet" href="styles/motion.css">
+<link rel="stylesheet" href="styles/motion-rich.css">
+<script type="module" src="scripts/main.js"></script>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="dock">
+    <svg aria-hidden="true" class="perch" width="42" height="28" viewBox="0 0 12 8" shape-rendering="crispEdges">
+      <g class="pg">
+        <path class="cb" d="M2 0h8v2h2v2h-2v2H2V4H0V2h2z"/>
+        <path class="ch" d="M2 0h8v1H2z"/>
+        <path class="cl la" d="M2 6h1v2H2zM7 6h1v2H7z"/>
+        <path class="cl lb" d="M4 6h1v2H4zM9 6h1v2H9z"/>
+        <rect class="ce" x="3" y="1" width="1" height="1"/>
+        <rect class="ce" x="8" y="1" width="1" height="1"/>
+      </g>
+    </svg>
+    <main class="shell" id="shell">
+      <header class="rail pywebview-drag-region">
+        <div class="name">
+          <span class="wm">AGENT <span class="drum" role="group"><span aria-hidden="true" class="dsize">INBOX</span><span class="dwin"></span></span></span>
+          <span aria-hidden="true" class="caret"></span>
+        </div>
+        <div class="lights" role="group"></div>
+      </header>
+      <div class="fold-y" id="nav-wrap">
+        <div><nav class="nav" id="nav"></nav></div>
+      </div>
+      <div class="fold-y" id="fold">
+        <div>
+          <section class="view" id="view-inbox"><div class="view-in"></div></section>
+          <section class="view" id="view-usage"><div class="view-in"></div></section>
+          <section class="view" id="view-setup"><div class="view-in"></div></section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

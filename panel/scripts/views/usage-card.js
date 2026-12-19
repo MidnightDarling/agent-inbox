@@ -1,0 +1,150 @@
+// One app's usage card. A quota card shows the first window as a large figure over a tick
+// ruler, the other windows as pills, and unfolds into this week's days and the reset times.
+
+import { el, flag, mark, picture, replay, say } from '../dom.js';
+import { figure } from '../figures.js';
+import { ALL } from '../model/inbox.js';
+import { withUi } from '../store.js';
+
+const line = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+const CHEVRON = `<svg aria-hidden="true" class="chev2" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" stroke-width="1.5" ${line}/></svg>`;
+const TURN = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 11 11"><path d="M9 5.5a3.5 3.5 0 1 1-1.2-2.6M9 1.6v2.2H6.8" stroke-width="1.4" ${line}/></svg>`;
+
+/** Make `parent` hold exactly `count` children, adding with `make` and dropping from the end. */
+function resize(parent, count, make) {
+  while (parent.children.length > count) parent.lastElementChild.remove();
+  while (parent.children.length < count) parent.append(make());
+}
+
+const pill = () => el('span', { class: 'wr' }, el('span', { class: 'wn' }), el('span', { class: 'pl', role: 'img' }, el('i')), el('b'));
+const day = () => el('span', { class: 'dcl' }, el('span', {}, el('i')), el('b'));
+const reset = () => el('div', { class: 'rs' }, el('span', { class: 'tr', 'aria-hidden': 'true' }), el('em'), el('b'));
+
+function drawPills(holder, others) {
+  resize(holder, others.length, pill);
+  others.forEach((window, at) => {
+    const [name, bar, figureText] = holder.children[at].children;
+    say(name, window.label);
+    mark(bar, 'aria-label', window.aria);
+    bar.firstElementChild.style.width = `${window.percent}%`;
+    say(figureText, `${window.percent}%`);
+  });
+}
+
+function drawWells(dayRow, resetList, card) {
+  resize(dayRow, card.days.length, day);
+  card.days.forEach((entry, at) => {
+    const column = dayRow.children[at];
+    column.classList.toggle('today', entry.today);
+    column.firstElementChild.firstElementChild.style.height = `${entry.dots * 8}px`;
+    say(column.lastElementChild, entry.label);
+  });
+  // The first child of the list is its heading.
+  while (resetList.children.length - 1 > card.resets.length) resetList.lastElementChild.remove();
+  while (resetList.children.length - 1 < card.resets.length) resetList.append(reset());
+  card.resets.forEach((entry, at) => {
+    const [ring, name, when] = resetList.children[at + 1].children;
+    ring.style.setProperty('--run', `${entry.degrees}deg`);
+    say(name, entry.label);
+    say(when, entry.clock);
+  });
+}
+
+function ruler(appId) {
+  const face = figure(appId);
+  const rest = el('span', { class: 'rb', 'aria-hidden': 'true' });
+  const fill = el('span', { class: 'rf' });
+  const marker = el('span', { class: 'rm', 'aria-hidden': 'true' });
+  const head = el('span', { class: 'run gslot', 'aria-hidden': 'true' }, face.node);
+  const node = el('span', { class: 'rul', role: 'img' }, rest, fill, marker, head);
+  const update = (card) => {
+    mark(node, 'aria-label', card.barLabel);
+    rest.style.left = `${card.ruler.rest}px`;
+    fill.style.width = `${card.ruler.fill}px`;
+    marker.hidden = card.ruler.marker === null;
+    marker.style.left = `${card.ruler.marker ?? 0}px`;
+    head.style.left = `${card.ruler.head}px`;
+    // The figure only speaks, with the rich motion setting, while there is something to warn about.
+    head.classList.toggle('talk', card.chip !== '');
+  };
+  return { node, update };
+}
+
+function refreshKey(appId, env) {
+  const age = el('span', { class: 'uft' });
+  const node = el('button', { type: 'button', class: 'urf', on: { click: () => {
+    replay(node, 'spin');
+    env.refresh(appId);
+  } } }, picture(TURN), age);
+  return { node, age };
+}
+
+/** The inside of a quota card. Returns its nodes and the function that redraws it. */
+export function quotaCard(appId, env) {
+  const label = el('span', { class: 'ulab' });
+  const note = el('span');
+  const top = el('span', { class: 'wa' }, label, note, picture(CHEVRON));
+  const big = document.createTextNode('');
+  const pills = el('span', { class: 'wk' });
+  const middle = el('span', { class: 'wb' }, el('span', { class: 'upct' }, big, el('i', { text: '%' })), pills);
+  const bar = ruler(appId);
+  const toggle = () => env.store.set((state) => (state.ui.app === ALL ? withUi(state, { openUsage: state.ui.openUsage === appId ? null : appId }) : state));
+  const button = el('button', { type: 'button', class: 'ubtn', on: { click: toggle } }, top, middle, bar.node);
+  const refresh = refreshKey(appId, env);
+  const weekTitle = el('div', { class: 'wt' });
+  const dayRow = el('div', { class: 'dcs', 'aria-hidden': 'true' });
+  const resetTitle = el('div', { class: 'wt' });
+  const resetList = el('div', { class: 'wl' }, resetTitle);
+  const wells = el('div', { class: 'wells' }, el('div', { class: 'wl days' }, weekTitle, dayRow), resetList);
+  const update = (card, text) => {
+    // One chosen app's card is always open and does not fold, so it claims no such state.
+    if (card.hero) button.removeAttribute('aria-expanded');
+    else flag(button, 'aria-expanded', card.open);
+    mark(button, 'aria-label', [text.usageOf(card.app.name), card.barLabel, card.chip || card.reset].filter(Boolean).join(', '));
+    say(label, card.label);
+    note.className = card.chip ? 'uchip' : 'urst';
+    say(note, card.chip || card.reset);
+    top.classList.toggle('man', card.onRequest);
+    if (big.data !== String(card.percent)) big.data = String(card.percent);
+    middle.style.setProperty('--pills', `${card.pills}px`);
+    drawPills(pills, card.others);
+    bar.update(card);
+    refresh.node.hidden = !card.onRequest;
+    mark(refresh.node, 'aria-label', text.refresh(card.app.name));
+    say(refresh.age, card.updated);
+    say(weekTitle, text.thisWeek);
+    say(resetTitle, text.resets);
+    drawWells(dayRow, resetList, card);
+    wells.inert = !card.open;
+  };
+  return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, wells)], update };
+}
+
+/** The inside of a container app's card: which provider each of its agents goes through. */
+export function agentsCard(appId) {
+  const face = figure(appId);
+  const column = el('div', { class: 'ucol' });
+  const node = el('div', { class: 'uag' }, el('span', { class: 'gslot' }, face.node), column);
+  const update = (card) => {
+    resize(column, card.agents.length, () => el('div', { class: 'ual' }, el('b'), el('span')));
+    card.agents.forEach((agent, at) => {
+      say(column.children[at].firstElementChild, agent.name);
+      say(column.children[at].lastElementChild, agent.route);
+    });
+  };
+  return { nodes: [node], update };
+}
+
+/** The inside of the card of an app that has not been allowed yet: one switch, which is the permission. */
+export function askCard(appId, env) {
+  const face = figure(appId);
+  face.light(false);
+  const words = el('span');
+  const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
+  const node = el('div', { class: 'uask' }, el('span', { class: 'gslot' }, face.node), words, flip);
+  const update = (card, text) => {
+    say(words, text.showUsage);
+    mark(flip, 'aria-label', text.showUsageOf(card.app.name));
+  };
+  return { nodes: [node], update };
+}

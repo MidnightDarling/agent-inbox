@@ -1,0 +1,269 @@
+/* The "rich" motion setting: what keeps moving while the panel sits idle. Every rule here is
+   scoped to it, so with the default setting none of this runs. Each reply row sets --beat, the
+   moment in the shared ten-second cycle at which its own figure and line take their turn. */
+[data-motion='rich'] .caret {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+[data-motion='rich'] .nav {
+  animation: plate-drift 16s linear infinite;
+}
+
+@keyframes plate-drift {
+  to {
+    --pa: 360deg;
+  }
+}
+
+/* ---- Clawd on the top edge taps its feet and blinks */
+[data-motion='rich'] .perch .pg {
+  animation: perch-idle 3.6s steps(1) 2.6s infinite;
+}
+
+[data-motion='rich'] .perch .la {
+  animation: tap-a 3.6s steps(1) 2.6s infinite;
+}
+
+[data-motion='rich'] .perch .lb {
+  animation: tap-b 3.6s steps(1) 2.6s infinite;
+}
+
+[data-motion='rich'] .perch .ce {
+  animation: wink 4.8s steps(1) 2s infinite;
+}
+
+@keyframes perch-idle {
+  0%, 80% { transform: translateY(0); }
+  82%, 86% { transform: translateY(-.6px); }
+  88%, 92% { transform: translateY(0); }
+  94%, 97% { transform: translateY(-.6px); }
+  98%, 100% { transform: translateY(0); }
+}
+
+@keyframes tap-a {
+  0%, 84% { transform: translateY(0); }
+  85%, 89% { transform: translateY(-.6px); }
+  90%, 100% { transform: translateY(0); }
+}
+
+@keyframes tap-b {
+  0%, 90% { transform: translateY(0); }
+  91%, 95% { transform: translateY(-.6px); }
+  96%, 100% { transform: translateY(0); }
+}
+
+@keyframes wink {
+  0%, 92% { transform: scaleY(1); }
+  93%, 96% { transform: scaleY(.15); }
+  97%, 100% { transform: scaleY(1); }
+}
+
+/* ---- a row's line rolls from the title to the reply and back, and a band of characters crosses it */
+[data-motion='rich'] .rollin {
+  -webkit-mask: linear-gradient(90deg, #000, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000) -90px 0 / 72px 100% no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(90deg, #000, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000) -90px 0 / 72px 100% no-repeat, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: roll-y 10s cubic-bezier(.7, 0, .2, 1) var(--beat, 0s) infinite, band-cut 10s steps(18) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .shim {
+  display: block;
+  animation: band-run 10s steps(18) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .rx {
+  animation: roll-x 10s linear var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .row:hover .rollin,
+[data-motion='rich'] .row:hover .rx,
+[data-motion='rich'] .row:hover .shim {
+  animation-play-state: paused;
+}
+
+@keyframes roll-y {
+  0%, 18% { transform: translateY(0); }
+  24%, 92% { transform: translateY(-18px); }
+  98%, 100% { transform: translateY(-36px); }
+}
+
+@keyframes roll-x {
+  0%, 34% { transform: translateX(0); }
+  84%, 100% { transform: translateX(min(0px, calc(252px - 100%))); }
+}
+
+@keyframes band-cut {
+  0%, 15% { -webkit-mask-position: -90px 0, 0 0; mask-position: -90px 0, 0 0; }
+  29% { -webkit-mask-position: 290px 0, 0 0; mask-position: 290px 0, 0 0; }
+  29.1%, 89% { -webkit-mask-position: -90px 0, 0 0; mask-position: -90px 0, 0 0; }
+  99.9% { -webkit-mask-position: 290px 0, 0 0; mask-position: 290px 0, 0 0; }
+  100% { -webkit-mask-position: -90px 0, 0 0; mask-position: -90px 0, 0 0; }
+}
+
+@keyframes band-run {
+  0%, 15% { -webkit-mask-position: -90px 0; mask-position: -90px 0; }
+  29% { -webkit-mask-position: 290px 0; mask-position: 290px 0; }
+  29.1%, 89% { -webkit-mask-position: -90px 0; mask-position: -90px 0; }
+  99.9% { -webkit-mask-position: 290px 0; mask-position: 290px 0; }
+  100% { -webkit-mask-position: -90px 0; mask-position: -90px 0; }
+}
+
+/* ---- each app's figure has its own way of speaking; a figure that is off, or stands where
+   nothing is being said, keeps still */
+[data-motion='rich'] .talk .clawd:not(.off) {
+  animation: clawd-say 10s steps(1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .clawd:not(.off) .ce {
+  animation: clawd-eyes 10s steps(1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .clawd:not(.off) .la {
+  animation: clawd-leg-a 10s steps(1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .clawd:not(.off) .lb {
+  animation: clawd-leg-b 10s steps(1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .orb:not(.off) {
+  animation: orb-say 10s cubic-bezier(.4, 0, .3, 1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .orb:not(.off) i {
+  animation: orb-eyes 10s steps(1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .gem:not(.off) {
+  animation: gem-say 10s cubic-bezier(.5, 0, .2, 1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .gem:not(.off) b {
+  animation: gem-turn 10s linear var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .g3:not(.off) .mk.m-gpt {
+  animation: gpt-sheen 10s cubic-bezier(.5, 0, .2, 1) var(--beat, 0s) infinite, gpt-say 10s cubic-bezier(.5, 0, .2, 1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .g3:not(.off) .mk.m-hermes {
+  animation: hermes-say 10s steps(1) var(--beat, 0s) infinite;
+}
+
+[data-motion='rich'] .talk .g3:not(.off) .mk.m-zcode {
+  animation: zcode-say 10s steps(1) var(--beat, 0s) infinite;
+}
+
+@keyframes clawd-say {
+  0%, 14% { transform: translateY(0); }
+  15%, 16% { transform: translateY(-1.5px); }
+  17%, 19% { transform: translateY(0); }
+  20%, 21% { transform: translateY(-1.5px); }
+  22%, 24% { transform: translateY(0); }
+  25%, 26% { transform: translateY(-1px); }
+  27%, 88% { transform: translateY(0); }
+  89%, 90% { transform: translateY(-1.5px); }
+  91%, 93% { transform: translateY(0); }
+  94%, 95% { transform: translateY(-1.5px); }
+  96%, 100% { transform: translateY(0); }
+}
+
+@keyframes clawd-eyes {
+  0%, 39% { transform: translateX(0) scaleY(1); }
+  40%, 41% { transform: translateX(0) scaleY(.15); }
+  42%, 55% { transform: translateX(0) scaleY(1); }
+  56%, 69% { transform: translateX(.5px) scaleY(1); }
+  70%, 71% { transform: translateX(.5px) scaleY(.15); }
+  72%, 80% { transform: translateX(-.5px) scaleY(1); }
+  81%, 100% { transform: translateX(0) scaleY(1); }
+}
+
+@keyframes clawd-leg-a {
+  0%, 17%, 21%, 25%, 29%, 91%, 95%, 99% { transform: translateY(0); }
+  15%, 19%, 23%, 27%, 89%, 93%, 97% { transform: translateY(-.7px); }
+}
+
+@keyframes clawd-leg-b {
+  0%, 19%, 23%, 27%, 31%, 93%, 97%, 100% { transform: translateY(0); }
+  17%, 21%, 25%, 29%, 91%, 95%, 99% { transform: translateY(-.7px); }
+}
+
+@keyframes orb-say {
+  0%, 13% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.12, .86); }
+  18% { transform: translateY(-3px) scale(.92, 1.1); }
+  21% { transform: translateY(0) scale(1.1, .88); }
+  24% { transform: translateY(-1.5px) scale(.97, 1.04); }
+  27% { transform: translateY(0) scale(1.04, .96); }
+  30%, 54% { transform: translateY(0) scale(1, 1); }
+  58% { transform: translateY(-.8px) scale(1, 1); }
+  62%, 87% { transform: translateY(0) scale(1, 1); }
+  89% { transform: translateY(0) scale(1.12, .86); }
+  92% { transform: translateY(-3px) scale(.92, 1.1); }
+  95% { transform: translateY(0) scale(1.1, .88); }
+  98% { transform: translateY(-1px) scale(.98, 1.03); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes orb-eyes {
+  0%, 15% { transform: translateX(0) scaleY(1); }
+  16% { transform: translateX(0) scaleY(.15); }
+  17%, 22% { transform: translateX(0) scaleY(1); }
+  23% { transform: translateX(0) scaleY(.15); }
+  24%, 44% { transform: translateX(0) scaleY(1); }
+  45%, 59% { transform: translateX(3.4px) scaleY(1); }
+  60% { transform: translateX(3.4px) scaleY(.15); }
+  61%, 70% { transform: translateX(3.4px) scaleY(1); }
+  71%, 89% { transform: translateX(0) scaleY(1); }
+  90% { transform: translateX(0) scaleY(.15); }
+  91%, 100% { transform: translateX(0) scaleY(1); }
+}
+
+@keyframes gem-say {
+  0%, 13% { transform: scale(1) rotate(0deg); }
+  18% { transform: scale(.86) rotate(0deg); }
+  24% { transform: scale(1.12) rotate(45deg); }
+  30%, 87% { transform: scale(1) rotate(90deg); }
+  92% { transform: scale(.86) rotate(90deg); }
+  96% { transform: scale(1.12) rotate(135deg); }
+  100% { transform: scale(1) rotate(180deg); }
+}
+
+@keyframes gem-turn {
+  to {
+    --ga: 360deg;
+  }
+}
+
+@keyframes gpt-sheen {
+  0% { --gc: 0deg; }
+  15% { --gc: 30deg; }
+  30% { --gc: 390deg; }
+  89% { --gc: 480deg; }
+  100% { --gc: 720deg; }
+}
+
+@keyframes gpt-say {
+  0%, 15%, 30%, 89%, 100% { transform: scale(1); }
+  22%, 94% { transform: scale(1.1); }
+}
+
+@keyframes hermes-say {
+  0%, 60% { transform: rotate(-2deg); }
+  14%, 18%, 22%, 26%, 88%, 92%, 96% { transform: rotate(-7deg); }
+  16%, 20%, 24%, 28%, 90%, 94%, 98% { transform: rotate(6deg); }
+  30% { transform: rotate(2deg); }
+}
+
+@keyframes zcode-say {
+  0%, 14%, 23%, 88%, 95%, 100% { transform: translateX(0); }
+  15%, 16%, 19%, 20%, 89%, 90%, 93%, 94% { transform: translateX(-1px); }
+  17%, 18%, 21%, 22%, 91%, 92% { transform: translateX(1px); }
+}
