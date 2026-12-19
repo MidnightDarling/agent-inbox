@@ -1,0 +1,71 @@
+/* The wake screen: a dark plate with the art in the middle and one quiet line under it. */
+
+:root {
+  /* The room around the art. PAD in panel_wake.py must be the same. */
+  --pad: 48px;
+  --ground: #08080a;
+  --ink: 240 237 230;
+}
+
+:root[data-palette='obsidian'] { --ground: #07080b; --ink: 226 232 240; }
+:root[data-palette='phosphor'] { --ground: #060a07; --ink: 158 214 164; }
+:root[data-palette='amber'] { --ground: #0b0805; --ink: 240 184 104; }
+
+html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+
+.plate {
+  position: fixed;
+  inset: 0;
+  border-radius: 26px;
+  background: var(--ground);
+  color: rgb(var(--ink));
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+
+.plate[data-on] { opacity: 1; }
+
+#art, .page {
+  position: absolute;
+  inset: var(--pad) 0;
+  margin: 0 auto;
+  height: calc(100% - 2 * var(--pad));
+}
+
+.page { width: calc(100% - 2 * var(--pad)); }
+
+/* Clicks belong to the plate, so a click anywhere opens the inbox. */
+.page { border: 0; pointer-events: none; }
+
+.caption {
+  position: absolute;
+  inset: auto var(--pad) 0;
+  height: var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  font: 400 11px/1 'JetBrains Mono', Menlo, Consolas, monospace;
+  color: rgb(var(--ink) / .62);
+  white-space: nowrap;
+}
+
+#title { overflow: hidden; text-overflow: ellipsis; }
+
+#skip {
+  border: 0;
+  padding: 8px 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#skip:hover, #skip:focus-visible { color: rgb(var(--ink)); }
+#skip:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plate { transition: none; }
+}

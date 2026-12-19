@@ -111,7 +111,7 @@ export function snapshot(now) {
     },
     usageAllowed: { claude: true, gpt: true, ag: true, kimi: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', kimi: 'glass', zcode: 'drum', hermes: 'flute', grok: 'pulse' } },
-    settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, wake: true, sound: true, volume: 55, tones: {}, hidden: {} },
     ui: initialUi(),
   };
 }
