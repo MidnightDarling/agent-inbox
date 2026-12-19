@@ -22,6 +22,8 @@ function reply(raw) {
   return {
     id: raw.id,
     app: raw.app,
+    // The conversation the reply belongs to, or null when it names none.
+    thread: typeof raw.thread === 'string' && raw.thread !== '' ? raw.thread : null,
     at: raw.at,
     unread: raw.unread === true,
     title: text(raw.title),

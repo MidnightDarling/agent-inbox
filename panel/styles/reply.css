@@ -222,3 +222,18 @@
     opacity: 0;
   }
 }
+
+/* A conversation: its newest reply is a row with the app's figure; what it said before are
+   shorter lines under that row, beside the same figure, each showing its own first words. */
+.item.more .row {
+  height: 30px;
+}
+
+.item.more .rollin {
+  transform: translateY(-18px);
+}
+
+/* What was said is set lighter than the title above it, so the title still names the conversation. */
+.item.more .rl.body {
+  font-weight: 400;
+}

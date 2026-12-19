@@ -73,6 +73,11 @@
   animation: roll-y 10s cubic-bezier(.7, 0, .2, 1) var(--beat, 0s) infinite, band-cut 10s steps(18) var(--beat, 0s) infinite;
 }
 
+/* A line under a conversation's first shows the reply and nothing else, so it does not roll. */
+[data-motion='rich'] .item.more .rollin {
+  animation-name: none, band-cut;
+}
+
 [data-motion='rich'] .shim {
   display: block;
   animation: band-run 10s steps(18) var(--beat, 0s) infinite;
@@ -80,6 +85,11 @@
 
 [data-motion='rich'] .rx {
   animation: roll-x 10s linear var(--beat, 0s) infinite;
+}
+
+/* There the reply is always in sight, so it drifts back the way it came and never jumps back. */
+[data-motion='rich'] .item.more .rx {
+  animation-direction: alternate;
 }
 
 [data-motion='rich'] .row:hover .rollin,

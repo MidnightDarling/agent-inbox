@@ -22,9 +22,13 @@ def bot_looks(rows):
 
 
 def reply(note, bots=None):
-    """A stored reply in the shape the page draws. A reply from one of Grok's bots carries that bot, for its head."""
+    """A stored reply in the shape the page draws. A reply from one of Grok's bots carries that bot, for its head.
+
+    `thread` names the conversation the reply belongs to, so the page can keep a conversation's replies together.
+    """
     bot = (bots or {}).get(note.target, {"id": note.target}) if note.app == GROK else None
-    return {"id": note.key, "app": IDS[note.app], "title": note.title, "body": note.body, "full": note.body, "steps": [],
+    return {"id": note.key, "app": IDS[note.app], "thread": note.target or None,
+            "title": note.title, "body": note.body, "full": note.body, "steps": [],
             "at": note.at, "unread": bool(note.unread), "agent": None, "bot": bot,
             # A question is not a finished reply: the agent is waiting for the user to choose.
             "question": note.key.startswith(QUESTION)}

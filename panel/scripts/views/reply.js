@@ -1,5 +1,7 @@
 // One reply: a line with the app's figure, the title and, rolled up under the pointer, the
-// first words; opened, it unfolds into the steps the agent took and everything it said.
+// first words; opened, it unfolds into the steps the agent took and everything it said. A
+// reply that is not the newest of its conversation is a shorter line under that one: it
+// stands beside the same figure and shows its own first words.
 
 import { el, flag, picture, say } from '../dom.js';
 import { figure } from '../figures.js';
@@ -44,11 +46,20 @@ function heading(reply, strip) {
   return { node, title, body, again };
 }
 
-/** The figure in a row's slot. It is made again only when what it draws has changed: the app, or the look of the bot that spoke. */
+/**
+ * The figure in a row's slot. It is made again only when what it draws has changed: the app, or
+ * the look of the bot that spoke. Only the first line of a conversation has one; the slot of
+ * the lines under it stays empty, so they line up beside it.
+ */
 function facePart(slot) {
   let face = null;
   let drawn = null;
   const update = (next) => {
+    if (!next.head) {
+      if (drawn !== null) slot.replaceChildren();
+      drawn = null;
+      return;
+    }
     const bot = next.bot ?? null;
     const shape = JSON.stringify([next.app, bot?.id, bot?.shape, bot?.color]);
     if (shape !== drawn) {
@@ -57,6 +68,23 @@ function facePart(slot) {
       drawn = shape;
     }
     face.light(next.lit);
+  };
+  return { update };
+}
+
+/**
+ * The line above the title that says which agent of a container app spoke. It is made again only
+ * when the agent changes; with none, the line is taken away.
+ */
+function agentPart(head, item) {
+  let named = null;
+  const update = (agent) => {
+    const shape = JSON.stringify(agent);
+    if (shape === named) return;
+    named = shape;
+    head.querySelector('.who')?.remove();
+    if (agent) head.prepend(who(agent));
+    item.classList.toggle('tall', Boolean(agent));
   };
   return { update };
 }
@@ -82,23 +110,16 @@ export function replyPart(reply, env) {
   const inner = el('div', { class: 'dr-in' });
   const node = el('div', { class: 'item' }, row, el('div', { class: 'dr fold-y' }, inner));
   let drawn = null;
-  let named = null;
   const face = facePart(slot);
-  // A reply from a container app says which of its agents spoke, on a line of its own above the title.
-  const name = (agent) => {
-    const shape = JSON.stringify(agent);
-    if (shape === named) return;
-    named = shape;
-    head.node.querySelector('.who')?.remove();
-    if (agent) head.node.prepend(who(agent));
-    node.classList.toggle('tall', Boolean(agent));
-  };
+  const agent = agentPart(head.node, node);
   const update = (next) => {
     node.classList.toggle('open', next.open);
     node.classList.toggle('lit', next.lit);
+    node.classList.toggle('more', !next.head);
     face.update(next);
     flag(row, 'aria-expanded', next.open);
-    name(next.agent);
+    // Like the figure, the agent is named once, on the first line of the conversation.
+    agent.update(next.head ? next.agent : null);
     // A reply with no title is named after its app; one with no words says that the answer is done.
     const named = next.title || env.text().conversation(next.appName ?? '');
     const title = next.question ? env.text().choose(named) : named;

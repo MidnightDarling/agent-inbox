@@ -3,24 +3,51 @@
 
 /** The app bar's first tab: every app at once. */
 export const ALL = 'all';
-/** How many replies each app shows while every app is on screen. */
+/** How many conversations each app shows while every app is on screen. */
 export const PEEK = 2;
+/** How many of a conversation's newest replies a chosen app shows, read or not. */
+export const SAID = 3;
 
 /** The apps the user has not unticked in the setup view, in their fixed order. */
 export const shownApps = (state) => state.apps.filter((app) => !state.settings.hidden[app.id]);
 
 const newestFirst = (a, b) => b.at - a.at;
 
-/** One group per shown app that has replies: all of them when the app is chosen, the newest few otherwise. */
+/**
+ * Replies as conversations: the one that spoke last comes first, and inside one the newest
+ * reply. A reply that names no conversation is one of its own.
+ */
+function conversations(replies) {
+  const talks = new Map();
+  for (const reply of [...replies].sort(newestFirst)) {
+    const key = reply.thread || reply;
+    talks.set(key, [...(talks.get(key) ?? []), reply]);
+  }
+  return [...talks.values()];
+}
+
+/**
+ * The replies of a conversation that get a line: its newest `least`, every one still unread (so
+ * what the app bar counts can be found), and the open one (so that reading it does not take it away).
+ */
+const spoken = (talk, least, openReply) => talk.filter((reply, at) => at < least || reply.unread || reply.id === openReply);
+
+/**
+ * One group per shown app that has replies. Its rows are the lines of its conversations, one
+ * conversation after the other; the first line of each is its `head`. A chosen app shows all its
+ * conversations, and of each its newest SAID replies; with every app on screen each shows its
+ * newest few, and of each only the newest reply. What is unread or open is shown either way.
+ */
 export function groups(state) {
   const { app: chosen, openReply } = state.ui;
+  const least = chosen === ALL ? 1 : SAID;
   return shownApps(state)
     .map((app) => {
-      const mine = state.replies.filter((reply) => reply.app === app.id).sort(newestFirst);
-      const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).map((reply) => {
+      const mine = conversations(state.replies.filter((reply) => reply.app === app.id));
+      const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).flatMap((talk) => spoken(talk, least, openReply).map((reply, at) => {
         const open = reply.id === openReply;
-        return { ...reply, open, lit: reply.unread || open, appName: app.name };
-      });
+        return { ...reply, open, lit: reply.unread || open, appName: app.name, head: at === 0 };
+      }));
       return { app, rows, shown: chosen === ALL || chosen === app.id };
     })
     .filter((group) => group.rows.length > 0);
@@ -38,12 +65,20 @@ export function tabs(state, hasUsage) {
   ];
 }
 
+/** The replies with `id` read, and with it what its conversation had said before: those lines may not even be on screen. */
+function readUpTo(replies, id) {
+  const last = replies.find((reply) => reply.id === id);
+  if (!last) return replies;
+  const earlier = (reply) => Boolean(last.thread) && reply.app === last.app && reply.thread === last.thread && reply.at < last.at;
+  return replies.map((reply) => (reply.unread && (reply.id === id || earlier(reply)) ? { ...reply, unread: false } : reply));
+}
+
 /** The state after a reply was opened or shut. Opening a reply is reading it. */
 export function toggleReply(state, id) {
   const opening = state.ui.openReply !== id;
   return {
     ...state,
-    replies: opening ? state.replies.map((reply) => (reply.id === id ? { ...reply, unread: false } : reply)) : state.replies,
+    replies: opening ? readUpTo(state.replies, id) : state.replies,
     ui: { ...state.ui, openReply: opening ? id : null },
   };
 }
@@ -52,7 +87,7 @@ export function toggleReply(state, id) {
 export function leaveFor(state, id) {
   return {
     ...state,
-    replies: state.replies.map((reply) => (reply.id === id ? { ...reply, unread: false } : reply)),
+    replies: readUpTo(state.replies, id),
     ui: { ...state.ui, openReply: state.ui.openReply === id ? null : state.ui.openReply },
   };
 }

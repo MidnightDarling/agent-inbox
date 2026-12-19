@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL, PEEK, drumSlot, groups, leaveFor, receive, setHidden, tabs, toggleReply } from '../scripts/model/inbox.js';
+import { ALL, PEEK, SAID, drumSlot, groups, leaveFor, receive, setHidden, tabs, toggleReply } from '../scripts/model/inbox.js';
 import { NOW, state } from './helpers.js';
 
 test('with every app on screen each app shows only its newest replies', () => {
@@ -72,4 +72,73 @@ test('the drum shows the current word with its neighbours above and below', () =
   assert.deepEqual([0, 1, 2].map((index) => drumSlot(index, 0)), [0, 1, -1]);
   assert.deepEqual([0, 1, 2].map((index) => drumSlot(index, 1)), [-1, 0, 1]);
   assert.deepEqual([0, 1, 2].map((index) => drumSlot(index, 2)), [1, -1, 0]);
+});
+
+// Three conversations of one app: `a` has four replies, of which the two oldest are unread; `b`
+// and `c` have one each. They were written in turns, so by time alone they lie mixed together.
+const said = (id, thread, age, unread = false) => ({ id, app: 'claude', thread, at: NOW - age, unread, title: thread, body: id, full: null, steps: [], agent: null });
+const talks = (ui = {}) => state({ replies: [
+  said('a4', 'a', 10), said('b1', 'b', 20), said('a3', 'a', 30), said('c1', 'c', 40), said('a2', 'a', 50, true), said('a1', 'a', 60, true),
+], ui });
+const lines = (rows) => rows.map((row) => `${row.id}${row.head ? '*' : ''}`);
+
+test('the replies of one conversation stay together, under the newest of them', () => {
+  const [claude] = groups(talks({ app: 'claude' }));
+  // Conversations by their newest reply; inside one, newest first. Only the first line is the head.
+  assert.deepEqual(lines(claude.rows), ['a4*', 'a3', 'a2', 'a1', 'b1*', 'c1*']);
+});
+
+test('a conversation shows only its newest few replies once they are read', () => {
+  const [claude] = groups(state({ replies: [said('r5', 'r', 10), said('r4', 'r', 20), said('r3', 'r', 30), said('r2', 'r', 40), said('r1', 'r', 50)], ui: { app: 'claude' } }));
+  assert.deepEqual(lines(claude.rows), ['r5*', 'r4', 'r3']);
+  assert.equal(claude.rows.length, SAID);
+});
+
+test('every unread reply of a conversation on screen has a line, so the count in the app bar can be found', () => {
+  const many = state({ replies: [1, 2, 3, 4, 5].map((n) => said(`m${6 - n}`, 'm', n * 10, true)) });
+  for (const ui of [{ app: 'claude' }, {}]) {
+    const [claude] = groups({ ...many, ui: { ...many.ui, ...ui } });
+    assert.deepEqual(lines(claude.rows), ['m5*', 'm4', 'm3', 'm2', 'm1']);
+  }
+  assert.equal(tabs(many, () => true).find((tab) => tab.id === 'claude').count, 5);
+});
+
+test('a line that is opened stays on screen, though it is read now', () => {
+  // With every app on screen an older line is there only because it is unread, and opening it reads it.
+  const [claude] = groups(toggleReply(talks(), 'a2'));
+  assert.deepEqual(lines(claude.rows), ['a4*', 'a2', 'b1*']);
+  assert.equal(claude.rows.find((row) => row.id === 'a2').open, true);
+});
+
+test('with every app on screen a conversation shows its newest reply and what is still unread', () => {
+  const [claude] = groups(talks());
+  // The newest conversations only; a3 was read and is not the newest, so it gives way to the unread ones.
+  assert.deepEqual(lines(claude.rows), ['a4*', 'a2', 'a1', 'b1*']);
+  assert.equal(new Set(claude.rows.map((row) => row.thread)).size, PEEK);
+});
+
+test('a reply that belongs to no conversation is a conversation of its own', () => {
+  const [claude] = groups(state({ ui: { app: 'claude' } }));
+  assert.deepEqual(lines(claude.rows), ['c1*', 'c2*', 'c3*']);
+});
+
+test('opening a reply also reads what the conversation said before it, and nothing else', () => {
+  const opened = toggleReply(talks(), 'a2');
+  const unread = opened.replies.filter((reply) => reply.unread).map((reply) => reply.id);
+  assert.deepEqual(unread, []);
+  const other = toggleReply(state({ replies: [said('a2', 'a', 50, true), said('a1', 'a', 60, true), said('b0', 'b', 70, true), said('a5', 'a', 5, true)] }), 'a2');
+  assert.deepEqual(other.replies.filter((reply) => reply.unread).map((reply) => reply.id), ['b0', 'a5']);
+  const left = leaveFor(talks(), 'a2');
+  assert.deepEqual(left.replies.filter((reply) => reply.unread).map((reply) => reply.id), []);
+});
+
+test('what is read with a reply stays inside its own conversation', () => {
+  const unreadAfter = (replies, id) => toggleReply(state({ replies }), id).replies.filter((reply) => reply.unread).map((reply) => reply.id);
+  // Another app may name a conversation the same way.
+  assert.deepEqual(unreadAfter([said('a2', 'a', 50, true), { ...said('g0', 'a', 60, true), app: 'gpt' }], 'a2'), ['g0']);
+  // Replies that name no conversation have nothing in common.
+  assert.deepEqual(unreadAfter(state().replies, 'c1'), ['c3', 'g1']);
+  assert.deepEqual(unreadAfter([{ ...said('n2', null, 50, true) }, { ...said('n1', null, 60, true) }], 'n2'), ['n1']);
+  // Two replies of the same moment: neither came before the other.
+  assert.deepEqual(unreadAfter([said('t2', 't', 50, true), said('t1', 't', 50, true)], 't1'), ['t2']);
 });

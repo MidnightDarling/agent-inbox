@@ -27,7 +27,11 @@ const REPLIES = [
   ['c1', 'claude', 20, true, '平台层重构', '两条分支已经接到最新提交上，63 个测试通过。', {
     full: '两条分支已经接到最新提交上，63 个测试通过。Windows 上还没有跑过，等对方确认。',
     steps: [['$', '跑了全部测试', '41s'], ['<', '读了 system_macos.py', '0.9s']],
+    thread: 'demo-platform',
   }],
+  // Two more replies of the same conversation, to show how a conversation keeps its replies together.
+  ['c1b', 'claude', 9 * MINUTE, true, '平台层重构', '托盘图标换成了菜单栏图标，深色和浅色下都看得清。', { thread: 'demo-platform' }],
+  ['c1c', 'claude', 50 * MINUTE, false, '平台层重构', '先把和窗口无关的部分拆出来了，一共七个模块。', { thread: 'demo-platform' }],
   ['c2', 'claude', 4 * MINUTE, false, '引导界面效果图', '标志改成由字符组成，点亮时逐行打印成实心。', {
     full: '标志改成由字符组成，点亮时逐行打印成实心。连接时字符会向外荡开一圈，应用的名字在按钮上一格一格解码出来。',
     steps: [['<', '读了引导页画板', '0.8s'], ['$', '渲染了 6 张定格截图', '12s']],
@@ -77,6 +81,7 @@ const USAGE = {
 const reply = (now, [id, app, age, unread, title, body, extras]) => ({
   id,
   app,
+  thread: extras.thread ?? null,
   at: now - age,
   unread,
   title,

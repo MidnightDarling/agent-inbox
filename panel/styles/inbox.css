@@ -1,4 +1,5 @@
-/* The reply list: one line per reply, which unfolds into what the agent did and said. */
+/* The reply list: one line per reply, which unfolds into what the agent did and said. The
+   replies of one conversation stand together beside one figure (see reply.css). */
 .grp.shut {
   opacity: 0;
 }
