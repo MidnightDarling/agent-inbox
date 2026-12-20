@@ -26,7 +26,7 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 ## Repository layout
 
-The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files and changes no behaviour. It goes in steps: the tests of the shared readers and of the Qt panel are in `tests/` and the shared readers in `src/howlbox/` already; the Qt panel and the scripts in the root follow. This section says where things are today and where they will be afterwards.
+The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files. What the programs do stays the same. What changes is a path that a person typed into their own settings, such as the status line command for usage; the changelog names each one. It goes in steps: the tests of the shared readers and of the Qt panel are in `tests/` and the shared readers in `src/howlbox/` already; the Qt panel and the scripts in the root follow. This section says where things are today and where they will be afterwards.
 
 ### Where things are today
 
