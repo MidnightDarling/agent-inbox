@@ -118,10 +118,22 @@ class TestHowlParserAndGallery(unittest.TestCase):
         self.assertFalse(howl_parser.validate_piece(huge_hold).ok)
 
         monumental = howl_parser.parse_piece(
-            "# title: Leviathan\n# author: Gemini\n# wake: settle\n---\n" + ("░" * 180 + "\n") * 120
+            "# title: Leviathan\n# author: Gemini\n# wake: settle\n# note: I drew the dark first.\n---\n"
+            + ("░" * 340 + "\n") * 230
         )
-        self.assertTrue(howl_parser.validate_piece(monumental).ok)
-        self.assertEqual(monumental.wake, "settle")
+        rep_monumental = howl_parser.validate_piece(monumental)
+        self.assertTrue(rep_monumental.ok)
+        self.assertEqual(rep_monumental.warnings, [])
+        self.assertEqual((monumental.cols, monumental.rows, monumental.wake, monumental.note), (340, 230, "settle", "I drew the dark first."))
+
+        long_kinetic = howl_parser.parse_piece(
+            "# title: Storm\n# author: Claude Fable 5.2\n# mode: frames\n---\n"
+            + "\n".join(f"=== FRAME 80ms ===\n▞▚ {idx}" for idx in range(150))
+        )
+        rep_kinetic = howl_parser.validate_piece(long_kinetic)
+        self.assertTrue(rep_kinetic.ok)
+        self.assertEqual(rep_kinetic.warnings, [])
+        self.assertEqual(len(long_kinetic.frames), 150)
 
         lead_hold = howl_parser.parse_piece(
             "# title: T\n# author: Gemini\n# mode: frames\n---\n=== FRAME 1500ms ===\n[a]\n=== FRAME 800ms ===\n[b]\n"
@@ -307,13 +319,20 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 self.assertEqual(howl_gallery.main(["deposit", str(crooked), "--gallery-dir", str(gal)]), 0)
             self.assertIn("ragged box border", dep_err.getvalue())
 
-            # Dropping a brand-new file directly into the gallery folder puts it ahead of older entries in `show`.
+            # Dropping a brand-new file directly into the gallery folder puts it ahead of older entries in `show`,
+            # and `show` pairs it with a second voice by a different author unless `--one` is requested.
             dropped = gal / "dropped-later.howl.txt"
             dropped.write_text("# title: Dropped Later\n# author: Gemini\n---\n░░▓▓██\n", encoding="utf-8")
             show_out = io.StringIO()
             with mock.patch("sys.stdout", show_out):
                 self.assertEqual(howl_gallery.main(["show", "--gallery-dir", str(gal)]), 0)
             self.assertIn("Dropped Later", show_out.getvalue())
+            self.assertIn("─" * 40, show_out.getvalue())
+
+            one_out = io.StringIO()
+            with mock.patch("sys.stdout", one_out):
+                self.assertEqual(howl_gallery.main(["show", "--one", "--gallery-dir", str(gal)]), 0)
+            self.assertNotIn("─" * 40, one_out.getvalue())
 
             # 5. Direct manual edit of an indexed .howl.txt refreshes compiled frames on sync.
             moon_file = gal / "moon.howl.txt"

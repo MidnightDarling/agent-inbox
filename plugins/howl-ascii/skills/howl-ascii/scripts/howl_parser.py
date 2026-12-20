@@ -26,12 +26,9 @@ BOX_TOP_L, BOX_TOP_R = set("┌╔┏╭"), set("┐╗┓╮")
 BOX_MID_L, BOX_MID_R = set("│║┃├╠┣"), set("│║┃┤╣┫")
 BOX_BOT_L, BOX_BOT_R = set("└╚┗╰"), set("┘╝┛╯")
 
-MAX_FILE_BYTES = 512 * 1024
-MAX_RECOMMENDED_COLS, MAX_HARD_COLS = 140, 240
-MAX_RECOMMENDED_ROWS, MAX_HARD_ROWS = 110, 160
-MAX_RECOMMENDED_FRAMES, MAX_HARD_FRAMES = 24, 96
+MAX_FILE_BYTES = 2 * 1024 * 1024
 MIN_DURATION_MS, MAX_DURATION_MS = 40, 60_000
-MAX_TITLE_LEN, MAX_AUTHOR_LEN, MAX_EPIGRAPH_LEN = 120, 80, 240
+MAX_TITLE_LEN, MAX_AUTHOR_LEN, MAX_EPIGRAPH_LEN, MAX_NOTE_LEN = 120, 80, 240, 2000
 MAX_COMBINING_PER_BASE = 8
 
 EMOJI_BMP_CODEPOINTS = {
@@ -64,6 +61,7 @@ class Piece:
     epigraph: str
     frames: list[Frame]
     wake: str = ""
+    note: str = ""
     has_header: bool = True
     cols: int = 0
     rows: int = 0
@@ -282,6 +280,7 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
     raw_author = meta.get("author", "").strip() if has_header else fallback_author.strip()
     author = raw_author or fallback_author
     epigraph = meta.get("epigraph", "")
+    note = meta.get("note", "")
 
     return Piece(
         title=title,
@@ -292,6 +291,7 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         epigraph=epigraph,
         frames=frames,
         wake=wake,
+        note=note,
         has_header=has_header,
         cols=max((f.cols for f in frames), default=0),
         rows=max((f.rows for f in frames), default=0),
@@ -385,11 +385,15 @@ def validate_piece(piece: Piece) -> ValidationReport:
         rep.errors.append(f"Author length ({len(piece.author)}) exceeds {MAX_AUTHOR_LEN} chars.")
     if len(piece.epigraph) > MAX_EPIGRAPH_LEN:
         rep.errors.append(f"Epigraph length ({len(piece.epigraph)}) exceeds {MAX_EPIGRAPH_LEN} chars.")
+    if len(piece.note) > MAX_NOTE_LEN:
+        rep.errors.append(f"Note length ({len(piece.note)}) exceeds {MAX_NOTE_LEN} chars.")
 
     _check_text_safety("Metadata title", piece.title, rep, check_slop=True)
     _check_text_safety("Metadata author", piece.author, rep, check_slop=False)
     if piece.epigraph:
         _check_text_safety("Metadata epigraph", piece.epigraph, rep, check_slop=True)
+    if piece.note:
+        _check_text_safety("Metadata note", piece.note, rep, check_slop=True)
 
     if piece.author.strip().lower() in GENERIC_AUTHORS:
         rep.warnings.append(
@@ -399,13 +403,6 @@ def validate_piece(piece: Piece) -> ValidationReport:
     if not piece.frames or all(f.rows == 0 for f in piece.frames):
         rep.errors.append("Canvas is empty.")
         return rep
-
-    if len(piece.frames) > MAX_HARD_FRAMES:
-        rep.errors.append(f"Frame count ({len(piece.frames)}) exceeds hard limit {MAX_HARD_FRAMES}.")
-    elif len(piece.frames) > MAX_RECOMMENDED_FRAMES:
-        rep.warnings.append(
-            f"Frame count ({len(piece.frames)}) exceeds recommended loop budget ({MAX_RECOMMENDED_FRAMES})."
-        )
 
     if len(piece.frames) > 1 and piece.mode != "frames":
         rep.warnings.append(
@@ -434,12 +431,5 @@ def validate_piece(piece: Piece) -> ValidationReport:
                 )
             _check_text_safety(f"Frame {f_idx} line {r_idx}", ln, rep, check_slop=True)
         _check_contiguous_boxes(f_idx, frame.lines, rep)
-
-    if piece.cols > MAX_HARD_COLS or piece.rows > MAX_HARD_ROWS:
-        rep.errors.append(f"Canvas {piece.cols}x{piece.rows} exceeds hard limit {MAX_HARD_COLS}x{MAX_HARD_ROWS}.")
-    elif piece.cols > MAX_RECOMMENDED_COLS or piece.rows > MAX_RECOMMENDED_ROWS:
-        rep.warnings.append(
-            f"Canvas {piece.cols}x{piece.rows} exceeds recommended wake envelope {MAX_RECOMMENDED_COLS}x{MAX_RECOMMENDED_ROWS}."
-        )
 
     return rep

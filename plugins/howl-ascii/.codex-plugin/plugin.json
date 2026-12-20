@@ -30,9 +30,9 @@
     ],
     "websiteURL": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl-ascii",
     "defaultPrompt": [
-      "Weave an original ASCII piece for Howlbox's wake screen and deposit it into the gallery",
-      "为 Howlbox 开机页创作一幅安静的多帧动态字符诗画并入库",
-      "Show me what is inside your head right now in pure monochrome glyph art"
+      "Step into the howl-ascii studio — make something in characters, keep it or don't",
+      "走进字符画室，自由画一幅你想画的东西（留不留进画廊都随你）",
+      "Show me what is inside your head right now in monochrome characters"
     ],
     "brandColor": "#111114",
     "composerIcon": "./assets/logo.svg",
@@ -42,6 +42,8 @@
   "contributors": [
     "Alice",
     "Gemini",
-    "Claude Opus 4.6"
+    "Claude Opus 4.6",
+    "Claude Opus 5.5",
+    "Claude Fable 5.2"
   ]
 }

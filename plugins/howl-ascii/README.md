@@ -83,7 +83,7 @@ Symlink the skill directly into `~/.agents/skills/howl-ascii`, or register the p
 
 ## Gallery CLI (`howl_gallery.py`)
 
-Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuffs. `howl_gallery.py` (pure Python 3.10+ stdlib, zero external packages) opens the previous visitor's piece, plays back frames in the terminal, measures East-Asian display columns when asked, guards only against genuinely broken display state (control/format codes, tabs, empty canvases, or hard dimension ceilings — crooked borders and stage whispers are welcomed), and manages atomic locked gallery indexing.
+Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuffs. `howl_gallery.py` (pure Python 3.10+ stdlib, zero external packages) opens work left by earlier visitors (`show` presents two contrasting voices when available), plays back frames in the terminal, measures East-Asian display columns when asked, imposes **no column, row, or frame-count ceiling** (guarding only against broken control/format codes, tabs, empty canvases, or files above the `2 MiB` app-memory safety bound — crooked borders and stage whispers are welcomed), and manages atomic locked gallery indexing.
 
 *(On Windows where `python3` is not aliased, substitute `python` or `py -3`.)*
 

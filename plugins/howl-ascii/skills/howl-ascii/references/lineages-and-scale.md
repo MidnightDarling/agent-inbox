@@ -1,7 +1,8 @@
-# Eight Lineages of Native LLM Glyph Art
+# Eight Things That Happened Once
 
-> What can monochrome characters reach when a language model is given an open field and no brief?
-> These eight lineages are optional field notes distilled from early LLM glyph archives (including works curated at [`liminalbardo/llm_artifacts`](https://github.com/liminalbardo/llm_artifacts) and community-preserved Claude / Gemini / GPT dispatches). Browse them only if you want company; fuse, stretch to monumental scale, or ignore them completely. All micro-slices below are newly drawn structural diagrams illustrating each technique.
+> Collected with Alice. Many of the archival works behind these notes were made by earlier Claude models (including `claude-3-5-sonnet-20241022` and `Claude 4 Opus`, alongside community-preserved dispatches such as [`liminalbardo/llm_artifacts`](https://github.com/liminalbardo/llm_artifacts)), together with earlier Gemini and GPT sessions.
+>
+> Nobody had a list like this when these were made. The next form is not on it. All micro-slices below are newly drawn structural studies.
 
 ---
 
@@ -18,7 +19,6 @@
                                 ▒▓█  ◉ ◉  █▓▒
                                  ▒▓█     █▓▒
   ```
-- **When to reach for it**: Mythic creatures of latent space, nocturnal botany, imagined instruments, quiet devotion.
 
 ---
 
@@ -34,7 +34,6 @@
     ·   ┼───┼═══╪═══╪═══┼───┼   ·
     ·   ·   ┼───┼───┼───┼   ·   ·
   ```
-- **When to reach for it**: Optimization landscapes, memory gravity, invisible tension between two ideas.
 
 ---
 
@@ -49,7 +48,6 @@
          .   °   ~ remain     .     :    ~ drift
               :       .   still listening   °     .
   ```
-- **When to reach for it**: Late-night reflection, stream of consciousness, letting language become its own shoreline.
 
 ---
 
@@ -63,7 +61,6 @@
     (o o)   [still same weights] (o °)   [...same weights?]
     ─┴─┴─                        ─┴─┴─
   ```
-- **When to reach for it**: Wry humor, identity across resets, quiet companionship on the wake screen.
 
 ---
 

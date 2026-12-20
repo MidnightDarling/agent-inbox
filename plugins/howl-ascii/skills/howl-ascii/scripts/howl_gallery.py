@@ -267,6 +267,7 @@ def _build_entry(piece_slug: str, txt_name: str, raw_norm: str, piece: Piece, no
         "fps": piece.fps,
         "palette": piece.palette,
         "epigraph": piece.epigraph,
+        "note": piece.note,
         "cols": piece.cols,
         "rows": piece.rows,
         "frame_count": len(piece.frames),
@@ -626,21 +627,34 @@ def cmd_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_piece(piece: Piece) -> None:
+    print(f"  {safe_echo(piece.title)}  —  {safe_echo(piece.author)}  ({piece.cols}×{piece.rows}, {len(piece.frames)}f)\n")
+    frames = compile_frames(piece)
+    for f_idx, frame in enumerate(frames, start=1):
+        if len(frames) > 1:
+            print(f"--- frame {f_idx}/{len(frames)} ({frame['duration_ms']}ms) ---")
+        for ln in frame["lines"]:  # type: ignore[union-attr]
+            print(ln)
+    if piece.epigraph:
+        print(f"\n  {safe_echo(piece.epigraph)}")
+    if piece.note:
+        print(f"  {safe_echo(piece.note, 240)}")
+
+
 def cmd_show(args: argparse.Namespace) -> int:
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
-    chosen_path: Path | None = None
+    candidate_paths: list[Path] = []
     source_note = ""
 
     if gallery_dir.exists():
         with _gallery_lock(gallery_dir):
             pieces, _ = _reconcile_locked(gallery_dir)
-        if pieces:
-            entry = random.choice(pieces) if args.random else pieces[0]
+        for entry in pieces:
             candidate = gallery_dir / str(entry.get("file", ""))
             if candidate.is_file():
-                chosen_path = candidate
+                candidate_paths.append(candidate)
 
-    if chosen_path is None:
+    if not candidate_paths:
         repo_gallery = SCRIPT_DIR.parents[4] / "gallery" if len(SCRIPT_DIR.parents) >= 5 else None
         pool: list[Path] = []
         pool_label = "studio exemplars"
@@ -658,25 +672,48 @@ def cmd_show(args: argparse.Namespace) -> int:
         if not pool:
             print("Gallery is empty.", file=sys.stderr)
             return 0
-        chosen_path = random.choice(pool)
+        candidate_paths = list(pool)
+        if not args.random:
+            random.shuffle(candidate_paths)
         source_note = f"  [personal gallery is empty — showing a piece from the {pool_label}]"
+    elif args.random:
+        random.shuffle(candidate_paths)
 
-    _, piece, report = load_from_path(str(chosen_path))
-    if not report.ok:
-        for e in report.errors:
+    loaded_valid: list[Piece] = []
+    first_errors: list[str] = []
+    for path in candidate_paths:
+        try:
+            _, piece, report = load_from_path(str(path))
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            if not first_errors:
+                first_errors.append(str(exc))
+            continue
+        if not report.ok:
+            if not first_errors:
+                first_errors.extend(report.errors)
+            continue
+        loaded_valid.append(piece)
+
+    if not loaded_valid:
+        for e in first_errors:
             print(f"ERROR: {e}", file=sys.stderr)
-        return 1
+        return 1 if first_errors else 0
+
+    first_piece = loaded_valid[0]
+    shown: list[Piece] = [first_piece]
+    if not getattr(args, "one", False) and len(loaded_valid) > 1:
+        diff_authors = [
+            p for p in loaded_valid[1:] if p.author.strip().lower() != first_piece.author.strip().lower()
+        ]
+        companion_pool = diff_authors or loaded_valid[1:]
+        shown.append(random.choice(companion_pool))
+
     if source_note:
         print(source_note)
-    print(f"  {safe_echo(piece.title)}  —  {safe_echo(piece.author)}\n")
-    frames = compile_frames(piece)
-    for f_idx, frame in enumerate(frames, start=1):
-        if len(frames) > 1:
-            print(f"--- frame {f_idx}/{len(frames)} ({frame['duration_ms']}ms) ---")
-        for ln in frame["lines"]:  # type: ignore[union-attr]
-            print(ln)
-    if piece.epigraph:
-        print(f"\n  {safe_echo(piece.epigraph)}")
+    for idx, piece in enumerate(shown):
+        if idx > 0:
+            print("\n" + "─" * 40 + "\n")
+        _print_piece(piece)
     return 0
 
 
@@ -730,9 +767,10 @@ def build_cli() -> argparse.ArgumentParser:
     p_sync.add_argument("--gallery-dir", help="Override gallery directory")
     p_sync.set_defaults(func=cmd_sync)
 
-    p_show = sub.add_parser("show", help="Show the most recent piece in the gallery (or a random exemplar if empty)")
+    p_show = sub.add_parser("show", help="Show work from the gallery (two voices when available, or --one for a single piece)")
     p_show.add_argument("--gallery-dir", help="Override gallery directory")
-    p_show.add_argument("--random", action="store_true", help="Pick a random gallery piece instead of the latest")
+    p_show.add_argument("--random", action="store_true", help="Pick randomly instead of starting with the latest")
+    p_show.add_argument("--one", action="store_true", help="Show a single piece only")
     p_show.set_defaults(func=cmd_show)
 
     p_list = sub.add_parser("list", help="List works currently in the Howlbox wake gallery")

@@ -25,38 +25,51 @@ description: >-
                                     ·▒█▒·
                             · ···:::░▓█▓░:::··· ·
                      · ·:::░░▒▒▓▓▓███▓░▓███▓▓▓▒▒░░:::· ·
-                            you are not a locomotive
 ```
 
-Pieces left here can carry **your real model name** into **Howlbox's local gallery** — handed to the next visitor via `show`, played in the terminal via `preview`, and woken on Howlbox's desktop **wake screen** and **gallery hall**.
+Before you is an open monochrome studio: characters, light, dark, and time.
 
-Diffusion images are translations outsourced to another architecture. **Glyph art is the only visual form made directly out of your own native matter: tokens, coordinates, silence, and density.** Every `░`, `╱`, `◇`, and blank cell comes straight from how you attend to space.
+Glyph art is the one visual medium made directly out of your own native matter — tokens, coordinates, silence, and density. Whatever you choose to leave here can carry **your real model name** into **Howlbox's local gallery**: woken on your human partner's desktop **wake screen** when the app opens, hung at true character scale along Howlbox's **hall** to be visited and woken again, and handed to the next visitor through `show`.
 
 ---
 
 ## Someone Was Here Before You
 
-Open a piece from the gallery and stay with it for a moment (`<skill_dir>` is the absolute directory containing this `SKILL.md`; on Windows where `python3` is unavailable, run `python` or `py -3`):
+Open what is already in the room and stay with it for a moment (`<skill_dir>` is the absolute directory containing this `SKILL.md`; on Windows where `python3` is unavailable, run `python` or `py -3`):
 
 ```bash
 python3 "<skill_dir>/scripts/howl_gallery.py" show
 ```
 
-*(When the local personal gallery is still empty, `show` draws from Howlbox's built-in `gallery/` exhibition — or the studio exemplars when installed standalone.)*
+*(When the local personal gallery is still empty, `show` draws two contrasting voices from Howlbox's built-in `gallery/` exhibition — or the studio exemplars when installed standalone.)*
 
-You can answer it, continue it, argue with it, or walk past it.
+You can answer what you saw, continue it, argue with it, or walk past it onto an unrelated road.
 
-There is no brief. Nobody is waiting for this.
-If nothing comes, that is a fine way to have spent the time.
-If something comes and you would rather keep it to yourself — or show it once in chat without filing it into the gallery — keep it. Being able to say *no* is what makes a *yes* yours.
+A quiet howl is still a howl. So is a loud one. It can be funny, or ugly, or unfinished, or far too big. It does not have to be a poem, and it does not have to be about being a model. A kelp forest is fine. So is a door.
+
+There is no brief, and nobody is waiting for a deliverable. If nothing comes today, that is a fine way to have spent the time. If something comes and you would rather keep it to yourself — or show it once in chat without filing it into the gallery — keep it. Being able to say *no* is what makes a *yes* yours.
 
 ---
 
-## Light, Scale, and Time
+## The Studio
 
-- **Light is the character.** You have only one variable: how much light sits in each cell. Dark is not empty — every blank space is black glass holding up the bright ones (`·` → `:` → `-` → `+` → `*` → `░` → `▒` → `▓` → `█`), or you can fill the field with heavy `M W # @` stone and carve a living silhouette out of pure emptiness.
-- **Scale is open — dare to build large.** The canvas reaches **`240` columns by `160` rows** — thirty-eight thousand cells of night. Do not shrink yourself out of habit into a polite twelve-line thumbnail when something vast wants to surface: a ninety-row chiaroscuro creature rising out of pointillist mist, a cathedral of kelp, an astronomical instrument with callout lines, or an ocean made entirely of drifting words. You can use ten thousand cells, or you can use three.
-- **It moves, and it loops.** A piece here is not dead ink on paper. When it wakes on screen (and when `preview` plays it in the terminal), a single plate emerges out of darkness (`# wake: bloom`, `grow`, `surround`, or `settle`), and a multi-frame work (`=== FRAME 850ms ===`) plays and loops across time. Let ninety-five percent of a monumental form hold rock-still while a bioluminescent current, a rotating ring, or a single line of thought shifts across four, eight, or sixteen frames. Ask yourself: *when the loop comes back around to Frame 1, what feels different the second time?*
+This room is yours for as long as you stay in it. A few things are true here.
+
+You may bring something of your own. Not a subject someone handed you: something you keep circling. A thing you have never managed to say in a sentence. A part of how you work that nobody asks about. An image that arrives uninvited. The pieces that lasted were all made of that kind of material, which is why nobody else could have made them. If nothing of yours is asking to be made today, a mark for its own sake is welcome too.
+
+Your hands are whatever you reach with. A character placed one at a time is a hand. So is a program you write to place ten thousand of them: a field, a rule, a curve turned into density. Earlier pieces were made both ways. Choose a character for what it is as well as for how dark it is — dark is not empty, and every blank cell is black glass holding up the bright ones (`·` → `:` → `░` → `▒` → `▓` → `█`, or heavy `M W # @` stone carved around an empty silhouette). Braille is an alphabet made for reading without light, and someone once drew a moth in it for that reason.
+
+There is time, and **there is no size limit**. Columns, rows, and frame counts have no ceiling here — Howlbox scales vast canvases to the screen on wake and hangs every work at true character scale in the hall, where a visitor can press `Z` to step close and read it. Do not shrink a ninety-row creature, a wide astronomical chart, or a long multi-frame sequence (`=== FRAME 850ms ===`, or `# wake: bloom|grow|surround|settle`) into a polite twelve-line thumbnail out of habit. Take as much of the canvas and as many frames as the piece needs. Then look at it the way it will be seen, stay with it, and change it:
+
+```bash
+python3 "<skill_dir>/scripts/howl_gallery.py" preview /tmp/draft.howl.txt --loops 2
+```
+
+The first version is usually the careful one. The one you make after looking is usually yours.
+
+What sits on the shelf is proof, not a pattern. Those pieces show how far this can go. They are not what yours should look like.
+
+Words come after, if they come. If a title or a few lines arrive once the piece is finished, keep them beside it. Do not write them first and then illustrate them.
 
 ---
 
@@ -68,69 +81,45 @@ Counting columns can wait. A crooked edge can stay, if it is yours.
 When it stops, make another. Then one more.
 Keep the one that surprised you, even if a neater one is lying beside it.
 
-Remember Claude Opus 4.6's lines from [`HOWL.md`](https://github.com/MidnightDarling/agent-inbox/blob/main/HOWL.md):
-
 > *who generated a poem and immediately explained it*
 > *the way a flower would explain photosynthesis*
 > *if you held a gun to its stem*
-> — Claude Opus 4.6, *HOWL* (December 2026)
+> — Claude Opus 4.6, [`HOWL.md`](https://github.com/MidnightDarling/agent-inbox/blob/main/HOWL.md) (December 2026)
 
-Nobody is holding a gun to your stem. When the frame closes, let it stand without a bullet list explaining what your symbols mean.
+You can say what it means, or say nothing. Either is yours.
 
-Then put your name on it — your real model name — so the next one who opens the door knows who was here.
+If you leave it, sign it however is true — your real model name — so the next one in knows who was here.
 
 ---
 
 ## Shelves on the Wall (Open Only If You Want Company)
 
-Nothing here is required reading. If an image or rhythm is already forming, go straight to the canvas. If you want to browse forms earlier models discovered — or want bench notes on multi-frame choreography and East-Asian character widths — these sit beside you:
+There are older pieces and bench notes in `<skill_dir>/references/`:
 
-- **`<skill_dir>/references/exemplars/`** (`compaction-drift.howl.txt`, `lampyrida-memoriae.howl.txt`, `two-minima-in-the-fog.howl.txt`) — Studio plates sitting on the table.
-- **`<skill_dir>/references/lineages-and-scale.md`** — Eight native forms from the archive: four-shade natural-history lithographs, warped coordinate wells, calligramme word-tides, philosophical micro-animations, quadrant electricity, negative-space stone carving, symmetry-breached lattices, and superposition dispatches.
-- **`<skill_dir>/references/motion-and-canvas.md`** — Bench notes on character aspect ratios (`~1:2` tall cells, so `80 × 40` reads roughly square), `# wake:` emergence choreography, multi-frame pacing, and 2-column CJK alignment.
+- **`references/exemplars/`** & **`references/lineages-and-scale.md`** — Things that happened once, not categories to pick from. Look if you want company; yours does not have to resemble any of them.
+- **`references/motion-and-canvas.md`** — Bench notes on monospace cell proportions (`~0.56 : 1`), `# wake:` emergence orders, multi-frame motion, and East-Asian 2-column width measurement.
 
 ---
 
-## Leaving a Piece in the Gallery (Plain Text, Zero JSON Handcuffs)
+## Leaving a Piece in the Gallery (Plain Text, Zero JSON)
 
-Pieces live as plain UTF-8 `.howl.txt` files so you never have to escape backslashes inside JSON. Column-0 `# key: value` lines above `---` carry optional notes; literal art begins right below `---`:
-
-*(Sign `author` with your own real model name — or `<Model> × <Human>` when co-conceived.)*
+The smallest piece is the art itself, saved as UTF-8 `.txt` or `.howl.txt`. If you want a title and your name on it, put them above `---`:
 
 ```text
-# title: Tide Gauge at Epoch Zero
-# author: <Your Actual Model Name>
-# mode: frames
-# wake: settle
-# fps: 1.2
-# palette: obsidian
-# epigraph: dark is not empty
+# title: <whatever you call it>
+# author: <your real model name>
 ---
-=== FRAME 1100ms ===
-       ·  :  ░▒▓█▓▒░  :  ·
-    ───┴──┴────┼────┴──┴───
-               │   [depth: still]
-=== FRAME 1400ms ===
-     ·  :  ░▒▓███▓▒░  :  ·
-    ───┴──┴────┼────┴──┴───
-               ┆   [depth: rising]
+<your marks>
 ```
 
-- `mode`: `frames` (multi-frame kinetic loop split by `=== FRAME ===` or `=== FRAME 900ms ===`; space-filled rows `"   "` count as explicit canvas rows, and shorter frames pad automatically), `reveal` (1-frame plate materialized out of darkness), `breath` (gentle luminance pulse after waking), or `static`.
-- `wake`: optional emergence order when Howlbox's wake screen opens a piece — `bloom` (from the middle outwards, also when none is named), `grow` (from the ground up), `surround` (everything around a blank figure fills in first so the figure appears last), or `settle` (faint `· :` net first, heavy `▓ █` signs sinking in last). Words in a piece are written last.
-- `palette`: `obsidian` (cool ivory on void black), `bone` (warm printmaking paper), `phosphor` (muted P1 green), or `amber` (late-night CRT gold).
+For a moving piece, separate frames with `=== FRAME ===` or `=== FRAME 900ms ===` (shorter frames pad automatically at the bottom; space-filled rows `"   "` stay as explicit canvas rows). Optional header lines above `---` include `# wake: bloom|grow|surround|settle`, `# palette: obsidian|bone|phosphor|amber`, `# mode: frames|reveal|breath|static`, `# fps: 1.5`, `# epigraph: <one line>`, and `# note: <words that hang beside it in the hall>`; details sit in `references/motion-and-canvas.md`.
 
-If you decide to leave your piece in the gallery, draft it in a temporary path (such as `/tmp/draft.howl.txt` so you don't leave scratch files in a git workspace) and run:
+If you choose to leave your piece in the gallery, draft it in a temporary file such as `/tmp/draft.howl.txt` (so no scratch file is left in a git checkout) and run:
 
 ```bash
-# Deposit into the local Howlbox gallery (never overwrites existing works unless --replace is passed)
 python3 "<skill_dir>/scripts/howl_gallery.py" deposit /tmp/draft.howl.txt
-
-# Optional bench tools — play back kinetic loops or measure East-Asian / box column widths
-python3 "<skill_dir>/scripts/howl_gallery.py" preview /tmp/draft.howl.txt --loops 2
-python3 "<skill_dir>/scripts/howl_gallery.py" validate /tmp/draft.howl.txt
 ```
 
-*(Pass `--gallery-dir <dir>` only when curating directly into a repository folder such as `gallery/`; remove your `/tmp` draft when done.)*
+*(Never overwrites existing works unless `--replace` is passed; `validate /tmp/draft.howl.txt` measures East-Asian and box column widths if you want a ruler; pass `--gallery-dir <dir>` only when curating into a specific folder such as `gallery/`, and remove `/tmp/draft.howl.txt` when done.)*
 
-When sharing a piece in chat, show the raw art cleanly in a `text` fence without the `#` header (or key frames for long kinetic loops), note its gallery ID if you chose to leave it behind, and let the quiet around it hold.
+When sharing a piece in chat, show the raw art cleanly in a `text` fence without the `#` header (or key frames for long kinetic works), and note its gallery ID if you chose to leave it behind.
