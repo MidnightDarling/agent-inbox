@@ -3,15 +3,15 @@
 More than one panel can be open on the same folder. So every write is a change made to what the file holds at that
 moment, never a copy of what a panel read earlier, and only one panel at a time makes one.
 """
-from contextlib import suppress
 import json
+import logging
 import os
 from pathlib import Path
 import tempfile
 import threading
 
 from panel_lock import alone
-from panel_prefs import load, settings_in, written
+from panel_prefs import load, page_settings, parsed, settings_in, shown, written
 
 # The panel's own settings. The old panel's file is read once, on the first run, and never written.
 OWN = "panel.json"
@@ -27,6 +27,13 @@ class Kept:
         self.folder = folder
         own = folder / OWN
         self._prefs = load(own) if own.is_file() else load(folder / OLD)
+        # Goes up whenever this panel comes to go by other settings, so that of two sets the newer one can be told.
+        self._revision = 0
+        # What the page was last told of them, by a snapshot or by the answer to a save, and what they were at the
+        # last snapshot. Only a snapshot brings the replies and the usage that go with them.
+        self._told = self._pictured = None
+        # The kind of error the settings' file last could not be read for, so that it is written down once.
+        self._unread = None
         self._lock = threading.Lock()
         # Whether the settings could not be read again when they should have been: until they are, no vendor is asked.
         self._unsure = False
@@ -34,6 +41,28 @@ class Kept:
     def prefs(self):
         with self._lock:
             return dict(self._prefs)
+
+    def for_page(self, snapshot=False):
+        """The settings this panel goes by, and the same as the page is told them, with their number: in a `snapshot`, or on their own.
+
+        A higher number is a later set: a snapshot can reach the page after the answer to a later save, and must
+        not undo it there.
+        """
+        with self._lock:
+            self._told = shown(self._prefs)
+            if snapshot:
+                self._pictured = self._told
+            return dict(self._prefs), {**page_settings(self._prefs), "revision": self._revision}
+
+    def page_is_behind(self):
+        """Whether the page was last told other settings than this panel goes by, or has the replies and usage that went with others."""
+        with self._lock:
+            now = shown(self._prefs)
+            return now != self._told or now != self._pictured
+
+    def _go_by(self, prefs):
+        """Go by these settings from now on. Called with the settings locked."""
+        self._prefs, self._revision = prefs, self._revision + 1
 
     def _held(self, text):
         return self._prefs if text is None else settings_in(text)
@@ -46,27 +75,36 @@ class Kept:
     def renew(self):
         """Go by the settings as their file holds them now: another panel may have written them since this one read them.
 
-        A file that cannot be read is an error. The settings then stay as they were, but leave to ask a vendor may
-        have been taken back meanwhile, so no vendor is asked until the file could be read: every look tries again.
+        A file that cannot be read (OSError), or that holds no settings just then (ValueError), is an error. The
+        settings then stay as they were, but leave to ask a vendor may have been taken back meanwhile, so no vendor
+        is asked until the file could be read. No file at all is none: there is nothing in it to have missed.
         """
         with self._lock:
             try:
-                prefs = self._held(written(self.folder / OWN))
-            except OSError:
+                text = written(self.folder / OWN)
+                prefs = self._prefs if text is None else parsed(text)
+            except (OSError, ValueError):
                 self._unsure = True
                 raise
-            self._prefs, self._unsure = prefs, False
+            self._unsure = False
+            if prefs != self._prefs:
+                self._go_by(prefs)
 
-    def _sure(self):
-        """The settings to go by, and whether it is sure that they are still the file's.
+    def follow(self):
+        """Go by the settings' file as `renew` does. Answers the settings, and whether it is sure that they are the file's.
 
-        After a renewal that failed, the file is read again first. Both are answered as of one moment, so that a
-        look never uses leave it read before the settings were sure.
+        Where the file cannot be read the last known settings stand, and they are not sure. Both are answered as of
+        one moment, so that leave to ask a vendor is never used together with a certainty that came later.
         """
-        if self._unsure:
-            with suppress(OSError):
-                self.renew()
+        kind = None
+        try:
+            self.renew()
+        except (OSError, ValueError) as error:
+            kind = type(error).__name__
         with self._lock:
+            if kind and kind != self._unread:
+                logging.warning("The settings could not be read, so the last known ones stand: %s", kind)
+            self._unread = kind
             return dict(self._prefs), not self._unsure
 
     def change(self, alter):
@@ -103,4 +141,4 @@ class Kept:
         except OSError:
             Path(name).unlink(missing_ok=True)
             raise
-        self._prefs = prefs
+        self._go_by(prefs)

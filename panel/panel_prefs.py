@@ -66,13 +66,20 @@ def written(path):
         return None
 
 
+def parsed(text):
+    """The settings in what a file holds. A file that holds none, such as one that is only half written, is a ValueError."""
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("not a set of settings")
+    return data
+
+
 def settings_in(text):
     """The settings in what a file holds. Where it holds none they are empty, as they are when the panel starts on such a file."""
     try:
-        data = json.loads(text)
+        return parsed(text)
     except ValueError:
         return {}
-    return data if isinstance(data, dict) else {}
 
 
 def page_settings(prefs):
@@ -90,6 +97,11 @@ def page_settings(prefs):
         "tones": dict(zip(IDS, tones)),
         "hidden": {name: not on for name, on in zip(IDS, connected(prefs))},
     }
+
+
+def shown(prefs):
+    """What of the settings the page shows. When it changes, whoever changed it, the page is handed a new snapshot."""
+    return page_settings(prefs), allowed(prefs)
 
 
 def _tones(saved, given):

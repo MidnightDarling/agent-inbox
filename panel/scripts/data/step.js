@@ -1,7 +1,7 @@
 // Keeping the window and the page in step: what is done on the page goes to the window, and the
 // snapshots the window hands over are taken in.
 
-import { withSettings } from '../store.js';
+import { goBySettings } from '../model/inbox.js';
 import { adopt, records, settings as settingsIn } from './adopt.js';
 import { settingsKeeper } from './keeping.js';
 import { pendingReads } from './source.js';
@@ -24,7 +24,7 @@ export function inStep(store, host, whole) {
       return kept ? settingsIn(kept) : false;
     },
     current: () => store.get().settings,
-    show: (settings) => store.set((state) => withSettings(state, settings)),
+    show: (settings) => store.set((state) => goBySettings(state, settings)),
   });
   if (whole) keeper.given(store.get().settings);
   store.subscribe((state, before) => {
@@ -41,11 +41,14 @@ export function inStep(store, host, whole) {
       resting = setTimeout(keeper.keep, SAVE_REST);
     }
   });
-  return (raw) => store.set((state) => {
+  return (raw) => {
     // What is being done on the page (an open reply, a setting being changed) is left alone.
-    const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
-    if (!complete) keeper.given(next.settings);
+    store.set((state) => {
+      const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
+      return { ...next, replies: reads.over(next.replies) };
+    });
+    if (!complete) keeper.given(store.get().settings);
+    else if (raw?.settings) keeper.given(settingsIn(raw.settings));
     complete = true;
-    return { ...next, replies: reads.over(next.replies) };
-  });
+  };
 }

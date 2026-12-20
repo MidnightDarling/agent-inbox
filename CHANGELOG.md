@@ -30,6 +30,6 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Fixed
 
 - Sideways touchpad movement and the start and end of a gesture no longer move a list in the Qt panel down by one.
-- With two web panels open on the same data folder, changing a setting in one no longer undoes what was changed in the other: an app you disconnected stays disconnected, and its leave to ask its vendor for usage stays taken back. A panel that is already open takes the other one's changes over at its own next change or its next start. A setting that could not be saved goes back on the page instead of looking saved. Settings saved before this change load as they are.
+- With two web panels open on the same data folder, changing a setting in one no longer undoes what was changed in the other: an app you disconnected stays disconnected, and its leave to ask its vendor for usage stays taken back. A panel that is already open follows within a few seconds: it stops reading an app you disconnected in the other one, no longer asks that app's vendor for usage, and shows the changed settings. A setting that could not be saved goes back on the page instead of looking saved. Settings saved before this change load as they are.
 
 [Unreleased]: https://github.com/dunsberg/agent-inbox/compare/v0.7.5...MidnightDarling:agent-inbox:main
