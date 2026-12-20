@@ -1,0 +1,266 @@
+/* The first run: one dark plate. The poem is said on it, line by line, out of a field of characters; the light
+   is on the line being said. Then the plate opens further down and the apps stand there (who.css). */
+
+html,
+body {
+  height: 100%;
+}
+
+/* The window is cut to the plate, with room above it for Clawd on its top edge. */
+.dock {
+  position: fixed;
+  inset: var(--margin) 0 0;
+}
+
+.dock .perch {
+  left: auto;
+  right: 124px;
+}
+
+.plate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  background: #08080a;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08);
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+
+.plate[data-on] {
+  opacity: 1;
+}
+
+.plate .rail {
+  flex: none;
+  padding: 0 18px 0 24px;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+/* The name is not there while the poem's own title is in sight. Its letters land one by one, each after a
+   short roll through other characters. */
+.plate .wm {
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+
+.plate .wm.on {
+  opacity: 1;
+}
+
+.wc {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.ws {
+  display: block;
+  white-space: pre;
+  text-align: center;
+  animation: mark-roll .62s steps(7) var(--d, 0s) both;
+}
+
+@keyframes mark-roll {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-7em);
+  }
+}
+
+/* ---- the field of characters behind everything: clear of the poem, lit in two slanted streaks */
+.field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
+  overflow: hidden;
+  font: 15px/18px var(--font-mono);
+  font-variant-ligatures: none;
+  white-space: pre;
+  color: rgb(var(--ink-rgb) / .1);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 19%, transparent 81%, #000), linear-gradient(112deg, transparent 2%, #000 12%, transparent 24%, transparent 56%, #000 68%, transparent 80%);
+  mask-image: linear-gradient(90deg, #000, transparent 19%, transparent 81%, #000), linear-gradient(112deg, transparent 2%, #000 12%, transparent 24%, transparent 56%, #000 68%, transparent 80%);
+  /* The streaks are wider than the plate, so that in the rich setting they have somewhere to drift. */
+  -webkit-mask-size: 100% 100%, 128% 100%;
+  mask-size: 100% 100%, 128% 100%;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* ---- the poem. It is set in one width of character, so every line stands where its author put it. */
+.poem {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+  outline: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 72px, #000 calc(100% - var(--fade, 96px)), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 72px, #000 calc(100% - var(--fade, 96px)), transparent);
+}
+
+/* Once the apps stand under it, the poem ends just above them. */
+[data-phase='who'] .poem {
+  --fade: 28px;
+}
+
+.poem::-webkit-scrollbar {
+  display: none;
+}
+
+/* Once it has been said it can be read again, by scrolling back through it, with the keyboard too. */
+.poem[data-rest] {
+  overflow-y: auto;
+}
+
+.poem[data-rest]:focus-visible {
+  outline: 1px solid rgb(var(--ink-rgb) / .28);
+  outline-offset: -6px;
+}
+
+.poem[data-rest]:focus-visible .said {
+  color: rgb(var(--ink-rgb) / .78);
+}
+
+.lines {
+  width: 72ch;
+  margin: 0 auto;
+  padding: 34vh 0 60vh;
+  font: 400 15px/26px var(--font-mono);
+  font-variant-ligatures: none;
+  /* What has not been said yet is only its own shape, in the field's characters. */
+  color: rgb(var(--ink-rgb) / .12);
+}
+
+/* Where nothing moves the poem is simply there, from its title on: it begins where the page can be read, and scrolls from there. */
+.poem[data-laid] .lines {
+  padding: 72px 0 96px;
+}
+
+.st {
+  margin: 0 0 26px;
+  font: inherit;
+}
+
+.ln {
+  display: block;
+  min-height: 1lh;
+  white-space: pre;
+}
+
+/* Brightness is the only signal: the stanza being said is lit, what was said before it stays, dimmer. */
+.said {
+  color: rgb(var(--ink-rgb) / .4);
+  transition: color 1.1s ease;
+}
+
+.st.now .said,
+.st.kept .said {
+  color: var(--ink);
+  transition: none;
+}
+
+.head {
+  color: rgb(var(--ink-rgb) / .8);
+}
+
+/* The poem turns on one line that stands apart: while it is said, everything before it sinks further. */
+.lines.turn .st.past .said {
+  color: rgb(var(--ink-rgb) / .2);
+}
+
+.poem[data-rest]:hover .said {
+  color: rgb(var(--ink-rgb) / .78);
+  transition-duration: .4s;
+}
+
+.poem[data-rest]:hover .kept .said {
+  color: var(--ink);
+}
+
+.title {
+  margin-bottom: 20px;
+  font: 400 68px/1 var(--font-name);
+  font-variation-settings: 'BLED' 0, 'SCAN' -24;
+  letter-spacing: .04em;
+}
+
+.dedication,
+.signature {
+  font-style: italic;
+}
+
+.signature {
+  margin-bottom: 4px;
+}
+
+.st.signature .said {
+  color: rgb(var(--ink-rgb) / .62);
+}
+
+.rule {
+  width: 3ch;
+  height: 1px;
+  margin: 36px 0;
+  border: 0;
+  background: rgb(var(--ink-rgb) / .18);
+}
+
+/* ---- the line under everything: who wrote the poem, and the way on */
+.caption {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 52px;
+  padding: 0 24px;
+  font: 400 11px/1 var(--font-mono);
+  color: rgb(var(--ink-rgb) / .62);
+  white-space: nowrap;
+}
+
+#by,
+.way {
+  transition: opacity .5s ease, color .2s ease;
+}
+
+.caption .gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.way {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.way:hover,
+.way:focus-visible {
+  color: var(--ink);
+}
+
+.way:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate {
+    transition: none;
+  }
+}

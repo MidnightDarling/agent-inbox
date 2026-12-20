@@ -8,7 +8,7 @@ The program has not been renamed yet, so its folder and files still say `AgentIn
 
 - **Nothing is collected about you.** No statistics, no crash reports, no install number. We run no server, so there is nowhere for anything to be sent.
 - **This version does not go online.** No part of the program opens a network connection, and the web panel carries its own fonts instead of fetching them. It does not look for updates either.
-- **Connect before read.** The web panel reads an app's records only after you tick that app in its setup view.
+- **Connect before read.** The web panel reads an app's records only after you connect that app, on its first run or in its setup view.
 - **Asking a vendor is off until you switch it on, app by app.** Where a usage figure exists only on the vendor's side, the vendor's own tool is run for it, and only after you allowed it for that app. Howlbox never reads another program's saved login and never presents itself as another program.
 - **Your data stays on your computer**, in one folder that you can open, copy or delete.
 
@@ -21,6 +21,7 @@ Howlbox reads the records that these desktop apps already keep on your computer,
 - The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
 - It reads no password, token, keychain entry or browser cookie.
 - With "mark as read when viewed in the original app" on, it also reads what each app records about which conversation you opened.
+- On its first run the web panel names the apps that have records on this computer, so that you can connect them. To know which, it only asks whether each app's records are there. It opens none of them until you connect that app.
 - The web panel also reads the text art in your gallery folder, to show one piece when it starts and to hang them all in its hall. The folder is `~/Library/Application Support/Howlbox/gallery` on macOS and `%LOCALAPPDATA%\Howlbox\gallery` on Windows, or the one named by `HOWLBOX_GALLERY_DIR`. Pieces are read as plain text; a page put into that folder is never run.
 - On Windows, small helper scripts look at the other app's own window to select the conversation you clicked and to see whether a GPT question is still on screen. They never answer a question for you.
 
@@ -30,8 +31,8 @@ There are two panels in this repository, and they do not treat your apps the sam
 
 | | Web panel (`panel/`), the main one | Qt panel (`inbox.pyw`), Ming's original |
 | --- | --- | --- |
-| At first start | Reads none of your apps' records. With no app ticked, no record is opened | Reads all seven apps |
-| An app you untick | Is no longer read | Is hidden, with no sound and no badge, but its records are still read and kept |
+| At first start | Reads none of your apps' records. It looks whether each app's records are there, to name the apps you can connect, and opens no record until you connect one | Reads all seven apps |
+| An app you untick | Is no longer read. A second web panel open on the same folder stops at its next look at the records, normally within a few seconds; if the settings file cannot be read just then, as soon as it can be read again, and until then it asks no vendor for usage | Is hidden, with no sound and no badge, but its records are still read and kept |
 | Usage figures | Shown for the apps you ticked | Not shown |
 
 One thing to know when moving from the Qt panel to the web panel: at its first start the web panel takes over the settings the Qt panel saved, including which apps were ticked there. Those apps count as connected from the start. That is on purpose: an upgrade does not make you connect your apps again. Permission to ask a vendor for usage is not taken over; it stays off until you switch it on.
@@ -41,7 +42,7 @@ One thing to know when moving from the Qt panel to the web panel: at its first s
 Only the web panel shows usage.
 
 - **Claude and GPT** are read from records on your computer: the usage history Claude desktop keeps, the limits Codex writes into its own session logs, and, if you set that up yourself, the limits Claude Code hands to a status line command. Only the figures and their times are taken.
-- **Antigravity** keeps no usage on your computer. Its own command-line tool, `agy`, can ask Google for it. Howlbox offers a switch for this only if that tool is installed, and the switch is off. After you turn it on, Howlbox runs `agy usage --json`, at most once every ten minutes, and reads the answer. The tool goes online with its own login; Howlbox sends nothing itself and does not read that login. Unticking Antigravity takes the permission back, and ticking it again asks you again.
+- **Antigravity** keeps no usage on your computer. Its own command-line tool, `agy`, can ask Google for it. Howlbox offers a switch for this only if that tool is installed, in the usage view and, on the first run, as a line of its own where Antigravity is connected; the switch is off. After you turn it on, Howlbox runs `agy usage --json` once each time the panel starts and after that at most once every ten minutes, and reads the answer. The tool goes online with its own login; Howlbox sends nothing itself and does not read that login. Unticking Antigravity takes the permission back, and ticking it again asks you again.
 - **The other apps** show no usage.
 
 ## What is kept, and where
@@ -57,8 +58,10 @@ Everything Howlbox keeps is in one folder:
 | --- | --- |
 | `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. Read replies beyond the newest 100 of an app are dropped; unread ones are kept |
 | `panel.json`, `settings.json` | Your settings, for the web panel and the Qt panel |
+| `panel.lock` | Web panel only: always empty. It is held for a moment while the settings are written, so that two open panels do not write them at once |
 | `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |
 | `wake-last.txt` | Web panel only: the name of the piece the wake screen showed last |
+| `first-run-seen.txt` | Web panel only: a note that its first run was seen |
 | `claude-usage.json` | Only if you set up the status line command: Claude's usage limits and when they were recorded |
 | `icons/` | Qt panel only: icons taken from the apps installed on your computer |
 

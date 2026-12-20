@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { adopt } from '../scripts/data/adopt.js';
+import { applied } from '../scripts/data/keeping.js';
+import { inStep } from '../scripts/data/step.js';
+import { createStore, withSettings } from '../scripts/store.js';
+
+const raw = {
+  apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'ag', name: 'Antigravity' }],
+  replies: [{ id: 'c:1', app: 'claude', at: 1, unread: true }],
+  settings: { language: 'de', motion: 'calm', startup: null, sync: true, wake: true, sound: true, volume: 55, tones: {}, hidden: { claude: false, ag: false }, revision: 1 },
+};
+
+/** The snapshot with the settings as they were at `revision`, changed by `fields`. */
+const at = (revision, fields = {}) => ({ ...raw, settings: { ...raw.settings, ...fields, revision } });
+
+/**
+ * A panel's page whose window keeps `file`, with the clock held by the test. `meanwhile` is called
+ * while a save is on its way: after the window kept it, before the page has the answer.
+ */
+function panel(t, first, whole, file = raw.settings) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const world = { saved: [], read: [], file, refuse: false, meanwhile: () => {} };
+  const host = {
+    read: (id) => world.read.push(id),
+    save: async (made) => {
+      world.saved.push(made);
+      if (!world.refuse) world.file = { ...applied(world.file, made), revision: world.file.revision + 1 };
+      const answer = world.refuse ? false : world.file;
+      world.meanwhile();
+      return answer;
+    },
+  };
+  const store = createStore(adopt(first));
+  const receive = inStep(store, host, whole);
+  const rest = async () => {
+    t.mock.timers.tick(250);
+    await new Promise(setImmediate);
+  };
+  return Object.assign(world, { store, receive, rest, set: (fields) => store.set((state) => withSettings(state, fields)) });
+}
+
+test('only the setting that was changed goes to the window, once it rests, and the answer is shown', async (t) => {
+  const world = panel(t, raw, true, { ...raw.settings, hidden: { claude: false, ag: true } });
+  world.set({ volume: 30 });
+  world.set({ volume: 20 });
+  assert.deepEqual(world.saved, []);
+  await world.rest();
+  assert.deepEqual(world.saved, [{ volume: 20 }]);
+  assert.equal(world.store.get().settings.hidden.ag, true, 'another panel had disconnected it');
+  await world.rest();
+  assert.equal(world.saved.length, 1);
+});
+
+test('settings that come with a later snapshot are not sent back, and can be changed from then on', async (t) => {
+  const world = panel(t, {}, false);
+  world.set({ volume: 10 });
+  await world.rest();
+  world.receive(raw);
+  await world.rest();
+  assert.deepEqual([world.saved, world.store.get().settings.volume], [[], 55]);
+  world.set({ volume: 20 });
+  await world.rest();
+  assert.deepEqual(world.saved, [{ volume: 20 }]);
+});
+
+test('a reply read on the page is told to the window, and an older snapshot does not bring it back', (t) => {
+  const world = panel(t, raw, true);
+  world.store.set((state) => ({ ...state, replies: state.replies.map((reply) => ({ ...reply, unread: false })) }));
+  world.receive(raw);
+  assert.deepEqual([world.read, world.store.get().replies[0].unread], [['c:1'], false]);
+});
+
+test('what another panel changed is shown with the next snapshot, and is not sent back', async (t) => {
+  const world = panel(t, raw, true);
+  world.receive(at(2, { language: 'en', hidden: { claude: false, ag: true } }));
+  const { settings } = world.store.get();
+  assert.deepEqual([settings.language, settings.hidden.ag, settings.volume], ['en', true, 55]);
+  await world.rest();
+  assert.deepEqual(world.saved, []);
+});
+
+test('a snapshot made before a save does not put the old value back when it arrives after the answer', async (t) => {
+  const world = panel(t, raw, true);
+  world.set({ volume: 20, hidden: { claude: false, ag: true } });
+  await world.rest();
+  world.receive(at(1));
+  const { settings } = world.store.get();
+  assert.deepEqual([settings.volume, settings.hidden.ag], [20, true]);
+  await world.rest();
+  assert.equal(world.saved.length, 1);
+  world.receive(at(3, { volume: 70 }));
+  assert.equal(world.store.get().settings.volume, 70, 'a later one is taken');
+});
+
+test('a setting being changed stays as it is on the page while a snapshot brings the others, and is then sent', async (t) => {
+  const world = panel(t, raw, true, at(2, { language: 'en' }).settings);
+  world.set({ volume: 20 });
+  world.receive(at(2, { language: 'en' }));
+  assert.deepEqual([world.store.get().settings.volume, world.store.get().settings.language], [20, 'en']);
+  await world.rest();
+  assert.deepEqual(world.saved, [{ volume: 20 }]);
+  assert.equal(world.store.get().settings.language, 'en');
+});
+
+test('a snapshot that arrives while a save is on its way waits for the answer: an older one is dropped', async (t) => {
+  const world = panel(t, raw, true);
+  world.meanwhile = () => {
+    world.receive(at(1));
+    assert.equal(world.store.get().settings.volume, 20);
+  };
+  world.set({ volume: 20 });
+  await world.rest();
+  await world.rest();
+  assert.deepEqual([world.store.get().settings.volume, world.saved], [20, [{ volume: 20 }]]);
+});
+
+test('a later one is taken after the answer, and an older one behind it does not push it out', async (t) => {
+  const world = panel(t, raw, true);
+  world.meanwhile = () => {
+    world.receive(at(3, { volume: 20, hidden: { claude: false, ag: true } }));
+    world.receive(at(1));
+  };
+  world.set({ volume: 20 });
+  await world.rest();
+  await world.rest();
+  const { settings } = world.store.get();
+  assert.deepEqual([settings.volume, settings.hidden.ag, world.saved], [20, true, [{ volume: 20 }]]);
+});
+
+test('a save that failed goes back on the page to what a snapshot brought meanwhile', async (t) => {
+  const world = panel(t, raw, true);
+  world.refuse = true;
+  world.meanwhile = () => world.receive(at(2, { volume: 70 }));
+  world.set({ volume: 20 });
+  await world.rest();
+  await world.rest();
+  assert.deepEqual([world.store.get().settings.volume, world.saved], [70, [{ volume: 20 }]]);
+});
+
+test('a change made while a save is on its way outlasts the snapshot that waited for the answer', async (t) => {
+  const world = panel(t, raw, true);
+  world.meanwhile = () => {
+    world.meanwhile = () => {};
+    world.set({ motion: 'rich' });
+    world.receive(at(3, { volume: 20, language: 'en' }));
+    world.file = at(3, { volume: 20, language: 'en' }).settings;
+  };
+  world.set({ volume: 20 });
+  await world.rest();
+  await world.rest();
+  const { settings } = world.store.get();
+  assert.deepEqual([settings.volume, settings.motion, settings.language], [20, 'rich', 'en']);
+  assert.deepEqual(world.saved, [{ volume: 20 }, { motion: 'rich' }]);
+});
+
+test('an app another panel disconnected does not stay the chosen one', (t) => {
+  const world = panel(t, raw, true);
+  world.store.set((state) => ({ ...state, ui: { ...state.ui, app: 'ag' } }));
+  world.receive(at(2, { hidden: { claude: false, ag: true } }));
+  assert.equal(world.store.get().ui.app, 'all');
+});
+
+test('nor does one whose disconnection comes with the answer to a save', async (t) => {
+  const world = panel(t, raw, true, at(2, { hidden: { claude: false, ag: true } }).settings);
+  world.store.set((state) => ({ ...state, ui: { ...state.ui, app: 'ag' } }));
+  world.set({ language: 'en' });
+  await world.rest();
+  const { settings, ui } = world.store.get();
+  assert.deepEqual([settings.hidden.ag, settings.language, ui.app], [true, 'en', 'all']);
+});
+
+test('a snapshot without settings leaves the ones on the page', (t) => {
+  const world = panel(t, at(0), true);
+  world.receive({ ...raw, settings: undefined });
+  assert.equal(world.store.get().settings.language, 'de');
+});

@@ -28,8 +28,8 @@ export const host = {
   read: (id) => ask('read', id),
   /** Open a reply's conversation in its own app. */
   open: (id) => ask('open', id),
-  /** Keep the settings. */
-  save: (settings) => ask('save', settings),
+  /** Keep what was changed in the settings; answers all of them as they are kept now. */
+  save: (changes) => ask('save', changes),
   /** Go to the hall; the panel steps aside until the visitor leaves. */
   hall: () => ask('hall'),
   /** Let one app ask its vendor for its usage: the user has switched it on. */

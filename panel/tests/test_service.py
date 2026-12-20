@@ -70,15 +70,15 @@ class Settings(Folder):
         subject.save({"wake": "yes"})
         self.assertIs(service.Service(self.folder, figures={}, asking={}).prefs()["wake"], False)
 
-    def test_a_tone_the_page_no_longer_names_goes_back_to_the_apps_own(self):
+    def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()
         subject.save({"tones": {"claude": "wood", "gpt": "off", "kimi": "drum"}})
-        subject.save({"tones": {"kimi": "drum"}})
+        subject.save({"tones": {"claude": None, "gpt": None}})
         saved = service.Service(self.folder, figures={}, asking={}).snapshot()
         self.assertEqual({name: saved["settings"]["tones"][name] for name in ("claude", "gpt", "kimi")},
                          {"claude": saved["defaults"]["tones"]["claude"], "gpt": saved["defaults"]["tones"]["gpt"], "kimi": "drum"})
-        subject.save({"tones": {}})
+        subject.save({"tones": {name: None for name in service.IDS}})
         self.assertEqual(subject.snapshot()["settings"]["tones"], subject.snapshot()["defaults"]["tones"])
 
     def test_settings_saved_without_tones_leave_the_tones_alone(self):
