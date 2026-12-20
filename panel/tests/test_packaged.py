@@ -3,7 +3,9 @@ from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -159,20 +161,72 @@ class Shown(unittest.TestCase):
         writer.execute("pragma wal_checkpoint(truncate)")
         self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
 
+    def test_a_history_that_may_only_be_read_is_looked_at_in_a_copy_that_can_be_written(self):
+        # Folding in what lies beside the history writes to the copy. The copy is ours, whatever the folder allows.
+        self.writing()
+        kept = sorted(path for path in self.folder.iterdir() if not path.name.endswith("-shm"))
+        for path in kept:
+            path.chmod(0o444)
+            self.addCleanup(path.chmod, 0o644)
+        writable, real = [], service.Service
+
+        def watching(folder, **options):
+            writable.append({path.name: os.access(path, os.W_OK) for path in Path(folder).iterdir()})
+            return real(folder, **options)
+        with patch.object(service, "Service", side_effect=watching):
+            shown = packaged.shown(self.folder)
+        self.assertEqual(writable, [{path.name: True for path in kept}])
+        self.assertEqual(shown["replies"], {"kimi": 2})
+        self.assertEqual([os.access(path, os.W_OK) for path in kept], [False] * len(kept), "the folder's own files are as they were")
+
+    def test_a_history_rewritten_at_the_same_size_and_time_while_it_was_copied_is_copied_again(self):
+        # Some disks keep the time of a change only to two seconds, so size and time cannot tell that a file was
+        # rewritten. Here the history gains a reply right after it was copied and keeps both its size and its time.
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        history = self.folder / "inbox.sqlite"
+        before, first = history.read_bytes(), history.stat()
+        self.note(4, "kimi-2", True)
+        after = history.read_bytes()
+        history.write_bytes(before)
+        os.utime(history, ns=(first.st_atime_ns, first.st_mtime_ns))
+        self.assertEqual(len(after), len(before), "the made-up history keeps its size when it gains a reply")
+        copied = []
+
+        def copy(real):
+            def then(source, target, **options):
+                result = real(source, target, **options)
+                copied.append(Path(source).name)
+                if copied == ["inbox.sqlite"]:
+                    history.write_bytes(after)
+                    os.utime(history, ns=(first.st_atime_ns, first.st_mtime_ns))
+                return result
+            return then
+        with patch.object(shutil, "copyfile", side_effect=copy(shutil.copyfile)):
+            shown = packaged.shown(self.folder)
+        self.assertEqual(shown["replies"], {"kimi": 2}, "the check told of a history that was no longer there")
+        self.assertEqual(copied.count("inbox.sqlite"), 2)
+
     def test_a_history_that_changes_every_time_it_is_copied_is_not_reported_as_settled(self):
         self.connect("Kimi")
         self.note(4, "kimi-1", True)
-        moments = iter(range(100))
-        with patch.object(packaged, "stamp", side_effect=lambda folder: [("inbox.sqlite", 1, next(moments))]):
+        with patch.object(packaged, "same", return_value=False) as compared:
             with self.assertRaises(packaged.Unsettled):
                 packaged.shown(self.folder)
+        self.assertEqual(compared.call_count, packaged.TRIES)
 
     def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_is_only_a_change(self):
         self.connect("Kimi")
         self.note(4, "kimi-1", True)
-        real, gone = packaged.stamp, [("inbox.sqlite", 1, 1), ("inbox.sqlite-journal", 1, 1)]
-        with patch.object(packaged, "stamp", side_effect=[gone, gone, *[real(self.folder)] * 2]):
+        real, asked = packaged.present, []
+
+        def present(folder):
+            asked.append(folder)
+            # The first look still sees a file beside the history that is gone by the time it is copied.
+            return ["inbox.sqlite", "inbox.sqlite-journal"] if len(asked) == 1 else real(folder)
+        with patch.object(packaged, "present", side_effect=present):
             self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 1})
+        self.assertGreater(len(asked), 1)
 
     def test_the_history_is_looked_for_under_the_name_the_panel_gives_it(self):
         store = service.Service(self.folder, figures={}, asking={}).store()
@@ -182,12 +236,12 @@ class Shown(unittest.TestCase):
     def test_only_the_panels_own_three_files_are_looked_at(self):
         (self.folder / "state_5.sqlite").write_bytes(b"another program's records")
         seen = []
-        with patch.object(packaged.shutil, "copy2", side_effect=lambda source, target: seen.append(Path(source).name)):
+        with patch.object(packaged.shutil, "copyfile", side_effect=lambda source, target: seen.append(Path(source).name)):
             packaged.shown(self.folder)
         self.assertEqual(seen, [])
         self.connect("Kimi")
         self.note(4, "kimi-1", True)
-        with patch.object(packaged.shutil, "copy2", wraps=packaged.shutil.copy2) as copied:
+        with patch.object(packaged.shutil, "copyfile", wraps=packaged.shutil.copyfile) as copied:
             packaged.shown(self.folder)
         self.assertEqual(sorted(Path(call.args[0]).name for call in copied.call_args_list), ["inbox.sqlite", "settings.json"])
 
