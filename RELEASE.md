@@ -46,7 +46,7 @@ Where this is not yet true, say so in the release notes. Today: the web panel ha
 | Platform | Files | State |
 | --- | --- | --- |
 | Windows x64 | `AgentInbox.exe` and `AgentInbox.exe.sha256` | Built by the [Windows workflow](.github/workflows/windows.yml), which is started by hand and does not yet start from a tag |
-| macOS | `Howlbox-<version>-<kind of Mac>.dmg`, which holds `Howlbox.app`, and its `.sha256` | Built by `build_macos.py` on a Mac, which also checks them. No workflow builds it yet |
+| macOS | `Howlbox-<version>-<kind of Mac>.dmg`, which holds `Howlbox.app`, and its `.sha256` | Built by the [macOS workflow](.github/workflows/macos.yml) on Apple silicon, when a version tag is pushed or when it is started by hand. It runs `build_macos.py`, which also checks them, and keeps both files for 14 days as the run's artifact `Howlbox-macos-arm64` |
 
 The file names are today's; the program has not been renamed yet. Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
@@ -67,7 +67,7 @@ What a machine can check is left to a machine; the written list holds what needs
 
 ### Checked by the release check
 
-**This check does not exist yet.** Neither the script nor a workflow that starts from a tag has been written. Until they exist, a person checks these too and says in the release pull request how. The macOS build checks its own app and disk image (`test_macos_app.py`), but only a person can start it, on their own Mac, and files built there are not attached to a release. So no release can go out by this list yet.
+**This check exists only in part.** The [macOS workflow](.github/workflows/macos.yml) starts from a version tag, stops if the tag names another version than `VERSION`, runs the four suites on macOS, and builds the disk image and its SHA-256 file with `build_macos.py`, which checks the finished app and disk image (`test_macos_app.py`). Nothing yet checks the changelog, the READMEs or the licences, and on Windows nothing starts from a tag. A person checks those points and says in the release pull request how.
 
 - `VERSION`, the changelog heading and the tag name the same version.
 - [CHANGELOG.md](CHANGELOG.md) has a section for this version with its date, an empty `Unreleased` stays on top, and the links at the bottom of the file point at the new tag.
