@@ -92,10 +92,14 @@
 
 .close.reading .about { display: none; }
 
+/* What the piece lies over is not there to be tabbed to or pressed while it cannot be seen. */
+.room:has(.close.reading) :is(.rail, .ruler) { visibility: hidden; }
+
 /* A piece smaller than the room stands in its middle; a larger one can be reached to every edge. */
 .place.reading { display: flex; overflow: auto; cursor: grab; scrollbar-width: none; }
 .place.reading::-webkit-scrollbar { display: none; }
-.place.reading canvas { flex: none; margin: auto; }
+/* The clear edge keeps the piece's own corners out from under the room's round ones, at every end it can be moved to. */
+.place.reading canvas { flex: none; margin: auto; border: 28px solid transparent; }
 .place.reading:focus-visible { outline: none; }
 .place.dragging { cursor: grabbing; }
 

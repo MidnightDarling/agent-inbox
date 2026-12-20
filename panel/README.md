@@ -137,7 +137,7 @@ The hall takes the whole screen; where the system does not give it that, its win
 |-----|--------------|
 | `←` `→` | Walk to the piece before or after; scrolling works too |
 | `Enter` or a click | Step up to a piece: it wakes out of the dark. A click on it wakes it again, or finishes it at once while it wakes |
-| `Z` | Up close: read the characters of a large piece, or see it whole again. Read closely, the piece has the whole screen to itself, with lines of 17 points however large that makes it; dragging it or the arrow keys move about in it |
+| `Z` | Up close: read the characters of a large piece, or see it whole again. Read closely, the piece has the whole screen to itself, with lines of at least 17 points however large that makes it; dragging it or the arrow keys move about in it |
 | `Esc` | Out of a close reading, then back to the corridor, then back to the panel |
 
 Nothing moves in the hall once a piece has come to rest.

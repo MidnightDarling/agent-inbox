@@ -23,6 +23,11 @@ function draggable(place, may) {
   });
   place.addEventListener('pointermove', (event) => {
     if (!held) return;
+    // The button may have been let go where the page was not told, in another app or over a system menu.
+    if (!(event.buttons & 1)) {
+      drop();
+      return;
+    }
     const to = moved(held, { x: event.clientX, y: event.clientY });
     // A press that hardly moves is not a drag; once it is one, it stays one however close it comes back.
     if (!to.dragged && !place.classList.contains('dragging')) return;
@@ -31,6 +36,7 @@ function draggable(place, may) {
   });
   place.addEventListener('pointerup', drop);
   place.addEventListener('pointercancel', drop);
+  place.addEventListener('lostpointercapture', drop);
 }
 
 export function mountClose(section, { text, still, back, walk }) {
@@ -137,9 +143,10 @@ export function mountClose(section, { text, still, back, walk }) {
         say(node, words);
         node.hidden = !words;
       }
-      // A piece that can be read from where one stands needs no second look.
-      closerKey.hidden = fitting() >= READING - 3;
       wake();
+      // A piece that can be read from where one stands needs no second look. Asked only now: waking has ended any
+      // close reading, so the place is the one a piece has up close.
+      closerKey.hidden = fitting() >= READING - 3;
     },
     reading: () => reading,
     read: () => { if (!closerKey.hidden) read(!reading); },
