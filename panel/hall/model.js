@@ -37,6 +37,12 @@ export function settled(pieces, height, first, depths) {
   return line;
 }
 
+/**
+ * How much of a piece's height the wall shows, in px: all of it, or what a corridor `height` px high has left once
+ * the label, `label` px deep, has its place under the piece. A piece taller than that is seen from its top.
+ */
+export const shown = (rows, line, height, label) => Math.max(line, Math.min(rows * line, height - 2 * label));
+
 /** The height of a line for one piece seen up close in `room`. */
 export const near = ({ cols, rows }, room) => Math.min(CLOSE, room.height / rows, room.width / (cols * CELL));
 

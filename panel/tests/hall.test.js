@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CELL } from '../wake/draw.js';
-import { heights, hung, near, neighbour, settled, signed, signers } from '../hall/model.js';
+import { heights, hung, near, neighbour, settled, shown, signed, signers } from '../hall/model.js';
 import { TEXTS } from '../hall/strings.js';
 
 const piece = (cols, rows, author = 'Claude') => ({ cols, rows, author });
@@ -40,6 +40,14 @@ test('labels that never come to rest are not measured for ever, and the pieces n
   const line = settled([piece(90, 100)], 730, 75, () => { asked += 1; return [asked % 2 ? 200 : 75]; });
   assert.ok(asked <= 8);
   assert.equal(line, (730 - 2 * 200) / 100);
+});
+
+test('a piece too tall for the corridor is seen from its top, so that its label keeps its place', () => {
+  assert.equal(shown(93, 6, 730, 75), 558, 'a piece that fits is shown whole');
+  assert.equal(shown(240, 3, 730, 75), 580, 'a taller one gives up what the two labels need');
+  assert.equal(shown(240, 3, 730, 97), 536);
+  assert.ok(shown(240, 3, 730, 97) + 2 * 97 <= 730, 'the label ends inside the corridor');
+  assert.equal(shown(240, 3, 120, 97), 3, 'and in no room at all, one line of it is left');
 });
 
 test('one vast piece does not shrink the others out of sight', () => {

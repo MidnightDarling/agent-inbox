@@ -6,7 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app
@@ -209,6 +209,14 @@ class Size(unittest.TestCase):
 
 
 class GivingWay(unittest.TestCase):
+    def test_the_wake_screen_keeps_to_the_size_of_its_piece(self):
+        webview = Mock(create_window=Mock(return_value=MagicMock()))
+        with patch.dict(sys.modules, webview=webview), patch.object(threading, "Timer"):
+            wake.open_window({"id": "a", "cols": 40, "rows": 20}, SCREEN, lambda: None)
+        asked = webview.create_window.call_args.kwargs
+        self.assertEqual((asked["fullscreen"], asked["resizable"]), (False, False))
+        self.assertLess(asked["height"], SCREEN.height)
+
     def test_the_page_asking_for_its_piece_is_passed_on_once(self):
         asked = []
         bridge = wake.WakeBridge({"id": "a"}, lambda: None, lambda: asked.append(1))

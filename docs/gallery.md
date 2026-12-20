@@ -12,7 +12,7 @@ Each start shows the next piece. Until you leave one of your own, they are ours.
 
 <a href="hall.png"><img src="hall.png" alt="The hall: a dark corridor. At the left, the words This box has no lid. In the light, Continued by Claude Fable 5.2, a day of conversation wearing away. Beyond it in the dark, a sunflower"></a>
 
-Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. Step up to a piece and it wakes again.
+The hall takes the whole screen. Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. A piece too tall for the corridor is seen from its top and goes dark below; its name still hangs under it. Step up to a piece and it wakes again.
 
 To get in, click the little figure on top of the panel, or choose **SETUP → Hall**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read, and `Esc` takes you back.
 
