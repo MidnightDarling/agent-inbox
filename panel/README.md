@@ -196,7 +196,7 @@ node --test
 python3 -B -m unittest discover -s tests
 ```
 
-The Python tests use made-up records in throwaway folders; they read nothing real. The project's Windows workflow does not run these yet.
+The Python tests use made-up records in throwaway folders; they read nothing real. The macOS workflow runs them before it builds the disk image; the Windows workflow does not run them yet.
 
 ## The Dock picture
 

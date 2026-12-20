@@ -1,0 +1,63 @@
+name: macOS build
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Apple silicon. The disk image is for that kind of Mac only.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.2'
+          architecture: arm64
+      - name: Check that the tag names the version in alerts.py
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(python -B -c 'from alerts import VERSION; print(VERSION)')"
+          named="${TAG#v}"
+          named="${named%%-rc.*}"
+          if [ "$named" != "$version" ]; then
+            echo "::error::The tag $TAG names version $named, but alerts.py says $version."
+            exit 1
+          fi
+      - name: Test the shared readers and the Qt panel
+        # In an environment of its own, outside the checkout, so the build below sees only what it asks for.
+        run: |
+          python -m venv "$RUNNER_TEMP/qt"
+          "$RUNNER_TEMP/qt/bin/python" -m pip install --only-binary=:all: -r requirements.txt
+          "$RUNNER_TEMP/qt/bin/python" -B -m unittest
+      - name: Test the web panel
+        working-directory: panel
+        run: |
+          node --test
+          python -B -m unittest discover -s tests
+      - name: Test the howl-ascii plugin
+        run: python -B -m unittest discover -s plugins/howl-ascii/tests
+      - name: Build Howlbox.app and its disk image, and check both
+        # proxy_tools is published as source only; every other library has to come ready-made.
+        run: |
+          python -m venv panel/.venv
+          panel/.venv/bin/python -m pip install --only-binary=:all: --no-binary=proxy_tools -r requirements-macos-app.txt
+          panel/.venv/bin/python -B build_macos.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Howlbox-macos-arm64
+          path: |
+            dist/Howlbox-*.dmg
+            dist/Howlbox-*.dmg.sha256
+          if-no-files-found: error
+          retention-days: 14

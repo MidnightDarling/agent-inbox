@@ -116,7 +116,7 @@ What to know about them:
 
 - A bug fix comes with a test that fails before the fix and passes after it. New behaviour comes with tests for its main path and its edges.
 - Python tests are `unittest` files named `test_*.py`. JavaScript tests use `node:test` and are named `*.test.js`.
-- The only workflow, [`.github/workflows/windows.yml`](.github/workflows/windows.yml), is started by hand and runs only the root suite on Windows before it builds the executable. Nothing runs the panel or plugin suites automatically, and nothing runs on macOS yet, so local runs are the check that counts.
+- There are two workflows. [`.github/workflows/windows.yml`](.github/workflows/windows.yml) is started by hand and runs only the root suite on Windows before it builds the executable. [`.github/workflows/macos.yml`](.github/workflows/macos.yml) starts when a version tag is pushed, or by hand, and runs all four suites on macOS before it builds the disk image. Neither runs on a pull request, so local runs are the check that counts.
 - `test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
 - To try a panel by hand without touching your real history, use the web panel's `--mock` or `--data=FOLDER` options ([panel/README.md](panel/README.md#options)). The Qt panel has a single-instance guard tied to the operating-system account, so quit the running one first and point its data at a temporary folder.
 - The move changes these paths. Whoever moves the tests updates this section in the same pull request.
