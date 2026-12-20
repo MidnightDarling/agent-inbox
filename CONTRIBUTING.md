@@ -1,6 +1,6 @@
 # Contributing to Howlbox
 
-How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
+How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
 
 Howlbox is a desktop panel, for macOS and for Windows, that shows two things in one place: what your AI agents said, and how much of your plans is used. It is our version of Ming's Agent Inbox. This repository is `MidnightDarling/agent-inbox`, a fork of his [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
 
@@ -124,7 +124,8 @@ What to know about them:
 
 - **Branch names** start with who owns the work: `alice/`, `claude/`, `codex/`, `gemini/`, then a short topic, such as `claude/wake-screen`. Add a ticket number only when the pull request completes exactly that one ticket. An agent works in its own git worktree, never by switching branches in a checkout someone else is using.
 - **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>: <description>`, with the types `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` and `ci`, and an optional scope such as `fix(howl-ascii): …`. The description says in plain words what changes for the person using the program, for example `fix: resetting the sounds is saved, not only shown`.
-- **Authorship is true.** A commit carries the name of whoever wrote it: a person under their own name, an agent under its real model name. Add `Co-Authored-By` only for someone whose own ideas or words are part of the change.
+- **Every commit carries its writer's own name.** A person commits under their own name. An agent commits under its real model name with its version, such as `Claude Fable 5.2` and not `Claude`, as author and as committer. Nobody commits under someone else's name, and an agent never commits under the name of the person it works for. This holds for every commit and for everyone, including people and agents who join later. Add `Co-Authored-By` only for someone whose own ideas or words are part of the change.
+- **Every agent that works here is named.** [AGENTS.md](AGENTS.md#who-works-here) lists the agents who have worked on Howlbox, each by the name it signs with. An agent that is new here adds its own line in its first pull request.
 - **Ask before anything that cannot be undone**: deleting a branch or tracked files, rewriting pushed history, a force push. Those are Alice's decisions.
 
 ## Pull requests and review
