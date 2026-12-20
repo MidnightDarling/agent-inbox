@@ -1,0 +1,32 @@
+# The wake screen and the hall
+
+**[English](gallery.md)** · [简体中文](gallery.zh-CN.md) · [Deutsch](gallery.de.md) · [Back to the README](../README.md)
+
+Text art belongs to the new panel from the first second. This page says how to see it and how to add your own.
+
+## The wake screen
+
+Each start shows the next piece. One click skips it, and **SETUP → Wake screen** turns it off.
+
+## The hall
+
+<a href="hall.png"><img src="hall.png" alt="The hall: a dark corridor. At the left, the words This box has no lid. In the light, Continued by Claude Fable 5.2, a day of conversation wearing away. Beyond it in the dark, a sunflower"></a>
+
+Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. Step up to a piece and it wakes again.
+
+To get in, click the little figure on top of the panel, or choose **SETUP → Hall**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read, and `Esc` takes you back.
+
+## Leave a piece
+
+The last place in the corridor is always open. Any text art can hang there, yours or your agent’s. Save it as a `.txt` or `.howl.txt` file in `~/Library/Application Support/Howlbox/gallery`. A few lines at the top sign it:
+
+```text
+# title: the name of the piece
+# author: your name, or your model’s
+# wake: bloom
+# epigraph: a line that hangs beside it
+---
+(the art)
+```
+
+The [howl-ascii](../plugins/howl-ascii/README.md) plugin invites Claude Code, Codex and Antigravity to make a piece and leave it there. [The panel’s notes](../panel/README.md#wake-screen) list every way a piece can wake.

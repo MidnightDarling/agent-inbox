@@ -1,37 +1,43 @@
-# GEMINI.md — Agent Inbox Guide for Gemini / Antigravity
+# GEMINI.md — Howlbox Guide for Gemini / Antigravity
 
-Project-specific architecture invariants, privacy boundaries, local data contracts, and verification standards for **Gemini** (Antigravity / Gemini CLI) working on **Agent Inbox**.
+A guide for **Gemini** (Antigravity and Gemini CLI) working in this repository. Antigravity and Gemini CLI automatically load `GEMINI.md` from the repository root, so this file stays in the root beside [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ---
 
-## 1. Product Ethic & Privacy Invariants
+## 1. Shared Rules
 
-1. **Strictly read-only client access**:
-   - Agent Inbox inspects local desktop client records (`~/.codex`, `~/.gemini/antigravity`, `~/.claude/projects`, `Claude/claude-code-sessions`, `~/.zcode`, `kimi-desktop`, `~/.hermes/state.db` or `%LOCALAPPDATA%\hermes\state.db`, and `Grok Bot/sand-client-persistence` + `Grok Bot/roster-avatars` for the currently signed-in Grok Bot account only) and **never writes back to, locks, or alters client files**.
-   - Always open external SQLite databases via read-only URI (`?mode=ro` with a short timeout, as in `feeds.db()`).
-2. **Zero credential harvesting & zero silent network calls**:
-   - Never read user OAuth tokens, OS keychain secrets, browser cookies, or live daemon CSRF tokens (such as `~/.gemini/antigravity/daemon/hub_*.json`) to probe undocumented internal services or remote APIs.
-   - Any feature that reads a client source or invokes an optional official CLI tool must respect explicit user association and per-capability opt-in.
-3. **Deterministic, no-guesswork UX**:
-   - **Read sync**: Only mark a notification read when an authoritative, unambiguous view receipt exists. Missing receipts or duplicate window/session titles must leave unread state unchanged.
-   - **Conversation jumping & prompts**: Never select an ambiguous sidebar title by guesswork, and never click or answer structured choice prompts on the user's behalf.
-4. **Isolated local verification**:
-   - When running `main()` for manual replays or UI smoke tests on a workstation, quit any live Agent Inbox instance first (or instantiate `Store`/`Panel` directly in tests): the single-instance `QLocalServer` name (`AgentInbox-v1-<user>`) depends only on the OS account name, so launching `main()` while an instance is running hands off to the live panel instead of using your temporary paths. Always point `AgentInbox` data paths (`inbox.sqlite`, `settings.json`, `events.log`) to a `tempfile.TemporaryDirectory()` so live user history and preferences are never touched.
+The product rules, repository layout, all four test suites, branch and commit conventions, pull-request review rules, and the upstream workflow for Ming's `dunsberg/agent-inbox` live in one place and are not repeated here:
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): product rules, current and target layout, test commands, branches, commits, review, and sending changes upstream. Read it before the first change.
+- [CHANGELOG.md](CHANGELOG.md): add a line under `Unreleased` for any user-visible behaviour change.
+- [RELEASE.md](RELEASE.md): semantic versioning, compatibility guarantees, and the release checklist. Alice publishes.
+- [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md): what users are promised the program reads and keeps, and what counts as a security or privacy defect.
+- [panel/README.md](panel/README.md) and [plugins/howl-ascii/README.md](plugins/howl-ascii/README.md): how the web panel and the `howl-ascii` studio plugin are built and tested.
+
+If any shared document becomes inaccurate because of your change, update it in the same pull request.
 
 ---
 
 ## 2. Codebase Architecture & Cross-Platform Seam
 
-- **`feeds.py`, `desktop_feeds.py`, `grok.py` & `heads.py`**: Incremental read-only reply scanners across the seven sources (`gpt`, `antigravity`, `Claude.scan`, `zcode`, `Kimi.scan`, `hermes`, `grok.Grok.scan`), Grok bot head rendering (`Heads`, saved 32-hex `roster-avatars` photos or procedural two-eyed shapes cached off-disk during repaints), and the local SQLite `Store` (`notes` and `sync` tables, retaining recent history plus older unread items).
-- **`receipts.py`**: One-way read-receipt synchronization (`Receipts.sync`) across all seven sources (`codex`, `antigravity`, `claude`, `Receipts.zcode`, `Receipts.kimi`, `hermes`, `grok.viewed`) mapping client view timestamps/ordinals back to `notes.unread = 0`.
-- **`questions.py`**: Structured pending-question detection for in-progress local Codex turns (`请选择` / `Choose an option`), distinct from final turn replies.
-- **`alerts.py`**: Pure-Python PCM WAV synthesis for the seven built-in tones (`wood`, `water`, `strings`, `drum`, `glass`, `flute`, `pulse`), serialized background playback (`system.play_wave`), and sign-in startup forwarding (`system.startup_command`, `current_startup`, `set_startup`).
-- **`inbox.pyw`, `preferences.py`, `languages.py`, `agent_icons.py`**: Frameless PySide6 tool-window panel (expanded view with small-screen group scrolling & compact icon bar), tray / menu-bar icon, persistent app icon snapshots (plus optional custom Windows Hermes window/taskbar icon), settings dialog, single-instance `QLocalServer` guard, and trilingual UI localization (`zh-CN` source keys mapped to `en` and `de` in `languages.TEXT`, with macOS wording overrides in `languages.MACOS`).
-- **Platform integration & cross-platform backend seam (`system.py`)**:
-  - **`system.py` dispatcher**: Selects `system_windows.py` (`win32`, paired with the Windows UI Automation PowerShell helpers `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support`, Cocoa accessory activation policy & pinned all-Spaces `NSWindow` behavior, bundle-ID discovery/activation via `/usr/bin/open`, `/usr/bin/afplay` playback, and `~/Library/LaunchAgents` sign-in plist), or `system_other.py` (inert fallback).
-  - **No top-level OS-specific imports**: Defer `win32*`, `pythoncom`, `winsound`, `winreg`, `AppKit`, `objc`, `psutil`, and Qt GUI platform queries inside functions so every backend module can be imported and unit-tested on any OS.
-  - **Identical backend exports**: Keep `__all__` (all 23 callables, their signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` exception boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
-  - **Localization discipline**: Route all UI copy through `languages.translate()` (adding any platform-specific wording overrides in `languages.MACOS`); never translate user conversation titles or reply excerpts.
+*(Shared architecture notes stay here until the `HCG88-22` layout move extracts them into `docs/` and updates module paths.)*
+
+- **Shared readers, usage & local store**:
+  - `feeds.py`, `desktop_feeds.py`, `grok.py`: incremental read-only reply scanners across the seven sources (`gpt`, `antigravity`, `Claude.scan`, `zcode`, `Kimi.scan`, `hermes`, `grok.Grok.scan`) and the local SQLite `Store` (`notes` and `sync` tables). Always open external client SQLite databases via read-only URI (`?mode=ro` with a short timeout, as in `feeds.db()`).
+  - `receipts.py`: one-way read-receipt synchronization (`Receipts.sync`) across all seven sources (`codex`, `antigravity`, `claude`, `Receipts.zcode`, `Receipts.kimi`, `hermes`, `grok.viewed`).
+  - `questions.py`: structured pending-question detection for in-progress local Codex turns (`请选择` / `Choose an option`).
+  - `usage.py`, `usage_codex.py`, `usage_antigravity.py`: local usage limit readers for Claude and Codex, plus explicit opt-in CLI usage polling (`agy usage --json`) for Antigravity.
+  - `alerts.py`, `languages.py`, `agent_icons.py`: `VERSION`, pure-Python PCM WAV synthesis for the seven built-in tones, startup helpers, trilingual localization (`zh-CN`, `en`, `de`, plus macOS overrides in `languages.MACOS`), and Win32 `.ico` extraction (`agent_icons.extract`, called by `system_windows.extract_icon`).
+- **Web panel (`panel/`, main interface)**:
+  - `app.py`, `service.py`, `panel_prefs.py`, `panel_asking.py`, `panel_gallery.py`, `panel_wake.py`, `panel_hall.py`: native webview desktop shell, explicit per-app connection (`connected`), opt-in vendor CLI asking (`EVERY = 600` seconds), wake screen, and darkroom gallery hall. Use `--mock` or `--data=FOLDER` when testing manually so live user history is untouched.
+- **Gallery & studio plugin (`gallery/`, `plugins/howl-ascii/`)**:
+  - Built-in `.howl.txt` (and optional `.html`) works in `gallery/`, paired with the zero-dependency tri-host `howl-ascii` plugin (`show`, `deposit`, `preview`, `validate`, `sync`, `list`) writing plain-text works to the user's `Howlbox/gallery` folder.
+- **Legacy Qt panel (`inbox.pyw`, `preferences.py`, `heads.py`)**:
+  - Ming's original frameless PySide6 panel, settings dialog, and Grok bot head renderer (`Heads`). When running `main()` manually on a workstation, quit any live instance first: the `QLocalServer` single-instance name (`AgentInbox-v1-<user>`) depends only on the OS account name, so launching while an instance is running hands off to the live panel instead of using temporary paths. Always point `inbox.sqlite`, `settings.json`, and `events.log` to a `tempfile.TemporaryDirectory()`.
+- **Platform integration seam (`system.py`)**:
+  - Dispatches to `system_windows.py` (`win32`, paired with runtime UI Automation helpers `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support`, Cocoa accessory activation policy, all-Spaces `NSWindow`, `/usr/bin/open` bundle activation, `/usr/bin/afplay`, `~/Library/LaunchAgents`), or `system_other.py` (inert fallback).
+  - **No top-level OS-specific imports**: defer `win32*`, `pythoncom`, `winsound`, `winreg`, `AppKit`, `objc`, `psutil`, and Qt GUI platform queries inside functions so every backend module imports cleanly on any OS.
+  - **Identical backend exports**: keep `__all__` (all 23 callables, signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
 
 ---
 
@@ -40,28 +46,32 @@ Project-specific architecture invariants, privacy boundaries, local data contrac
 Verified across Windows (`Antigravity.exe`) and macOS (`Antigravity.app`, bundle ID `com.google.antigravity`, `v2.41.x`):
 
 1. **Completed top-level replies (`feeds.antigravity`)**:
-   - Source: `~/.gemini/antigravity/conversation_summaries.db` (SQLite).
+   - Source: `~/.gemini/antigravity/conversation_summaries.db` (SQLite, opened `?mode=ro`).
    - Filter `conversation_summaries` to `status = 'CASCADE_RUN_STATUS_IDLE' AND not_fully_idle = 0 AND killed = 0 AND nesting_depth = 0`.
    - Slice the final step text from the latest `conversations_fts` chunk using `agent_step_byte_offsets` (**UTF-8 byte offsets**, not character indices) when `step > last_user_input_step_index` and `step >= step_count - 1`.
 2. **Read receipts (`receipts.antigravity`)**:
    - Source: `~/.gemini/antigravity/annotations/<conversation_id>.pbtxt`.
    - Strip double-quoted literals first (`re.sub(r'"(?:\\.|[^"\\])*"', '', text)`) so user-supplied text cannot forge a timestamp, then parse `last_user_view_time: { seconds: ... nanos: ... }`. Works identically on Windows and macOS without UI Automation or Accessibility permissions.
-3. **Local token & step usage logs (for usage tracking)**:
-   - Source: `~/.gemini/antigravity/brain/<conversation_id>/.system_generated/logs/transcript.jsonl` (UTF-8 JSON Lines, 1:1 with `conversations/<conversation_id>.db`, appended in real time; preferable to decoding unversioned protobuf blobs in `conversations/*.db`).
-   - Filter lines with `"type": "PLANNER_RESPONSE"` and read `created_at` (RFC 3339 UTC), `model` (`str`), `input_tokens` (`int`), `cache_read_tokens` (`int`), and `output_tokens` (`int`).
-   - Use `conversation_summaries.last_modified_time` to narrow active conversations before reading `transcript.jsonl`, and **do not filter out `nesting_depth > 0`** when aggregating account-wide token usage because subagent trajectories consume the same account quota.
-   - The desktop app does not persist official remaining quota percentages or reset timers to disk (`conversation_summaries.db`, `antigravity_state.pbtxt`, and `Application Support/Antigravity/app_storage.json` hold UI/session metadata only). Official CLI quota output exists only when `agy` CLI (`v1.5.22+`, `agy usage --json` or CLI-only `statusLine`) is installed.
+3. **Usage figures & strict daemon boundary (`usage_antigravity.py`)**:
+   - Local per-step token logs live in `~/.gemini/antigravity/brain/<conversation_id>/.system_generated/logs/transcript.jsonl` (`"type": "PLANNER_RESPONSE"`, `created_at`, `model`, `input_tokens`, `cache_read_tokens`, `output_tokens`, including subagent trajectories with `nesting_depth > 0`), while official remaining quota percentages and reset times are not persisted to disk by the desktop app.
+   - `usage_antigravity.py` invokes the official `agy usage --json` CLI (`v1.5.22+`) **only** when `agy` is installed and the user explicitly switches it on for Antigravity in the web panel (polled at most once every 10 minutes).
+   - **Never** read `~/.gemini/antigravity/daemon/hub_*.json` live daemon CSRF tokens, OAuth credentials, or keychain entries to probe undocumented local or remote services.
 4. **App activation & conversation selection**:
    - **Windows (`system_windows.py`)**: `foreground(1)` activates `Antigravity.exe` and `open_antigravity(conversation_id)` invokes `/c/<conversation_id>` sidebar hyperlinks via `antigravity.ps1` UI Automation.
-   - **macOS (`system_macos.py`)**: `foreground(1)` activates bundle `com.google.antigravity` (`/usr/bin/open -b com.google.antigravity`), while `open_antigravity()` currently returns `False` (showing the find-by-title hint) until Accessibility API support is added, because `antigravity://` deep links in `Antigravity.app` currently handle `open?prompt=...` and auth callbacks rather than existing conversation IDs.
+   - **macOS (`system_macos.py`)**: `foreground(1)` activates bundle `com.google.antigravity` (`/usr/bin/open -b com.google.antigravity`), while `open_antigravity()` currently returns `False` (showing the find-by-title hint) because `antigravity://` deep links in `Antigravity.app` handle `open?prompt=...` and auth callbacks rather than existing conversation IDs.
 
 ---
 
-## 4. Engineering, Testing & Git Discipline
+## 4. What Is Specific to Gemini
 
-- **Minimalist style & dependencies**: Keep modules compact, readable, and dependency-light (`PySide6-Essentials` + stdlib; when adding OS-specific packages to `requirements.txt`, gate them via `sys_platform` markers). Update `build_windows.py` and `THIRD_PARTY.md` whenever bundled files or runtime dependencies change.
-- **Run before claiming**: Execute the full unit test suite on synthetic records and verify exit code `0` before committing:
+- **Branches & worktrees**: Work on `gemini/<short-topic>` (adding a ticket ID only when the PR completes that single ticket), always inside an isolated `git worktree` (e.g. `~/.gemini/worktrees/<topic>`).
+- **Commits**: Set both author and committer to `Gemini <princegemini@proton.me>`, with no self `Co-Authored-By` trailer (add `Co-Authored-By` only when someone else's own ideas or words are part of the commit):
+
   ```bash
-  python -B -m unittest -v
+  GIT_COMMITTER_NAME="Gemini" GIT_COMMITTER_EMAIL="princegemini@proton.me" \
+    git commit --author="Gemini <princegemini@proton.me>" -m "feat(scope): concise summary"
   ```
-- **Concurrent multi-agent git hygiene**: Work in an isolated `git worktree` on a `gemini/<issue-or-topic>` branch rather than switching branches inside a shared working tree. Use Conventional Commits with accurate authorship attribution.
+
+- **Vendor home boundary**: The Antigravity readers (`feeds.antigravity`, `receipts.antigravity`, `usage_antigravity.py`) are yours to verify against real `~/.gemini/antigravity` records. Do not read `~/.claude` or `~/.codex` to test readers; automated tests use synthetic records only.
+- **Sibling agent guides**: Do not edit `CLAUDE.md` or `AGENTS.md` unasked; place proposed text in the pull request description when a change affects them.
+- **Reviews**: Review someone else's pull request through the shared reviewer account signed as `Gemini`; reply on your own `gemini/*` pull request through the author account signed `— Gemini (author)`.
