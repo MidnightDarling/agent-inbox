@@ -5,10 +5,34 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import service
 from feeds import Note
+
+
+class Quiet:
+    """Stands in for the sound player in every test here: what would have sounded is kept, and nothing is played."""
+
+    rung = []
+
+    def __init__(self, report):
+        self.report = report
+
+    def play(self, tone, volume, preview=False):
+        Quiet.rung.append((tone, volume))
+
+    def cancel(self):
+        pass
+
+
+def setUpModule():
+    # A test must not make a sound. Each one started a real player, and on a machine whose audio service
+    # is stuck those players never end: a hundred and eighty of them once brought a whole computer to a crawl.
+    silence = unittest.mock.patch.object(service.alerts, "Player", Quiet)
+    silence.start()
+    unittest.addModuleCleanup(silence.stop)
 
 
 class Folder(unittest.TestCase):
@@ -143,6 +167,41 @@ class Replies(Folder):
         for key in (None, 7, "", "x" * 600, ["c:one"]):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.service().read(key)
+
+
+class Ringing(Folder):
+    """A new reply rings. Nothing here plays: `Quiet` keeps what would have sounded."""
+
+    def setUp(self):
+        super().setUp()
+        Quiet.rung.clear()
+
+    def arrives(self, subject, app=4):
+        def read(since):
+            yield Note(app, f"k{app}", "target", "title", "body", time.time())
+        readers = tuple(read if index == app else (lambda since: iter(())) for index in range(len(service.IDS)))
+        return subject.scan(self.store(subject), readers, None, None)
+
+    def test_no_test_here_can_reach_the_real_player(self):
+        self.assertIs(service.alerts.Player, Quiet)
+        self.assertIsInstance(self.service()._player, Quiet)
+
+    def test_a_new_reply_rings_once_in_its_apps_own_tone_at_the_saved_volume(self):
+        subject = self.service(visible=["Kimi"], volume=30, sync_reads=False)
+        self.assertTrue(self.arrives(subject))
+        self.assertEqual(Quiet.rung, [(service.alerts.DEFAULT_TONES[4], 30)])
+        self.arrives(subject)
+        self.assertEqual(len(Quiet.rung), 1, "the same reply found again does not ring again")
+
+    def test_with_the_sound_switched_off_nothing_rings(self):
+        subject = self.service(visible=["Kimi"], sound=False, sync_reads=False)
+        self.assertTrue(self.arrives(subject))
+        self.assertEqual(Quiet.rung, [])
+
+    def test_a_reply_from_an_app_that_is_not_connected_does_not_ring(self):
+        subject = self.service(visible=["Hermes"], sync_reads=False)
+        self.arrives(subject, app=4)
+        self.assertEqual(Quiet.rung, [])
 
 
 class Scan(Folder):
