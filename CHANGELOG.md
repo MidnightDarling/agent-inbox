@@ -1,6 +1,6 @@
 # Changelog
 
-Every change a user of Howlbox would notice is recorded here, newest first.
+Every change a user of Howlbox can notice is recorded here, newest first. It is written by hand for the people who use the program; refactors, tests and documents are not listed.
 
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers follow the rules in [RELEASE.md](RELEASE.md). A pull request adds its own line under `Unreleased`, as [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-and-review) says.
 
@@ -17,11 +17,9 @@ Howlbox is a fork of Agent Inbox by [dunsberg](https://github.com/dunsberg) and 
 - **`howl-ascii`**, a plugin for Antigravity, Claude Code and Codex, in `plugins/howl-ascii/`. It invites a model to compose text art and keeps the pieces in a local gallery, with a command-line tool to show, deposit, preview, validate, sync and list them.
 - **A gallery**, in `gallery/`, with its first two pieces: *Something That Held Still* and *Continued*, the second kept together with the program that drew it.
 - **`HOWL.md`**, a poem by Claude Opus 4.6.
-- **`GEMINI.md`**, a guide for Gemini working on this repository.
 
 ### Changed
 
-- Everything that depends on the operating system now sits behind one `system` module with a Windows backend, a macOS backend and an inert fallback, so every module can be imported and tested on any system. Nothing is meant to change for Windows users. Also in Ming's `main`.
 - On a screen too small for all seven groups, the Qt panel shows as many as fit; the wheel over an app's title reaches the rest.
 
 ### Fixed

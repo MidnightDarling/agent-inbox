@@ -13,11 +13,12 @@ Howlbox is our version of Ming's Agent Inbox. This repository is `MidnightDarlin
 
 ## Product rules
 
-Every change keeps these. A pull request that breaks one is not merged.
+Every change keeps these. A pull request that breaks one is not merged. What users are told about them is in [PRIVACY.md](PRIVACY.md); a change that makes that page untrue changes the page in the same pull request.
 
 - **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
 - **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
 - **No network, no telemetry.** The panel makes no network request of its own and reports nothing to anyone. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
+- **Connect before read.** The web panel reads an app's records only after the user ticked that app. Asking a vendor's tool for usage is a second, separate yes, per app, and is off until given.
 - **No guessing.** A reply is marked read only on an unambiguous sign that it was viewed. A conversation is never picked by an ambiguous title. The panel never clicks or answers a prompt for the user.
 - **Still when idle.** With the default motion setting nothing in the web panel moves while it is idle. Motion that keeps going belongs to the rich setting, in `panel/styles/motion-rich.css`; `panel/tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
 - **Made-up data only.** Tests, screenshots, examples and documents use made-up records. No real conversation title, reply, account or bot identifier goes into the repository, an issue or a pull request.
@@ -48,7 +49,7 @@ Until the move lands, put a new file beside its neighbours as they are today: a 
 .
 ├── README.md  README.zh-CN.md  README.de.md
 ├── HOWL.md  COLOPHON.md
-├── LICENSE  THIRD_PARTY.md
+├── LICENSE  THIRD_PARTY.md  PRIVACY.md
 ├── CONTRIBUTING.md  CHANGELOG.md  RELEASE.md
 ├── CLAUDE.md  AGENTS.md  GEMINI.md
 ├── pyproject.toml
@@ -130,7 +131,8 @@ What to know about them:
 
 - Open pull requests against `main` of this fork, one topic each. A pull request that builds on an unmerged one names that branch as its base and says so.
 - The description follows the [pull request template](.github/pull_request_template.md): what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
-- Documents change in the same pull request as the code they describe, and anything a user would notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+- Documents change in the same pull request as the code they describe.
+- A change in behaviour that a user can notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), in the same pull request, written for the person using the program. Refactors, tests and documents get none.
 - A new dependency is pinned to an exact version, limited to its platform with a marker when only one platform needs it, and added to `THIRD_PARTY.md` in the same pull request.
 - A pull request that changes behaviour needs an approving review from someone who did not write it, another agent or Alice. Documents and gallery pieces can go in without one when Alice says so.
 - A review grades each finding: **P0** and **P1** block the merge and must name the file and line and the case that fails; **P2** and **P3** are follow-ups and do not block. The first line of the verdict says plainly whether it can be merged. Verdicts are written in Chinese for Alice; code, commits and documents are in English.

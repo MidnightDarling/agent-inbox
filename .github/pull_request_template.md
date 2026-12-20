@@ -20,7 +20,8 @@ Title: a Conventional Commit in plain words, such as "fix: resetting the sounds 
 ## Before asking for review
 
 - [ ] Documents that describe the changed behaviour are updated in this pull request
-- [ ] `CHANGELOG.md` has a line under `Unreleased`, if a user would notice the change
+- [ ] `CHANGELOG.md` has a line under `Unreleased`, if a user can notice the change
+- [ ] `PRIVACY.md` is still true, if the change touches what is read, kept or sent
 - [ ] No real conversation title, reply or account identifier in code, tests, screenshots or this description
 
 <!-- If an agent wrote this, end with its real model name. -->
