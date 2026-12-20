@@ -126,8 +126,8 @@ Nothing moves in the hall once a piece has come to rest.
 
 The settings are one file in the data folder, `panel.json`, beside the old panel's `settings.json`, which is read once and never written. More than one panel can be open on the same folder, so no panel writes a copy it read earlier:
 
-- Every write (the setup view, keeping the window on top, letting an app ask its vendor, the first run) reads the file as it is at that moment, changes only what it is about, and writes the file whole. An app that one panel disconnected is not connected again, or allowed to ask its vendor again, by what another one writes.
-- The page sends only the settings that were changed on it, and is answered with all of them as they are kept now, which it then shows.
+- Every write (the setup view, keeping the window on top, letting an app ask its vendor, the first run) reads the file as it is at that moment, decides only what it is about, and writes the file whole, with the default for any setting the file did not have yet. An app that one panel disconnected is not connected again, or allowed to ask its vendor again, by what another one writes.
+- The page sends only the settings that were changed on it, and is answered with all of them as they are kept now, which it then shows. A change that could not be kept goes back on the page and is not sent again by itself.
 - The lock on an empty file, `panel.lock`, is held from the reading to the writing, so that panels take turns. A panel waits for it for one second at most. If it still cannot be had, that is noted in `panel.log` and the write goes ahead without it; the file is then looked at once more just before it is written, and read again if it has changed.
 - A file that is there and cannot be read is left as it is, and the write fails.
 
@@ -163,7 +163,7 @@ The existing Qt panel uses about 61 MB.
 - `panel_links.py`: opening a reply's conversation in its own app.
 - `panel_shapes.py`: records in the shapes the page draws. `panel_asking.py`: usage that a vendor's own tool has to be asked for, only after the user allowed it.
 - `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged.
-- `scripts/data/adopt.js`: checks what the window hands over before the page uses it. `scripts/data/keeping.js`: sends back the settings that were changed.
+- `scripts/data/adopt.js`: checks what the window hands over before the page uses it. `scripts/data/step.js`: keeps the page and the window in step; `scripts/data/keeping.js`: sends back the settings that were changed.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).

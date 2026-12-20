@@ -32,7 +32,7 @@ There are two panels in this repository, and they do not treat your apps the sam
 | | Web panel (`panel/`), the main one | Qt panel (`inbox.pyw`), Ming's original |
 | --- | --- | --- |
 | At first start | Reads none of your apps' records. It looks whether each app's records are there, to name the apps you can connect, and opens no record until you connect one | Reads all seven apps |
-| An app you untick | Is no longer read | Is hidden, with no sound and no badge, but its records are still read and kept |
+| An app you untick | Is no longer read. If you have a second web panel open on the same folder, it stops at its own next change of a setting or when it is started again | Is hidden, with no sound and no badge, but its records are still read and kept |
 | Usage figures | Shown for the apps you ticked | Not shown |
 
 One thing to know when moving from the Qt panel to the web panel: at its first start the web panel takes over the settings the Qt panel saved, including which apps were ticked there. Those apps count as connected from the start. That is on purpose: an upgrade does not make you connect your apps again. Permission to ask a vendor for usage is not taken over; it stays off until you switch it on.

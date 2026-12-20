@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app
@@ -55,6 +56,14 @@ class BridgeTest(unittest.TestCase):
         bridge = app.Bridge()
         self.assertEqual((bridge.snapshot(), bridge.read("c:x"), bridge.open("c:x"), bridge.save({})), (None, None, None, None))
 
+    def test_a_pin_that_cannot_be_kept_leaves_the_window_as_it_was(self):
+        kept = Mock()
+        kept.remember.side_effect = OSError("full")
+        bridge, window = app.Bridge(kept), Mock(on_top=True)
+        bridge._attach(window, 900)
+        with self.assertRaises(OSError):
+            bridge.pin(False)
+        self.assertIs(window.on_top, True)
 
     def test_a_request_to_fit_before_the_window_is_in_place_is_declined(self):
         self.assertIs(app.Bridge().fit(700), False)

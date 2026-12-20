@@ -52,16 +52,19 @@ test('an old page does not send back an app that another panel disconnected, and
   assert.equal(world.sent.length, 1, 'what the window answered is not sent back to it');
 });
 
-test('what could not be kept is sent again with the next change', async () => {
+test('what could not be kept is taken back on the page, and is not sent again by the way', async () => {
   const world = page();
   world.refuse = true;
   world.change({ hidden: { claude: false, ag: true } });
   await world.keep();
-  assert.equal(world.shown.hidden.ag, true, 'the page leaves what was pressed as it is');
+  assert.equal(world.shown.hidden.ag, false, 'an app that could not be disconnected is shown connected');
   world.refuse = false;
   world.change({ volume: 20 });
   await world.keep();
-  assert.deepEqual(world.sent[1], { volume: 20, hidden: { ag: true } });
+  assert.deepEqual(world.sent[1], { volume: 20 });
+  world.change({ hidden: { claude: false, ag: true } });
+  await world.keep();
+  assert.deepEqual(world.sent[2], { hidden: { ag: true } }, 'pressed again, it is sent again');
 });
 
 test('a change made while the last one is being kept stays on the page and is sent after it', async () => {

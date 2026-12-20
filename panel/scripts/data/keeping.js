@@ -45,11 +45,11 @@ export function settingsKeeper({ save, current, show }) {
     const made = changes(known, sent);
     if (none(made)) return;
     const kept = await save(made);
-    // What could not be kept still differs from what is known, so it goes with the next change.
-    if (kept === null || typeof kept !== 'object') return;
-    known = kept;
+    // What could not be kept is taken back on the page. Left there, it would look as if it had been done, and sent
+    // with a later change it could undo what another panel decided meanwhile.
+    if (kept !== null && typeof kept === 'object') known = kept;
     // What was changed on the page meanwhile stays there, and is sent in its turn.
-    const next = applied(kept, changes(sent, current()));
+    const next = applied(known, changes(sent, current()));
     if (!none(changes(current(), next))) show(next);
   }
 

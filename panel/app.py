@@ -117,9 +117,10 @@ class Bridge:
 
     def pin(self, on):
         """Keep the window above the others, or let them cover it."""
-        self._window.on_top = on is True
+        # Kept first: when that fails the page's light goes back, and the window has not changed.
         if self._service:
             self._service.remember("pinned", on is True)
+        self._window.on_top = on is True
         return True
 
     def snapshot(self):

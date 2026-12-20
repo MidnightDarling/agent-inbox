@@ -1,12 +1,13 @@
 """What the panel itself keeps, with another panel on the same folder: each write changes only what it is about, in the
 settings as their file holds them at that moment, and one panel's write waits for another's."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 PANEL = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(PANEL), str(PANEL.parent)]
@@ -170,10 +171,31 @@ class OneAtATime(Keeping):
 
     def test_the_lock_is_given_back_when_a_change_fails(self):
         mine = self.panel()
-        with self.assertRaises(ValueError):
+        with patch.object(keeping, "_give_back", wraps=keeping._give_back) as given, self.assertRaises(ValueError):
             mine.save("not settings")
+        self.assertEqual(given.call_count, 1)
+
+    def test_a_change_that_was_made_does_not_fail_over_giving_the_lock_back(self):
+        mine = self.panel()
+        with patch.object(keeping, "_give_back", side_effect=OSError):
+            mine.remember("pinned", False)
         with self.assertNoLogs(level="WARNING"):
-            self.panel().remember("pinned", False)
+            self.panel().remember("pinned", True)
+
+    def test_on_windows_one_byte_is_locked_waited_for_and_given_back(self):
+        # A stand-in for Windows' own module: another program has the lock at the first two tries.
+        asked = []
+
+        def locking(handle, mode, size):
+            asked.append((mode, size, os.lseek(handle, 0, os.SEEK_CUR)))
+            if len(asked) < 3:
+                raise PermissionError("another program has it")
+        windows = Mock(locking=locking, LK_NBLCK="take", LK_UNLCK="give back")
+        mine = self.panel()
+        with patch.object(sys, "platform", "win32"), patch.dict(sys.modules, msvcrt=windows), self.assertNoLogs(level="WARNING"):
+            mine.remember("pinned", False)
+        self.assertEqual(asked, [("take", 1, 0)] * 3 + [("give back", 1, 0)])
+        self.assertIs(mine.on_file()["pinned"], False)
 
     def test_the_lock_file_says_nothing(self):
         self.panel().remember("pinned", False)

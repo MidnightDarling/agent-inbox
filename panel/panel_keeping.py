@@ -3,7 +3,7 @@
 More than one panel can be open on the same folder. So every write is a change made to what the file holds at that
 moment, never a copy of what a panel read earlier, and only one panel at a time makes one.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import json
 import logging
 import os
@@ -90,7 +90,8 @@ def alone(folder):
         yield
     finally:
         if file:
-            with file:
+            # Closing the file gives the lock back too, so a change that was made does not fail over this.
+            with file, suppress(OSError):
                 _give_back(file)
 
 
