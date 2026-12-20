@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import io
 import json
 import os
@@ -581,8 +582,8 @@ class TestHowlParserAndGallery(unittest.TestCase):
             old_raw = "# title: March Light\n# author: Gemini 4 Carbon\n---\n  ░░▒▒▓▓\n"
             old_file = gal / "march-light.howl.txt"
             old_file.write_text(old_raw, encoding="utf-8")
-            # March 15, 2020 12:00:00 UTC -> 2020-03-15 in every inhabited timezone.
-            march_2020 = 1584273600
+            # Local noon on March 15, 2020 -> 2020-03-15 in every timezone (including Pacific/Auckland UTC+13).
+            march_2020 = datetime(2020, 3, 15, 12, 0).astimezone().timestamp()
             os.utime(old_file, (march_2020, march_2020))
 
             (gal / "march-light.frames.json").write_text(
@@ -671,6 +672,185 @@ class TestHowlParserAndGallery(unittest.TestCase):
             self.assertEqual(howl_gallery.main(["deposit", str(changed), "--gallery-dir", str(gal)]), 0)
             manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(len(manifest["pieces"]), 2)
+
+    def test_header_comment_safety_unchanged_edge_cases_and_override_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+
+            # 1. Removing '# with:' from line 1 above a plain '# remark' keeps frontmatter valid and out of the art body.
+            commented = Path(tmp) / "commented.howl.txt"
+            commented.write_text(
+                "# with: Mira\n# editorial draft\n# title: Lantern\n# author: Gemini 4 Carbon\n---\n  ░▒▓█▓▒░\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(howl_gallery.main(["deposit", str(commented), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--replace", "--with", "", str(commented), "--gallery-dir", str(gal)]),
+                0,
+            )
+            stored_lantern = (gal / "lantern.howl.txt").read_text(encoding="utf-8")
+            reparsed_lantern = howl_parser.parse_piece(stored_lantern)
+            self.assertTrue(reparsed_lantern.has_header)
+            self.assertEqual(reparsed_lantern.title, "Lantern")
+            self.assertEqual(reparsed_lantern.with_whom, "")
+            self.assertEqual(reparsed_lantern.frames[0].lines, ["  ░▒▓█▓▒░"])
+            self.assertIn("# editorial draft\n", stored_lantern)
+
+            # 2. Custom header keys ('# dedication:') and header remarks distinguish new pieces from unchanged duplicates.
+            ded1 = Path(tmp) / "ded1.howl.txt"
+            ded1.write_text(
+                "# title: Harbor\n# author: Gemini 4 Carbon\n# dedication: For River\n---\n  ───◊───\n",
+                encoding="utf-8",
+            )
+            ded2 = Path(tmp) / "ded2.howl.txt"
+            ded2.write_text(
+                "# title: Harbor\n# author: Gemini 4 Carbon\n# dedication: For Sky\n---\n  ───◊───\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(howl_gallery.main(["deposit", str(ded1), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["deposit", str(ded2), "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            harbor_ids = [it["id"] for it in manifest["pieces"] if it["title"] == "Harbor"]
+            self.assertEqual(len(harbor_ids), 2)
+
+            # 3. Re-depositing a draft originally saved with '--with Mira' without passing '--with' sees it as unchanged.
+            companion_draft = Path(tmp) / "ferry.howl.txt"
+            companion_draft.write_text("# title: Ferry\n# author: Gemini 4 Carbon\n---\n  ≈≈≈  \n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--with", "Mira", str(companion_draft), "--gallery-dir", str(gal)]),
+                0,
+            )
+            dup_out = io.StringIO()
+            with mock.patch("sys.stdout", dup_out):
+                self.assertEqual(howl_gallery.main(["deposit", str(companion_draft), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", dup_out.getvalue().lower())
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len([it for it in manifest["pieces"] if it["title"] == "Ferry"]), 1)
+
+            # 4. Headerless CJK filename ('山.txt') is idempotent on repeat deposit, while '--slug' override stays distinct.
+            cjk = Path(tmp) / "山.txt"
+            cjk.write_text("  ▲  \n ▲▲▲ \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(cjk), "--gallery-dir", str(gal)]), 0)
+            cjk_dup = io.StringIO()
+            with mock.patch("sys.stdout", cjk_dup):
+                self.assertEqual(howl_gallery.main(["deposit", str(cjk), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", cjk_dup.getvalue().lower())
+
+            dawn = Path(tmp) / "dawn.txt"
+            dusk = Path(tmp) / "dusk.txt"
+            dawn.write_text("  ☀  \n", encoding="utf-8")
+            dusk.write_text("  ☀  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--slug", "dusk", str(dawn), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["deposit", str(dusk), "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("Dawn", {it["title"] for it in manifest["pieces"]})
+            self.assertIn("Dusk", {it["title"] for it in manifest["pieces"]})
+
+            # 5. CLI '--date YYYY-MM-DD' repairs an invalid '# date:' in a draft, and '--strict' catches '--with' warnings even on duplicates.
+            repair_draft = Path(tmp) / "repair.howl.txt"
+            repair_draft.write_text(
+                "# title: Fixed Calendar\n# author: Gemini 4 Carbon\n# date: yesterday\n---\n  ███  \n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--date", "2026-12-20", str(repair_draft), "--gallery-dir", str(gal)]),
+                0,
+            )
+            self.assertIn("# date: 2026-12-20\n", (gal / "fixed-calendar.howl.txt").read_text(encoding="utf-8"))
+
+            warn_draft = Path(tmp) / "warn.howl.txt"
+            warn_draft.write_text("# title: Spark\n# author: Gemini 4 Carbon\n---\n  ░░░  \n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--with", "Mira ✨", str(warn_draft), "--gallery-dir", str(gal)]),
+                0,
+            )
+            strict_err = io.StringIO()
+            with mock.patch("sys.stderr", strict_err):
+                self.assertEqual(
+                    howl_gallery.main(
+                        ["deposit", "--strict", "--with", "Mira ✨", str(warn_draft), "--gallery-dir", str(gal)]
+                    ),
+                    1,
+                )
+            self.assertIn("emoji", strict_err.getvalue().lower())
+
+            # 6. Unclosed frontmatter (missing '---') is rejected even when '--date'/'--with' are passed, leaving prior piece untouched.
+            lantern_before = (gal / "lantern.howl.txt").read_text(encoding="utf-8")
+            frames_before = (gal / "lantern.frames.json").read_text(encoding="utf-8")
+            manifest_before = (gal / "manifest.json").read_text(encoding="utf-8")
+            unclosed = Path(tmp) / "unclosed.howl.txt"
+            unclosed.write_text(
+                "# title: Lantern\n# author: Gemini 4 Carbon\n# with: Mira\n# note: Margin\n  ***\n",
+                encoding="utf-8",
+            )
+            unclosed_err = io.StringIO()
+            with mock.patch("sys.stderr", unclosed_err):
+                self.assertEqual(
+                    howl_gallery.main(
+                        [
+                            "deposit",
+                            "--replace",
+                            "--slug",
+                            "lantern",
+                            "--date",
+                            "2026-12-20",
+                            "--with",
+                            "",
+                            str(unclosed),
+                            "--gallery-dir",
+                            str(gal),
+                        ]
+                    ),
+                    1,
+                )
+            self.assertIn("missing a closing '---'", unclosed_err.getvalue())
+            self.assertEqual((gal / "lantern.howl.txt").read_text(encoding="utf-8"), lantern_before)
+            self.assertEqual((gal / "lantern.frames.json").read_text(encoding="utf-8"), frames_before)
+            self.assertEqual((gal / "manifest.json").read_text(encoding="utf-8"), manifest_before)
+
+            # 7. Headered pieces omitting '# title:' stay distinct by filename ('dawn_h.txt' vs 'dusk_h.txt'), and each is idempotent.
+            dawn_h = Path(tmp) / "dawn_h.txt"
+            dusk_h = Path(tmp) / "dusk_h.txt"
+            dawn_h.write_text("# author: Gemini 4 Carbon\n---\n  ☀  \n", encoding="utf-8")
+            dusk_h.write_text("# author: Gemini 4 Carbon\n---\n  ☀  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--strict", str(dawn_h), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["deposit", "--strict", str(dusk_h), "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("Dawn H", {it["title"] for it in manifest["pieces"]})
+            self.assertIn("Dusk H", {it["title"] for it in manifest["pieces"]})
+            dusk_dup = io.StringIO()
+            with mock.patch("sys.stdout", dusk_dup):
+                self.assertEqual(howl_gallery.main(["deposit", "--strict", str(dusk_h), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", dusk_dup.getvalue().lower())
+
+            # 8. Exact solo signature takes precedence over a later '--with' edition; empty '# with:'-only header is idempotent;
+            #    and stripping a header on disk updates both `list` and `show --one` consistently to 'unattributed'.
+            solo_then_pair = Path(tmp) / "echo.howl.txt"
+            solo_then_pair.write_text("# title: Echo\n# author: Gemini 4 Carbon\n---\n  ···  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(solo_then_pair), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--with", "Mira", str(solo_then_pair), "--gallery-dir", str(gal)]),
+                0,
+            )
+            solo_re = io.StringIO()
+            with mock.patch("sys.stdout", solo_re):
+                self.assertEqual(howl_gallery.main(["deposit", str(solo_then_pair), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("id=echo\n", solo_re.getvalue())
+            self.assertNotIn("with Mira", solo_re.getvalue())
+
+            only_empty_with = Path(tmp) / "empty_with.howl.txt"
+            only_empty_with.write_text("# with:\n---\n  ◈◈◈  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(only_empty_with), "--gallery-dir", str(gal)]), 0)
+            ew_dup = io.StringIO()
+            with mock.patch("sys.stdout", ew_dup):
+                self.assertEqual(howl_gallery.main(["deposit", str(only_empty_with), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", ew_dup.getvalue().lower())
+
+            (gal / "echo.howl.txt").write_text("  ···  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            echo_entry = next(it for it in manifest["pieces"] if it["id"] == "echo")
+            self.assertEqual(echo_entry["author"], "unattributed")
 
     def test_scripts_are_modular_and_free_of_real_person_test_names(self) -> None:
         for script_name in ("howl_gallery.py", "howl_moment.py", "howl_parser.py", "howl_store.py"):
