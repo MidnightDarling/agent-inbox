@@ -7,6 +7,7 @@ import { field, strip } from './field.js';
 import { mountGate } from './gate.js';
 import { mountLeave } from './leave.js';
 import { arrange } from './order.js';
+import { holding } from './pace.js';
 import { lines, read } from './poem.js';
 import { mountPoem } from './recite.js';
 import { textsFor } from './strings.js';
@@ -157,7 +158,8 @@ async function start() {
   await Promise.all([document.fonts.load('15px "JetBrains Mono"'), document.fonts.load('17px "Workbench"')]);
   lay(text, parts.find((line) => line.kind === 'signature').text);
 
-  let [phase, hold] = ['poem', HOLD];
+  let phase = 'poem';
+  const hold = holding();
   const ways = () => {
     gate(stage.ready());
     offer(phase !== 'poem' && stage.ready());
@@ -173,8 +175,8 @@ async function start() {
     // Whatever the window answers, the page has gone: there is nothing left here to go back to.
     await host.done().catch((error) => console.error('The window could not take over:', error));
   };
-  // Going past the poem: it is all there at once, and the page opens without the long hold on its last line.
-  const skip = () => { hold = PAST; stage.poem.finish(); };
+  // Going past the poem: it is all there at once, and the page opens without the long hold on its last line, begun or not.
+  const skip = () => { hold.cut(PAST); stage.poem.finish(); };
   part('way').onclick = () => (phase === 'poem' ? skip() : leave());
   // The key that leads in decodes the page's whole name, and then the panel follows.
   part('enter').setAttribute('aria-label', text.enter);
@@ -188,7 +190,7 @@ async function start() {
   await host.here();
   begin(stage.poem);
   await stage.poem.rested;
-  await wait(still ? 0 : hold);
+  await hold.rest(still ? 0 : HOLD);
   if (phase !== 'poem') return;
   phase = 'who';
   await open(stage.poem, stage.who, text, ways);
