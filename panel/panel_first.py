@@ -210,7 +210,7 @@ class FirstBridge:
         try:
             if self._service:
                 self._service.renew()
-        except OSError as error:
+        except (OSError, ValueError) as error:
             logging.warning("The settings could not be read again after the first run: %s", type(error).__name__)
 
 

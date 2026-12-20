@@ -1,0 +1,191 @@
+"""A panel that is already running goes by what another panel on the same folder writes into the settings: from its next
+look on, without a write of its own and without a restart."""
+from pathlib import Path
+import sys
+import time
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import service
+from test_first_keeping import AG, Keeping
+
+AG_AT, KIMI_AT = service.IDS.index("ag"), service.IDS.index("kimi")
+KIMI = service.feeds.NAMES[KIMI_AT]
+
+
+class Running(Keeping):
+    """Two panels on a folder where Antigravity is connected and may ask its vendor. `mine` is the one that is looked at."""
+
+    def setUp(self):
+        super().setUp()
+        self.saved(visible=[AG, KIMI], usage_allowed=[AG], sync_reads=False, volume=55)
+        self.other, self.mine = self.panel(), self.panel()
+        self.store = self.mine.store()
+        self.addCleanup(self.store.c.close)
+        self.called = []
+
+    def look(self, during=lambda: None):
+        """One look of `mine`. Answers which apps were read and how often the vendor's answer was wanted; `during` runs while Kimi is read."""
+        self.called.clear()
+        self.wanted.clear()
+
+        def reader(app):
+            def read(since):
+                self.called.append(app)
+                if app == KIMI_AT:
+                    during()
+                return ()
+            return read
+        self.mine.scan(self.store, tuple(reader(app) for app in range(len(service.IDS))), None, None)
+        return list(self.called), len(self.wanted)
+
+    def disconnect(self):
+        self.other.save({"hidden": {"ag": True}})
+
+
+class NextLook(Running):
+    def test_an_app_the_other_panel_disconnected_is_neither_read_nor_asked_from_the_next_look_on(self):
+        self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1))
+        self.disconnect()
+        self.assertEqual(self.look(), ([KIMI_AT], 0))
+
+    def test_an_app_disconnected_while_a_look_is_under_way_is_not_asked_at_its_end(self):
+        self.assertEqual(self.look(during=self.disconnect), ([AG_AT, KIMI_AT], 0))
+
+    def test_the_page_is_handed_what_the_other_panel_decided_and_no_vendor_is_asked_for_it(self):
+        self.disconnect()
+        shown = self.mine.snapshot()
+        self.assertEqual((shown["settings"]["hidden"]["ag"], shown["usage"], self.wanted), (True, {}, []))
+
+    def test_an_app_that_could_not_be_allowed_because_it_is_disconnected_is_not_read_any_more_either(self):
+        self.disconnect()
+        with self.assertRaises(ValueError):
+            self.mine.allow("ag")
+        self.assertEqual(self.look(), ([KIMI_AT], 0))
+
+    def test_an_app_the_other_panel_connected_is_read_and_is_not_asked_without_leave(self):
+        self.disconnect()
+        self.look()
+        self.other.save({"hidden": {"ag": False}})
+        self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 0))
+
+    def test_a_reply_that_comes_between_the_two_panels_looks_at_a_new_connection_stays_unread(self):
+        said = []
+        readers = tuple((lambda since: iter(said)) if app == KIMI_AT else (lambda since: ()) for app in range(len(service.IDS)))
+        looks = [lambda panel=panel: panel.scan(self.store, readers, None, None) for panel in (self.other, self.mine)]
+        for order in (looks, looks[::-1]):
+            with self.subTest(first="other" if order is looks else "mine"):
+                self.other.save({"hidden": {"kimi": True}})
+                for look in looks:
+                    look()
+                missed = service.feeds.Note(KIMI_AT, f"missed{len(said)}", "target", "title", "body", time.time())
+                said.append(missed)
+                self.other.save({"hidden": {"kimi": False}})
+                order[0]()
+                new = service.feeds.Note(KIMI_AT, f"new{len(said)}", "target", "title", "body", time.time())
+                said.append(new)
+                order[1]()
+                unread = {note.key: bool(note.unread) for note in self.store.items(KIMI_AT)}
+                self.assertEqual((unread[missed.key], unread[new.key]), (False, True))
+
+
+class NotReadable(Running):
+    def test_settings_that_cannot_be_read_just_then_do_not_count_as_empty_and_are_written_down_once(self):
+        with self.unreadable(), self.assertLogs(level="WARNING") as logs:
+            self.assertEqual([self.look(), self.look()], [([AG_AT, KIMI_AT], 1)] * 2)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("PermissionError", logs.output[0])
+        self.disconnect()
+        with self.assertNoLogs(level="WARNING"):
+            self.assertEqual(self.look(), ([KIMI_AT], 0), "once they can be read again they are gone by")
+        with self.unreadable(), self.assertLogs(level="WARNING"):
+            self.look()
+
+    def test_a_file_that_holds_no_settings_just_then_leaves_the_last_known_ones(self):
+        for text in ("", '{"visible": [', "[]", "\x00"):
+            with self.subTest(text=text), self.assertLogs(level="WARNING"):
+                (self.folder / "panel.json").write_text(text, "utf8")
+                self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1))
+                self.saved(visible=[AG, KIMI], usage_allowed=[AG], sync_reads=False)
+                self.look()
+
+    def test_a_file_that_is_gone_leaves_the_last_known_ones(self):
+        (self.folder / "panel.json").unlink()
+        self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1))
+
+    def test_leaving_the_first_run_over_such_a_file_leaves_them_too_and_the_panel_follows(self):
+        (self.folder / "panel.json").write_text('{"visible": [', "utf8")
+        with self.assertLogs(level="WARNING"):
+            self.assertTrue(self.bridge(self.mine).done())
+        self.assertEqual(self.mine.prefs()["visible"], [AG, KIMI])
+
+
+class Watching(Running):
+    """The watch with nothing to read: each step of `steps` runs after one look, then the watch ends."""
+
+    def watch(self, *steps):
+        pushes, left = [], list(steps)
+
+        def wait(_):
+            if not left:
+                self.mine.stopped.set()
+            else:
+                left.pop(0)()
+        stopped = self.mine.stopped
+        self.enterContext(patch.object(service, "readers", lambda: (lambda since: (),) * len(service.IDS)))
+        self.enterContext(patch.object(stopped, "wait", wait))
+        self.mine.watch(pushes.append)
+        return [push["settings"] for push in pushes]
+
+    def test_any_setting_the_page_shows_is_handed_over_when_the_other_panel_changed_it(self):
+        changes = [{"volume": 20}, {"language": "de"}, {"motion": "rich"}, {"tones": {"kimi": "drum"}}, {"wake": False}, {"sound": False},
+                   {"sync": True}, {"hidden": {"ag": True}}]
+        shown = self.watch(*(lambda change=change: self.other.save(change) for change in changes))
+        self.assertEqual(len(shown), 1 + len(changes))
+        self.assertEqual((shown[1]["volume"], shown[2]["language"], shown[-1]["hidden"]["ag"]), (20, "de", True))
+
+    def test_a_setting_the_other_panel_puts_back_before_the_next_look_is_handed_over_all_the_same(self):
+        def there_and_back():
+            self.assertTrue(self.mine.save({"hidden": {"kimi": True}})["hidden"]["kimi"])
+            self.other.save({"hidden": {"kimi": False}})
+        shown = self.watch(there_and_back, lambda: None, lambda: None)
+        self.assertEqual([settings["hidden"]["kimi"] for settings in shown], [False, False], "the page was last told it is disconnected")
+
+    def test_so_is_one_that_is_put_back_after_the_page_was_loaded_again(self):
+        def there_and_back():
+            self.other.save({"volume": 20})
+            self.mine.snapshot()
+            self.other.save({"volume": 55})
+        self.assertEqual([settings["volume"] for settings in self.watch(there_and_back, lambda: None)], [55, 55])
+
+    def test_what_the_page_does_not_show_and_what_did_not_change_hand_nothing_over(self):
+        shown = self.watch(lambda: None, lambda: self.other.remember("pinned", False), lambda: self.other.save({"volume": 55}))
+        self.assertEqual(len(shown), 1)
+
+    def test_settings_that_cannot_be_read_do_not_end_the_watch(self):
+        refused = self.unreadable()
+        with self.assertLogs(level="WARNING") as logs:
+            shown = self.watch(refused.start, lambda: None, refused.stop, self.disconnect)
+        self.assertEqual(([settings["hidden"]["ag"] for settings in shown], len(logs.output)), ([False, True], 1))
+
+
+class Numbered(Running):
+    """Every set of settings handed to the page has a number, so that the page can tell an older one that arrives late."""
+
+    def test_a_snapshot_made_before_a_save_has_a_lower_number_than_the_saves_answer(self):
+        before = self.mine.snapshot()["settings"]
+        kept = self.mine.save({"volume": 20})
+        self.assertLess(before["revision"], kept["revision"])
+        self.assertEqual(self.mine.snapshot()["settings"], kept)
+
+    def test_what_the_other_panel_wrote_raises_it_and_a_look_at_the_same_settings_does_not(self):
+        first = self.mine.snapshot()["settings"]
+        self.look()
+        self.assertEqual(self.mine.snapshot()["settings"], first)
+        self.other.save({"volume": 20})
+        self.assertLess(first["revision"], self.mine.snapshot()["settings"]["revision"])
+
+
+if __name__ == "__main__":
+    unittest.main()

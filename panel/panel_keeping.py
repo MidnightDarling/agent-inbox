@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 
-from panel_prefs import load, settings_in, written
+from panel_prefs import load, page_settings, parsed, settings_in, shown, written
 
 # The panel's own settings. The old panel's file is read once, on the first run, and never written.
 OWN = "panel.json"
@@ -102,11 +102,36 @@ class Kept:
         self.folder = folder
         own = folder / OWN
         self._prefs = load(own) if own.is_file() else load(folder / OLD)
+        # Goes up whenever this panel comes to go by other settings, so that of two sets the newer one can be told.
+        self._revision = 0
+        # What the page was last told of them, by a snapshot or by the answer to a save.
+        self._told = None
+        # The kind of error the settings' file last could not be read for, so that it is written down once.
+        self._unread = None
         self._lock = threading.Lock()
 
     def prefs(self):
         with self._lock:
             return dict(self._prefs)
+
+    def for_page(self):
+        """The settings this panel goes by, and the same as the page is told them, with their number.
+
+        A higher number is a later set: a snapshot can reach the page after the answer to a later save, and must
+        not undo it there.
+        """
+        with self._lock:
+            self._told = shown(self._prefs)
+            return dict(self._prefs), {**page_settings(self._prefs), "revision": self._revision}
+
+    def told(self):
+        """What the page was last told of the settings, as `shown` gives it, or None before the first time."""
+        with self._lock:
+            return self._told
+
+    def _go_by(self, prefs):
+        """Go by these settings from now on. Called with the settings locked."""
+        self._prefs, self._revision = prefs, self._revision + 1
 
     def _held(self, text):
         return self._prefs if text is None else settings_in(text)
@@ -117,9 +142,28 @@ class Kept:
             return dict(self._held(written(self.folder / OWN)))
 
     def renew(self):
-        """Go by the settings as their file holds them now: another panel may have written them since this one read them."""
+        """Go by the settings as their file holds them now: another panel may have written them since this one read them.
+
+        A file that cannot be read (OSError), or that holds no settings just then (ValueError), changes nothing.
+        """
         with self._lock:
-            self._prefs = self._held(written(self.folder / OWN))
+            text = written(self.folder / OWN)
+            prefs = self._prefs if text is None else parsed(text)
+            if prefs != self._prefs:
+                self._go_by(prefs)
+
+    def follow(self):
+        """Go by the settings' file as `renew` does, and answer the settings. Where that fails the last known ones stand."""
+        kind = None
+        try:
+            self.renew()
+        except (OSError, ValueError) as error:
+            kind = type(error).__name__
+        with self._lock:
+            if kind and kind != self._unread:
+                logging.warning("The settings could not be read, so the last known ones stand: %s", kind)
+            self._unread = kind
+            return dict(self._prefs)
 
     def change(self, alter):
         """Keep the settings as `alter` makes them from what their file holds now, and answer them.
@@ -153,4 +197,4 @@ class Kept:
         except OSError:
             Path(name).unlink(missing_ok=True)
             raise
-        self._prefs = prefs
+        self._go_by(prefs)

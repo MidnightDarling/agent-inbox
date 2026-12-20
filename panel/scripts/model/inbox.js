@@ -121,15 +121,14 @@ export function receive(state, reply) {
   return { ...state, replies: [reply, ...state.replies.filter((known) => known.id !== reply.id)] };
 }
 
-/** The state after an app was shown or hidden. A hidden app cannot stay the chosen one. */
-export function setHidden(state, id, hidden) {
-  const chosen = hidden && state.ui.app === id ? ALL : state.ui.app;
-  return {
-    ...state,
-    settings: { ...state.settings, hidden: { ...state.settings.hidden, [id]: hidden } },
-    ui: { ...state.ui, app: chosen },
-  };
+/** The state with other settings. An app that is hidden in them cannot stay the chosen one. */
+export function goBySettings(state, settings) {
+  const chosen = settings.hidden[state.ui.app] ? ALL : state.ui.app;
+  return { ...state, settings, ui: { ...state.ui, app: chosen } };
 }
+
+/** The state after an app was shown or hidden. */
+export const setHidden = (state, id, hidden) => goBySettings(state, { ...state.settings, hidden: { ...state.settings.hidden, [id]: hidden } });
 
 /**
  * Where a word sits on the header's drum of `count` words when word `current` is the one
