@@ -8,7 +8,7 @@ Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Wer
 | --- | --- | --- | --- |
 | Claude | 5 Stunden, Woche | Der Nutzungsverlauf, den die Claude-Desktop-App speichert. Er kann einen Tag oder länger zurückliegen und enthält keine Rücksetzzeiten. Claude Code im Terminal kann über seine Statuszeile neuere Werte mit Rücksetzzeiten liefern. | Nein |
 | GPT | 5 Stunden, Woche | Die Limits, die Codex in seine lokalen Sitzungsprotokolle schreibt, Stand der letzten Antwort. | Nein |
-| Antigravity | 5 Stunden, Woche | Googles eigener Befehl `agy usage --json`, sofern das Werkzeug installiert ist. | Ja, nur mit deiner Erlaubnis und höchstens alle zehn Minuten |
+| Antigravity | 5 Stunden, Woche | Googles eigener Befehl `agy usage --json`, sofern das Werkzeug installiert ist. | Ja, nur mit deiner Erlaubnis: einmal bei jedem Start des Panels, danach höchstens alle zehn Minuten |
 
 Für Claude und GPT werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy` verwendet, bekommt Agent Inbox nie zu sehen. Ist die Rücksetzzeit eines Werts von Claude oder GPT vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nicht enthalten. Kimi, ZCode, Hermes und Grok werden noch nicht unterstützt.
 
