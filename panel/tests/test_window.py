@@ -18,6 +18,13 @@ class AddressTest(unittest.TestCase):
         self.assertEqual(app.address(["--rich", "--demo", "--nonsense"]), app.PAGE.as_uri() + "?hosted&demo&motion=rich")
         self.assertEqual(app.address(["--mock", "--data=/tmp/x"]), app.PAGE.as_uri() + "?hosted&mock")
 
+    def test_the_made_up_data_can_be_asked_for_in_a_language_the_panel_speaks(self):
+        self.assertEqual(app.address(["--mock", "--language=de"]), app.PAGE.as_uri() + "?hosted&mock&lang=de")
+        self.assertEqual(app.address(["--mock", "--language=zh-CN"]), app.PAGE.as_uri() + "?hosted&mock&lang=zh-CN")
+        for unknown in ("--language=fr", "--language=", "--language=en&demo", "--language"):
+            self.assertEqual(app.address(["--mock", unknown]), app.PAGE.as_uri() + "?hosted&mock", unknown)
+        self.assertEqual(app.address(["--language=en", "--language=de"]), app.PAGE.as_uri() + "?hosted&lang=de")
+
     def test_a_folder_can_be_named_for_trying_the_panel_out(self):
         self.assertEqual(app.data_folder(["--rich", "--data=/tmp/a", "--data=/tmp/b"]), "/tmp/b")
         self.assertIsNone(app.data_folder(["--rich"]))

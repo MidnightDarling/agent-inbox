@@ -40,7 +40,8 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 |--------|--------------|
 | (none) | The panel with the real records of the connected apps |
 | `--mock` | Made-up data; nothing is read and nothing is saved |
-| `--demo` | With `--mock`: a made-up reply arrives every nine seconds, seven in all |
+| `--demo` | With `--mock`: a made-up reply arrives every nine seconds, six in all |
+| `--language=CODE` | With `--mock`: the made-up data in `zh-CN` (as without it), `en` or `de` |
 | `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
 | `--rich` | Start with the rich motion setting |
 | `--no-wake` | Go straight to the panel, without the wake screen and without the first run |

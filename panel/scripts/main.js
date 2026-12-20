@@ -27,7 +27,7 @@ const inner = (name) => document.querySelector(`#view-${name} .view-in`);
 function demonstrate(store) {
   let index = 0;
   const timer = setInterval(() => {
-    const reply = arrival(index++, now());
+    const reply = arrival(index++, now(), store.get().settings.language);
     if (reply) store.set((state) => receive(state, reply));
     else clearInterval(timer);
   }, DEMO_PACE * 1000);
@@ -41,7 +41,7 @@ window.agentInbox = { receive: (raw) => { waiting = raw; } };
 async function start() {
   if (hosted()) document.documentElement.dataset.host = 'window';
   const { state: first, live, whole } = await firstState({
-    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now()),
+    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now(), options.get('lang')),
   });
   // Starting in rich motion is for looking at made-up data; with the real records the saved setting stands.
   const store = createStore(!live && options.get('motion') === 'rich' ? withSettings(first, { motion: 'rich' }) : first);
