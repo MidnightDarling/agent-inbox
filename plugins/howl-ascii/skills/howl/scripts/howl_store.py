@@ -344,10 +344,8 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
                     if not piece.has_header:
                         prior_title = str(it.get("title", "")).strip()
                         prior_author = str(it.get("author", "")).strip()
-                        if prior_title:
+                        if prior_title and (live_sha == it.get("sha256") or prior_author in ("", "unattributed")):
                             piece.title = prior_title
-                        if prior_author:
-                            piece.author = prior_author
                     _, prior_date, created_iso = resolve_prior_moment(it, raw_fpath, now_iso, today_local, load_from_path)
                     frames_payload = {"id": pid, "cols": piece.cols, "rows": piece.rows, "frames": compile_frames(piece)}
                     _atomic_write_text(

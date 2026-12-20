@@ -140,16 +140,18 @@ def stamp_header_fields(
         changed = False
         if target_with is not None:
             header_lines = _upsert_header_kv(header_lines, "with", target_with) if target_with else _remove_header_kv(header_lines, "with")
+            header_lines = _ensure_leading_header_kv(header_lines, piece.title)
             changed = True
         elif piece.has_with_key and not piece.with_whom:
             header_lines = _remove_header_kv(header_lines, "with")
+            header_lines = _ensure_leading_header_kv(header_lines, piece.title)
             changed = True
         if target_date:
             header_lines = _upsert_header_kv(header_lines, "date", target_date)
+            header_lines = _ensure_leading_header_kv(header_lines, piece.title)
             changed = True
         if not changed:
             return cleaned if cleaned.endswith("\n") else cleaned + "\n"
-        header_lines = _ensure_leading_header_kv(header_lines, piece.title)
         if body_after and not body_after.endswith("\n"):
             body_after = body_after + "\n"
         return "\n".join(header_lines) + "\n" + divider_line + "\n" + body_after
@@ -197,6 +199,12 @@ def preview_moment_overrides(
         target_date=cli_date,
     )
     preview_piece = parse_piece(preview_raw, fallback_title=piece.title, fallback_author=piece.author)
+    if piece.parse_errors:
+        seen_errs = set(piece.parse_errors)
+        preview_piece.parse_errors = [
+            *piece.parse_errors,
+            *(e for e in preview_piece.parse_errors if e not in seen_errs),
+        ]
     if piece.has_header and not preview_piece.has_header:
         raise ValueError("Frontmatter header could not be preserved after applying moment overrides.")
     return preview_piece, validate_piece(preview_piece)
@@ -307,6 +315,7 @@ def find_unchanged_entry(
                 ignore_with=ignore_with,
             )
 
+    fallback_companion_match: tuple[Path, dict[str, object]] | None = None
     for it in existing_items:
         pid = str(it.get("id", "")).lower()
         if explicit_slug is not None and pid != explicit_slug:
@@ -322,6 +331,11 @@ def find_unchanged_entry(
         if not existing_rep.ok:
             continue
         if extract_art_body(existing_raw, existing_piece.has_header) != incoming_body:
+            continue
+
+        stored_title = str(it.get("title", "")).strip() or existing_piece.title
+        stored_author = str(it.get("author", "")).strip() or existing_piece.author
+        if stored_title != piece.title or stored_author != piece.author:
             continue
 
         if expects_header:
@@ -345,22 +359,15 @@ def find_unchanged_entry(
                 if existing_split is None:
                     continue
                 raw_kvs, raw_remarks = _header_signature(existing_split[0])
-                if (
-                    raw_remarks
-                    or not raw_kvs.get("with")
-                    or not set(raw_kvs).issubset({"title", "with", "date"})
-                    or existing_piece.title != piece.title
-                    or existing_piece.author != piece.author
-                ):
-                    continue
-            else:
-                stored_title = str(it.get("title", "")).strip() or existing_piece.title
-                stored_author = str(it.get("author", "")).strip() or existing_piece.author
-                if stored_title != piece.title or stored_author != piece.author:
+                if raw_remarks or not raw_kvs.get("with") or not set(raw_kvs).issubset({"title", "with", "date"}):
                     continue
 
         existing_date = existing_piece.date or str(it.get("date", "")).strip()
         if desired_date and desired_date != existing_date:
             continue
-        return existing_path, it
-    return None
+        existing_with = existing_piece.with_whom or str(it.get("with", "")).strip()
+        if existing_with == desired_with:
+            return existing_path, it
+        if fallback_companion_match is None:
+            fallback_companion_match = (existing_path, it)
+    return fallback_companion_match

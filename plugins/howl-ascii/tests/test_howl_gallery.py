@@ -774,6 +774,84 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 )
             self.assertIn("emoji", strict_err.getvalue().lower())
 
+            # 6. Unclosed frontmatter (missing '---') is rejected even when '--date'/'--with' are passed, leaving prior piece untouched.
+            lantern_before = (gal / "lantern.howl.txt").read_text(encoding="utf-8")
+            frames_before = (gal / "lantern.frames.json").read_text(encoding="utf-8")
+            manifest_before = (gal / "manifest.json").read_text(encoding="utf-8")
+            unclosed = Path(tmp) / "unclosed.howl.txt"
+            unclosed.write_text(
+                "# title: Lantern\n# author: Gemini 4 Carbon\n# with: Mira\n# note: Margin\n  ***\n",
+                encoding="utf-8",
+            )
+            unclosed_err = io.StringIO()
+            with mock.patch("sys.stderr", unclosed_err):
+                self.assertEqual(
+                    howl_gallery.main(
+                        [
+                            "deposit",
+                            "--replace",
+                            "--slug",
+                            "lantern",
+                            "--date",
+                            "2026-12-20",
+                            "--with",
+                            "",
+                            str(unclosed),
+                            "--gallery-dir",
+                            str(gal),
+                        ]
+                    ),
+                    1,
+                )
+            self.assertIn("missing a closing '---'", unclosed_err.getvalue())
+            self.assertEqual((gal / "lantern.howl.txt").read_text(encoding="utf-8"), lantern_before)
+            self.assertEqual((gal / "lantern.frames.json").read_text(encoding="utf-8"), frames_before)
+            self.assertEqual((gal / "manifest.json").read_text(encoding="utf-8"), manifest_before)
+
+            # 7. Headered pieces omitting '# title:' stay distinct by filename ('dawn_h.txt' vs 'dusk_h.txt'), and each is idempotent.
+            dawn_h = Path(tmp) / "dawn_h.txt"
+            dusk_h = Path(tmp) / "dusk_h.txt"
+            dawn_h.write_text("# author: Gemini 4 Carbon\n---\n  ☀  \n", encoding="utf-8")
+            dusk_h.write_text("# author: Gemini 4 Carbon\n---\n  ☀  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--strict", str(dawn_h), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(howl_gallery.main(["deposit", "--strict", str(dusk_h), "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("Dawn H", {it["title"] for it in manifest["pieces"]})
+            self.assertIn("Dusk H", {it["title"] for it in manifest["pieces"]})
+            dusk_dup = io.StringIO()
+            with mock.patch("sys.stdout", dusk_dup):
+                self.assertEqual(howl_gallery.main(["deposit", "--strict", str(dusk_h), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", dusk_dup.getvalue().lower())
+
+            # 8. Exact solo signature takes precedence over a later '--with' edition; empty '# with:'-only header is idempotent;
+            #    and stripping a header on disk updates both `list` and `show --one` consistently to 'unattributed'.
+            solo_then_pair = Path(tmp) / "echo.howl.txt"
+            solo_then_pair.write_text("# title: Echo\n# author: Gemini 4 Carbon\n---\n  ···  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(solo_then_pair), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--with", "Mira", str(solo_then_pair), "--gallery-dir", str(gal)]),
+                0,
+            )
+            solo_re = io.StringIO()
+            with mock.patch("sys.stdout", solo_re):
+                self.assertEqual(howl_gallery.main(["deposit", str(solo_then_pair), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("id=echo\n", solo_re.getvalue())
+            self.assertNotIn("with Mira", solo_re.getvalue())
+
+            only_empty_with = Path(tmp) / "empty_with.howl.txt"
+            only_empty_with.write_text("# with:\n---\n  ◈◈◈  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(only_empty_with), "--gallery-dir", str(gal)]), 0)
+            ew_dup = io.StringIO()
+            with mock.patch("sys.stdout", ew_dup):
+                self.assertEqual(howl_gallery.main(["deposit", str(only_empty_with), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", ew_dup.getvalue().lower())
+
+            (gal / "echo.howl.txt").write_text("  ···  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            echo_entry = next(it for it in manifest["pieces"] if it["id"] == "echo")
+            self.assertEqual(echo_entry["author"], "unattributed")
+
     def test_scripts_are_modular_and_free_of_real_person_test_names(self) -> None:
         for script_name in ("howl_gallery.py", "howl_moment.py", "howl_parser.py", "howl_store.py"):
             path = SCRIPTS_DIR / script_name
