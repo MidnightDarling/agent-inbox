@@ -8,11 +8,12 @@ import subprocess
 import sys
 
 __all__ = [
-    "client_data", "data_dir", "user", "app_files", "foreground", "open_uri",
+    "client_data", "data_dir", "user", "ui_font", "app_started", "panel_shown",
+    "app_files", "foreground", "open_uri",
     "select_conversation", "open_antigravity", "maintain_topmost", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
-    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon",
+    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data",
 ]
 
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -33,8 +34,24 @@ def data_dir():
     return _local() / "AgentInbox"
 
 
+def hermes_data():
+    return Path(os.environ.get("LOCALAPPDATA", Path.home()/"AppData/Local")) / "hermes"
+
+
 def user():
     return os.environ["USERNAME"]
+
+
+def ui_font():
+    return "Microsoft YaHei UI"
+
+
+def app_started():
+    pass
+
+
+def panel_shown(window, pinned):
+    pass
 
 
 def _local():

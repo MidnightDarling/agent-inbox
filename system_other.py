@@ -7,11 +7,12 @@ import getpass
 from pathlib import Path
 
 __all__ = [
-    "client_data", "data_dir", "user", "app_files", "foreground", "open_uri",
+    "client_data", "data_dir", "user", "ui_font", "app_started", "panel_shown",
+    "app_files", "foreground", "open_uri",
     "select_conversation", "open_antigravity", "maintain_topmost", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
-    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon",
+    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data",
 ]
 
 
@@ -23,8 +24,25 @@ def data_dir():
     return Path.home() / ".local/share/AgentInbox"
 
 
+def hermes_data():
+    return Path.home() / ".hermes"
+
+
 def user():
     return getpass.getuser()
+
+
+def ui_font():
+    from PySide6.QtGui import QFontDatabase
+    return QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).family()
+
+
+def app_started():
+    pass
+
+
+def panel_shown(window, pinned):
+    pass
 
 
 def app_files():

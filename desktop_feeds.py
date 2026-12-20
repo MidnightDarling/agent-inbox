@@ -1,7 +1,6 @@
 """Local reply events from ZCode desktop, Hermes and Kimi desktop's agent sessions."""
 from collections import Counter
 import json
-import os
 from pathlib import Path
 import re
 
@@ -15,7 +14,7 @@ K_DB = DAIMON / "agents/main/sessions/hosted-logical/conversations.sqlite"
 K_ROOT = DAIMON / "runtime/kimi-code/home/sessions"
 
 
-HERMES_DB = Path(os.environ.get("LOCALAPPDATA", Path.home()/"AppData/Local"))/"hermes/state.db"
+HERMES_DB = system.hermes_data() / "state.db"
 HERMES_ID = r"[A-Za-z0-9_][A-Za-z0-9_-]{0,159}"
 
 

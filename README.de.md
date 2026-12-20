@@ -91,6 +91,26 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\pythonw.exe -B inbox.pyw
 ```
 
+### Aus dem Quellcode unter macOS starten (Beta)
+
+Getestet unter macOS 26 auf einem Mac mit Apple-Chip und CPython 3.14. Andere Versionen und Intel-Macs sind nicht getestet, und eine fertige App gibt es noch nicht. Installiere [Python für macOS](https://www.python.org/downloads/macos/), lade den Quellcode als ZIP-Datei herunter und entpacke ihn. Öffne den entpackten Ordner im Terminal und führe die folgenden Befehle aus.
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -B inbox.pyw
+```
+
+Das Symbol von Agent Inbox liegt in der Menüleiste, nicht im Dock. Mit **Beenden** in seinem Menü stoppst du das Programm. Auch das Schließen des Terminalfensters beendet es. Für den Start ohne Terminal aktivierst du unter **Benachrichtigungen** die Option **Bei der Anmeldung starten**. Sie gilt ab der nächsten Anmeldung.
+
+Einiges funktioniert vorerst anders.
+
+- Chats aus Codex und der Claude-Desktop-App öffnen sich direkt. Bei Antigravity, ZCode, Kimi und Hermes holt ein Klick nur die App nach vorn.
+- Der Lesestatus folgt den gespeicherten Daten der Apps. Welcher Chat gerade im Vordergrund ist, erkennt Agent Inbox noch nicht. Manche Antworten und GPT-Fragen bleiben deshalb ungelesen, bis du sie anklickst oder die App deine Ansicht speichert.
+- Ein Ton wird übersprungen, wenn er nach 10 Sekunden nicht fertig abgespielt ist. Das kann bei sehr hoher Auslastung des Macs vorkommen. Agent Inbox bittet dich dann, die Audioausgabe zu prüfen, auch wenn sie funktioniert. Die Antwort selbst erscheint trotzdem.
+
+Verlauf und Einstellungen liegen in `~/Library/Application Support/AgentInbox`.
+
 ## Bedienung
 
 Agent Inbox läuft im Infobereich der Windows-Taskleiste ohne eigene Schaltfläche. Ein Klick auf das Symbol holt das Fenster zurück. Per Rechtsklick öffnest du die Einstellungen oder wählst **Beenden**. Du kannst die EXE auch erneut starten, um das Fenster einzublenden.
