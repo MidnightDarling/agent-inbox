@@ -24,6 +24,14 @@ Run it:
 .venv/bin/python app.py
 ```
 
+On Windows the same in PowerShell. The panel is written for Windows too, but has not been tried there yet:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
+
 On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](#the-app-for-macos).
 
 ## Options
