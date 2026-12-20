@@ -1,0 +1,24 @@
+# What build_macos.py builds Howlbox.app with. Every version is exact, so that two builds
+# of one commit carry the same libraries. The build stops if what is installed differs.
+
+# Put into the app, and named in THIRD_PARTY.md.
+pywebview==6.2.1
+bottle==0.13.5
+proxy_tools==0.1.0
+typing_extensions==4.16.0
+pyobjc-core==13.1
+pyobjc-framework-Cocoa==13.1
+pyobjc-framework-UniformTypeIdentifiers==13.1
+pyobjc-framework-WebKit==13.1
+
+# Installed because pywebview asks for them. The panel uses nothing of them, and they are not put into the app.
+pyobjc-framework-Quartz==13.1
+pyobjc-framework-Security==13.1
+
+# The packaging tool, whose bootloader is put into the app, and what it needs to run.
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+altgraph==0.17.5
+macholib==1.16.4
+packaging==26.4
+setuptools==84.2.1

@@ -10,8 +10,6 @@ const APPS = [
   { id: 'claude', name: 'Claude Code' },
   { id: 'gpt', name: 'GPT' },
   { id: 'ag', name: 'Antigravity' },
-  { id: 'kimi', name: 'Kimi' },
-  { id: 'zcode', name: 'ZCode' },
   { id: 'hermes', name: 'Hermes' },
   { id: 'grok', name: 'Grok' },
 ];
@@ -44,8 +42,6 @@ const REPLIES = [
   ['g2', 'gpt', 3 * HOUR, false, '构建脚本', '打包步骤整理成了一条命令。', {}],
   ['a1', 'ag', 26 * MINUTE, true, '表结构检查', '六张表都对得上，没有缺列。', {}],
   ['a2', 'ag', 26 * HOUR, false, '接口草图', '画了三种方案，推荐第二种。', {}],
-  ['k1', 'kimi', 27 * HOUR, true, '会议纪要', '整理成五条结论和三件待办。', {}],
-  ['z1', 'zcode', 12 * MINUTE, true, '单元测试', '补了四个边界用例，全部通过。', {}],
   ['h1', 'hermes', 8 * MINUTE, true, '每日简报', '今天有三条值得看的更新。', { agent: scout }],
   ['h2', 'hermes', HOUR + 2 * MINUTE, false, '文案初稿', '写了两个版本，第二个更短。', { agent: muse }],
   // A reply from one of Grok's bots is titled with the bot's name, as in the existing panel.
@@ -57,7 +53,6 @@ const REPLIES = [
 const ARRIVALS = [
   ['gpt', '接口文档', '补全了三个缺失的示例。'],
   ['hermes', '标题备选', '给了五个标题，标出了最顺口的一个。', muse],
-  ['kimi', '行程整理', '按天排好了，周三下午留了空。'],
   ['claude', '主面板效果图', '折叠有了过渡，点击有了反馈。'],
   ['ag', '迁移脚本', '先在副本上跑了一遍，没有报错。'],
   ['hermes', '晚间简报', '两条新闻，一条提醒。', scout],
@@ -65,17 +60,14 @@ const ARRIVALS = [
 ];
 
 // One window of an allowance: percent used and how long it has run. A window that is not an
-// app's own five-hour, weekly or monthly one carries its own label.
+// app's own five-hour or weekly one carries its own label.
 const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR, label });
 const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
-const month = (used, daysRun, label) => ({ kind: 'month', used, run: daysRun * DAY, span: 30 * DAY, label });
 
 const USAGE = {
   claude: { windows: [five(62, 228), week(38, 4.6)], week: [48, 71, 30, 85, 62] },
   gpt: { windows: [five(41, 140), week(73, 1.5)], week: [20, 35, 66, 58, 41] },
   ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, '第三方 5 小时'), week(20, 3.2, '第三方 本周')], week: [12, 40, 22, 31, 27] },
-  kimi: { windows: [five(18, 115), month(9, 12)], week: [5, 0, 14, 9, 18], onRequest: true, age: 3 * MINUTE },
-  zcode: { windows: [five(55, 252), week(31, 5.2), month(14, 12, '工具 本月')], week: [30, 62, 44, 70, 55], onRequest: true, age: 8 * MINUTE },
 };
 
 const reply = (now, [id, app, age, unread, title, body, extras]) => ({
@@ -109,8 +101,8 @@ export function snapshot(now) {
       ...Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, entry)])),
       hermes: { agents: [{ name: scout.name, route: scout.route }, { name: muse.name, route: muse.route }] },
     },
-    usageAllowed: { claude: true, gpt: true, ag: true, kimi: true },
-    defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', kimi: 'glass', zcode: 'drum', hermes: 'flute', grok: 'pulse' } },
+    usageAllowed: { claude: true, gpt: true, ag: true },
+    defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
     settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, wake: true, sound: true, volume: 55, tones: {}, hidden: {} },
     ui: initialUi(),
   };
