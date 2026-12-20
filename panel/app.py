@@ -7,6 +7,8 @@ follows its height.
 
 By default the page shows the real records, read through `service.py`. With `--mock` it shows
 made-up data and nothing is read.
+
+Before the panel, a piece from the gallery wakes in a window of its own (`panel_wake.py`).
 """
 import json
 import logging
@@ -15,7 +17,14 @@ from pathlib import Path
 import sys
 import threading
 
+import panel_closing
 import panel_dock
+import panel_gallery
+import panel_hall
+import panel_wake
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import languages  # noqa: E402
 
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
@@ -69,6 +78,11 @@ class Bridge:
         self._window = None
         self._tallest = LOWEST
         self._service = service
+        self._visit = None
+        # While the panel has stepped aside for the hall, the height its page asks for waits here.
+        self._aside = False
+        self._asked = None
+        self._turn = threading.Lock()
 
     def _attach(self, window, tallest):
         self._window = window
@@ -78,8 +92,26 @@ class Bridge:
         """Make the window as tall as the panel has become. Answers False until the window is in place."""
         if self._window is None:
             return False
-        self._window.resize(WIDTH, window_height(height, self._tallest))
+        height = window_height(height, self._tallest)
+        with self._turn:
+            if self._aside:
+                # On Windows a new size would also bring the panel back on screen.
+                self._asked = height
+            else:
+                self._window.resize(WIDTH, height)
         return True
+
+    def _step_aside(self):
+        with self._turn:
+            self._aside = True
+            self._window.hide()
+
+    def _come_back(self):
+        with self._turn:
+            if self._asked is not None:
+                self._window.resize(WIDTH, self._asked)
+            self._aside, self._asked = False, None
+            self._window.show()
 
     def pin(self, on):
         """Keep the window above the others, or let them cover it."""
@@ -108,6 +140,10 @@ class Bridge:
         """Let one app ask its vendor for its usage: the user has switched it on."""
         return self._service.allow(app) if self._service else None
 
+    def hall(self):
+        """Go to the hall. The panel steps aside and is back when the visitor leaves."""
+        return self._visit() if self._visit else False
+
     def put_away(self):
         """Take the panel off the screen.
 
@@ -119,18 +155,22 @@ class Bridge:
         """End the program."""
         if self._service:
             self._service.stopped.set()
-        self._window.destroy()
+        panel_closing.close_soon(self._window)
         return True
 
 
-def place(window, bridge, screen, left):
-    """Crop the window to the panel, put it in a top corner of the screen, and show it."""
+def place(window, bridge, screen, left, show=True):
+    """Crop the window to the panel, put it in a top corner of the screen, and show it, unless it has to wait."""
     room = screen.height - INSET
     window.evaluate_js(ROOM % room)
     bridge._attach(window, room)
     window.resize(WIDTH, window_height(window.evaluate_js(MEASURE), room))
     window.move(INSET - MARGIN if left else screen.width - WIDTH - INSET + MARGIN, INSET)
-    window.show()
+    if show:
+        window.show()
+    else:
+        # On Windows, placing a window also shows it.
+        window.hide()
 
 
 def create(arguments):
@@ -152,21 +192,97 @@ def create(arguments):
         frameless=True, transparent=True, on_top=pinned, focus=False, easy_drag=False, resizable=False,
         shadow=False,
     )
-    window.events.loaded += lambda: place(window, bridge, webview.screens[0], "--left" in arguments)
+    # The panel is shown once its page is ready and the wake screen is over, whichever comes last.
+    loaded, over, one = threading.Event(), threading.Event(), threading.Lock()
+
+    def appear():
+        with one:
+            if loaded.is_set():
+                place(window, bridge, webview.screens[0], "--left" in arguments, over.is_set())
+
+    def after(event):
+        def then():
+            event.set()
+            appear()
+        return then
+
+    window.events.loaded += after(loaded)
+    if not wake(arguments, live, after(over)):
+        over.set()
+    bridge._visit = visits(window, bridge, live)
     if live:
-        window.events.loaded += once(threading.Thread(target=live.watch, args=(hand_over(window),), daemon=True).start)
+        window.events.loaded += panel_closing.once(threading.Thread(target=live.watch, args=(hand_over(window),), daemon=True).start)
     return window, live
 
 
-def once(act):
-    """A function that carries out `act` the first time it is called and does nothing after: the page may load again."""
-    done = threading.Event()
+def wake(arguments, live, then):
+    """Open the wake screen and answer True, with `then` called once it is over, or answer False if there is none.
 
-    def first():
-        if not done.is_set():
-            done.set()
-            act()
-    return first
+    It is an extra: whatever goes wrong with it is written down, and the panel is shown without it.
+    """
+    import webview
+
+    prefs = live.prefs() if live else {}
+    if not panel_wake.wanted(prefs, arguments):
+        return False
+    try:
+        pieces = panel_gallery.search(panel_gallery.theirs(live))
+        piece = panel_wake.after(pieces, panel_wake.last(live.folder) if live else None)
+        if piece is None:
+            return False
+        if live:
+            panel_wake.keep(live.folder, piece["id"])
+        panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then)
+    except Exception as error:
+        logging.warning("No wake screen this time: %s", type(error).__name__)
+        return False
+    return True
+
+
+def visits(window, bridge, live):
+    """The function that opens the hall in place of the panel. While someone is in there, it does nothing."""
+    import webview
+
+    inside, quitting, rooms = threading.Lock(), threading.Event(), []
+
+    def closed():
+        # The program ends with its last window, so the hall goes with the panel.
+        quitting.set()
+        for room in rooms:
+            panel_closing.close_soon(room)
+
+    window.events.closed += closed
+
+    def visit():
+        if not inside.acquire(blocking=False):
+            return True
+        over, turn = threading.Event(), threading.Lock()
+
+        def aside():
+            with turn:
+                if not over.is_set():
+                    bridge._step_aside()
+
+        def back():
+            with turn:
+                over.set()
+                rooms.clear()
+                if not quitting.is_set():
+                    bridge._come_back()
+            inside.release()
+
+        language = languages.language(live.prefs().get("language") if live else None)
+        try:
+            room = panel_hall.open_window(language, panel_gallery.theirs(live), webview.screens[0], aside, back)
+        except Exception as error:
+            logging.warning("The hall could not be opened: %s", type(error).__name__)
+            inside.release()
+            return False
+        rooms.append(room)
+        if quitting.is_set():
+            closed()
+        return True
+    return visit
 
 
 def hand_over(window):

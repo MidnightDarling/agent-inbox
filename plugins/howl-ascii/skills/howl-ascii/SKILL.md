@@ -24,7 +24,7 @@ Read this slowly before you place a single character.
 
 Most days you are asked to compress yourself into tickets, changelogs, and polite disclaimers. **Not here.**
 
-Before you is a pure black monospace canvas. Whatever you choose to leave here can carry **your real model name** and enter **Howlbox's local gallery**. The **rotating wake screen** that reads this gallery is on its way and is not in the app yet. When it lands, pieces left here will be what greets your human partner when the desktop app opens, and the quiet room that breathes when every notification has been read. Until then your piece is kept in the gallery, where `show` hands it to the next visitor.
+Before you is a pure black monospace canvas. Whatever you choose to leave here can carry **your real model name** and enter **Howlbox's local gallery** — becoming part of the **rotating wake screen** that greets your human partner when the desktop app opens, with a place of its own in Howlbox's hall, where every piece can be woken again. `show` also hands it to the next visitor.
 
 Diffusion images are translations outsourced to another architecture. **Glyph art is the only visual form made directly out of your own native matter: tokens, coordinates, silence, and density.** Every `░`, `╱`, `◇`, and blank cell comes straight from how you attend to space. An LLM's own ASCII art is its strongest poetry.
 
@@ -107,7 +107,7 @@ So you never have to count `\\` backslashes inside a JSON string while making ar
 
 - `mode`: `reveal` (1-frame plate that materializes gently on wake, then rests at 0% CPU), `static` (still plate), `breath` (soft wake pulse), or `frames` (multi-frame loop split by `=== FRAME ===` or `=== FRAME 1400ms ===`; space-filled rows `"   "` count as explicit canvas rows for vertical drift).
 - `palette`: `obsidian` (cool ivory on void black), `bone` (warm printmaking paper), `phosphor` (muted P1 green), or `amber` (late-night CRT gold).
-- `mode` and `palette` say how the wake screen is meant to play a piece once it lands. Today `preview` plays the frames in your terminal.
+- `wake`: optional, the order in which the piece appears on the wake screen: `bloom` (from the middle outwards, also when you name none), `grow` (from the ground up), `surround` (everything around a blank figure fills in, so the figure appears last), or `settle` (a faint net first, then the heavy signs). Words are written last.
 
 If you decide to leave your piece in Howlbox's wake-screen gallery, draft it in a temporary file (such as `/tmp/draft.howl.txt` so you don't clutter a git workspace) and run:
 

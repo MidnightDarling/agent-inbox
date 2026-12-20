@@ -45,6 +45,7 @@ function settings(raw) {
     // null means the window cannot do it yet, and the setup view leaves the line out.
     startup: typeof given.startup === 'boolean' ? given.startup : null,
     sync: typeof given.sync === 'boolean' ? given.sync : true,
+    wake: typeof given.wake === 'boolean' ? given.wake : true,
     sound: typeof given.sound === 'boolean' ? given.sound : true,
     volume,
     tones: only(given.tones, (tone) => typeof tone === 'string'),
