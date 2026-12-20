@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -90,15 +91,26 @@ class Read(unittest.TestCase):
         with self.assertRaises(OSError):
             usage_antigravity.read(NOW, run=self.run_with("", code=1), tool=self.tool)
 
-    def test_finding_the_tool_looks_where_its_installer_puts_it(self):
-        self.assertIsNone(usage_antigravity.find(path="", home=self.folder))
+    def installed(self):
+        """A file named like the tool where its installer puts it, not yet marked as one that can be run."""
         (self.folder / ".local" / "bin").mkdir(parents=True)
         installed = self.folder / ".local" / "bin" / "agy"
         installed.write_text("#!/bin/sh\n", "utf8")
-        self.assertIsNone(usage_antigravity.find(path="", home=self.folder), "a file that cannot be run is not the tool")
+        return installed
+
+    def test_finding_the_tool_looks_where_its_installer_puts_it(self):
+        self.assertIsNone(usage_antigravity.find(path="", home=self.folder))
+        installed = self.installed()
         installed.chmod(0o755)
         self.assertEqual(usage_antigravity.find(path="", home=self.folder), installed)
         self.assertEqual(usage_antigravity.find(path=str(self.folder), home=self.folder / "nowhere"), self.tool)
+
+    @unittest.skipIf(sys.platform == "win32", "Windows keeps no mark for a file that can be run: there every file counts as one")
+    def test_a_file_that_cannot_be_run_is_not_the_tool(self):
+        installed = self.installed()
+        self.assertIsNone(usage_antigravity.find(path="", home=self.folder))
+        installed.chmod(0o755)
+        self.assertEqual(usage_antigravity.find(path="", home=self.folder), installed)
 
     def test_a_tool_reached_only_through_a_relative_search_path_is_not_used(self):
         with contextlib.chdir(self.folder):
