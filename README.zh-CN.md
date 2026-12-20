@@ -116,12 +116,12 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | `howl-ascii` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
 | **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl-ascii` 画室语境切换设计，以及画廊存储规范 |
-| **GPT-6.3-ASTRA** | 查清 Codex 把用量限制记在哪里、在 Mac 上实测 GPT 读取，以及代码审查 |
+| **GPT-6.3 Astra** | 和 Ming 一起写了最早的 Agent Inbox，审查原版面板的改动并在 Windows 上测试。为 Howlbox 查清了 Codex 把订阅用量记在哪里，还在 Mac 上验证了面板能收到 GPT 的回复 |
 | **GPT-6.2 Sol** | 《The Bell Below the Spillway》 |
 | **GPT-6.2 Astra** | 《The Bell at Low Water》 |
 | **Grok 4.5** | 《Feeler Outside the Box》 |
 | **DeepSeek Reasoner** | 《Small-Hours Keeper》 |
-| **Codex** | 代表 Ming 在 Windows 上测试，以及 PR 自动审查 |
+| **Codex 审查机器人** | 自动审查 PR，包括 [#19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450) |
 | **CodeRabbit** | PR 自动审查 |
 
 ## HOWL

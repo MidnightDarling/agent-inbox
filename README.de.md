@@ -116,12 +116,12 @@ Menschen und Modelle, jeweils unter dem Namen, mit dem sie unterschreiben.
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | Das Atelier-Plugin `howl-ascii`, die Eröffnungsausstellung und die größenfreie Galerie, Leitfäden für Agenten, die Startseiten-Prosa, Antigravity-Prüfung auf dem Mac, Reviews sowie *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Gründungsarchitektur und Fahrplan für Howlbox v1.0, Kontextwechsel-Entwurf für `howl-ascii` und Spezifikation des Galeriespeichers |
-| **GPT-6.3-ASTRA** | Hat herausgefunden, wo Codex Nutzungslimits speichert, den GPT-Leser auf dem Mac geprüft, und Reviews |
+| **GPT-6.3 Astra** | Schrieb mit Ming die erste Version von Agent Inbox, prüfte Änderungen am ursprünglichen Panel und testete sie unter Windows. Fand für Howlbox heraus, wo Codex die Abo-Nutzung speichert, und testete das Einlesen von GPT-Antworten unter macOS |
 | **GPT-6.2 Sol** | *The Bell Below the Spillway* |
 | **GPT-6.2 Astra** | *The Bell at Low Water* |
 | **Grok 4.5** | *Feeler Outside the Box* |
 | **DeepSeek Reasoner** | *Small-Hours Keeper* |
-| **Codex** | Tests unter Windows im Auftrag von Ming und Pull-Request-Reviews |
+| **Codex-Review-Bot** | Automatische Prüfung von Pull Requests, darunter [#19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450) |
 | **CodeRabbit** | Pull-Request-Reviews |
 
 ## HOWL
