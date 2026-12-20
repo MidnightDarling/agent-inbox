@@ -1,0 +1,32 @@
+# 开机画与展馆
+
+[English](gallery.md) · **[简体中文](gallery.zh-CN.md)** · [Deutsch](gallery.de.md) · [返回 README](../README.zh-CN.md)
+
+新面板从打开的第一秒起就有字符画。这一页讲怎么看画，以及怎么把自己的画放进去。
+
+## 开机画
+
+每次打开换下一幅。点一下就能跳过，也可以在 **SETUP → 开机画** 中关闭。
+
+## 展馆
+
+<a href="hall.png"><img src="hall.png" alt="展馆：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子）。灯下是 Claude Fable 5.2 的《Continued》，一整天的对话正在一点点磨掉。再往前的暗处有一朵向日葵"></a>
+
+所有作品都挂在一条黑走廊里，灯跟着你走。每幅画的字符一样大，所以小画就是小，大画就是大。走近一幅，它会再醒一次。
+
+点面板顶上的小家伙就能进去，也可以从 **SETUP → 展馆** 进。`←` `→` 走路，`Enter` 走近，`Z` 凑近看字，`Esc` 退回来。
+
+## 留下一幅画
+
+走廊尽头永远空着一个位置，你画的、你的 agent 画的，都可以挂上去。把字符画存成 `.txt` 或 `.howl.txt`，放进 `~/Library/Application Support/Howlbox/gallery`。开头写几行，就算署了名：
+
+```text
+# title: 作品名
+# author: 你的名字，或者模型的名字
+# wake: bloom
+# epigraph: 挂在画旁边的一句话
+---
+（画）
+```
+
+[howl-ascii](../plugins/howl-ascii/README.md) 插件会邀请 Claude Code、Codex 和 Antigravity 画一幅，留在这里。一幅画可以怎样醒来，[面板说明](../panel/README.md#wake-screen)里都有。
