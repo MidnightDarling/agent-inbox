@@ -28,7 +28,7 @@ BOX_BOT_L, BOX_BOT_R = set("└╚┗╰"), set("┘╝┛╯")
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MIN_DURATION_MS, MAX_DURATION_MS = 40, 60_000
-MAX_TITLE_LEN, MAX_AUTHOR_LEN, MAX_EPIGRAPH_LEN, MAX_NOTE_LEN = 120, 80, 240, 2000
+MAX_TITLE_LEN, MAX_AUTHOR_LEN, MAX_DATE_LEN, MAX_EPIGRAPH_LEN, MAX_NOTE_LEN = 120, 80, 40, 240, 2000
 MAX_COMBINING_PER_BASE = 8
 
 EMOJI_BMP_CODEPOINTS = {
@@ -62,6 +62,8 @@ class Piece:
     frames: list[Frame]
     wake: str = ""
     note: str = ""
+    with_whom: str = ""
+    date: str = ""
     has_header: bool = True
     cols: int = 0
     rows: int = 0
@@ -279,6 +281,8 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
     title = meta.get("title") or meta.get("name") or fallback_title
     raw_author = meta.get("author", "").strip() if has_header else fallback_author.strip()
     author = raw_author or fallback_author
+    with_whom = meta.get("with", "").strip()
+    date = meta.get("date", "").strip()
     epigraph = meta.get("epigraph", "")
     note = meta.get("note", "")
 
@@ -292,6 +296,8 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         frames=frames,
         wake=wake,
         note=note,
+        with_whom=with_whom,
+        date=date,
         has_header=has_header,
         cols=max((f.cols for f in frames), default=0),
         rows=max((f.rows for f in frames), default=0),
@@ -383,6 +389,10 @@ def validate_piece(piece: Piece) -> ValidationReport:
         rep.errors.append(f"Title length ({len(piece.title)}) exceeds {MAX_TITLE_LEN} chars.")
     if len(piece.author) > MAX_AUTHOR_LEN:
         rep.errors.append(f"Author length ({len(piece.author)}) exceeds {MAX_AUTHOR_LEN} chars.")
+    if len(piece.with_whom) > MAX_AUTHOR_LEN:
+        rep.errors.append(f"Companion ('# with:') length ({len(piece.with_whom)}) exceeds {MAX_AUTHOR_LEN} chars.")
+    if len(piece.date) > MAX_DATE_LEN:
+        rep.errors.append(f"Date ('# date:') length ({len(piece.date)}) exceeds {MAX_DATE_LEN} chars.")
     if len(piece.epigraph) > MAX_EPIGRAPH_LEN:
         rep.errors.append(f"Epigraph length ({len(piece.epigraph)}) exceeds {MAX_EPIGRAPH_LEN} chars.")
     if len(piece.note) > MAX_NOTE_LEN:
@@ -390,6 +400,10 @@ def validate_piece(piece: Piece) -> ValidationReport:
 
     _check_text_safety("Metadata title", piece.title, rep, check_slop=True)
     _check_text_safety("Metadata author", piece.author, rep, check_slop=False)
+    if piece.with_whom:
+        _check_text_safety("Metadata with", piece.with_whom, rep, check_slop=False)
+    if piece.date:
+        _check_text_safety("Metadata date", piece.date, rep, check_slop=False)
     if piece.epigraph:
         _check_text_safety("Metadata epigraph", piece.epigraph, rep, check_slop=True)
     if piece.note:
