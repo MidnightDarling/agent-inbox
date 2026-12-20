@@ -17,8 +17,8 @@ OWN = Path(__file__).resolve().parent.parent / "gallery"
 FOLDER = "HOWLBOX_GALLERY_DIR"
 ENDINGS = (".howl.txt", ".txt")
 
-# The largest piece, in columns, rows and bytes.
-WIDEST, TALLEST, LARGEST = 240, 160, 512 * 1024
+# App-memory guard in bytes; columns, rows and frame counts have no upper limit.
+LARGEST = 2 * 1024 * 1024
 # How long the gallery is searched, in seconds. A folder that does not answer must not hold anything up.
 SEARCH = 3
 # The frames a second a piece may ask for.
@@ -117,8 +117,6 @@ def _read(path, name):
         raise ValueError("nothing to draw")
     cols = max(columns(line) for frame in frames for line in frame["lines"])
     rows = max(len(frame["lines"]) for frame in frames)
-    if cols > WIDEST or rows > TALLEST:
-        raise ValueError(f"{cols} by {rows} characters, the most is {WIDEST} by {TALLEST}")
     return {"id": name, "title": facts.get("title") or facts.get("name") or re.sub(r"[-_]+", " ", name), "author": facts.get("author", ""),
             "mode": facts.get("mode", "").lower(), "palette": facts.get("palette", "").lower(),
             "wake": facts.get("wake", "").lower(), "epigraph": facts.get("epigraph", ""), "note": facts.get("note", ""),

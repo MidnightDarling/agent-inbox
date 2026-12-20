@@ -80,8 +80,7 @@ class Reading(Folder):
     def test_a_long_crooked_frame_mark_is_read_in_no_time(self):
         self.write(self.own, "a.howl.txt", text(body="=== FRAME" + " " * 200_000 + "x"))
         start = time.monotonic()
-        with self.assertLogs(level="WARNING"):
-            gallery.gallery(self.own)
+        self.assertEqual(self.ids(), ["a"])
         self.assertLess(time.monotonic() - start, 1)
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "only where there are named pipes")
@@ -118,8 +117,6 @@ class Reading(Folder):
     def test_what_cannot_be_drawn_is_left_out_and_the_rest_is_shown(self):
         self.write(self.added, "esc.howl.txt", text(body="\x1b[31mred"))
         self.write(self.added, "empty.howl.txt", text(body=" \n"))
-        self.write(self.added, "vast.howl.txt", text(body="█" * (gallery.WIDEST + 1)))
-        self.write(self.added, "tall.howl.txt", text(body="█\n" * (gallery.TALLEST + 1)))
         (self.added / "bytes.txt").write_bytes(b"\xff\xfe\x00")
         (self.added / "huge.txt").write_bytes(b"a" * (gallery.LARGEST + 1))
         (self.added / "folder.txt").mkdir()
@@ -129,9 +126,13 @@ class Reading(Folder):
             self.assertEqual(self.ids(), ["good"])
         self.assertEqual(gallery.gallery(self.own / "missing"), [])
 
-    def test_grand_pieces_fit(self):
-        self.write(self.own, "grand.howl.txt", text(body="\n".join(["█" * 150] * 110)))
-        self.assertEqual(self.ids(), ["grand"])
+    def test_grand_and_many_framed_pieces_fit_without_dimension_caps(self):
+        self.write(self.own, "grand.howl.txt", text(body="\n".join(["█" * 340] * 230)))
+        frames_body = "\n".join(f"=== FRAME 80ms ===\n{'░' * 40} {idx}" for idx in range(140))
+        self.write(self.own, "kinetic.howl.txt", text(body=frames_body))
+        pieces = {piece["id"]: piece for piece in gallery.gallery(self.own)}
+        self.assertEqual((pieces["grand"]["cols"], pieces["grand"]["rows"]), (340, 230))
+        self.assertEqual(len(pieces["kinetic"]["frames"]), 140)
 
 
 class Moving(Folder):

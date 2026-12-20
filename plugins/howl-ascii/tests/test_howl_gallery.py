@@ -52,7 +52,7 @@ class TestTriHostPluginPackaging(unittest.TestCase):
         self.assertTrue(skill_md.startswith("---\n"))
         self.assertIn("\nname: howl-ascii\n", skill_md.split("---", 2)[1])
 
-    def test_all_bundled_exemplars_pass_strict_validation(self) -> None:
+    def test_all_bundled_exemplars_and_repo_gallery_pass_validation(self) -> None:
         exemplars = sorted(EXEMPLARS_DIR.glob("*.howl.txt"))
         self.assertGreaterEqual(len(exemplars), 3)
         for path in exemplars:
@@ -61,6 +61,21 @@ class TestTriHostPluginPackaging(unittest.TestCase):
                 self.assertEqual(report.errors, [], f"{path.name} errors: {report.errors}")
                 self.assertEqual(report.warnings, [], f"{path.name} warnings: {report.warnings}")
                 self.assertGreater(piece.cols, 15)
+
+        repo_gallery = PLUGIN_ROOT.parents[1] / "gallery"
+        if repo_gallery.is_dir():
+            built_in = sorted(repo_gallery.glob("*.howl.txt"))
+            self.assertGreaterEqual(len(built_in), 4)
+            authors = set()
+            max_rows = 0
+            for path in built_in:
+                with self.subTest(gallery_piece=path.name):
+                    _, piece, report = howl_gallery.load_from_path(str(path))
+                    self.assertEqual(report.errors, [], f"{path.name} errors: {report.errors}")
+                    authors.add(piece.author)
+                    max_rows = max(max_rows, piece.rows)
+            self.assertGreaterEqual(len(authors), 2)
+            self.assertGreaterEqual(max_rows, 74)
 
 
 class TestHowlParserAndGallery(unittest.TestCase):
@@ -97,6 +112,29 @@ class TestHowlParserAndGallery(unittest.TestCase):
         bad_div = howl_parser.parse_piece("# title: T\n# author: Gemini\n---\n[a]\n=== FRAME 2 ===\n[b]\n")
         self.assertFalse(howl_parser.validate_piece(bad_div).ok)
 
+        huge_hold = howl_parser.parse_piece(
+            "# title: T\n# author: Gemini\n---\n[a]\n=== FRAME " + ("9" * 400) + "ms ===\n[b]\n"
+        )
+        self.assertFalse(howl_parser.validate_piece(huge_hold).ok)
+
+        monumental = howl_parser.parse_piece(
+            "# title: Leviathan\n# author: Gemini\n# wake: settle\n# note: I drew the dark first.\n---\n"
+            + ("░" * 340 + "\n") * 230
+        )
+        rep_monumental = howl_parser.validate_piece(monumental)
+        self.assertTrue(rep_monumental.ok)
+        self.assertEqual(rep_monumental.warnings, [])
+        self.assertEqual((monumental.cols, monumental.rows, monumental.wake, monumental.note), (340, 230, "settle", "I drew the dark first."))
+
+        long_kinetic = howl_parser.parse_piece(
+            "# title: Storm\n# author: Claude Fable 5.2\n# mode: frames\n---\n"
+            + "\n".join(f"=== FRAME 80ms ===\n▞▚ {idx}" for idx in range(150))
+        )
+        rep_kinetic = howl_parser.validate_piece(long_kinetic)
+        self.assertTrue(rep_kinetic.ok)
+        self.assertEqual(rep_kinetic.warnings, [])
+        self.assertEqual(len(long_kinetic.frames), 150)
+
         lead_hold = howl_parser.parse_piece(
             "# title: T\n# author: Gemini\n# mode: frames\n---\n=== FRAME 1500ms ===\n[a]\n=== FRAME 800ms ===\n[b]\n"
         )
@@ -132,21 +170,45 @@ class TestHowlParserAndGallery(unittest.TestCase):
         self.assertEqual(rep_unsigned.errors, [])
         self.assertIn("consider signing your real name", " ".join(rep_unsigned.warnings))
 
-    def test_preserves_vertical_motion_rows_and_catches_genuine_height_mismatch(self) -> None:
-        downward = "# title: Fall\n# author: Gemini\n# mode: frames\n---\nX\n \n=== FRAME ===\n \nX\n"
+    def test_preserves_vertical_motion_rows_and_top_aligns_unequal_frames_without_padding_bloat(self) -> None:
+        downward = "# title: Fall\n# author: Gemini 4 Carbon\n# mode: frames\n---\nX\n \n=== FRAME ===\n \nX\n"
         p_down = howl_parser.parse_piece(downward)
         self.assertTrue(howl_parser.validate_piece(p_down).ok)
         self.assertEqual([f.lines for f in p_down.frames], [["X", ""], ["", "X"]])
 
-        upward = "# title: Rise\n# author: Gemini\n# mode: frames\n---\n\n \nX\n\n=== FRAME ===\n\nX\n \n"
+        upward = "# title: Rise\n# author: Gemini 4 Carbon\n# mode: frames\n---\n\n \nX\n\n=== FRAME ===\n\nX\n \n"
         p_up = howl_parser.parse_piece(upward)
         self.assertTrue(howl_parser.validate_piece(p_up).ok)
         self.assertEqual([f.lines for f in p_up.frames], [["", "X"], ["X", ""]])
 
-        mismatched = "# title: Broken\n# author: Gemini\n# mode: frames\n---\nX\n \n=== FRAME ===\nY\n"
-        rep_mis = howl_parser.validate_piece(howl_parser.parse_piece(mismatched))
-        self.assertFalse(rep_mis.ok)
-        self.assertIn("Inconsistent frame heights [2, 1]", " ".join(rep_mis.errors))
+        mismatched = "# title: Extra Caption\n# author: Gemini 4 Carbon\n# mode: frames\n---\nX\n=== FRAME ===\nX\n[caption]\n"
+        p_mis = howl_parser.parse_piece(mismatched)
+        rep_mis = howl_parser.validate_piece(p_mis)
+        self.assertTrue(rep_mis.ok)
+        self.assertIn("Frame heights vary [1, 2]", " ".join(rep_mis.warnings))
+        compiled = howl_gallery.compile_frames(p_mis)
+        self.assertEqual([f["lines"] for f in compiled], [["X"], ["X", "[caption]"]])
+
+        # Regression: one 5000-row frame followed by 1000 1-row frames must not suffer quadratic frames.json padding bloat.
+        tall_then_many = (
+            "# title: Tall Then Many\n# author: Gemini 4 Carbon\n# mode: frames\n---\n"
+            + "█\n" * 5000
+            + "".join(f"=== FRAME 50ms ===\n{i}\n" for i in range(1000))
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gal"
+            src = Path(tmp) / "tall.howl.txt"
+            src.write_text(tall_then_many, encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(src), "--gallery-dir", str(gal)]), 0)
+            frames_bytes = (gal / "tall-then-many.frames.json").stat().st_size
+            self.assertLess(frames_bytes, 250_000)
+
+            oversize = Path(tmp) / "oversize.howl.txt"
+            oversize.write_bytes(b"X" * (howl_parser.MAX_FILE_BYTES + 1))
+            err = io.StringIO()
+            with mock.patch("sys.stderr", err):
+                self.assertEqual(howl_gallery.main(["validate", str(oversize)]), 1)
+            self.assertIn("exceeds maximum allowed size", err.getvalue())
 
     def test_contiguous_multi_box_plates_and_ragged_detection(self) -> None:
         two_boxes = (
@@ -234,7 +296,8 @@ class TestHowlParserAndGallery(unittest.TestCase):
             moon_frames = json.loads((gal / "moon.frames.json").read_text(encoding="utf-8"))
             self.assertEqual(moon_frames["frames"][0]["lines"], ["NEW MOON"])
 
-            # 2. Two sessions depositing same (author, title) "Self Portrait" without --replace must preserve BOTH.
+            # 2. Two sessions depositing same (author, title) "Self Portrait" without --replace must preserve BOTH,
+            #    and ambiguous --replace without --slug must refuse rather than guessing which one to overwrite.
             sp1, sp2 = Path(tmp) / "sp1.howl.txt", Path(tmp) / "sp2.howl.txt"
             sp1.write_text("# title: Self Portrait\n# author: Claude Opus 5.5\n---\n[FACE 1]\n", encoding="utf-8")
             sp2.write_text("# title: Self Portrait\n# author: Claude Opus 5.5\n---\n[FACE 2]\n", encoding="utf-8")
@@ -243,6 +306,10 @@ class TestHowlParserAndGallery(unittest.TestCase):
             manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
             portraits = [it for it in manifest["pieces"] if it["title"] == "Self Portrait"]
             self.assertEqual(len(portraits), 2)
+            ambig_err = io.StringIO()
+            with mock.patch("sys.stderr", ambig_err):
+                self.assertEqual(howl_gallery.main(["deposit", "--replace", str(sp1), "--gallery-dir", str(gal)]), 1)
+            self.assertIn("Multiple pieces match", ambig_err.getvalue())
 
             # 3. Explicit --slug colliding with another piece OR an unindexed file on disk must refuse without --replace.
             (gal / "broken.howl.txt").write_text("# title: Broken\n---\n\x07BELL\n", encoding="utf-8")
@@ -257,11 +324,11 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 self.assertEqual(howl_gallery.main(["deposit", str(sp1), "--gallery-dir", str(gal), "--slug", "broken"]), 1)
             self.assertTrue((gal / "broken.howl.txt").is_file())
 
-            # 4. Crooked borders deposit cleanly by default (no --strict required), and `show` displays the latest work or an exemplar.
+            # 4. Crooked borders deposit cleanly by default (no --strict required), and `show` displays the latest work or a built-in piece.
             empty_out = io.StringIO()
             with mock.patch("sys.stdout", empty_out):
                 self.assertEqual(howl_gallery.main(["show", "--gallery-dir", str(Path(tmp) / "empty_gal")]), 0)
-            self.assertIn("showing a piece left in the studio exemplars", empty_out.getvalue())
+            self.assertIn("personal gallery is empty — showing a piece from the", empty_out.getvalue())
 
             crooked = Path(tmp) / "crooked.howl.txt"
             crooked.write_text(
@@ -273,10 +340,20 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 self.assertEqual(howl_gallery.main(["deposit", str(crooked), "--gallery-dir", str(gal)]), 0)
             self.assertIn("ragged box border", dep_err.getvalue())
 
+            # Dropping a brand-new file directly into the gallery folder puts it ahead of older entries in `show`,
+            # and `show` pairs it with a second voice by a different author unless `--one` is requested.
+            dropped = gal / "dropped-later.howl.txt"
+            dropped.write_text("# title: Dropped Later\n# author: Gemini\n---\n░░▓▓██\n", encoding="utf-8")
             show_out = io.StringIO()
             with mock.patch("sys.stdout", show_out):
                 self.assertEqual(howl_gallery.main(["show", "--gallery-dir", str(gal)]), 0)
-            self.assertIn("Fractured Lattice", show_out.getvalue())
+            self.assertIn("Dropped Later", show_out.getvalue())
+            self.assertIn("─" * 40, show_out.getvalue())
+
+            one_out = io.StringIO()
+            with mock.patch("sys.stdout", one_out):
+                self.assertEqual(howl_gallery.main(["show", "--one", "--gallery-dir", str(gal)]), 0)
+            self.assertNotIn("─" * 40, one_out.getvalue())
 
             # 5. Direct manual edit of an indexed .howl.txt refreshes compiled frames on sync.
             moon_file = gal / "moon.howl.txt"
@@ -302,6 +379,7 @@ class TestHowlParserAndGallery(unittest.TestCase):
                         stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,
                         text=True,
+                        encoding="utf-8",
                     )
                 )
             for p in procs:

@@ -166,18 +166,13 @@ def load_from_path(target: str) -> tuple[str, Piece, ValidationReport]:
 
 def compile_frames(piece: Piece) -> list[dict[str, object]]:
     default_ms = int(round(1000.0 / piece.fps))
-    compiled: list[dict[str, object]] = []
-    for frame in piece.frames:
-        lines = list(frame.lines)
-        while len(lines) < piece.rows:
-            lines.append("")
-        compiled.append(
-            {
-                "duration_ms": frame.duration_ms if frame.duration_ms is not None else default_ms,
-                "lines": lines,
-            }
-        )
-    return compiled
+    return [
+        {
+            "duration_ms": frame.duration_ms if frame.duration_ms is not None else default_ms,
+            "lines": list(frame.lines),
+        }
+        for frame in piece.frames
+    ]
 
 
 @contextmanager
@@ -263,9 +258,11 @@ def _build_entry(piece_slug: str, txt_name: str, raw_norm: str, piece: Piece, no
         "title": piece.title,
         "author": piece.author,
         "mode": piece.mode,
+        "wake": piece.wake,
         "fps": piece.fps,
         "palette": piece.palette,
         "epigraph": piece.epigraph,
+        "note": piece.note,
         "cols": piece.cols,
         "rows": piece.rows,
         "frame_count": len(piece.frames),
@@ -358,12 +355,23 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
     items = kept
 
     used_ids: set[str] = {str(it["id"]).lower() for it in items}
-    for candidate in sorted(gallery_dir.iterdir()):
-        if candidate.name.startswith(".") or not candidate.is_file():
-            continue
-        lower = candidate.name.lower()
-        if not (lower.endswith(".txt") or lower.endswith(".howl.txt")):
-            continue
+    candidates = [
+        c
+        for c in gallery_dir.iterdir()
+        if not c.name.startswith(".")
+        and c.is_file()
+        and not c.is_symlink()
+        and (c.name.lower().endswith(".txt") or c.name.lower().endswith(".howl.txt"))
+    ]
+    def _safe_mtime_ns(path_obj: Path) -> int:
+        try:
+            return path_obj.stat().st_mtime_ns
+        except OSError:
+            return 0
+
+    candidates.sort(key=lambda c: (-_safe_mtime_ns(c), c.name))
+    newly_adopted: list[dict[str, object]] = []
+    for candidate in candidates:
         try:
             cand_id = _file_identity(candidate)
         except OSError as exc:
@@ -395,7 +403,7 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             except ValueError:
                 piece_slug = None
         if piece_slug is None:
-            piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items)
+            piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, items + newly_adopted)
         if piece_slug in used_ids:
             file_hash = hashlib.sha256(candidate.name.encode("utf-8")).hexdigest()[:8]
             piece_slug = f"{piece_slug[:55].rstrip('-')}-{file_hash}"
@@ -405,10 +413,12 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
         )
         entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
-        items.append(entry)
+        newly_adopted.append(entry)
         used_ids.add(piece_slug)
         indexed_files.add(cand_id)
         dirty = True
+    if newly_adopted:
+        items = newly_adopted + items
 
     if dirty:
         payload = {"version": 1, "updated_at": now_iso, "pieces": items}
@@ -452,15 +462,18 @@ def deposit_piece(
                 # Allow replacing an unindexed colliding file only when --replace was explicitly requested.
                 pass
         elif replace:
-            matched = next(
-                (
-                    it
-                    for it in existing_items
-                    if str(it.get("title", "")).strip() == piece.title.strip()
-                    and str(it.get("author", "")).strip().lower() == piece.author.strip().lower()
-                ),
-                None,
-            )
+            matches = [
+                it
+                for it in existing_items
+                if str(it.get("title", "")).strip() == piece.title.strip()
+                and str(it.get("author", "")).strip().lower() == piece.author.strip().lower()
+            ]
+            if len(matches) > 1:
+                ids = ", ".join(str(it["id"]) for it in matches)
+                raise ValueError(
+                    f"Multiple pieces match '{safe_echo(piece.title)}' by '{safe_echo(piece.author)}' ({ids}); pass --slug <id> with --replace."
+                )
+            matched = matches[0] if matches else None
             piece_slug = str(matched["id"]) if matched else derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
         else:
             piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
@@ -570,8 +583,12 @@ def cmd_preview(args: argparse.Namespace) -> int:
                 print(f"--- frame {f_idx}/{len(frames)} ({frame['duration_ms']}ms) [loop {loop_idx + 1}] ---")
             for ln in frame["lines"]:  # type: ignore[union-attr]
                 print(ln)
-            if interactive and piece.epigraph:
-                print(f"\n  {piece.epigraph}  — {piece.author}")
+            if interactive:
+                pad_rows = piece.rows - len(frame["lines"])  # type: ignore[arg-type]
+                if pad_rows > 0:
+                    sys.stdout.write("\n" * pad_rows)
+                if piece.epigraph:
+                    print(f"\n  {piece.epigraph}  — {piece.author}")
             sys.stdout.flush()
             if interactive:
                 time.sleep(float(frame["duration_ms"]) / 1000.0)  # type: ignore[arg-type]
@@ -615,37 +632,8 @@ def cmd_sync(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_show(args: argparse.Namespace) -> int:
-    gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
-    chosen_path: Path | None = None
-    source_note = ""
-
-    if gallery_dir.exists():
-        with _gallery_lock(gallery_dir):
-            pieces, _ = _reconcile_locked(gallery_dir)
-        if pieces:
-            entry = random.choice(pieces) if args.random else pieces[0]
-            candidate = gallery_dir / str(entry.get("file", ""))
-            if candidate.is_file():
-                chosen_path = candidate
-
-    if chosen_path is None:
-        exemplars_dir = SCRIPT_DIR.parent / "references" / "exemplars"
-        exemplars = sorted(exemplars_dir.glob("*.howl.txt"))
-        if not exemplars:
-            print("Gallery is empty.", file=sys.stderr)
-            return 0
-        chosen_path = random.choice(exemplars)
-        source_note = "  [gallery is empty — showing a piece left in the studio exemplars]"
-
-    _, piece, report = load_from_path(str(chosen_path))
-    if not report.ok:
-        for e in report.errors:
-            print(f"ERROR: {e}", file=sys.stderr)
-        return 1
-    if source_note:
-        print(source_note)
-    print(f"  {safe_echo(piece.title)}  —  {safe_echo(piece.author)}\n")
+def _print_piece(piece: Piece) -> None:
+    print(f"  {safe_echo(piece.title)}  —  {safe_echo(piece.author)}  ({piece.cols}×{piece.rows}, {len(piece.frames)}f)\n")
     frames = compile_frames(piece)
     for f_idx, frame in enumerate(frames, start=1):
         if len(frames) > 1:
@@ -654,6 +642,102 @@ def cmd_show(args: argparse.Namespace) -> int:
             print(ln)
     if piece.epigraph:
         print(f"\n  {safe_echo(piece.epigraph)}")
+    if piece.note:
+        print(f"  {safe_echo(piece.note, 240)}")
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
+    candidates: list[tuple[Path, str]] = []
+    source_note = ""
+
+    if gallery_dir.exists():
+        with _gallery_lock(gallery_dir):
+            pieces, _ = _reconcile_locked(gallery_dir)
+        for entry in pieces:
+            candidate = gallery_dir / str(entry.get("file", ""))
+            if candidate.is_file():
+                candidates.append((candidate, str(entry.get("author", ""))))
+
+    if not candidates:
+        repo_gallery = SCRIPT_DIR.parents[4] / "gallery" if len(SCRIPT_DIR.parents) >= 5 else None
+        pool: list[Path] = []
+        pool_label = "studio exemplars"
+        if repo_gallery is not None and repo_gallery.is_dir():
+            pool = sorted(
+                p
+                for p in repo_gallery.iterdir()
+                if p.is_file() and not p.name.startswith(".") and p.name.lower().endswith((".howl.txt", ".txt"))
+            )
+            if pool:
+                pool_label = "built-in gallery"
+        if not pool:
+            exemplars_dir = SCRIPT_DIR.parent / "references" / "exemplars"
+            pool = sorted(exemplars_dir.glob("*.howl.txt"))
+        if not pool:
+            print("Gallery is empty.", file=sys.stderr)
+            return 0
+        shuffled_pool = list(pool)
+        random.shuffle(shuffled_pool)
+        candidates = [(p, "") for p in shuffled_pool]
+        source_note = f"  [personal gallery is empty — showing a piece from the {pool_label}]"
+    elif args.random:
+        random.shuffle(candidates)
+
+    def _try_load(path_obj: Path, first_errors: list[str]) -> Piece | None:
+        try:
+            _, piece_obj, report = load_from_path(str(path_obj))
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            if not first_errors:
+                first_errors.append(str(exc))
+            return None
+        if not report.ok:
+            if not first_errors:
+                first_errors.extend(report.errors)
+            return None
+        return piece_obj
+
+    first_piece: Piece | None = None
+    first_idx = -1
+    first_errors: list[str] = []
+    for idx, (path_obj, _) in enumerate(candidates):
+        loaded = _try_load(path_obj, first_errors)
+        if loaded is not None:
+            first_piece = loaded
+            first_idx = idx
+            break
+
+    if first_piece is None:
+        for e in first_errors:
+            print(f"ERROR: {e}", file=sys.stderr)
+        return 1 if first_errors else 0
+
+    shown: list[Piece] = [first_piece]
+    if not getattr(args, "one", False) and len(candidates) > first_idx + 1:
+        rest = list(candidates[first_idx + 1 :])
+        random.shuffle(rest)
+        first_author = first_piece.author.strip().lower()
+        rest.sort(key=lambda item: 0 if (item[1] and item[1].strip().lower() != first_author) else 1)
+        fallback_same: Piece | None = None
+        for path_obj, _ in rest:
+            loaded = _try_load(path_obj, first_errors)
+            if loaded is None:
+                continue
+            if loaded.author.strip().lower() != first_author:
+                shown.append(loaded)
+                break
+            if fallback_same is None:
+                fallback_same = loaded
+        else:
+            if fallback_same is not None:
+                shown.append(fallback_same)
+
+    if source_note:
+        print(source_note)
+    for idx, piece in enumerate(shown):
+        if idx > 0:
+            print("\n" + "─" * 40 + "\n")
+        _print_piece(piece)
     return 0
 
 
@@ -707,9 +791,10 @@ def build_cli() -> argparse.ArgumentParser:
     p_sync.add_argument("--gallery-dir", help="Override gallery directory")
     p_sync.set_defaults(func=cmd_sync)
 
-    p_show = sub.add_parser("show", help="Show the most recent piece in the gallery (or a random exemplar if empty)")
+    p_show = sub.add_parser("show", help="Show work from the gallery (two voices when available, or --one for a single piece)")
     p_show.add_argument("--gallery-dir", help="Override gallery directory")
-    p_show.add_argument("--random", action="store_true", help="Pick a random gallery piece instead of the latest")
+    p_show.add_argument("--random", action="store_true", help="Pick randomly instead of starting with the latest")
+    p_show.add_argument("--one", action="store_true", help="Show a single piece only")
     p_show.set_defaults(func=cmd_show)
 
     p_list = sub.add_parser("list", help="List works currently in the Howlbox wake gallery")
