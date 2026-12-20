@@ -17,7 +17,7 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 - **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
 - **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
-- **No network, no telemetry.** The panel makes no network request of its own and reports nothing to anyone. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
+- **No telemetry, and no network use the user was not told of.** The program reports nothing to anyone, ever. Today it makes no network request of its own at all; any it comes to make is described in `PRIVACY.md` first. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
 - **Connect before read.** The web panel reads an app's records only after the user ticked that app. Asking a vendor's tool for usage is a second, separate yes, per app, and is off until given.
 - **No guessing.** A reply is marked read only on an unambiguous sign that it was viewed. A conversation is never picked by an ambiguous title. The panel never clicks or answers a prompt for the user.
 - **Still when idle.** With the default motion setting nothing in the web panel moves while it is idle. Motion that keeps going belongs to the rich setting, in `panel/styles/motion-rich.css`; `panel/tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
@@ -133,6 +133,7 @@ What to know about them:
 - The description follows the [pull request template](.github/pull_request_template.md): what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
 - Documents change in the same pull request as the code they describe.
 - A change in behaviour that a user can notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), in the same pull request, written for the person using the program. Refactors, tests and documents get none.
+- A change that makes the program use the network, or read something it did not read before, updates [PRIVACY.md](PRIVACY.md) in the same pull request.
 - A change that touches saved settings or stored history says in its changelog line whether data from older versions still loads, and comes with a test that loads the older shape. Neither carries a version mark today; [RELEASE.md](RELEASE.md#what-every-release-keeps-working) says what an upgrade has to keep.
 - An upgrade never makes the user connect their apps again: what was connected stays connected, also for someone coming from the Qt panel. Only a major change in what is read from an app, or in how, asks again, and only for that app. Permission to ask a vendor for usage is never taken over or assumed; it stays off until the user switches it on for that app.
 - A change made for one system is not done until it is known not to break the other. Say in the pull request which system it ran on.

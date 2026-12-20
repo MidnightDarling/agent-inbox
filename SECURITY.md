@@ -11,7 +11,7 @@ The latest release. Howlbox has not published a release yet; until it has, fixes
 Howlbox reads private records on your computer, so a broken promise of [PRIVACY.md](PRIVACY.md) is a security problem here, not an ordinary bug:
 
 - Anything is read from an app you did not connect in the web panel.
-- The panel itself uses the network in any way.
+- The program uses the network in a way [PRIVACY.md](PRIVACY.md) does not describe. Today that page describes none.
 - Reply text, a login, a token or any other of your data leaves the computer.
 - A vendor is asked for usage without your switch for that app being on.
 - Another app's files are written to, or its saved login is read.

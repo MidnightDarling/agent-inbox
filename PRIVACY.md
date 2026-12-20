@@ -6,11 +6,13 @@ The program has not been renamed yet, so its folder and files still say `AgentIn
 
 ## In short
 
-- **Nothing is collected about you.** No statistics, no crash reports, no install number, no update check. We run no server, so there is nowhere for anything to be sent.
-- **The panel does not go online.** No part of the program opens a network connection, and the web panel carries its own fonts instead of fetching them.
+- **Nothing is collected about you.** No statistics, no crash reports, no install number. We run no server, so there is nowhere for anything to be sent.
+- **This version does not go online.** No part of the program opens a network connection, and the web panel carries its own fonts instead of fetching them. It does not look for updates either.
 - **Connect before read.** The web panel reads an app's records only after you tick that app in its setup view.
 - **Asking a vendor is off until you switch it on, app by app.** Where a usage figure exists only on the vendor's side, the vendor's own tool is run for it, and only after you allowed it for that app. Howlbox never reads another program's saved login and never presents itself as another program.
 - **Your data stays on your computer**, in one folder that you can open, copy or delete.
+
+**Planned, not built yet: a notice for new versions.** The panel will look at this repository's public release page on GitHub, at most once a day, to learn the newest version number. It will be on unless you switch it off. It will send nothing about you or your computer; as with any visit to that page, GitHub sees that a request was made. This page changes in the same pull request that adds it.
 
 ## What is read
 
