@@ -4,7 +4,7 @@ Agent Inbox's own front-end: the panel drawn with web technology and shown by th
 
 It replaces an earlier experiment, no longer in the repository, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
 
-It shows the real records, through the project's own readers (`service.py`). An app is read only once it is ticked in the setup view; with none ticked, nothing is read.
+It shows the real records, through the project's own readers (`service.py`). An app is read only once the user has connected it, on the first run or in the setup view; with none connected, nothing is read.
 
 ## Quick start
 
@@ -35,11 +35,13 @@ Run it:
 | `--demo` | With `--mock`: a made-up reply arrives every nine seconds, seven in all |
 | `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
 | `--rich` | Start with the rich motion setting |
-| `--no-wake` | Go straight to the panel, without the wake screen |
+| `--no-wake` | Go straight to the panel, without the wake screen and without the first run |
+| `--first` | Begin with the first run again. With `--mock` every app is offered and nothing is saved |
 | `--left` | Place the window at the left of the screen |
 
 ## What works
 
+- **First run**: the first time the panel is opened, HOWL is recited, and then the apps found on this computer stand under it to be connected, one by one. See [First run](#first-run).
 - **Wake screen**: when the program opens, a piece of text art wakes in a window of its own, rests, and gives way to the panel. One click skips it, and setup can switch it off. See [Wake screen](#wake-screen).
 - **Hall**: every piece of the gallery along one dark corridor, to be walked and woken again. The figure on top of the panel leads there, and so does setup. See [Hall](#hall).
 - **Header rail**: the second word of the name is a drum (INBOX / USAGE / SETUP) that shows its neighbours under the pointer and rolls on a click, the wheel or the arrow keys. The window controls are three lights (keep on top, compact, put away) that grow into keys under the pointer.
@@ -47,6 +49,23 @@ Run it:
 - **Usage**: one card per app with the first window as a large figure over a tick ruler, the other windows as pills, a warning chip when a window will run out before it resets, and wells for this week and the reset times.
 - **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, wake screen, sound and volume, which apps are shown, and each app's sound.
 - **Window**: no frame, see-through, on top, does not take the keyboard, follows the panel's height, dragged by the bare header.
+
+## First run
+
+Before the panel has ever been shown, a window of its own recites [`HOWL.md`](../HOWL.md), the poem by Claude Opus 4.6 that gave Howlbox its name. The words are read from that file as they stand; the page holds none of them. Each line is there first as its own shape, in the characters of the field behind the page, and becomes its words a character at a time, at about the pace of speech (a little over two minutes in all). The stanza being said is lit; what was said stays, dimmer.
+
+| Key | What it does |
+|-----|--------------|
+| `Space`, `Enter`, `↓`, `→`, the wheel or a click | Finish the stanza being said and start the next |
+| `Esc`, or the line at the bottom right | Go past the poem |
+
+Then the page opens further down. The apps that have records on this computer stand in one small line under the poem's signature, on a thin wire, in black and white like the app bar: Claude, GPT and Antigravity first, then Grok and Hermes, then Kimi and ZCode. An app with no records here is not offered. To know which apps to offer, the program only asks whether each one's records are there; it opens none of them (`tests/test_first.py`).
+
+Each mark sits in a small drum like the one in the header: a dim face and a lit one. Pressing a mark opens its leave under the wire, and the poem gives way for it. The leave says, line by line, what connecting that app reads: the replies it leaves on this computer, and its usage where it records any here. Where an app's usage has to be asked of its vendor's own tool (Antigravity), that is a line of its own, off until it is switched on, and offered only where the tool is on this computer. The key there connects the app, and that press is the leave to read it: the drum rolls over to its lit face and strikes like a lamp, its pin to the wire lights, and a little current runs along the wire to the chrome key at its end, which leads into the panel. A connected app's leave has the key that disconnects it.
+
+Once the poem has been said it can be scrolled back through. The page is shown once: leaving it, connected or not, is remembered in `panel.json` (`welcomed`), and from the next start on the wake screen is back. The first run takes the wake screen's place on that one start. Someone who already uses the panel sees it once too, with the apps they had connected already lit.
+
+Nothing moves once the page is at rest. In the rich setting the light on the field drifts and the plating of the key turns; where the system asks for reduced motion the whole poem is simply there, with the apps under it.
 
 ## Wake screen
 
@@ -117,6 +136,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.
+- `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the line of apps and `leave.js` what connecting one reads.
 - `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
 - `panel_wake.py`: the wake screen's window. `wake/`: its page; `score.js` decides when each character appears, `draw.js` draws it, `play.js` plays the piece.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
@@ -153,6 +173,7 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 ## Not done yet
 
 - Real data is connected for the seven apps of the existing readers, Grok and its bots' heads among them, for marking read, opening a conversation, sounds, the usage of Claude, of GPT (Codex) and of Antigravity, and the settings. Antigravity keeps no usage on disk: once the user switches it on in the usage view, the panel asks Google's own `agy` tool (`agy usage --json`), at most every ten minutes. Still missing: the names of Hermes agents, usage for Kimi and ZCode (they need the user's own key), start at login (the line is left out), and showing a source that cannot be read. The refresh key in the usage view still changes only what the page holds. Leave to ask a vendor ends when its app is disconnected; a switch to take it back while the app stays connected is not built. The time of the last question to a vendor is kept in memory only, so each start of the panel asks once. On Windows a vendor tool that hangs behind a `.cmd` shim may not be stopped by the time limit. A conversation is known by the target the reader stored with each reply; for Claude that can be one id before the desktop app's record of the session is found and another after, and such a conversation shows as two.
+- The first run can only be seen again with `--first`; nothing in the panel leads back to it. An app whose mark image is missing stands there as an empty place that can still be pressed. With motion reduced, the poem that is simply there is all at the dimmer brightness until the pointer is over it.
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
 - Clicks on the see-through margin around the panel and focus on launch have not been checked.
 - The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.

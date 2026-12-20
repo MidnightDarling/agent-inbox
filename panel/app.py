@@ -8,7 +8,8 @@ follows its height.
 By default the page shows the real records, read through `service.py`. With `--mock` it shows
 made-up data and nothing is read.
 
-Before the panel, a piece from the gallery wakes in a window of its own (`panel_wake.py`).
+Before the panel, a piece from the gallery wakes in a window of its own (`panel_wake.py`). The very first
+time, HOWL is recited in its place and the apps are connected (`panel_first.py`).
 """
 import json
 import logging
@@ -25,6 +26,7 @@ import panel_wake
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import languages  # noqa: E402
+import panel_first  # noqa: E402
 
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
@@ -206,8 +208,22 @@ def create(arguments):
             appear()
         return then
 
+    def again():
+        # What was connected on the first run reaches the panel's page by loading it again; it is shown once it is there.
+        # A page that has not loaded yet will take it in anyway, and one that cannot be loaded again is shown as it is.
+        was = loaded.is_set()
+        try:
+            if live and was:
+                loaded.clear()
+                window.evaluate_js("location.reload()")
+        except Exception as error:
+            logging.warning("The panel's page could not be loaded again: %s", type(error).__name__)
+            loaded.set()
+        finally:
+            after(over)()
+
     window.events.loaded += after(loaded)
-    if not wake(arguments, live, after(over)):
+    if not panel_first.opening(arguments, live, again) and not wake(arguments, live, after(over)):
         over.set()
     bridge._visit = visits(window, bridge, live)
     if live:

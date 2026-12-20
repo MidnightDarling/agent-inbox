@@ -1,0 +1,51 @@
+// The few words the first run itself says, in each language the panel speaks. The poem is shown as it was written.
+
+export const TEXTS = {
+  'zh-CN': {
+    skip: '跳过',
+    later: '先不连接',
+    enter: '进收件箱',
+    apps: '这台电脑上的应用',
+    state: (name, on) => `${name}，${on ? '已连接' : '未连接'}`,
+    replies: '读它留在这台电脑上的回复',
+    repliesTip: '只在这台电脑上读。不上传，也不碰它的登录信息。',
+    usageHere: '读它记在这台电脑上的用量',
+    usageHereTip: '同样只读本机的记录，不联网。',
+    usageAsks: '向它厂商自己的工具询问用量',
+    usageAsksTip: '这一项会联网：由厂商自己的工具去问，最多每十分钟一次。不打开就不问；断开应用时一起收回。',
+    connect: '连接',
+    disconnect: '断开',
+  },
+  en: {
+    skip: 'Skip',
+    later: 'Not now',
+    enter: 'Open the inbox',
+    apps: 'The apps on this computer',
+    state: (name, on) => `${name}, ${on ? 'connected' : 'not connected'}`,
+    replies: 'Read the replies it leaves on this computer',
+    repliesTip: 'Read on this computer only. Nothing is sent anywhere, and its login is not touched.',
+    usageHere: 'Read the usage it records on this computer',
+    usageHereTip: 'Also read from this computer only, without the network.',
+    usageAsks: 'Ask its vendor\'s own tool for the usage',
+    usageAsksTip: 'This line uses the network: the vendor\'s own tool asks, every ten minutes at most. Left off, nothing is asked; disconnecting the app takes it back.',
+    connect: 'Connect',
+    disconnect: 'Disconnect',
+  },
+  de: {
+    skip: 'Überspringen',
+    later: 'Jetzt nicht',
+    enter: 'Posteingang öffnen',
+    apps: 'Die Apps auf diesem Computer',
+    state: (name, on) => `${name}, ${on ? 'verbunden' : 'nicht verbunden'}`,
+    replies: 'Die Antworten lesen, die es auf diesem Computer hinterlässt',
+    repliesTip: 'Nur auf diesem Computer gelesen. Nichts wird versendet, die Anmeldung bleibt unberührt.',
+    usageHere: 'Die Nutzung lesen, die es auf diesem Computer festhält',
+    usageHereTip: 'Ebenfalls nur von diesem Computer gelesen, ohne Netzwerk.',
+    usageAsks: 'Das eigene Werkzeug des Anbieters nach der Nutzung fragen',
+    usageAsksTip: 'Diese Zeile nutzt das Netzwerk: Das Werkzeug des Anbieters fragt, höchstens alle zehn Minuten. Ausgeschaltet wird nichts gefragt; mit dem Trennen der App endet es.',
+    connect: 'Verbinden',
+    disconnect: 'Trennen',
+  },
+};
+
+export const textsFor = (language) => TEXTS[language] ?? TEXTS.en;

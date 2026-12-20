@@ -1,0 +1,122 @@
+/* The leave to read one app. It opens under the wire, below the app that was pressed, in the panel's own setup
+   look: a name, sunken lines with a check each, and one white key. Nothing frames it; a short lead joins it
+   to the wire. */
+
+.leave-wrap {
+  position: relative;
+  width: 72ch;
+  margin: 0 auto;
+  padding: 0 0 18px;
+  font: 400 15px/26px var(--font-mono);
+}
+
+/* The lead runs from the wire, under the pressed app, down to its lines. */
+.leave-lead {
+  position: absolute;
+  left: var(--x, 0);
+  top: -12px;
+  width: 1px;
+  height: 20px;
+  background: rgb(var(--ink-rgb) / .34);
+}
+
+.leave {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 372px;
+  margin-left: clamp(0px, calc(var(--x, 0px) - var(--lead, 34px)), calc(100% - 372px));
+  padding-top: 14px;
+  font-family: var(--font-ui);
+}
+
+.leave-name {
+  margin: 0;
+  padding: 0 6px 4px;
+  font: 400 17px/1 var(--font-name);
+  font-variation-settings: 'BLED' 0, 'SCAN' -24;
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+
+.leave-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leave .line {
+  min-height: 42px;
+  font-size: 13px;
+  color: rgb(var(--ink-rgb) / .86);
+}
+
+.leave-what {
+  align-items: center;
+  gap: 12px;
+}
+
+/* A check that is not a switch says what connecting always reads. */
+.leave span.ck {
+  cursor: default;
+}
+
+.leave .tip > .tt {
+  bottom: calc(100% + 12px);
+  width: 300px;
+}
+
+.leave-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 34px;
+  padding: 2px 4px 0;
+}
+
+.leave-go {
+  height: 30px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--white-key);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, .16), 0 10px 18px -12px rgba(0, 0, 0, .9);
+  color: var(--night);
+  font: 600 12.5px/1 var(--font-ui);
+  letter-spacing: .03em;
+  transition: transform .12s ease;
+}
+
+.leave-go:active {
+  transform: translateY(1px) scale(.97);
+}
+
+.leave-go:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Its parts come one after another as it opens. */
+.fold-y:not(.shut) .leave > * {
+  animation: leave-in .42s var(--out) backwards;
+}
+
+.fold-y:not(.shut) .leave > :nth-child(2) {
+  animation-delay: .06s;
+}
+
+.fold-y:not(.shut) .leave > :nth-child(3) {
+  animation-delay: .12s;
+}
+
+@keyframes leave-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

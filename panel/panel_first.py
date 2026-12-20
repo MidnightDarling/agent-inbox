@@ -1,0 +1,187 @@
+"""The first run: before the panel is ever shown, HOWL is recited, and then the apps found on this computer
+are offered, to be connected one by one.
+
+Connecting is the user's own act and is the leave to read: nothing here opens an app's records. To know which
+apps to offer, only whether each one's records are there is asked.
+"""
+import logging
+from pathlib import Path
+
+import panel_closing
+import panel_guest
+from panel_prefs import IDS, MOTIONS, allowed, connected
+
+PAGE = Path(__file__).resolve().parent / "first" / "index.html"
+# The poem the page recites. It stays where it is cited from, at the top of the repository.
+POEM = Path(__file__).resolve().parent.parent / "HOWL.md"
+
+# The setting that says the first run has been seen, and the options that ask for it again or go past it.
+SEEN = "welcomed"
+AGAIN, PAST = "--first", "--no-wake"
+# The order the apps are offered in: the everyday three, then two more, then the two that are carried along.
+ORDER = ("claude", "gpt", "ag", "grok", "hermes", "kimi", "zcode")
+# The largest the page's window is, in points; the most of the screen it takes; the seconds it is given to show itself.
+WIDEST, TALLEST, SHARE, PATIENCE = 1080, 800, .92, 12
+# The language of the made-up panel (`scripts/data/mock.js`), and the option that asks for the rich motion with it.
+MADE_UP_LANGUAGE, RICH = "zh-CN", "--rich"
+# How the made-up apps have their usage, so that every kind of line can be looked at.
+MADE_UP_ROUTES = {"claude": "here", "gpt": "here", "ag": "asks"}
+
+
+def wanted(prefs, arguments, live):
+    """Whether this start begins with the first run: until it has been seen, or when it is asked for again.
+
+    Made-up data goes straight to the panel unless the first run is asked for.
+    """
+    if AGAIN in arguments:
+        return True
+    return live and PAST not in arguments and prefs.get(SEEN) is not True
+
+
+def places():
+    """Where each app, in the order of feeds.NAMES, leaves its records on this computer."""
+    import desktop_feeds
+    import feeds
+    import grok
+
+    return ((feeds.CODEX / "thread_history_1.sqlite",), (feeds.AG,), (feeds.CLAUDE, feeds.DESKTOP), (desktop_feeds.Z_DB,),
+            (desktop_feeds.KIMI,), (desktop_feeds.HERMES_DB,), (grok.RECORDS,))
+
+
+def _there(path):
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
+def found(where=None):
+    """Whether each app, in the order of feeds.NAMES, has records on this computer. Nothing is opened to find out."""
+    return [any(_there(path) for path in paths) for paths in (places() if where is None else where)]
+
+
+def offered(prefs, there, route=lambda name: None):
+    """The apps the page offers, in its own order: those with records here.
+
+    Each says whether it is connected, how its usage is had (`route`: "here", "asks" or None), and whether it may
+    already ask its vendor.
+    """
+    import feeds
+
+    on, asking = connected(prefs), allowed(prefs)
+    return [{"id": name, "name": feeds.NAMES[at], "connected": on[at], "usage": route(name), "asking": asking[at]}
+            for name, at in ((name, IDS.index(name)) for name in ORDER) if there[at]]
+
+
+def poem():
+    """HOWL, as its file has it. A file that is not set as the page reads it (a title, then two rules) is refused here,
+    so that the panel is shown without the first run instead of behind an empty page."""
+    text = POEM.read_text("utf8")
+    if not text.startswith("# ") or text.split("\n").count("---") != 2:
+        raise ValueError("the poem is not set as a head, a body and a signature")
+    return text
+
+
+def size(screen):
+    """The window for the page: large enough to read in, never larger than it needs."""
+    return min(WIDEST, round(screen.width * SHARE)), min(TALLEST, round(screen.height * SHARE))
+
+
+class FirstBridge:
+    """What the first-run page may ask: for the poem and the apps, to connect one, to let one ask for its usage,
+    and to give way to the panel.
+
+    `service` is the link to the real records, or None with made-up data, when nothing is saved. `there` says
+    which apps have records on this computer.
+    """
+
+    def __init__(self, service, text, there, arrived, over, motion=MOTIONS[0]):
+        self._service = service
+        self._text = text
+        self._there = there
+        self._arrived = arrived
+        self._over = panel_closing.once(over)
+        # With made-up data there are no settings: the page speaks as the made-up panel does, in the motion asked for.
+        self._made_up = {"language": MADE_UP_LANGUAGE, "motion": motion}
+
+    def _apps(self):
+        prefs = self._service.prefs() if self._service else {}
+        route = self._service.usage_route if self._service else MADE_UP_ROUTES.get
+        try:
+            return offered(prefs, self._there(), route)
+        except Exception as error:
+            logging.warning("No apps are offered on the first run: %s", type(error).__name__)
+            return []
+
+    def first(self):
+        """The poem, and the apps that can be connected."""
+        import languages
+
+        if not self._service:
+            return {**self._made_up, "poem": self._text, "apps": self._apps()}
+        prefs = self._service.prefs()
+        motion = prefs.get("motion")
+        return {"language": languages.language(prefs.get("language")), "motion": motion if motion in MOTIONS else MOTIONS[0],
+                "poem": self._text, "apps": self._apps()}
+
+    def here(self):
+        """The page can be seen."""
+        self._arrived()
+        return True
+
+    def connect(self, name, on):
+        """Connect one of the offered apps, or disconnect it: the user has pressed it."""
+        if not isinstance(name, str) or type(on) is not bool or name not in [app["id"] for app in self._apps()]:
+            raise ValueError("not an app that can be connected here")
+        if self._service:
+            self._service.save({"hidden": {name: not on}})
+        return True
+
+    def allow(self, name):
+        """Let one connected app ask its vendor's own tool for its usage: the user has switched that line on."""
+        if not isinstance(name, str) or not any(app["id"] == name and app["usage"] == "asks" for app in self._apps()):
+            raise ValueError("not an app that asks for its usage here")
+        return self._service.allow(name) if self._service else True
+
+    def done(self):
+        """The user has left the page: it has been seen, and the panel follows."""
+        try:
+            if self._service:
+                self._service.remember(SEEN, True)
+        except OSError as error:
+            # It could not be written down, so the page is shown once more next time. The panel follows all the same.
+            logging.warning("The first run could not be marked as seen: %s", type(error).__name__)
+        finally:
+            self._over()
+        return True
+
+
+def open_window(bridge, screen, over):
+    """Show the page in a window of its own, and call `over` once when it has ended.
+
+    `bridge` makes what the page may ask, given what to call when the page can be seen and what ends it.
+    """
+    there = []
+    return panel_guest.open_window(PAGE, lambda end: bridge(lambda: there.append(True), end), size(screen), screen, over, PATIENCE,
+                                   stuck=lambda: not there, focus=True)
+
+
+def opening(arguments, live, over):
+    """Begin with the first run and answer True, with `over` called once it has ended, or answer False when this is no first run.
+
+    Whatever goes wrong with it is written down, and the panel is shown without it.
+    """
+    import webview
+
+    if not wanted(live.prefs() if live else {}, arguments, live is not None):
+        return False
+    try:
+        text = poem()
+        # With made-up data every app is offered, so the whole page can be looked at.
+        there = found if live else lambda: [True] * len(IDS)
+        motion = MOTIONS[RICH in arguments]
+        open_window(lambda arrived, end: FirstBridge(live, text, there, arrived, end, motion), webview.screens[0], over)
+    except Exception as error:
+        logging.warning("No first run this time: %s", type(error).__name__)
+        return False
+    return True

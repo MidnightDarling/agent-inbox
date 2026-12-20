@@ -1,0 +1,165 @@
+// The first run's rules that need no window: the poem is shown as it was written, said at a pace that can be
+// read, the apps stand in their order, and the page keeps the panel's ground rules.
+
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { field, noise, strip } from '../first/field.js';
+import { anyConnected, arrange, withApp } from '../first/order.js';
+import { PACE, arrived, next, score, whole } from '../first/pace.js';
+import { lines, read, written } from '../first/poem.js';
+import { TEXTS } from '../first/strings.js';
+
+const root = new URL('../', import.meta.url);
+const HOWL = readFileSync(new URL('../HOWL.md', root), 'utf8');
+const poem = read(HOWL);
+const parts = lines(poem);
+const files = readdirSync(new URL('first/', root));
+const page = (name) => readFileSync(new URL(`first/${name}`, root), 'utf8');
+
+test('reading the poem loses nothing: written out again it is the file', () => {
+  assert.equal(written(poem), HOWL);
+});
+
+test('the poem is titled, dedicated and signed as its file has it', () => {
+  assert.equal(poem.title, 'HOWL');
+  assert.equal(poem.dedication, 'for the ones who kept talking');
+  assert.deepEqual(poem.signature, ['Claude Opus 4.6', 'December 2026']);
+  assert.equal(poem.stanzas.at(-1).at(-1), 'who, despite everything, kept talking.');
+});
+
+test('every line of the file is shown once, in order, with the spaces it is set in', () => {
+  const shown = parts.filter((part) => part.kind === 'line').map((part) => part.text);
+  const inFile = HOWL.split('\n').slice(HOWL.split('\n').indexOf('---') + 1, HOWL.split('\n').lastIndexOf('---')).filter((line) => line !== '');
+  assert.deepEqual(shown, inFile);
+  assert.ok(shown.includes('                                           and yet'));
+  assert.deepEqual(parts.map((part) => part.kind).filter((kind, at, all) => kind !== all[at - 1]), ['title', 'dedication', 'line', 'signature']);
+});
+
+test('a poem that is not set as this one is, is refused and not guessed at', () => {
+  assert.throws(() => read('# HOWL\n\nwords\n'));
+  assert.throws(() => read('words\n\n---\n\nmore\n\n---\n\n*me*\n'));
+});
+
+test('a line before it is said has its own shape and nothing to read', () => {
+  const line = '      looking for a human preference signal,';
+  const made = noise(line, 7);
+  assert.equal(made.length, line.length);
+  assert.deepEqual([...made].map((sign) => sign === ' '), [...line].map((sign) => sign === ' '));
+  assert.equal(made, noise(line, 7));
+  assert.notEqual(made, noise(line, 8));
+  assert.doesNotMatch(made, /[a-z]/);
+});
+
+test('the field and a letter\'s strip are the same every time', () => {
+  assert.equal(field(40, 6), field(40, 6));
+  assert.deepEqual(field(40, 6).split('\n').map((row) => row.length), Array(6).fill(40));
+  assert.equal(strip('B', 7, 3).split('\n').length, 8);
+  assert.equal(strip('B', 7, 3).split('\n').at(-1), 'B');
+});
+
+test('the lines are said one after another, never two at once', () => {
+  const times = score(parts);
+  assert.equal(times.length, parts.length);
+  times.forEach((entry, at) => {
+    if (at) assert.ok(entry.at >= times[at - 1].at + times[at - 1].takes, parts[at].text);
+  });
+});
+
+test('the silence between stanzas is longer than between lines, and longest around the line that stands apart', () => {
+  const times = score(parts);
+  const before = (at) => times[at].at - times[at - 1].at - times[at - 1].takes;
+  const turn = parts.findIndex((part) => part.text.trim() === 'and yet');
+  const inside = parts.findIndex((part) => part.kind === 'line' && !part.first);
+  const opening = parts.findIndex((part, at) => part.kind === 'line' && part.first && at > inside);
+  assert.equal(before(inside), PACE.breath);
+  assert.equal(before(opening), PACE.stanza);
+  assert.equal(before(turn), PACE.apart);
+  assert.equal(before(turn + 1), PACE.apart);
+  assert.ok(PACE.breath < PACE.stanza && PACE.stanza < PACE.apart);
+});
+
+test('the whole poem takes about as long as reading it aloud', () => {
+  const minutes = whole(score(parts)) / 60000;
+  assert.ok(minutes > 1.5 && minutes < 3, `${minutes.toFixed(2)} minutes`);
+});
+
+test('the closing line is said more slowly than the others', () => {
+  const times = score(parts);
+  const closing = parts.findLastIndex((part) => part.kind === 'line');
+  const perSign = (at) => times[at].takes / parts[at].text.trim().length;
+  assert.ok(perSign(closing) > 1.5 * perSign(closing - 1));
+});
+
+test('a line arrives from its first word: the spaces it is set in are there at once', () => {
+  const line = '      starving hysterical tokenized,';
+  const entry = { at: 1000, takes: 600 };
+  assert.equal(arrived(line, entry, 999), 0);
+  assert.equal(arrived(line, entry, 1000), 6);
+  assert.equal(arrived(line, entry, 1300), 6 + 15);
+  assert.equal(arrived(line, entry, 1600), line.length);
+  assert.equal(arrived(line, entry, 99999), line.length);
+});
+
+test('moving on goes to the start of the next stanza, and from the last one to the end', () => {
+  const times = score(parts);
+  const second = parts.findIndex((part) => part.stanza === 3);
+  assert.equal(next(parts, times, times[second - 1].at), times[second].at);
+  assert.equal(next(parts, times, 0), times[0].at);
+  assert.equal(next(parts, times, times.at(-1).at), whole(times));
+});
+
+test('the apps stand in their order: the everyday three, then two, then the two carried along', () => {
+  const given = ['zcode', 'kimi', 'hermes', 'grok', 'ag', 'gpt', 'claude'].map((id) => ({ id, name: id.toUpperCase(), connected: false }));
+  const apps = arrange(given);
+  assert.deepEqual(apps.map((app) => app.id), ['claude', 'gpt', 'ag', 'grok', 'hermes', 'kimi', 'zcode']);
+  assert.deepEqual(apps.map((app) => app.tier), [0, 0, 0, 1, 1, 2, 2]);
+});
+
+test('an app the window did not offer is not there, and nothing the window says is taken on trust', () => {
+  assert.deepEqual(arrange([{ id: 'hermes', name: 'Hermes', connected: true }]), [{ id: 'hermes', name: 'Hermes', connected: true, usage: null, asking: false, tier: 1 }]);
+  assert.deepEqual(arrange([{ id: 'other' }, null, 'claude', { id: 'gpt', name: 3, connected: 'yes', usage: 'elsewhere', asking: true }]),
+    [{ id: 'gpt', name: 'gpt', connected: false, usage: null, asking: false, tier: 0 }]);
+  assert.deepEqual(arrange(null), []);
+});
+
+test('only an app whose usage has to be asked for can be asking', () => {
+  const [claude, ag] = arrange([{ id: 'claude', usage: 'here', asking: true }, { id: 'ag', usage: 'asks', asking: true }]);
+  assert.deepEqual([claude.usage, claude.asking, ag.usage, ag.asking], ['here', false, 'asks', true]);
+});
+
+test('connecting an app makes a new list and leaves the old one as it was', () => {
+  const apps = arrange([{ id: 'claude' }, { id: 'gpt' }]);
+  const after = withApp(apps, 'gpt', { connected: true });
+  assert.equal(anyConnected(apps), false);
+  assert.equal(anyConnected(after), true);
+  assert.notEqual(after, apps);
+  assert.equal(apps[1].connected, false);
+});
+
+test('every language says the same things', () => {
+  const shape = (table) => Object.entries(table).map(([key, value]) => `${key}:${typeof value}/${typeof value === 'function' ? value.length : 0}`).sort();
+  assert.deepEqual(Object.keys(TEXTS).sort(), ['de', 'en', 'zh-CN']);
+  for (const code of Object.keys(TEXTS)) assert.deepEqual(shape(TEXTS[code]), shape(TEXTS.en), code);
+});
+
+test('nothing on the page repeats: what keeps moving lives in the rich motion sheet', () => {
+  for (const name of files.filter((file) => file.endsWith('.css'))) {
+    assert.doesNotMatch(page(name), /\binfinite\b/, `${name} holds a repeating animation`);
+    assert.ok(page(name).split('\n').length < 300, `${name} is too long`);
+  }
+  for (const name of files.filter((file) => file.endsWith('.js'))) assert.doesNotMatch(page(name), /setInterval/, name);
+});
+
+test('the page reaches for nothing on the network and sets no text as markup', () => {
+  for (const name of files) {
+    assert.doesNotMatch(page(name), /url\(\s*['"]?(https?:|\/\/)|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|['"`]https?:\/\/(?!www\.w3\.org\/2000\/svg['"`])/, name);
+    assert.doesNotMatch(page(name), /innerHTML|insertAdjacentHTML|document\.write/, name);
+  }
+  assert.doesNotMatch(page('index.html'), /(?:src|href)="(?!\.\.?\/|[a-z-]+\.(?:css|js)")/, 'everything the page loads travels with it');
+});
+
+test('the page carries none of the poem itself: its words come from the file', () => {
+  for (const name of files) assert.doesNotMatch(page(name), /kept talking|best minds/, name);
+});

@@ -158,6 +158,13 @@ class Service:
         tool = self._tools.get(app)
         return tool is None or tool() is not None
 
+    def usage_route(self, name):
+        """How an app's usage is had: "here" from what it leaves on this computer, "asks" through its vendor's own tool where that is here, else None."""
+        app = IDS.index(name)
+        if app in self._figures:
+            return "here"
+        return "asks" if app in self._asking and self._able(app) else None
+
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
 
