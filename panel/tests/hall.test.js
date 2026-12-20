@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CELL } from '../wake/draw.js';
-import { heights, hung, near, neighbour, settled, shown, signed, signers } from '../hall/model.js';
+import { heights, hung, moved, near, neighbour, read, settled, shown, signed, signers, wayOut } from '../hall/model.js';
 import { TEXTS } from '../hall/strings.js';
 
 const piece = (cols, rows, author = 'Claude') => ({ cols, rows, author });
@@ -59,6 +59,23 @@ test('up close a piece fills its place and stays inside it', () => {
     const line = near(piece(cols, rows), { width: 900, height: 760 });
     assert.ok(line * rows <= 760.01 && line * cols * CELL <= 900.01 && line <= 18);
   }
+});
+
+test('read closely, a piece of any size keeps characters large enough to read', () => {
+  const screen = { width: 1710, height: 1073 };
+  assert.equal(read(piece(162, 99), screen), 17, 'a large piece is larger than the screen, and is moved about in');
+  assert.equal(read(piece(400, 600), screen), 17, 'however large it is');
+  assert.equal(read(piece(40, 20), screen), 18, 'a small one that fits is a little larger still, and no larger');
+});
+
+test('Esc leads out of a close reading first, then back to the corridor, then out of the hall', () => {
+  assert.deepEqual([wayOut(3, true), wayOut(3, false), wayOut(-1, false)], ['reading', 'piece', 'hall']);
+});
+
+test('a drag moves the piece with the pointer, and a press that hardly moves is no drag', () => {
+  const from = { x: 500, y: 400, left: 120, top: 80 };
+  assert.deepEqual(moved(from, { x: 440, y: 430 }), { left: 180, top: 50, dragged: true });
+  assert.equal(moved(from, { x: 502, y: 399 }).dragged, false);
 });
 
 test('walking stops at both ends', () => {

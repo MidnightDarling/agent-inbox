@@ -5,12 +5,33 @@ import { CELL, painter } from '../wake/draw.js';
 import { playPage } from '../wake/page.js';
 import { play } from '../wake/play.js';
 import { cellsOf } from '../wake/score.js';
-import { near, signed } from './model.js';
-
-/** The height of a line when a piece is read closely, in px. */
-const READING = 17;
+import { READING, moved, near, read as readAt, signed } from './model.js';
 
 const key = (act) => el('button', { type: 'button', class: 'text-key', on: { click: act } });
+
+/** Lets what is in `place` be moved about by dragging it, while `may()` says so. */
+function draggable(place, may) {
+  let held = null;
+  const drop = () => {
+    held = null;
+    place.classList.remove('dragging');
+  };
+  place.addEventListener('pointerdown', (event) => {
+    if (!may() || event.button !== 0) return;
+    held = { x: event.clientX, y: event.clientY, left: place.scrollLeft, top: place.scrollTop };
+    place.setPointerCapture(event.pointerId);
+  });
+  place.addEventListener('pointermove', (event) => {
+    if (!held) return;
+    const to = moved(held, { x: event.clientX, y: event.clientY });
+    // A press that hardly moves is not a drag; once it is one, it stays one however close it comes back.
+    if (!to.dragged && !place.classList.contains('dragging')) return;
+    place.classList.add('dragging');
+    place.scrollTo(to.left, to.top);
+  });
+  place.addEventListener('pointerup', drop);
+  place.addEventListener('pointercancel', drop);
+}
 
 export function mountClose(section, { text, still, back, walk }) {
   const title = el('h2', { tabindex: '-1' });
@@ -22,11 +43,15 @@ export function mountClose(section, { text, still, back, walk }) {
   const againKey = key(() => (reading ? wake() : touch()));
   const closerKey = key(() => read(!reading));
   const backKey = key(back);
+  const wholeKey = key(() => read(false));
+  const under = el('p');
   const turn = [['←', text.before, -1], ['→', text.next, 1]].map(([sign, name, by]) => (
     el('button', { type: 'button', 'aria-label': name, title: name, text: sign, on: { click: () => walk(by) } })));
   const place = el('div', { class: 'place', role: 'group', tabindex: '-1', on: { click: () => touch() } });
-  section.append(el('div', { class: 'about' }, title, who, el('p', { class: 'when' }, when), size, said, note, el('div', { class: 'keys' }, el('div', { class: 'turn' }, ...turn), againKey, closerKey, backKey)), place);
+  section.append(el('div', { class: 'about' }, title, who, el('p', { class: 'when' }, when), size, said, note, el('div', { class: 'keys' }, el('div', { class: 'turn' }, ...turn), againKey, closerKey, backKey)), place,
+    el('footer', { class: 'under' }, under, wholeKey));
   say(backKey, text.back);
+  say(wholeKey, text.whole);
 
   let piece = null;
   let reading = false;
@@ -47,14 +72,19 @@ export function mountClose(section, { text, still, back, walk }) {
     place.replaceChildren(canvas);
     return canvas;
   };
-  const fitting = () => near(piece, { width: place.clientWidth, height: place.clientHeight });
+  const room = () => ({ width: place.clientWidth, height: place.clientHeight });
+  const fitting = () => near(piece, room());
   const whole = (canvas) => painter(canvas, piece, ink()).whole(cellsOf(piece.frames[0].lines, piece.wide));
   const reads = (on) => {
-    // Read closely, the piece itself takes the keyboard, so that the arrow keys move about in it.
-    if (on) { place.tabIndex = 0; place.focus(); }
-    else if (reading) { place.tabIndex = -1; closerKey.focus(); }
+    const was = reading;
     reading = on;
+    // Read closely, the piece has the whole room to itself.
+    section.classList.toggle('reading', on);
     place.classList.toggle('reading', on);
+    // And it takes the keyboard itself, so that the arrow keys move about in it. The key that leads back can only
+    // take it once it is there again.
+    if (on) { place.tabIndex = 0; place.focus(); }
+    else if (was) { place.tabIndex = -1; closerKey.focus(); }
     say(closerKey, on ? text.whole : text.closer);
   };
 
@@ -71,17 +101,20 @@ export function mountClose(section, { text, still, back, walk }) {
   function read(on) {
     stop();
     reads(on);
-    const canvas = lay(on ? READING : fitting());
+    const canvas = lay(on ? readAt(piece, room()) : fitting());
     // The light and dark of a still page are in the page, not in its text.
     if (piece.still && !on) playPage(canvas, piece, new AbortController().signal, true);
     else whole(canvas);
   }
 
-  /** A click on the piece: while it wakes, it is there at once; at rest, it wakes again. */
+  /** A click on the piece: while it wakes, it is there at once; at rest, it wakes again. Read closely, it is only moved about. */
   function touch() {
-    if (reading || waking) read(false);
+    if (reading) return;
+    if (waking) read(false);
     else wake();
   }
+
+  draggable(place, () => reading);
 
   return {
     /** `ends` says whether this is the first piece, and whether it is the last; `arriving`, that the visitor comes from the corridor. */
@@ -95,6 +128,7 @@ export function mountClose(section, { text, still, back, walk }) {
       mark(place, 'aria-label', piece.title);
       if (arriving || held) title.focus({ preventScroll: true });
       say(who, signed(piece, text));
+      say(under, [piece.title, (piece.author || piece.with) && signed(piece, text), piece.date].filter(Boolean).join(' · '));
       say(when, piece.date || '');
       mark(when, 'datetime', piece.date || null);
       when.parentElement.hidden = !piece.date;
@@ -112,6 +146,8 @@ export function mountClose(section, { text, still, back, walk }) {
     hide() {
       stop();
       reading = false;
+      section.classList.remove('reading');
+      place.classList.remove('reading', 'dragging');
       place.tabIndex = -1;
       place.replaceChildren();
       section.hidden = true;

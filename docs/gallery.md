@@ -14,7 +14,7 @@ Each start shows the next piece. Until you leave one of your own, they are ours.
 
 The hall takes the whole screen. Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. A piece too tall for the corridor is seen from its top and goes dark below; its name still hangs under it. Step up to a piece and it wakes again.
 
-To get in, click the little figure on top of the panel, or choose **SETUP → Hall**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read, and `Esc` takes you back.
+To get in, click the little figure on top of the panel, or choose **SETUP → Hall**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read: the piece then has the whole screen to itself, and one larger than the screen is moved about by dragging it or with the arrow keys. `Esc` takes you back, a step at a time.
 
 ## Leave a piece
 
