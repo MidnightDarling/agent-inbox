@@ -86,7 +86,7 @@ def choose(pieces, folder):
 
 
 def record(folder, piece):
-    """Write down that `piece` has woken. For once its window is open: a piece that could not be shown has not woken."""
+    """Write down that `piece` has woken. For once its page has asked for it: a piece that was never drawn has not woken."""
     if folder is None:
         return
     keep(folder, piece["id"])
@@ -108,11 +108,14 @@ def size(cols, rows, screen):
 class WakeBridge:
     """What the wake page may ask: for its piece, and to give way to the panel."""
 
-    def __init__(self, piece, over):
+    def __init__(self, piece, over, asked=lambda: None):
         self._piece = piece
         self._over = panel_closing.once(over)
+        self._asked = panel_closing.once(asked)
 
     def piece(self):
+        # The page is there and about to draw: only now has the piece woken.
+        self._asked()
         return self._piece
 
     def done(self):
@@ -121,6 +124,6 @@ class WakeBridge:
         return True
 
 
-def open_window(piece, screen, over):
-    """Show `piece` in a window of its own, and call `over` once when it has ended."""
-    return panel_guest.open_window(PAGE, lambda end: WakeBridge(piece, end), size(piece["cols"], piece["rows"], screen), screen, over, LONGEST)
+def open_window(piece, screen, over, asked=lambda: None):
+    """Show `piece` in a window of its own. `asked` is called once when its page asks for the piece, `over` once when it has ended."""
+    return panel_guest.open_window(PAGE, lambda end: WakeBridge(piece, end, asked), size(piece["cols"], piece["rows"], screen), screen, over, LONGEST)

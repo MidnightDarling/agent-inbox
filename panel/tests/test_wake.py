@@ -209,6 +209,12 @@ class Size(unittest.TestCase):
 
 
 class GivingWay(unittest.TestCase):
+    def test_the_page_asking_for_its_piece_is_passed_on_once(self):
+        asked = []
+        bridge = wake.WakeBridge({"id": "a"}, lambda: None, lambda: asked.append(1))
+        self.assertEqual((bridge.piece(), bridge.piece()), ({"id": "a"}, {"id": "a"}))
+        self.assertEqual(asked, [1])
+
     def test_the_panel_follows_once_however_the_piece_ends(self):
         shown = []
         bridge = wake.WakeBridge({"id": "a"}, lambda: shown.append(1))
@@ -217,6 +223,14 @@ class GivingWay(unittest.TestCase):
         bridge.done()
         self.assertEqual(shown, [1])
         self.assertEqual(sorted(name for name in dir(bridge) if not name.startswith("_")), ["done", "piece"])
+
+    def test_the_wake_window_passes_on_that_its_page_asked_for_the_piece(self):
+        asked, made = [], []
+        with patch.object(wake.panel_guest, "open_window", lambda page, bridge, *rest: made.append(bridge(lambda: None))):
+            wake.open_window({"id": "a", "cols": 3, "rows": 2}, SCREEN, lambda: None, lambda: asked.append(1))
+        self.assertEqual(asked, [], "making the window is not yet showing the piece")
+        made[0].piece()
+        self.assertEqual(asked, [1])
 
     def test_the_wake_screen_can_be_switched_off(self):
         self.assertTrue(wake.wanted({}, []))
@@ -261,7 +275,7 @@ class Start(unittest.TestCase):
 
     def opened(self):
         over = []
-        window, webview = self.start(open_window=lambda piece, screen, then: over.append(then))
+        window, webview = self.start(open_window=lambda piece, screen, then, asked: over.append(then))
         return window, webview, over[0]
 
     def test_the_panel_follows_a_piece_that_ends_after_the_panel_is_ready(self):
@@ -304,45 +318,53 @@ class Start(unittest.TestCase):
         woke = []
         found = ours("a", "b") + theirs(mine=10)
         with patch.dict(os.environ, {panel_gallery.FOLDER: "/tmp/named"}):
-            self.start(open_window=lambda piece, screen, then: woke.append(piece["id"]), gallery=lambda own, more=None: found)
+            self.start(open_window=lambda piece, screen, then, asked: woke.append(piece["id"]), gallery=lambda own, more=None: found)
         self.assertEqual(woke, ["mine"])
 
-    def test_what_woke_is_kept_with_the_panels_own_files(self):
+    def waking(self, found, open_window):
+        return (patch.dict(sys.modules, webview=Mock(screens=[SCREEN])), patch.object(panel_gallery, "search", lambda theirs: found),
+                patch.object(wake, "open_window", open_window))
+
+    def folder(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        live, woke = Mock(folder=Path(tmp.name), prefs=Mock(return_value={})), []
-        found = ours("a", "b") + theirs(mine=10)
-        with patch.dict(sys.modules, webview=Mock(screens=[SCREEN])), patch.object(panel_gallery, "search", lambda theirs: found), \
-                patch.object(wake, "open_window", lambda piece, screen, then: woke.append(piece["id"])):
+        return Path(tmp.name)
+
+    def test_what_woke_is_kept_with_the_panels_own_files_once_the_page_asks_for_its_piece(self):
+        live, woke = Mock(folder=self.folder(), prefs=Mock(return_value={})), []
+        modules, search, drawn = self.waking(ours("a", "b") + theirs(mine=10), lambda piece, screen, then, asked: (woke.append(piece["id"]), asked()))
+        with modules, search, drawn:
             for _ in range(3):
                 self.assertTrue(app.wake([], live, Mock()))
         self.assertEqual(woke, ["mine", "b", "mine"])
         self.assertEqual((wake.last(live.folder), wake.woken(live.folder)), ("mine", {"mine"}))
 
-    def waking(self, live, found, open_window):
-        return (patch.dict(sys.modules, webview=Mock(screens=[SCREEN])), patch.object(panel_gallery, "search", lambda theirs: found),
-                patch.object(wake, "open_window", open_window))
-
     def test_a_piece_whose_window_could_not_be_opened_has_not_woken(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        live, woke = Mock(folder=Path(tmp.name), prefs=Mock(return_value={})), []
+        live, woke = Mock(folder=self.folder(), prefs=Mock(return_value={})), []
         found = ours("a", "b") + theirs(mine=10)
-        modules, search, broken = self.waking(live, found, Mock(side_effect=RuntimeError("no window")))
+        modules, search, broken = self.waking(found, Mock(side_effect=RuntimeError("no window")))
         with modules, search, broken, self.assertLogs(level="WARNING"):
             self.assertFalse(app.wake([], live, Mock()))
         self.assertEqual(list(live.folder.iterdir()), [], "nothing was shown, so nothing has woken")
-        modules, search, working = self.waking(live, found, lambda piece, screen, then: woke.append(piece["id"]))
-        with modules, search, working:
+        modules, search, drawn = self.waking(found, lambda piece, screen, then, asked: (woke.append(piece["id"]), asked()))
+        with modules, search, drawn:
             self.assertTrue(app.wake([], live, Mock()))
         self.assertEqual(woke, ["mine"], "the piece that was never seen still wakes first")
 
+    def test_a_piece_whose_page_never_asked_for_it_has_not_woken(self):
+        # A window was made, but nothing ever drew in it: the program ended first, or the page failed.
+        live, woke = Mock(folder=self.folder(), prefs=Mock(return_value={})), []
+        modules, search, blank = self.waking(ours("a", "b") + theirs(mine=10), lambda piece, screen, then, asked: woke.append(piece["id"]))
+        with modules, search, blank:
+            for _ in range(2):
+                self.assertTrue(app.wake([], live, Mock()))
+        self.assertEqual(woke, ["mine", "mine"])
+        self.assertEqual(list(live.folder.iterdir()), [])
+
     def test_a_wake_that_could_not_be_written_down_is_still_a_wake(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        live, woke = Mock(folder=Path(tmp.name) / "gone", prefs=Mock(return_value={})), []
-        modules, search, working = self.waking(live, ours("a") + theirs(mine=10), lambda piece, screen, then: woke.append(piece["id"]))
-        with modules, search, working, self.assertLogs(level="WARNING"):
+        live, woke = Mock(folder=self.folder() / "gone", prefs=Mock(return_value={})), []
+        modules, search, drawn = self.waking(ours("a") + theirs(mine=10), lambda piece, screen, then, asked: (woke.append(piece["id"]), asked()))
+        with modules, search, drawn, self.assertLogs(level="WARNING"):
             self.assertTrue(app.wake([], live, Mock()), "the window is open: the panel must wait for it")
         self.assertEqual(woke, ["mine"])
 
