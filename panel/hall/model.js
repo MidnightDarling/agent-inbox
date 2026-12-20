@@ -6,6 +6,10 @@ import { CELL } from '../wake/draw.js';
 const WALL = { most: 9, least: 3 };
 /** The height of a line up close, in px, at most. */
 const CLOSE = 18;
+/** The height of a line when a piece is read closely, in px. */
+export const READING = 17;
+/** How far a press may move and still be a press, in px. */
+const PRESS = 4;
 /** The smallest mark on the ruler, as a share of the tallest. */
 const SMALLEST = 0.12;
 
@@ -45,6 +49,22 @@ export const shown = (rows, line, height, label) => Math.max(line, Math.min(rows
 
 /** The height of a line for one piece seen up close in `room`. */
 export const near = ({ cols, rows }, room) => Math.min(CLOSE, room.height / rows, room.width / (cols * CELL));
+
+/** The height of a line for a piece read closely in `room`: never too small to read, however much larger than the room that makes the piece. */
+export const read = (piece, room) => Math.max(READING, near(piece, room));
+
+/** Where a piece that was at `from` when the pointer went down is moved to by the pointer `now`, and whether that is a drag at all. */
+export const moved = (from, now) => ({
+  left: from.left - (now.x - from.x),
+  top: from.top - (now.y - from.y),
+  dragged: Math.hypot(now.x - from.x, now.y - from.y) > PRESS,
+});
+
+/** Where Esc leads from the piece `up`, none at -1: out of a close reading first, then back to the corridor, then out of the hall. */
+export const wayOut = (up, reading) => {
+  if (up < 0) return 'hall';
+  return reading ? 'reading' : 'piece';
+};
 
 /** The piece `by` places along from `index`; before the first piece stands the entrance, at -1. */
 export const neighbour = (index, by, count) => Math.max(0, Math.min(count - 1, index + by));

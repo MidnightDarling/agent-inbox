@@ -78,6 +78,43 @@
 .place canvas { display: block; }
 .place .page { width: 100%; height: 100%; border: 0; pointer-events: none; mix-blend-mode: lighten; }
 
-/* Close enough to read: the piece is larger than its place and can be moved about in it. */
-.place.reading { display: block; overflow: auto; cursor: zoom-out; }
-.place.reading canvas { margin: 0 auto; }
+/* Read closely, a piece has the whole room to itself, over the rail and the ruler. Larger than the room, it is moved about in it. */
+.close.reading {
+  position: relative;
+  z-index: 2;
+  grid-row: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 48px;
+  gap: 0;
+  padding: 0;
+  background: #08080a;
+}
+
+.close.reading .about { display: none; }
+
+/* What the piece lies over is not there to be tabbed to or pressed while it cannot be seen. */
+.room:has(.close.reading) :is(.rail, .ruler) { visibility: hidden; }
+
+/* A piece smaller than the room stands in its middle; a larger one can be reached to every edge. */
+.place.reading { display: flex; overflow: auto; cursor: grab; scrollbar-width: none; }
+.place.reading::-webkit-scrollbar { display: none; }
+/* The clear edge keeps the piece's own corners out from under the room's round ones, at every end it can be moved to. */
+.place.reading canvas { flex: none; margin: auto; border: 28px solid transparent; }
+.place.reading:focus-visible { outline: none; }
+.place.dragging { cursor: grabbing; }
+
+/* One quiet line under the piece says what it is, and holds the way back. */
+.under { display: none; }
+
+.close.reading .under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 28px;
+  font: 400 11px/1 var(--font-mono);
+  color: rgb(var(--ink) / .62);
+}
+
+.under p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.under .text-key { flex: none; font-size: 12px; }

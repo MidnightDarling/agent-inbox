@@ -3,7 +3,7 @@
 import { el, mark, picture } from '../scripts/dom.js';
 import { requests } from '../wake/requests.js';
 import { mountClose } from './close.js';
-import { neighbour } from './model.js';
+import { neighbour, wayOut } from './model.js';
 import { TEXTS } from './strings.js';
 import { mountWall } from './wall.js';
 
@@ -73,7 +73,7 @@ async function open(host, leave, visitor) {
     if (next !== up) stepUp(next);
   }
   Object.assign(visitor, {
-    out: () => (up < 0 ? leave() : stepBack()), walk, read: () => { if (up >= 0) close.read(); }, reading: () => up >= 0 && close.reading(),
+    out: () => ({ hall: leave, reading: () => close.read(), piece: stepBack })[wayOut(up, close.reading())](), walk, read: () => { if (up >= 0) close.read(); }, reading: () => up >= 0 && close.reading(),
   });
   // A mark on the ruler leads to its piece, up close too.
   ruler.addEventListener('click', (event) => {

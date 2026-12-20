@@ -18,7 +18,9 @@ html[data-host='window'] body { overflow: hidden; }
 
 .room[data-on] { opacity: 1; }
 
-.room .rail { border-bottom: 0; box-shadow: none; padding: 0 18px 0 24px; }
+/* Every part has its place by name: a piece read closely lies over the rail and the ruler, and must not push them aside. */
+.room > * { grid-column: 1; }
+.room .rail { grid-row: 1; border-bottom: 0; box-shadow: none; padding: 0 18px 0 24px; }
 .room .wm { margin: 0; }
 
 .corridor {
