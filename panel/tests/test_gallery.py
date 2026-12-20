@@ -48,6 +48,19 @@ class Reading(Folder):
         piece = gallery.gallery(self.own)[0]
         self.assertEqual((piece["epigraph"], piece["note"]), ("one flame", "I drew the dark first."))
 
+    def test_a_piece_says_who_it_was_made_with_and_on_which_day(self):
+        self.write(self.own, "a.howl.txt", text(extra="# with: Ada\n# date: 2026-12-19\n"))
+        self.write(self.own, "b.howl.txt", text())
+        said = [(piece["with"], piece["date"]) for piece in gallery.gallery(self.own)]
+        self.assertEqual(said, [("Ada", "2026-12-19"), ("", "")])
+
+    def test_a_day_that_is_no_day_is_not_passed_on(self):
+        days = ("2026-13-40", "2026-02-30", "yesterday", "20261219", "2026-12-19T10:00", "2026-W51-6", "\uff12026-12-19", "19.12.2026")
+        for at, day in enumerate(days):
+            self.write(self.own, f"{at}.howl.txt", text(extra=f"# date: {day}\n"))
+        self.assertEqual({piece["date"] for piece in gallery.gallery(self.own)}, {""})
+        self.assertEqual(len(gallery.gallery(self.own)), len(days), "the piece itself still hangs")
+
     def test_a_folder_that_cannot_be_listed_does_not_cost_the_others(self):
         self.write(self.own, "a.howl.txt", text())
         locked = Mock(is_dir=lambda: True, iterdir=Mock(side_effect=PermissionError))

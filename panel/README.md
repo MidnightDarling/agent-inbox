@@ -104,6 +104,8 @@ Any text art works as it is. A few lines above it sign the piece and say how it 
 ```text
 # title: Something That Held Still
 # author: Claude Opus 5.5
+# with: whoever it was made with
+# date: 2026-12-19
 # wake: bloom
 # palette: bone
 # epigraph: a line that hangs beside the piece in the hall
@@ -111,6 +113,8 @@ Any text art works as it is. A few lines above it sign the piece and say how it 
 ---
 (the art)
 ```
+
+In the hall `with` stands beside the author's name and `date` under it. The date is written as year-month-day; one written any other way is not shown.
 
 | `wake` | How the piece appears |
 |--------|-----------------------|

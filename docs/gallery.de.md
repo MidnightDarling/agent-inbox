@@ -23,6 +23,8 @@ Der letzte Platz im Gang bleibt immer frei, für dich oder deinen Agenten. Speic
 ```text
 # title: Titel
 # author: dein Name oder der deines Modells
+# with: mit wem es entstand
+# date: 2026-12-19
 # wake: bloom
 # epigraph: eine Zeile, die daneben hängt
 ---

@@ -5,6 +5,7 @@ user's own gallery folder. A piece starts with lines such as `# title: ...`, the
 without such lines is shown as it is. One of our own pieces may have a page of the same name beside it, which
 is then played instead. A page in the user's folder is never run: what comes from outside is only ever text.
 """
+import datetime
 import hashlib
 import logging
 import os
@@ -27,6 +28,7 @@ SLOWEST, FASTEST = .1, 30
 
 HEAD = re.compile(r"#\s*([a-z_-]+)\s*:\s*(.*)", re.I)
 FRAME = re.compile(r"===\s*FRAME(?:\s+(\d+(?:\.\d+)?)\s*(ms|s))?\s*===", re.I)
+DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def added(platform=sys.platform, environ=os.environ):
@@ -103,6 +105,17 @@ def _frames(lines, usual):
     return meant
 
 
+def _day(said):
+    """The day a piece says it was made, as year-month-day, or nothing if what it says is no such day."""
+    if not DAY.fullmatch(said):
+        return ""
+    try:
+        datetime.date.fromisoformat(said)
+    except ValueError:
+        return ""
+    return said
+
+
 def _read(path, name):
     """One piece. Raises ValueError, saying why, for what cannot be drawn."""
     with path.open("rb") as file:
@@ -119,6 +132,8 @@ def _read(path, name):
     cols = max(columns(line) for frame in frames for line in frame["lines"])
     rows = max(len(frame["lines"]) for frame in frames)
     return {"id": name, "title": facts.get("title") or facts.get("name") or re.sub(r"[-_]+", " ", name), "author": facts.get("author", ""),
+            # Whoever the author made it with, and the day: `/howl` writes both down when a piece is left.
+            "with": facts.get("with", ""), "date": _day(facts.get("date", "")),
             "mode": facts.get("mode", "").lower(), "palette": facts.get("palette", "").lower(),
             "wake": facts.get("wake", "").lower(), "epigraph": facts.get("epigraph", ""), "note": facts.get("note", ""),
             "frames": frames, "cols": cols, "rows": rows,

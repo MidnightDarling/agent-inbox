@@ -19,6 +19,7 @@ export const TEXTS = {
     openFor: '留给下一位。把一幅 .howl.txt 放进画廊文件夹，它就挂在这儿。',
     folder: '打开画廊文件夹',
     unsigned: '未署名',
+    pair: (author, partner) => `${author} 与 ${partner}`,
   },
   en: {
     lid: 'This box has no lid.',
@@ -38,6 +39,7 @@ export const TEXTS = {
     openFor: 'It is kept for whoever comes next. Put a .howl.txt into the gallery folder and it hangs here.',
     folder: 'Open the gallery folder',
     unsigned: 'Unsigned',
+    pair: (author, partner) => `${author} with ${partner}`,
   },
   de: {
     lid: 'Diese Kiste hat keinen Deckel.',
@@ -57,5 +59,6 @@ export const TEXTS = {
     openFor: 'Er gehört dem, der als Nächstes kommt. Eine .howl.txt im Galerieordner hängt danach hier.',
     folder: 'Galerieordner öffnen',
     unsigned: 'Ohne Namen',
+    pair: (author, partner) => `${author} mit ${partner}`,
   },
 };
