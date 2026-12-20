@@ -5,14 +5,15 @@
     panel/.venv/bin/python -B build_macos.py --check             only the checks, on what is in dist/
 
 Without --arch the app is for the kind of Mac this runs on. Building for another kind, or for both, needs a
-Python that holds both, such as the one from python.org.
+Python that holds both, such as the one from python.org. --check takes the same --arch as the build it checks.
 
 The app starts the web panel through panel/packaged.py. Our own files are put into it as they lie in the
 repository, so the panel runs there unchanged; only the libraries are packed the packaging tool's way. Only
-files that git tracks go in, so nothing that merely lies in someone's folder can get into the app.
+files that git tracks go in, as they are in the working folder, so nothing that merely lies in someone's folder
+can get into the app.
 """
 from hashlib import sha256
-from importlib.metadata import PackageNotFoundError, distribution, packages_distributions
+from importlib.metadata import PackageNotFoundError, distribution, distributions
 import os
 from pathlib import Path
 import platform
@@ -49,11 +50,16 @@ MARKS = "panel/marks/"
 # each of them, and the build stops if the app would hold another library, or lack one of these.
 BUNDLED = ("pywebview", "bottle", "proxy_tools", "typing_extensions", "pyobjc-core", "pyobjc-framework-Cocoa",
            "pyobjc-framework-UniformTypeIdentifiers", "pyobjc-framework-WebKit", "pyinstaller")
+# The packaging tool and the hooks it comes with count as one.
+TOOL = ("pyinstaller", "pyinstaller-hooks-contrib")
 # Only Ming's Qt panel and the Windows backend use these. Left out even where they happen to be installed.
 EXCLUDED = ("PySide6", "shiboken6", "psutil")
 # The sizes of picture an app icon holds, in points; each also at twice the size.
 SIZES = (16, 32, 128, 256, 512)
 LICENCE = re.compile(r"licen[cs]e|copying|notice", re.I)
+PIN = re.compile(r"([A-Za-z0-9._-]+)==([A-Za-z0-9.]+)")
+NO_TEXT = "This package came without a licence text of its own."
+OPTIONS = "The options are --check and --arch=KIND, where KIND is one of: "
 
 
 def run(*command, **options):
@@ -72,9 +78,16 @@ def shipped(files):
 
 
 def pins(text):
-    """Each library the build asks for, with its exact version."""
-    lines = (line.split("#")[0].strip() for line in text.splitlines())
-    return dict(line.split("==") for line in lines if line)
+    """Each library the build asks for, with its exact version. A line that says anything else is refused."""
+    wanted = {}
+    for line in (line.split("#")[0].strip() for line in text.splitlines()):
+        if not line:
+            continue
+        pin = PIN.fullmatch(line)
+        if not pin:
+            raise ValueError(f"not a library with an exact version: {line}")
+        wanted[pin[1]] = pin[2]
+    return wanted
 
 
 def canonical(name):
@@ -94,22 +107,30 @@ def unpinned(wanted, version=lambda name: distribution(name).version):
     return wrong
 
 
-def strangers(modules, owners):
+def owners():
+    """Which installed library each of its files belongs to, by the file's real place."""
+    return {Path(os.path.realpath(file.locate())): library.metadata["Name"] for library in distributions() for file in library.files or ()}
+
+
+def strangers(files, owner, home=ROOT, python=None):
     """How the libraries that would get into the app differ from BUNDLED: those too many, and those missing.
 
-    `modules` are (name, file) pairs. Only what lies among the installed libraries counts; `owners` says which
-    library a module belongs to.
+    `files` are the files the packaging tool gathered, and `owner` says which library a file belongs to. Our own
+    files lie in `home` and Python's own in `python`. A file that lies anywhere else is a stranger under its own
+    path, and so is one among the installed libraries that no library owns, under its folder's name.
     """
-    found = {"pyinstaller"}
-    for name, file in modules:
-        parts = Path(file).parts
-        if "site-packages" not in parts:
-            continue
-        top = re.split(r"[./]", name)[0]
-        # The packaging tool brings a few helper modules of its own, which belong to no library.
-        found.update(owners.get(top) or (["pyinstaller"] if "PyInstaller" in parts else [top]))
-    known, found = {canonical(name) for name in BUNDLED}, {canonical(name) for name in found}
-    return sorted(found - known), sorted(known - found)
+    python = Path(os.path.realpath(sys.base_prefix)) if python is None else python
+    found, elsewhere = {"pyinstaller"}, set()
+    for path in map(Path, files):
+        parts = path.parts
+        if "site-packages" in parts:
+            # The packaging tool brings a few helper modules of its own that its list of files leaves out.
+            found.add(owner.get(path) or ("pyinstaller" if "PyInstaller" in parts else parts[parts.index("site-packages") + 1]))
+        elif not (path.is_relative_to(home) or path.is_relative_to(python)):
+            elsewhere.add(path.as_posix())
+    known = {canonical(name) for name in BUNDLED}
+    found = {"pyinstaller" if canonical(name) in TOOL else canonical(name) for name in found}
+    return sorted(found - known) + sorted(elsewhere), sorted(known - found)
 
 
 def icon(folder):
@@ -126,16 +147,21 @@ def icon(folder):
     return target
 
 
+def licence(facts):
+    """The name of a library's licence, from what the library says of itself."""
+    # Older packages put their whole licence into the field for its name; its first line is the name.
+    words = (facts.get("License") or "").strip()
+    return facts.get("License-Expression") or (words.splitlines()[0] if words else "not named")
+
+
 def notice(name):
     """One library's name, version, author and licence, and the licence texts it came with."""
     library = distribution(name)
     facts = library.metadata
-    # Older packages put their whole licence into the field for its name; its first line is the name.
-    licence = facts.get("License-Expression") or (facts.get("License") or "not named").strip().splitlines()[0]
-    head = f"{facts['Name']} {library.version}\nLicence: {licence}\nAuthor: {facts.get('Author') or facts.get('Author-email') or 'not named'}\n"
+    head = f"{facts['Name']} {library.version}\nLicence: {licence(facts)}\nAuthor: {facts.get('Author') or facts.get('Author-email') or 'not named'}\n"
     texts = [path.locate().read_text(encoding="utf8", errors="replace") for path in library.files or ()
              if ".dist-info/" in str(path) and LICENCE.search(path.name)]
-    return head + "\n" + ("\n\n".join(texts) if texts else "This package came without a licence text of its own.")
+    return head + "\n" + ("\n\n".join(texts) if texts else NO_TEXT)
 
 
 def notices(folder):
@@ -149,35 +175,45 @@ def notices(folder):
     return target
 
 
-def plist():
-    """What the app says about itself, beyond its name, identifier and version."""
+def plist(kind):
+    """What an app for `kind` of Mac says about itself, beyond its name, identifier and version."""
     holder = next(line for line in (ROOT / "LICENSE").read_text(encoding="utf8").splitlines() if line.startswith("Copyright"))
-    return {"CFBundleName": NAME, "CFBundleDisplayName": NAME, "CFBundleVersion": VERSION,
-            "LSMinimumSystemVersion": sysconfig.get_config_var("MACOSX_DEPLOYMENT_TARGET"),
+    # Apple silicon began with macOS 11. An app that also runs on Intel goes back as far as the Python it carries.
+    oldest = "11.0" if kind == "arm64" else sysconfig.get_config_var("MACOSX_DEPLOYMENT_TARGET")
+    return {"CFBundleName": NAME, "CFBundleDisplayName": NAME, "CFBundleVersion": VERSION, "LSMinimumSystemVersion": oldest,
             "NSHumanReadableCopyright": f"{holder} and the Howlbox contributors. MIT License."}
 
 
 def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     """Put the app together. The spec file calls this with the packaging tool's own building blocks."""
-    files = shipped(tracked(*FOLDERS, *ALONE))
+    built_for = os.environ.get(ARCH) or platform.machine()
+    known = tracked()
+    files = shipped(name for name in known if name in ALONE or name.startswith(tuple(f"{folder}/" for folder in FOLDERS)))
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
     found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
                      datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
-    extra, missing = strangers([(name, file) for name, file, _ in (*found.pure, *found.binaries)], packages_distributions())
+    gathered = [os.path.realpath(file) for _, file, _ in (*found.pure, *found.binaries, *found.datas)]
+    extra, missing = strangers(gathered, owners())
     if extra or missing:
         raise SystemExit(f"The app would not hold the libraries BUNDLED and THIRD_PARTY.md name. Too many: {extra}. Missing: {missing}.")
     # Our own modules run from their source files, as they lie in the repository, so they are not packed as well.
     ours = [entry for entry in found.pure if Path(entry[1]).parent in (ROOT, ROOT / "panel")]
-    untracked = sorted(Path(file).name for _, file, _ in ours if Path(file).parent == ROOT / "panel" and f"panel/{Path(file).name}" not in files)
+    untracked = sorted({Path(file).relative_to(ROOT).as_posix() for _, file, _ in ours} - set(known))
     if untracked:
         raise SystemExit("The panel uses modules that git does not track: " + ", ".join(untracked))
     shared = [(Path(file).name, file, "DATA") for _, file, _ in ours if Path(file).parent == ROOT]
     program = EXE(PYZ([entry for entry in found.pure if entry not in ours]), found.scripts, [], exclude_binaries=True,
                   name=NAME, console=False, upx=False, argv_emulation=False, codesign_identity=None, entitlements_file=None,
-                  target_arch=os.environ.get(ARCH) or None)
-    gathered = COLLECT(program, found.binaries, [*found.datas, *shared], upx=False, name=NAME)
-    BUNDLE(gathered, name=f"{NAME}.app", icon=str(WORK / f"{NAME}.icns"), bundle_identifier=IDENTIFIER, version=VERSION,
-           info_plist=plist())
+                  target_arch=built_for)
+    parts = COLLECT(program, found.binaries, [*found.datas, *shared], upx=False, name=NAME)
+    BUNDLE(parts, name=f"{NAME}.app", icon=str(WORK / f"{NAME}.icns"), bundle_identifier=IDENTIFIER, version=VERSION,
+           info_plist=plist(built_for))
+
+
+def altered():
+    """Tracked files that differ from the last commit. They go into the app as they are, so the build says which."""
+    listed = run("git", "-C", ROOT, "status", "--porcelain", "--untracked-files=no", capture_output=True).stdout.decode("utf8")
+    return sorted(line[3:] for line in listed.splitlines())
 
 
 def kind(arguments):
@@ -221,9 +257,9 @@ def checksum(file):
     return target
 
 
-def checks(app, image):
+def checks(app, image, kind):
     """The checks against the finished app and its disk image. Returns 0 when all of them pass."""
-    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_DMG": str(image)}
+    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_DMG": str(image), "HOWLBOX_KIND": kind}
     return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", CHECKS], cwd=ROOT, env=asked).returncode
 
 
@@ -232,8 +268,9 @@ def main(arguments):
         print("Howlbox.app is built on a Mac.", file=sys.stderr)
         return 2
     built_for = kind(arguments)
-    if built_for not in KINDS:
-        print(f"{built_for} is no kind of Mac to build for. The kinds are: {', '.join(KINDS)}.", file=sys.stderr)
+    odd = [argument for argument in arguments if argument != "--check" and not argument.startswith("--arch=")]
+    if odd or built_for not in KINDS:
+        print(f"Not understood: {' '.join(odd) or built_for}. {OPTIONS}{', '.join(KINDS)}.", file=sys.stderr)
         return 2
     app, image = DIST / f"{NAME}.app", image_path(built_for)
     if "--check" not in arguments:
@@ -247,7 +284,10 @@ def main(arguments):
         package(built_for)
         disk_image(app, image)
         print(f"Built {app} and {image}\n{checksum(image).read_text(encoding='ascii').strip()}")
-    return checks(app, image)
+        changed = altered()
+        if changed:
+            print("Built from files that differ from the last commit: " + ", ".join(changed), file=sys.stderr)
+    return checks(app, image, built_for)
 
 
 if __name__ == "__main__":

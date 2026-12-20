@@ -4,6 +4,8 @@ These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and H
 
     HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v test_macos_app
 
+HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
+
 The app is asked with `--self-check`, which opens no window and reads no app's records, in an empty environment
 and from another folder, as when it is opened from the Finder. The history and settings it is shown are made up.
 """
@@ -12,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +28,9 @@ import feeds
 ROOT = Path(__file__).resolve().parent
 APP = Path(os.environ["HOWLBOX_APP"]).resolve() if os.environ.get("HOWLBOX_APP") else None
 DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG") else None
+KIND = os.environ.get("HOWLBOX_KIND")
+# The processors an app for each kind of Mac runs on, as `lipo` names them.
+PROCESSORS = {"arm64": {"arm64"}, "x86_64": {"x86_64"}, "universal2": {"arm64", "x86_64"}}
 SHARED = {"alerts", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system", "system_macos",
           "usage", "usage_antigravity", "usage_codex"}
 # The first bytes of a program or library for a Mac, of one kind of processor or of several.
@@ -88,13 +94,26 @@ class InsideTheApp(unittest.TestCase):
         self.assertTrue(self.report["pieces"])
         self.assertEqual(self.report["pieces"], self.source["pieces"])
 
-    def test_the_app_holds_the_files_of_this_commit_and_no_others_beside_them(self):
+    def test_the_app_holds_the_tracked_files_as_they_lie_here_and_no_others_beside_them(self):
         files = build_macos.shipped(build_macos.tracked(*build_macos.FOLDERS, *build_macos.ALONE))
         self.assertEqual([name for name in files if not (self.resources / name).is_file()
                           or (self.resources / name).read_bytes() != (ROOT / name).read_bytes()], [])
         held = {path.relative_to(self.resources).as_posix() for folder in build_macos.FOLDERS
                 for path in (self.resources / folder).rglob("*") if path.is_file()}
         self.assertEqual(held, {name for name in files if name.startswith(tuple(f"{folder}/" for folder in build_macos.FOLDERS))})
+
+    def test_the_shared_modules_beside_the_panel_are_tracked_ones_and_unchanged(self):
+        beside = sorted(path.name for path in self.resources.glob("*.py"))
+        self.assertEqual(SHARED - {Path(name).stem for name in beside}, set())
+        self.assertEqual(set(beside) - set(build_macos.tracked()), set())
+        self.assertEqual([name for name in beside if (self.resources / name).read_bytes() != (ROOT / name).read_bytes()], [])
+
+    @unittest.skipUnless(KIND, "HOWLBOX_KIND names no kind of Mac")
+    def test_the_program_is_for_the_kind_of_mac_it_was_built_for(self):
+        told = subprocess.run(["/usr/bin/lipo", "-archs", str(program(APP))], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(set(told.split()), PROCESSORS[KIND])
+        oldest = plistlib.loads((APP / "Contents" / "Info.plist").read_bytes())["LSMinimumSystemVersion"]
+        self.assertEqual(oldest == "11.0", KIND == "arm64")
 
     def test_no_mark_of_another_app_is_in_the_app(self):
         self.assertEqual([str(path) for path in APP.rglob("marks")], [])
@@ -108,8 +127,21 @@ class InsideTheApp(unittest.TestCase):
         self.assertTrue(about["LSMinimumSystemVersion"])
 
     def test_the_licences_of_what_it_holds_travel_with_it(self):
-        notices = (self.resources / "Notices.txt").read_text("utf8")
-        self.assertEqual([name for name in (*build_macos.BUNDLED, "CPython") if name.lower() not in notices.lower()], [])
+        # The file opens with THIRD_PARTY.md, which names every library; what counts is each library's own part.
+        parts = (self.resources / "Notices.txt").read_text("utf8").split("=" * 80)
+        versions = {build_macos.canonical(name): version for name, version in build_macos.pins(build_macos.PINS.read_text("utf8")).items()}
+        own = {}
+        for part in parts:
+            head = re.match(r"\s*(\S+) (\S+)\nLicence: (.+)\n", part)
+            if head:
+                own[build_macos.canonical(head[1])] = (head[2], head[3], part)
+        self.assertEqual({name: own.get(name, ("missing",))[0] for name in map(build_macos.canonical, build_macos.BUNDLED)},
+                         {name: versions[name] for name in map(build_macos.canonical, build_macos.BUNDLED)})
+        self.assertEqual([name for name, (_, licence, _) in own.items() if licence == "not named"], [])
+        for name, words in (("pywebview", "Redistribution and use in source and binary forms"), ("pyinstaller", "GNU GENERAL PUBLIC LICENSE"),
+                            ("bottle", "Permission is hereby granted"), ("pyobjc-framework-cocoa", "Permission is hereby granted")):
+            self.assertIn(words, own[name][2], name)
+        self.assertTrue(any(part.lstrip().startswith("CPython 3.") and "PYTHON SOFTWARE FOUNDATION LICENSE" in part for part in parts))
 
     def test_nothing_in_it_needs_a_library_from_outside_the_app_and_the_system(self):
         foreign = []
@@ -155,17 +187,17 @@ class WhatWasThereBefore(unittest.TestCase):
         (self.folder / name).write_text(json.dumps(settings), "utf8")
 
     def both(self):
-        """What the source and the app each show of a copy of the folder, and the app's copy afterwards."""
+        """What the source and the app each show of a copy of the folder."""
         copy = self.folder.with_name("copy")
         shutil.copytree(self.folder, copy)
-        return from_source(f"--data={self.folder}")["shown"], ask([program(APP)], f"--data={copy}")["shown"], copy
+        return from_source(f"--data={self.folder}")["shown"], ask([program(APP)], f"--data={copy}")["shown"]
 
     def test_history_and_settings_of_the_qt_panel_load_as_they_do_from_source(self):
         # The Qt panel, and Ming's Agent Inbox, save every app as shown.
         self.keep("settings.json", {"pos": [40, 60], "compact": False, "pinned": False, "rows": 5, "sound": True, "volume": 30,
                                     "tones": ["off", "water", "glass", "drum", "glass", "flute", "pulse"],
                                     "visible": list(feeds.NAMES), "sync_reads": False, "language": "zh-CN"})
-        source, app, _ = self.both()
+        source, app = self.both()
         self.assertEqual(app, source)
         self.assertEqual(app["connected"], ["gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok"])
         self.assertEqual(app["replies"], {"gpt": 1, "ag": 2, "claude": 3, "zcode": 4, "kimi": 5, "hermes": 6, "grok": 7})
@@ -176,7 +208,7 @@ class WhatWasThereBefore(unittest.TestCase):
         self.keep("settings.json", {"visible": list(feeds.NAMES), "language": "en"})
         self.keep("panel.json", {"visible": ["Claude Code", "Kimi"], "usage_allowed": [], "language": "de", "motion": "rich",
                                  "wake": False, "pinned": True, "welcomed": True})
-        source, app, _ = self.both()
+        source, app = self.both()
         self.assertEqual(app, source)
         self.assertEqual(app["connected"], ["claude", "kimi"])
         self.assertEqual(app["replies"], {"claude": 3, "kimi": 5})
@@ -184,9 +216,17 @@ class WhatWasThereBefore(unittest.TestCase):
 
     def test_looking_at_the_folder_changes_nothing_in_it(self):
         self.keep("settings.json", {"visible": list(feeds.NAMES)})
-        _, _, copy = self.both()
-        self.assertEqual({path.name: path.read_bytes() for path in copy.iterdir()},
-                         {path.name: path.read_bytes() for path in self.folder.iterdir()})
+        before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        shown = ask([program(APP)], f"--data={self.folder}")["shown"]
+        self.assertEqual(len(shown["connected"]), len(feeds.NAMES))
+        self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
+
+    def test_a_folder_with_no_history_is_shown_as_a_first_start_and_stays_empty(self):
+        empty = self.folder.with_name("empty")
+        empty.mkdir()
+        shown = ask([program(APP)], f"--data={empty}")["shown"]
+        self.assertEqual((shown["connected"], shown["replies"]), ([], {}))
+        self.assertEqual(list(empty.iterdir()), [])
 
 
 @unittest.skipUnless(APP and DMG, "HOWLBOX_APP and HOWLBOX_DMG name no built app and disk image")

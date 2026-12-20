@@ -39,7 +39,6 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 | `--rich` | Start with the rich motion setting |
 | `--no-wake` | Go straight to the panel, without the wake screen |
 | `--left` | Place the window at the left of the screen |
-| `--self-check` | Only in the app for macOS: open no window, and print where the app found its parts |
 
 ## What works
 
@@ -55,13 +54,13 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 
 `build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
 
-- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they lie here, and the shared readers from the root beside them, as source. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README, the Blender model and the marks stay out.
+- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README, the Blender model and the marks stay out.
 - **What is not in it.** The marks of the other apps. They are not in the repository, and a file put into `panel/marks/` on the building computer is not taken either. Without them an app shows without its mark in the app bar and in setup.
 - **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
-- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are those of the commit and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `python -B build_macos.py --check` runs them again.
-- **`--self-check`** is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says.
+- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
+- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
 - **Not signed.** The app is sealed so that macOS can tell when it was changed, but it is signed by nobody, and macOS stops a downloaded copy at its first open. Signing and notarising need a paid Apple developer account.
-- **Which Macs.** Without an option the app is for the kind of Mac it is built on. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
+- **Which Macs.** Without an option the app is for the kind of Mac it is built on; one for Apple silicon alone asks for macOS 11 or later. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
 - **Its data** is where the panel's data has always been, `~/Library/Application Support/AgentInbox`.
 
 ## Wake screen

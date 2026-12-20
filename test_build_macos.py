@@ -68,14 +68,19 @@ class Contents(unittest.TestCase):
         self.assertEqual([name for name in files if "/marks/" in name], [])
         self.assertEqual(build_macos.tracked(build_macos.MARKS.rstrip("/")), [])
 
-    def test_the_icon_is_made_from_our_own_picture(self):
-        self.assertEqual(build_macos.PICTURE, ROOT / "panel" / "icon" / "agent-inbox.png")
-        self.assertTrue(build_macos.PICTURE.is_file())
+    def test_the_icon_is_made_from_a_picture_that_is_in_the_repository(self):
+        checkout(self)
+        self.assertEqual(build_macos.tracked(build_macos.PICTURE.relative_to(ROOT).as_posix()), ["panel/icon/agent-inbox.png"])
 
 
 class Libraries(unittest.TestCase):
     def test_a_pin_is_a_name_and_an_exact_version(self):
         self.assertEqual(build_macos.pins("# why\n\none==1.0\ntwo==2.5.1  # the tool\n"), {"one": "1.0", "two": "2.5.1"})
+
+    def test_a_line_that_is_no_exact_version_is_refused_and_named(self):
+        for line in ("loose>=6", "spaced == 6.2.1", 'marked==13.1; sys_platform == "darwin"', "bare"):
+            with self.assertRaisesRegex(ValueError, line.split("=")[0].split(">")[0].strip()):
+                build_macos.pins(f"good==1.0\n{line}\n")
 
     def test_the_build_stops_at_a_library_installed_in_another_version_or_not_at_all(self):
         def version(name):
@@ -98,24 +103,97 @@ class Libraries(unittest.TestCase):
         self.assertTrue(asked)
         self.assertEqual({name: pinned.get(name) for name in asked}, asked)
 
+    def strangers(self, files, owner):
+        return build_macos.strangers(files, owner, home=Path("/repository"), python=Path("/python"))
+
     def test_a_library_nobody_named_and_a_named_one_that_is_missing_are_both_told(self):
-        modules = [("webview.util", "/env/lib/site-packages/webview/util.py"), ("numpy/core.so", "/env/lib/site-packages/numpy/core.so"),
-                   ("_pyi_helper", "/env/lib/site-packages/PyInstaller/fake-modules/_pyi_helper.py"), ("feeds", "/repository/feeds.py")]
-        extra, missing = build_macos.strangers(modules, {"webview": ["pywebview"]})
+        owner = {Path("/env/lib/site-packages/webview/util.py"): "pywebview", Path("/env/lib/site-packages/numpy/core.so"): "numpy"}
+        extra, missing = self.strangers([*owner, "/repository/feeds.py", "/python/lib/libcrypto.3.dylib"], owner)
         self.assertEqual(extra, ["numpy"])
         self.assertEqual(set(missing), {build_macos.canonical(name) for name in build_macos.BUNDLED} - {"pywebview", "pyinstaller"})
+
+    def test_a_shared_folder_of_two_libraries_counts_only_the_one_whose_file_it_is(self):
+        owner = {Path("/env/lib/site-packages/PyObjCTools/AppHelper.py"): "pyobjc-framework-Cocoa"}
+        _, missing = self.strangers(list(owner), owner)
+        self.assertIn("pyobjc-core", missing)
+        self.assertNotIn("pyobjc-framework-cocoa", missing)
+
+    def test_the_packaging_tools_own_helpers_are_no_strangers(self):
+        files = ["/env/lib/site-packages/PyInstaller/fake-modules/_pyi_helper.py",
+                 "/env/lib/site-packages/_pyinstaller_hooks_contrib/rthooks/pyi_rth_x.py"]
+        owner = {Path(files[1]): "pyinstaller-hooks-contrib"}
+        self.assertEqual(self.strangers(files, owner)[0], [])
+
+    def test_a_library_that_lies_outside_the_installed_ones_is_a_stranger_too(self):
+        extra, _ = self.strangers(["/elsewhere/src/numpy/core.py", "/env/lib/site-packages/unowned/thing.py"], {})
+        self.assertEqual(extra, ["unowned", "/elsewhere/src/numpy/core.py"])
 
     def test_third_party_names_every_library_in_the_app(self):
         told = (ROOT / "THIRD_PARTY.md").read_text("utf8").lower()
         self.assertEqual([name for name in build_macos.BUNDLED if name.lower() not in told], [])
 
-    def test_the_qt_panels_libraries_are_kept_out(self):
-        self.assertLessEqual({"PySide6", "psutil"}, set(build_macos.EXCLUDED))
+    def test_a_licence_that_is_named_with_nothing_but_spaces_counts_as_not_named(self):
+        self.assertEqual(build_macos.licence({"License": "   "}), "not named")
+        self.assertEqual(build_macos.licence({"License": "MIT\n\nPermission is hereby granted"}), "MIT")
+        self.assertEqual(build_macos.licence({"License-Expression": "PSF-2.0", "License": "older words"}), "PSF-2.0")
+
+
+class FakeAnalysis:
+    """What the packaging tool finds, made up: two of our modules, one library's module, and one data file."""
+
+    def __init__(self, *_, **options):
+        root = build_macos.ROOT
+        self.options = options
+        self.scripts = [("packaged", str(root / "panel" / "packaged.py"), "PYSOURCE")]
+        self.pure = [("feeds", str(root / "feeds.py"), "PYMODULE"), ("app", str(root / "panel" / "app.py"), "PYMODULE"),
+                     ("webview", str(root / "env" / "site-packages" / "webview" / "__init__.py"), "PYMODULE")]
+        self.binaries, self.datas = [], [("panel/index.html", str(root / "panel" / "index.html"), "DATA")]
+
+
+class Assembling(unittest.TestCase):
+    """How the app is put together, with the packaging tool's building blocks replaced by ones that only take notes."""
+
+    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], [])):
+        notes = {}
+
+        def block(name):
+            def take(*given, **options):
+                notes[name] = (given, options)
+                return name
+            return take
+        with patch.object(build_macos, "tracked", return_value=list(tracked)), patch.object(build_macos, "strangers", return_value=strangers), \
+                patch.object(build_macos, "owners", return_value={}), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}):
+            build_macos.assemble(analysis, block("PYZ"), block("EXE"), block("COLLECT"), block("BUNDLE"))
+        return notes
+
+    def test_our_own_modules_are_left_out_of_the_archive_and_the_shared_ones_go_in_as_files(self):
+        notes = self.assemble()
+        self.assertEqual([name for name, _, _ in notes["PYZ"][0][0]], ["webview"])
+        self.assertIn(("feeds.py", str(ROOT / "feeds.py"), "DATA"), notes["COLLECT"][0][2])
+        self.assertNotIn("app.py", [name for name, _, _ in notes["COLLECT"][0][2]])
+
+    def test_the_app_is_named_and_built_for_the_kind_of_mac_that_was_asked_for(self):
+        notes = self.assemble()
+        self.assertEqual(notes["EXE"][1]["target_arch"], "arm64")
+        self.assertFalse(notes["EXE"][1]["console"])
+        self.assertEqual((notes["BUNDLE"][1]["name"], notes["BUNDLE"][1]["bundle_identifier"], notes["BUNDLE"][1]["version"]),
+                         ("Howlbox.app", build_macos.IDENTIFIER, alerts.VERSION))
+
+    def test_a_module_of_ours_that_git_does_not_track_stops_the_build_wherever_it_lies(self):
+        for missing in ("feeds.py", "panel/app.py"):
+            tracked = {"feeds.py", "panel/app.py", "panel/index.html"} - {missing}
+            with self.assertRaisesRegex(SystemExit, missing):
+                self.assemble(tracked=tracked)
+
+    def test_a_library_too_many_or_missing_stops_the_build(self):
+        for found in ((["numpy"], []), ([], ["bottle"])):
+            with self.assertRaisesRegex(SystemExit, "numpy|bottle"):
+                self.assemble(strangers=found)
 
 
 class Identity(unittest.TestCase):
     def test_the_app_carries_our_name_the_version_and_the_first_authors_line(self):
-        about = build_macos.plist()
+        about = build_macos.plist("arm64")
         self.assertEqual((about["CFBundleName"], about["CFBundleDisplayName"], about["CFBundleVersion"]), ("Howlbox", "Howlbox", alerts.VERSION))
         holder = next(line for line in (ROOT / "LICENSE").read_text("utf8").splitlines() if line.startswith("Copyright"))
         self.assertTrue(about["NSHumanReadableCopyright"].startswith(holder))
@@ -127,6 +205,17 @@ class Identity(unittest.TestCase):
         with patch.object(build_macos.platform, "machine", return_value="arm64"):
             self.assertEqual(build_macos.kind([]), "arm64")
             self.assertEqual(build_macos.kind(["--check", "--arch=universal2"]), "universal2")
+
+    def test_an_app_for_apple_silicon_alone_asks_for_the_first_system_that_ran_on_it(self):
+        self.assertEqual(build_macos.plist("arm64")["LSMinimumSystemVersion"], "11.0")
+        with patch.object(build_macos.sysconfig, "get_config_var", return_value="10.15"):
+            self.assertEqual(build_macos.plist("universal2")["LSMinimumSystemVersion"], "10.15")
+
+    def test_an_option_that_is_not_understood_builds_nothing(self):
+        for odd in (["--arch", "universal2"], ["--chek"], ["universal2"]):
+            with patch.object(sys, "platform", "darwin"), patch.object(build_macos, "package", side_effect=AssertionError("built")), \
+                    patch.object(build_macos, "checks", side_effect=AssertionError("checked")), patch.object(sys, "stderr"):
+                self.assertEqual(build_macos.main(odd), 2, odd)
 
     def test_a_kind_of_mac_that_does_not_exist_builds_nothing(self):
         with patch.object(sys, "platform", "darwin"), patch.object(build_macos, "package", side_effect=AssertionError("built")), \
