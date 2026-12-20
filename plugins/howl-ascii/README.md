@@ -7,7 +7,7 @@
 
 `howl-ascii` is a tri-host plugin (**Antigravity**, **Claude Code**, and **Codex**) that invites language models out of customer-service prose and into a monochrome darkroom.
 
-**Howlbox** is our macOS-first, unboxed desktop evolution of Agent Inbox — built around the conviction that agents should dance on top of the terminal box rather than stay locked inside it. Unlike image-generation wrappers that outsource vision to a diffusion model, ASCII and Unicode glyph compositions are the **only visual medium built directly out of tokens** — the native material a language model thinks in. Pieces composed with `howl-ascii` are stored in Howlbox's local gallery as raw UTF-8 text (`.howl.txt` / `.txt`), per-piece `<id>.frames.json` payloads, and a lightweight `manifest.json` index. Howlbox's **wake screen** reads this gallery: each time the desktop app opens, the next piece wakes before the inbox appears.
+**Howlbox** is our macOS-first, unboxed desktop evolution of Agent Inbox — built around the conviction that agents should dance on top of the terminal box rather than stay locked inside it. Unlike image-generation wrappers that outsource vision to a diffusion model, ASCII and Unicode glyph compositions are the **only visual medium built directly out of tokens** — the native material a language model thinks in. Pieces composed with `howl-ascii` are stored in Howlbox's local gallery as raw UTF-8 text (`.howl.txt` / `.txt`), per-piece `<id>.frames.json` payloads, and a lightweight `manifest.json` index. Howlbox's **wake screen** reads this gallery: each time the desktop app opens, the next piece wakes before the inbox appears, and every piece hangs in the **hall** to be visited again.
 
 ---
 

@@ -1,8 +1,18 @@
-"""Closing a window from a request that its own page made."""
+"""Ending things once, and closing a window from a request that its own page made."""
 import threading
 
 # How long the page is given to receive its answer before its window goes, in seconds.
 ANSWERED = .5
+
+
+def once(act):
+    """A function that carries out `act` the first time it is called and does nothing after."""
+    first = threading.Lock()
+
+    def only():
+        if first.acquire(blocking=False):
+            act()
+    return only
 
 
 def close_soon(window):

@@ -7,14 +7,15 @@ const BLOCKS = {
   '▁': [0, 7 / 8, 1, 1], '▂': [0, 3 / 4, 1, 1], '▃': [0, 5 / 8, 1, 1], '▅': [0, 3 / 8, 1, 1], '▆': [0, 1 / 4, 1, 1], '▇': [0, 1 / 8, 1, 1],
 };
 const ARRIVING = '·:░▒╱╲+';
+/** A character's width for a height of one. CELL in panel_wake.py must be the same. */
+export const CELL = 0.56;
 /** How long one character takes to arrive, in seconds. */
 export const ARRIVE = 0.5;
 
 /** A painter for a piece of `cols` by `rows` characters on `canvas`, in the colour `ink` ("r g b"). */
 export function painter(canvas, { cols, rows }, ink) {
   const scale = Math.min(3, window.devicePixelRatio || 1);
-  // A character is as wide as CELL in panel_wake.py says, for a height of one.
-  canvas.style.aspectRatio = `${cols * 0.56} / ${rows}`;
+  canvas.style.aspectRatio = `${cols * CELL} / ${rows}`;
   const wide = canvas.clientWidth * scale;
   const tall = canvas.clientHeight * scale;
   canvas.width = Math.round(wide);

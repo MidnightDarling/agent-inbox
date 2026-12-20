@@ -31,13 +31,17 @@ function general(store) {
     const control = toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] })));
     return { name, label, control, node: line(label.node, control.node) };
   });
-  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), ...switches.map((entry) => entry.node));
+  const hallLabel = explained();
+  const hall = el('button', { type: 'button', class: 'tl', on: { click: () => host.hall() } });
+  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), ...switches.map((entry) => entry.node), line(hallLabel.node, hall));
   const update = ({ settings }, text) => {
     say(cap, text.general);
     say(languageLabel, text.language);
     language.update(settings.language, LANGUAGE_NAMES, text.language);
     motionLabel.update(text.motion, text.motionTip);
     motion.update(settings.motion, text.motions, text.motion);
+    hallLabel.update(text.hall, text.hallTip);
+    say(hall, text.hallGo);
     switches.forEach(({ name, label, control, node: row }) => {
       // null means the window cannot do this yet, so the line is left out.
       row.hidden = settings[name] === null;
