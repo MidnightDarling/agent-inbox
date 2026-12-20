@@ -78,7 +78,7 @@ Codex 弹出选择框时，GPT 分组会显示带有 **请选择** 的通知和�
 测试环境为 64 位 Windows 11 和 64 位 CPython 3.14。安装 [Python for Windows](https://www.python.org/downloads/windows/) 时，请一并安装 Python 启动器，或将 Python 加入 PATH。
 
 1. 下载源代码 ZIP 文件并解压到可写目录。
-2. 双击 **Start.cmd**。首次运行时会创建本地虚拟环境 `.venv`，并下载 `requirements.txt` 中列出的依赖。请保留完整的目录结构。
+2. 打开其中的 `scripts\windows` 文件夹，双击 **Start.cmd**。首次运行时会在解压目录里创建本地虚拟环境 `.venv`，并下载 `requirements.txt` 中列出的依赖。请保留完整的目录结构。
 3. 保持面板打开，在任一支持的应用中完成一轮对话。程序约每 2.5 秒检查一次本地记录。首次连接时，每个应用会从最近七天的回复中取最新的三条作为已读历史，不足三条则全部显示。
 
 也可以在解压目录中打开 PowerShell，手动运行以下命令。
@@ -86,7 +86,7 @@ Codex 弹出选择框时，GPT 分组会显示带有 **请选择** 的通知和�
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\pythonw.exe -B inbox.pyw
+.\.venv\Scripts\pythonw.exe -B legacy\inbox.pyw
 ```
 
 ### 在 macOS 上从源代码运行（测试版）
@@ -98,7 +98,7 @@ py -3.14 -m venv .venv
 ```bash
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -B inbox.pyw
+.venv/bin/python -B legacy/inbox.pyw
 ```
 
 面板的图标在菜单栏，不在程序坞。要停止运行，请在图标菜单中选择 **退出**。关闭终端窗口也会停止运行。如果不想每次打开终端，请在 **提醒设置** 中勾选 **登录后自动启动**，下次登录时生效。
@@ -171,13 +171,13 @@ Agent通知运行时，图标位于 Windows 右下角的系统托盘，不占用
 
 ## 开发
 
-运行 `python -B -m unittest -v`，使用模拟数据测试消息读取、已读同步、语言切换和设置保存。在 Windows 上运行 `.\Start.cmd --check` 可检查安装和模块导入，不会打开面板。实际数据库读取和对话跳转需要单独手动验证。新面板有[自己的测试](../panel/README.md#tests)。
+运行 `python -B -m unittest -v`，使用模拟数据测试消息读取、已读同步、语言切换和设置保存。在 Windows 上运行 `.\scripts\windows\Start.cmd --check` 可检查安装和模块导入，不会打开面板。实际数据库读取和对话跳转需要单独手动验证。新面板有[自己的测试](../panel/README.md#tests)。
 
 要构建 Windows x64 可执行文件，请在全新的 64 位 Python 环境中安装指定版本的依赖。项目已在 CPython 3.14.2 上测试。
 
 ```powershell
 python -m pip install pyinstaller==6.22.3
-python -B build_windows.py
+python -B scripts\windows\build_windows.py
 ```
 
 输出文件为 `dist\AgentInbox.exe`。详见[第三方声明与依赖源代码](../THIRD_PARTY.md)。

@@ -26,24 +26,24 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 ## Repository layout
 
-The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files. What the programs do stays the same. What changes is a path that a person typed into their own settings, such as the status line command for usage; the changelog names each one. It goes in steps: the tests of the shared readers and of the Qt panel are in `tests/` and the shared readers in `src/howlbox/` already; the Qt panel and the scripts in the root follow. This section says where things are today and where they will be afterwards.
+The layout has been moved (tracked by the maintainers as HCG88-22), in steps that only moved files. What the programs do stayed the same. What changed is every path that a person typed into their own settings, such as the status line command for usage or a Qt panel set to start at sign-in; the changelog names each one. No code, test or script is left in the root. One step is still to come: `src/howlbox/` is a folder on the search path, not yet a package. This section says where things are today and what the tree is meant to be.
 
 ### Where things are today
 
 | What | Where |
 | --- | --- |
 | Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
-| Ming's Qt panel and the modules only it uses | Root: `inbox.pyw`, `preferences.py`, `heads.py` |
+| Ming's Qt panel and the modules only it uses | `legacy/`: `inbox.pyw`, `preferences.py`, `heads.py` |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl-ascii/tests/` |
-| Build and start scripts | Root: `build_windows.py`, `build_macos.py` with `requirements-macos-app.txt`, `Start.cmd` |
+| Build and start scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt`. `scripts/windows/`: `build_windows.py`, `Start.cmd`. `requirements.txt`, which the Qt panel and its tests are installed from, stays in the root |
 | Gallery | `gallery/` |
 | Plugins | `plugins/howl-ascii/` |
 | Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
 
-Until the rest of the move lands, put a new file beside its neighbours as they are today: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`. Do not create the other target folders ahead of their step.
+Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
 
-### Where things go after the move
+### What the tree is meant to be
 
 ```text
 .
