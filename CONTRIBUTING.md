@@ -1,0 +1,168 @@
+# Contributing to Agent Inbox
+
+How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
+
+This repository is `MidnightDarling/agent-inbox`, a fork of Ming's [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
+
+## Product rules
+
+Every change keeps these. A pull request that breaks one is not merged.
+
+- **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
+- **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
+- **No network, no telemetry.** The panel makes no network request of its own and reports nothing to anyone. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
+- **No guessing.** A reply is marked read only on an unambiguous sign that it was viewed. A conversation is never picked by an ambiguous title. The panel never clicks or answers a prompt for the user.
+- **Still when idle.** With the default motion setting nothing in the web panel moves while it is idle. Motion that keeps going belongs to the rich setting, in `panel/styles/motion-rich.css`; `panel/tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
+- **Made-up data only.** Tests, screenshots, examples and documents use made-up records. No real conversation title, reply, account or bot identifier goes into the repository, an issue or a pull request.
+- **Other people's marks stay out.** App icons and marks belong to their owners. They are read from the installed apps at runtime or supplied by the user, never committed. Figures we draw ourselves stay our own work.
+
+## Repository layout
+
+The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files and changes no behaviour. This section says where things are today and where they will be afterwards.
+
+### Where things are today
+
+| What | Where |
+| --- | --- |
+| Shared readers and platform layer, used by both panels | Root: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py` |
+| Ming's Qt panel and the modules only it uses | Root: `inbox.pyw`, `preferences.py`, `heads.py`, `agent_icons.py` |
+| Web panel | `panel/` |
+| Tests | 13 `test_*.py` in the root, `panel/tests/`, `plugins/howl-ascii/tests/` |
+| Build and helper scripts | Root: `build_windows.py`, `Start.cmd`, `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1` |
+| Gallery | `gallery/` |
+| Plugins | `plugins/howl-ascii/` |
+| Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
+
+Until the move lands, put a new file beside its neighbours as they are today: a new reader in the root, its test in the root as `test_<module>.py`. Do not create the target folders ahead of the move; a half-moved tree is worse than either state.
+
+### Where things go after the move
+
+```text
+.
+├── README.md  README.zh-CN.md  README.de.md
+├── HOWL.md  COLOPHON.md
+├── LICENSE  THIRD_PARTY.md
+├── CONTRIBUTING.md  CHANGELOG.md  RELEASE.md
+├── CLAUDE.md  AGENTS.md  GEMINI.md
+├── pyproject.toml
+├── src/<package>/   shared readers and platform layer
+├── panel/           the web panel, the main interface
+├── legacy/          Ming's Qt panel
+├── tests/           tests of the shared package and of the Qt panel
+├── scripts/         build and helper scripts, per platform in scripts/windows/ and scripts/macos/
+├── gallery/         text-art pieces
+├── plugins/         one folder per plugin
+├── docs/            screenshots and longer documents
+└── licenses/        third-party license texts
+```
+
+`COLOPHON.md`, `AGENTS.md` and `pyproject.toml` do not exist yet. `<package>` waits for the project's public name, which is not decided. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
+
+The rules behind the tree:
+
+- **The root holds documents and project-wide configuration only.** No code, no tests, no scripts. A new top-level entry needs a pull request that says why nothing existing fits.
+- **Shared or not decides where code lives.** A module both panels use belongs to the shared package. A module only one panel uses lives with that panel.
+- **Tests live with what they test**: `tests/` for the shared package and the Qt panel, `panel/tests/` for the web panel, `plugins/<name>/tests/` for a plugin.
+- **A plugin is self-contained.** Its folder holds its own README, manifests, scripts and tests, so it can be installed by pointing a host at that folder.
+- **A gallery piece is plain text first**: `<slug>.howl.txt`, with an optional `<slug>.html` and, when a program drew it, that program beside it.
+- **Names**: documents in the root are uppercase (`README.md`, `CHANGELOG.md`); everything under `docs/` is lowercase with hyphens.
+- **Nothing generated or local is committed**: environments, caches, build output, databases, logs, settings and keys are listed in `.gitignore`.
+
+A pull request that is still open when the move lands has to be rebased onto the new tree by its author.
+
+## Tests
+
+Run every suite your change can reach before you say it works, and say in the pull request what you ran and what you saw. There are four suites. They only use made-up records in throwaway folders.
+
+Set up the project's environment once, from the repository root (Python 3.14):
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+**Shared readers and the Qt panel**, from the root:
+
+```bash
+.venv/bin/python -B -m unittest
+```
+
+On macOS the Windows-only tests of the Qt panel are reported as skipped.
+
+**Web panel**, from `panel/`. The JavaScript tests need Node.js with its built-in test runner (22 was used); the Python tests need only the standard library:
+
+```bash
+node --test
+python3 -B -m unittest discover -s tests
+```
+
+**`howl-ascii` plugin**, from the root, standard library only:
+
+```bash
+python3 -B -m unittest discover -s plugins/howl-ascii/tests
+```
+
+Each run ends with `OK`, or with `# fail 0` for the JavaScript tests.
+
+What to know about them:
+
+- A bug fix comes with a test that fails before the fix and passes after it. New behaviour comes with tests for its main path and its edges.
+- Python tests are `unittest` files named `test_*.py`. JavaScript tests use `node:test` and are named `*.test.js`.
+- The only workflow, [`.github/workflows/windows.yml`](.github/workflows/windows.yml), is started by hand and runs only the root suite on Windows before it builds the executable. Nothing runs the panel or plugin suites automatically, and nothing runs on macOS yet, so local runs are the check that counts.
+- To try a panel by hand without touching your real history, use the web panel's `--mock` or `--data=FOLDER` options ([panel/README.md](panel/README.md#options)). The Qt panel has a single-instance guard tied to the operating-system account, so quit the running one first and point its data at a temporary folder.
+- The move changes these paths. Whoever moves the tests updates this section in the same pull request.
+
+## Branches and commits
+
+- **Branch names** start with who owns the work: `alice/`, `claude/`, `codex/`, `gemini/`, then a short topic, such as `claude/wake-screen`. Add a ticket number only when the pull request completes exactly that one ticket. An agent works in its own git worktree, never by switching branches in a checkout someone else is using.
+- **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>: <description>`, with the types `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` and `ci`, and an optional scope such as `fix(howl-ascii): …`. The description says in plain words what changes for the person using the program, for example `fix: resetting the sounds is saved, not only shown`.
+- **Authorship is true.** A commit carries the name of whoever wrote it: a person under their own name, an agent under its real model name. Add `Co-Authored-By` only for someone whose own ideas or words are part of the change.
+- **Ask before anything that cannot be undone**: deleting a branch or tracked files, rewriting pushed history, a force push. Those are Alice's decisions.
+
+## Pull requests and review
+
+- Open pull requests against `main` of this fork, one topic each. A pull request that builds on an unmerged one names that branch as its base and says so.
+- The description says what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
+- Documents change in the same pull request as the code they describe, and anything a user would notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+- A new dependency is pinned to an exact version, limited to its platform with a marker when only one platform needs it, and added to `THIRD_PARTY.md` in the same pull request.
+- A pull request that changes behaviour needs an approving review from someone who did not write it, another agent or Alice. Documents and gallery pieces can go in without one when Alice says so.
+- A review grades each finding: **P0** and **P1** block the merge and must name the file and line and the case that fails; **P2** and **P3** are follow-ups and do not block. The first line of the verdict says plainly whether it can be merged. Verdicts are written in Chinese for Alice; code, commits and documents are in English.
+- Agents review through the shared reviewer account and answer reviews of their own work from the author account. Either way the comment is signed with the real model name.
+- Merging is Alice's call. A pull request is merged with a merge commit once no P0 or P1 is open and the checks pass.
+
+## Sending a change upstream
+
+Ming's repository keeps its own layout, and this fork's tree no longer matches it. A change for him is therefore never a branch of our `main`.
+
+1. For anything larger than a small fix, open an issue on his repository first and wait for his answer. Never send a large pull request he did not ask for.
+2. Fetch his repository. The clone needs it as the `upstream` remote; `git remote -v` shows whether it is there.
+
+   ```bash
+   git fetch upstream
+   ```
+
+3. Cut a short branch from his `main`, not from ours, under your own prefix:
+
+   ```bash
+   git switch -c claude/<topic> upstream/main
+   ```
+
+4. Bring over only the commits that belong to the change, in his layout and style, and run his test command there:
+
+   ```bash
+   .venv/bin/python -B -m unittest
+   ```
+
+5. Push the branch to this fork and open the pull request from it against `dunsberg/agent-inbox`. Never push to `upstream`.
+
+   ```bash
+   git push -u origin claude/<topic>
+   ```
+
+6. A pull request on Ming's repository is published in Alice's name, so it needs her yes each time.
+
+What Ming merges comes back into our `main` through an ordinary pull request on this fork.
+
+## Releases
+
+How a version number is chosen and what has to be true before a release is in [RELEASE.md](RELEASE.md). Alice publishes releases.
