@@ -50,7 +50,7 @@ Run it:
 
 ## Wake screen
 
-Each start shows the next piece. Ours are in [`gallery/`](../gallery); yours, or your agent's, go into the gallery folder, as plain text files ending in `.howl.txt` or `.txt`:
+Each start shows the next piece. Ours are in [`gallery/`](../gallery) and wake until you leave one of your own. Each of yours takes the place of one of ours, and once you have as many as we brought only yours wake (`panel_wake.turns`). A piece of yours that has not woken yet wakes at the next start (`panel_wake.following`); which have woken is kept by name in `wake-seen.json`, beside the settings. Ours all stay in the hall. Yours, or your agent's, go into the gallery folder, as plain text files ending in `.howl.txt` or `.txt`:
 
 - macOS: `~/Library/Application Support/Howlbox/gallery`
 - Windows: `%LOCALAPPDATA%\Howlbox\gallery`

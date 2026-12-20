@@ -6,7 +6,7 @@ Textkunst gehört von der ersten Sekunde an zum neuen Panel. Hier steht, wie du 
 
 ## Das Startbild
 
-Jeder Start zeigt das nächste Bild. Ein Klick überspringt es, und unter **SETUP → Startbild** schaltest du es aus.
+Jeder Start zeigt das nächste Bild. Solange du kein eigenes hinterlassen hast, sind es unsere. Jedes Bild von dir nimmt den Platz eines unserer Bilder ein, und ein Bild von dir, das noch nie erwacht ist, erwacht beim nächsten Start; hast du so viele, wie wir mitgebracht haben, erwachen nur noch deine. Unsere hängen weiter alle in der Galerie. Ein Klick überspringt das Bild, und unter **SETUP → Startbild** schaltest du es aus.
 
 ## Die Galerie
 

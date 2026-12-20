@@ -135,6 +135,15 @@ class Reading(Folder):
         self.assertEqual(len(pieces["kinetic"]["frames"]), 140)
 
 
+class Whose(Folder):
+    def test_a_piece_says_whether_it_is_theirs_and_when_it_was_left(self):
+        self.write(self.own, "sun.howl.txt", text())
+        left = self.write(self.added, "moon.howl.txt", text())
+        os.utime(left, (700, 700))
+        pieces = {piece["id"]: (piece["theirs"], piece["at"]) for piece in gallery.gallery(self.own, self.added)}
+        self.assertEqual(pieces, {"sun": (False, None), "moon": (True, 700)})
+
+
 class Moving(Folder):
     def test_a_page_beside_a_piece_of_our_own_is_played_instead_of_the_text(self):
         self.write(self.own, "sun.howl.txt", text())

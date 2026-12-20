@@ -6,7 +6,7 @@ Text art belongs to the new panel from the first second. This page says how to s
 
 ## The wake screen
 
-Each start shows the next piece. One click skips it, and **SETUP → Wake screen** turns it off.
+Each start shows the next piece. Until you leave one of your own, they are ours. Each piece you leave takes the place of one of ours, and a piece of yours that has not woken yet wakes at the next start; once you have as many as we brought, only yours wake. Ours all stay in the hall. One click skips the piece, and **SETUP → Wake screen** turns it off.
 
 ## The hall
 

@@ -227,11 +227,9 @@ def wake(arguments, live, then):
         return False
     try:
         pieces = panel_gallery.search(panel_gallery.theirs(live))
-        piece = panel_wake.after(pieces, panel_wake.last(live.folder) if live else None)
+        piece = panel_wake.choose(pieces, live.folder if live else None)
         if piece is None:
             return False
-        if live:
-            panel_wake.keep(live.folder, piece["id"])
         panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then)
     except Exception as error:
         logging.warning("No wake screen this time: %s", type(error).__name__)

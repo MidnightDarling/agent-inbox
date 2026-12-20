@@ -1,4 +1,5 @@
 """The wake screen: a piece from the gallery wakes on the screen before the panel takes its place."""
+import json
 from pathlib import Path
 
 import panel_closing
@@ -13,14 +14,37 @@ CELL, SHARE, PAD, TALL = .56, .92, 48, 18
 NARROWEST = 520
 # The panel is shown after this many seconds even if the wake screen never says that it is over.
 LONGEST = 45
-# The file, beside the panel's settings, that says which piece woke last.
-LAST = "wake-last.txt"
+# The files, beside the panel's settings, that say which piece woke last and which of the user's own have woken.
+LAST, SEEN = "wake-last.txt", "wake-seen.json"
 
 
 def after(pieces, last):
     """The piece that follows `last`, so that each start shows another, or None when there is none."""
     names = [piece["id"] for piece in pieces]
     return pieces[(names.index(last) + 1) % len(pieces) if last in names else 0] if pieces else None
+
+
+def turns(pieces):
+    """The pieces that take turns waking, as a new list.
+
+    Ours hold every place until the user leaves a piece of their own. Each of theirs then takes the place of one
+    of ours, the newest of theirs first, until only theirs wake. Ours all stay in the hall.
+    """
+    theirs = sorted((piece for piece in pieces if piece.get("theirs")), key=lambda piece: piece.get("at") or 0, reverse=True)
+    ours = [piece for piece in pieces if not piece.get("theirs")]
+    return theirs + ours[len(theirs):]
+
+
+def following(pieces, last, seen):
+    """The piece that wakes now, or None when there is none.
+
+    A piece of the user's own that is not in `seen` has never woken, and wakes before anyone's turn, the newest
+    of them first. Otherwise it is the turn of the one after `last`. Whether a piece has woken is remembered by
+    name and not read from the file's date: a piece copied in keeps an old date, and a clock can be wrong.
+    """
+    line = turns(pieces)
+    unseen = [piece for piece in line if piece.get("theirs") and piece["id"] not in seen]
+    return unseen[0] if unseen else after(line, last)
 
 
 def last(folder):
@@ -34,6 +58,37 @@ def last(folder):
 def keep(folder, name):
     """Remember the piece that wakes now. The settings are left alone: another panel may have changed them meanwhile."""
     (folder / LAST).write_text(name, "utf8")
+
+
+def woken(folder):
+    """The names of the user's own pieces that have woken. None have, if the file does not say so in so many words."""
+    try:
+        names = json.loads((folder / SEEN).read_text("utf8"))
+    except (OSError, ValueError):
+        return frozenset()
+    return frozenset(names) if isinstance(names, list) and all(isinstance(name, str) for name in names) else frozenset()
+
+
+def remember(folder, names):
+    """Write down which of the user's own pieces have woken."""
+    (folder / SEEN).write_text(json.dumps(sorted(names), ensure_ascii=False), "utf8")
+
+
+def choose(pieces, folder):
+    """The piece that wakes at this start, written down as having woken, or None when there is none.
+
+    `folder` is where the panel keeps its files. Without one, as with made-up data, nothing is read or written.
+    """
+    if folder is None:
+        return following(pieces, None, frozenset())
+    seen = woken(folder)
+    piece = following(pieces, last(folder), seen)
+    if piece is None:
+        return None
+    keep(folder, piece["id"])
+    if piece.get("theirs") and piece["id"] not in seen:
+        remember(folder, seen | {piece["id"]})
+    return piece
 
 
 def wanted(prefs, arguments):

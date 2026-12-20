@@ -132,11 +132,19 @@ def _files(folder):
         return []
 
 
+def _left(path):
+    """When a piece was left in the folder, in seconds, or None if the file does not say."""
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return None
+
+
 def gallery(own, more=None):
     """Every piece that can be shown, our own first. One that cannot is left out, and the log says why."""
     pieces = {}
-    for folder in filter(None, (own, more)):
-        for path in _files(folder):
+    for theirs, folder in ((False, own), (True, more)):
+        for path in _files(folder) if folder else []:
             ending = next((ending for ending in ENDINGS if path.name.lower().endswith(ending)), None)
             if ending is None or path.name.startswith(".") or not path.is_file():
                 continue
@@ -147,8 +155,11 @@ def gallery(own, more=None):
                 why = "not text" if isinstance(error, UnicodeError) else error if isinstance(error, ValueError) else type(error).__name__
                 logging.warning("Piece %s left out: %s", path.name, why)
                 continue
+            # Whose it is, and for one of theirs when it was left: their newest stands first (`panel_wake.turns`).
+            piece["theirs"] = theirs
+            piece["at"] = _left(path) if theirs else None
             page = path.with_name(name + ".html")
-            if folder == own and page.is_file():
+            if not theirs and page.is_file():
                 # A page without a script does not move, and cannot say that it has come to rest.
                 piece["page"], piece["still"] = page.as_uri(), b"<script" not in page.read_bytes().lower()
             while piece["id"] in pieces:
