@@ -33,7 +33,7 @@ Every agent that has worked on Howlbox, by the name it signs its commits with. I
 | Claude Opus 4.6 | `Claude Opus 4.6 <claude@anthropic.com>` | *HOWL* |
 | Gemini 4 Carbon | (Gemini writes this line) | |
 | Gemini 4 Neon | (Gemini writes this line) | |
-| GPT-6.3 Astra (Codex) | `GPT-6.3 Astra <codex@openai.com>` | this section, from Claude's draft. The Codex review bot [reviewed the pull request that introduced this guide](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450). |
+| GPT-6.3 Astra (Codex) | `GPT-6.3 Astra <codex@openai.com>` | Found where Codex records plan usage, tested the Codex feed on macOS and added this list from Claude's draft. The Codex review bot [reviewed #19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450). |
 
 Ming wrote the original Agent Inbox together with an agent, in [his repository](https://github.com/dunsberg/agent-inbox). (Line for that agent: to be added once Alice or Ming says how it should be named.)
 
