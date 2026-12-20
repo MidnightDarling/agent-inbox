@@ -70,8 +70,14 @@ def tracked(*paths):
     return sorted(name for name in listed.decode("utf8").split("\0") if name)
 
 
-def is_file(path):
-    return Path(path).is_file()
+def lying(path):
+    """What lies at a path: a "file", a "link", something "other" such as a folder, or nothing, which is "missing"."""
+    path = Path(path)
+    if path.is_symlink():
+        return "link"
+    if path.is_file():
+        return "file"
+    return "other" if path.exists() else "missing"
 
 
 def own(file):
@@ -197,10 +203,15 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     built_for = os.environ.get(ARCH) or platform.machine()
     known = tracked()
     files = shipped(name for name in known if name in ALONE or name.startswith(tuple(f"{folder}/" for folder in FOLDERS)))
-    # A repository kept inside this one is tracked as a single entry, and everything in it would be taken along.
-    folders = [name for name in files if not is_file(ROOT / name)]
-    if folders:
-        raise SystemExit("Tracked, but not a file of this repository: " + ", ".join(folders))
+    found_at = {name: lying(ROOT / name) for name in files}
+    gone = [name for name, what in found_at.items() if what == "missing"]
+    if gone:
+        raise SystemExit("Tracked, but not in the working folder: " + ", ".join(gone))
+    # A link is tracked as a link and a repository kept inside this one as a single entry, but the packaging tool
+    # copies what they hold, and that may lie anywhere.
+    odd = [name for name, what in found_at.items() if what != "file"]
+    if odd:
+        raise SystemExit("Tracked, but not a plain file, so what would go in is not what git tracks: " + ", ".join(odd))
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
     found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
                      datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
@@ -225,8 +236,8 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
 
 def altered():
     """Tracked files that differ from the last commit. They go into the app as they are, so the build says which."""
-    listed = run("git", "-C", ROOT, "status", "--porcelain", "--untracked-files=no", capture_output=True).stdout.decode("utf8")
-    return sorted(line[3:] for line in listed.splitlines())
+    listed = run("git", "-C", ROOT, "diff", "--name-only", "-z", "HEAD", capture_output=True).stdout.decode("utf8")
+    return sorted(name for name in listed.split("\0") if name)
 
 
 def kind(arguments):

@@ -16,6 +16,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -225,6 +226,22 @@ class WhatWasThereBefore(unittest.TestCase):
         before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
         shown = ask([program(APP)], f"--data={self.folder}")["shown"]
         self.assertEqual(len(shown["connected"]), len(feeds.NAMES))
+        self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
+
+    def test_a_reply_written_but_not_yet_folded_into_the_history_file_is_counted(self):
+        # A panel that is running may hold replies beside the history file. The file alone would be one reply short.
+        self.keep("settings.json", {"visible": list(feeds.NAMES)})
+        writer = sqlite3.connect(self.folder / "inbox.sqlite")
+        self.addCleanup(writer.close)
+        writer.execute("pragma journal_mode=wal")
+        writer.execute("pragma wal_autocheckpoint=0")
+        with writer:
+            writer.execute("insert into notes values(?,?,?,?,?,?,?)", (0, "made-up-late", "conversation-0", "Made-up title 0", "A made-up reply written last.", 5000.0, 1))
+        before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        self.assertIn("inbox.sqlite-wal", before)
+        app = ask([program(APP)], f"--data={self.folder}")["shown"]
+        self.assertEqual((app["replies"]["gpt"], app["unread"]["gpt"]), (2, 1))
+        self.assertEqual(app, from_source(f"--data={self.folder}")["shown"])
         self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
 
     def test_a_folder_with_no_history_is_shown_as_a_first_start_and_stays_empty(self):
