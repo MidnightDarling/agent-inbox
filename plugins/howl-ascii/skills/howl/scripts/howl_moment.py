@@ -12,6 +12,9 @@ from howl_parser import (
     Piece,
     ValidationReport,
     is_valid_iso_date,
+    parse_piece,
+    safe_echo,
+    validate_piece,
 )
 
 
@@ -75,6 +78,25 @@ def _remove_header_kv(header_lines: list[str], key: str) -> list[str]:
     return out
 
 
+def _ensure_leading_header_kv(header_lines: list[str], fallback_title: str) -> list[str]:
+    """Keep a '# key: value' line on the first non-empty row so parse_piece never demotes frontmatter to art body."""
+    first_non_empty = next((i for i, ln in enumerate(header_lines) if ln != ""), None)
+    if first_non_empty is None:
+        return [f"# title: {fallback_title}"]
+    if FRONTMATTER_KV_RE.match(header_lines[first_non_empty]):
+        return header_lines
+    first_kv = next((i for i, ln in enumerate(header_lines) if FRONTMATTER_KV_RE.match(ln)), None)
+    if first_kv is None:
+        return [
+            *header_lines[:first_non_empty],
+            f"# title: {fallback_title}",
+            *header_lines[first_non_empty:],
+        ]
+    kv_line = header_lines[first_kv]
+    rest = header_lines[:first_kv] + header_lines[first_kv + 1 :]
+    return [*rest[:first_non_empty], kv_line, *rest[first_non_empty:]]
+
+
 def normalize_raw_text(raw: str) -> str:
     cleaned = raw[1:] if raw.startswith("\ufeff") else raw
     return cleaned.replace("\r\n", "\n").replace("\r", "\n")
@@ -127,6 +149,7 @@ def stamp_header_fields(
             changed = True
         if not changed:
             return cleaned if cleaned.endswith("\n") else cleaned + "\n"
+        header_lines = _ensure_leading_header_kv(header_lines, piece.title)
         if body_after and not body_after.endswith("\n"):
             body_after = body_after + "\n"
         return "\n".join(header_lines) + "\n" + divider_line + "\n" + body_after
@@ -153,6 +176,32 @@ def extract_art_body(raw: str, has_header: bool) -> str:
     return body if (not body or body.endswith("\n")) else body + "\n"
 
 
+def preview_moment_overrides(
+    raw: str,
+    piece: Piece,
+    *,
+    with_whom: str | None = None,
+    date: str | None = None,
+) -> tuple[Piece, ValidationReport]:
+    for label, val in (("--with", with_whom), ("--date", date)):
+        if val is not None and ("\n" in val or "\r" in val):
+            raise ValueError(f"Invalid {label}: value must be a single line.")
+    cli_with = with_whom.strip() if with_whom is not None else ""
+    cli_date = date.strip() if date is not None else ""
+    if cli_date and not is_valid_iso_date(cli_date):
+        raise ValueError(f"Invalid --date '{safe_echo(cli_date)}'; expected a real calendar date in YYYY-MM-DD form.")
+    preview_raw = stamp_header_fields(
+        raw,
+        piece,
+        target_with=cli_with if with_whom is not None else None,
+        target_date=cli_date,
+    )
+    preview_piece = parse_piece(preview_raw, fallback_title=piece.title, fallback_author=piece.author)
+    if piece.has_header and not preview_piece.has_header:
+        raise ValueError("Frontmatter header could not be preserved after applying moment overrides.")
+    return preview_piece, validate_piece(preview_piece)
+
+
 def resolve_prior_moment(
     prior_entry: dict[str, object] | None,
     prior_path: Path | None,
@@ -174,6 +223,8 @@ def resolve_prior_moment(
     prior_with = str(prior_entry.get("with", "")).strip() if prior_entry else ""
     if not prior_with and prior_disk_piece is not None:
         prior_with = prior_disk_piece.with_whom
+    if "\n" in prior_with or "\r" in prior_with:
+        prior_with = prior_with.splitlines()[0].strip()
 
     entry_date = str(prior_entry.get("date", "")).strip() if prior_entry else ""
     disk_header_date = prior_disk_piece.date if prior_disk_piece is not None else ""
@@ -195,6 +246,31 @@ def resolve_prior_moment(
     return prior_with, prior_date, created_iso
 
 
+def _header_signature(
+    header_lines: list[str],
+    *,
+    ignore_date: bool = False,
+    ignore_with: bool = False,
+) -> tuple[dict[str, str], list[str]]:
+    kvs: dict[str, str] = {}
+    remarks: list[str] = []
+    for ln in header_lines:
+        if ln.strip(" ") == "":
+            continue
+        m = FRONTMATTER_KV_RE.match(ln)
+        if m:
+            k = m.group(1).lower()
+            v = m.group(2).strip(" ")
+            if k == "date" and ignore_date:
+                continue
+            if k == "with" and (ignore_with or v == ""):
+                continue
+            kvs[k] = v
+        else:
+            remarks.append(ln)
+    return kvs, remarks
+
+
 def find_unchanged_entry(
     raw: str,
     piece: Piece,
@@ -211,7 +287,25 @@ def find_unchanged_entry(
     incoming_body = extract_art_body(raw, piece.has_header)
     desired_with = cli_with if with_whom is not None else piece.with_whom
     desired_date = cli_date or piece.date
+    ignore_with = with_whom is None and not piece.has_with_key
+    ignore_date = not bool(desired_date)
     expects_header = piece.has_header or bool(desired_with) or bool(cli_date)
+
+    incoming_sig: tuple[dict[str, str], list[str]] | None = None
+    if expects_header:
+        preview_raw = stamp_header_fields(
+            raw,
+            piece,
+            target_with=cli_with if with_whom is not None else None,
+            target_date=cli_date,
+        )
+        preview_split = split_header_and_body(normalize_raw_text(preview_raw), True)
+        if preview_split is not None:
+            incoming_sig = _header_signature(
+                preview_split[0],
+                ignore_date=ignore_date,
+                ignore_with=ignore_with,
+            )
 
     for it in existing_items:
         pid = str(it.get("id", "")).lower()
@@ -225,22 +319,46 @@ def find_unchanged_entry(
             existing_raw, existing_piece, existing_rep = loader(str(existing_path))
         except (OSError, UnicodeDecodeError, ValueError):
             continue
-        if not existing_rep.ok or existing_piece.has_header != expects_header:
+        if not existing_rep.ok:
             continue
         if extract_art_body(existing_raw, existing_piece.has_header) != incoming_body:
             continue
-        if (
-            existing_piece.title != piece.title
-            or existing_piece.author != piece.author
-            or existing_piece.mode != piece.mode
-            or existing_piece.wake != piece.wake
-            or existing_piece.fps != piece.fps
-            or existing_piece.palette != piece.palette
-            or existing_piece.epigraph != piece.epigraph
-            or existing_piece.note != piece.note
-            or existing_piece.with_whom != desired_with
-        ):
-            continue
+
+        if expects_header:
+            if not existing_piece.has_header or incoming_sig is None:
+                continue
+            existing_split = split_header_and_body(normalize_raw_text(existing_raw), True)
+            if existing_split is None:
+                continue
+            existing_sig = _header_signature(
+                existing_split[0],
+                ignore_date=ignore_date,
+                ignore_with=ignore_with,
+            )
+            if existing_sig != incoming_sig:
+                continue
+        else:
+            if existing_piece.has_header:
+                if not ignore_with:
+                    continue
+                existing_split = split_header_and_body(normalize_raw_text(existing_raw), True)
+                if existing_split is None:
+                    continue
+                raw_kvs, raw_remarks = _header_signature(existing_split[0])
+                if (
+                    raw_remarks
+                    or not raw_kvs.get("with")
+                    or not set(raw_kvs).issubset({"title", "with", "date"})
+                    or existing_piece.title != piece.title
+                    or existing_piece.author != piece.author
+                ):
+                    continue
+            else:
+                stored_title = str(it.get("title", "")).strip() or existing_piece.title
+                stored_author = str(it.get("author", "")).strip() or existing_piece.author
+                if stored_title != piece.title or stored_author != piece.author:
+                    continue
+
         existing_date = existing_piece.date or str(it.get("date", "")).strip()
         if desired_date and desired_date != existing_date:
             continue

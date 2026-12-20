@@ -29,6 +29,7 @@ from howl_store import (  # noqa: E402
     derive_unique_slug,
     infer_fallback_title,
     load_from_path,
+    preview_moment_overrides,
     validate_explicit_slug,
 )
 
@@ -109,7 +110,8 @@ def cmd_preview(args: argparse.Namespace) -> int:
 
 
 def cmd_deposit(args: argparse.Namespace) -> int:
-    raw, piece, report = load_from_path(args.file)
+    raw, piece, _ = load_from_path(args.file)
+    _, report = preview_moment_overrides(raw, piece, with_whom=args.with_whom, date=args.date)
     for w in report.warnings:
         print(f"WARNING: {w}", file=sys.stderr)
     if not report.ok or (args.strict and report.warnings):
