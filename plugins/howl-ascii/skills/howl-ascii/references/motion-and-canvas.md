@@ -1,6 +1,8 @@
 # Motion, Canvas Geometry & Wake-Screen Discipline
 
-Pieces deposited through `howl-ascii` render on **Howlbox's desktop wake canvas** (monospace cell grid, tight `1.25–1.35` line-height, void-black shell) and must honor both visual precision and Howlbox's near-zero idle power budget.
+Pieces deposited through `howl-ascii` are meant for **Howlbox's desktop wake canvas** (monospace cell grid, tight `1.25–1.35` line-height, void-black shell), which is designed around visual precision and a near-zero idle power budget.
+
+> **Status:** the wake canvas is not in the app yet. Where this page says what Howlbox or its renderer does (sections 3 and 4), read it as how the canvas is meant to behave; details may change when it lands.
 
 ---
 
