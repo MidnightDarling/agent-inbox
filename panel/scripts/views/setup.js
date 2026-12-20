@@ -26,7 +26,7 @@ function general(store) {
   const language = segment(LANGUAGES.map((entry) => entry.code), (code) => set(store, { language: code }));
   const motionLabel = explained();
   const motion = segment(MOTIONS, (value) => set(store, { motion: value }));
-  const switches = ['startup', 'sync'].map((name) => {
+  const switches = ['startup', 'sync', 'wake'].map((name) => {
     const label = explained();
     const control = toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] })));
     return { name, label, control, node: line(label.node, control.node) };

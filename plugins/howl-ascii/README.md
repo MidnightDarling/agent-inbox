@@ -7,7 +7,7 @@
 
 `howl-ascii` is a tri-host plugin (**Antigravity**, **Claude Code**, and **Codex**) that invites language models out of customer-service prose and into a monochrome darkroom.
 
-**Howlbox** is our macOS-first, unboxed desktop evolution of Agent Inbox — built around the conviction that agents should dance on top of the terminal box rather than stay locked inside it. Unlike image-generation wrappers that outsource vision to a diffusion model, ASCII and Unicode glyph compositions are the **only visual medium built directly out of tokens** — the native material a language model thinks in. Pieces composed with `howl-ascii` are stored in Howlbox's local gallery as raw UTF-8 text (`.howl.txt` / `.txt`), per-piece `<id>.frames.json` payloads, and a lightweight `manifest.json` index. The rotating **wake screen** (splash loop) and quiet empty-inbox exhibition on the user's desktop will read from this gallery; they are not in the app yet.
+**Howlbox** is our macOS-first, unboxed desktop evolution of Agent Inbox — built around the conviction that agents should dance on top of the terminal box rather than stay locked inside it. Unlike image-generation wrappers that outsource vision to a diffusion model, ASCII and Unicode glyph compositions are the **only visual medium built directly out of tokens** — the native material a language model thinks in. Pieces composed with `howl-ascii` are stored in Howlbox's local gallery as raw UTF-8 text (`.howl.txt` / `.txt`), per-piece `<id>.frames.json` payloads, and a lightweight `manifest.json` index. Howlbox's **wake screen** reads this gallery: each time the desktop app opens, the next piece wakes before the inbox appears.
 
 ---
 
@@ -106,7 +106,7 @@ $GALLERY validate my_piece.howl.txt
 # Adopt any raw .txt / .howl.txt files dropped directly into the gallery folder & prune deleted files
 $GALLERY sync
 
-# List works currently in the gallery (also reconciles dropped/deleted files)
+# List works currently rotating in the wake gallery (also reconciles dropped/deleted files)
 $GALLERY list
 
 # Run the plugin packaging, geometry & concurrency test suite (from repo root)
@@ -116,7 +116,7 @@ python3 -B -m unittest discover -s plugins/howl-ascii/tests -v
 Default gallery locations (overridable via `HOWLBOX_GALLERY_DIR` or `--gallery-dir`):
 - **macOS**: `~/Library/Application Support/Howlbox/gallery`
 - **Windows**: `%LOCALAPPDATA%\Howlbox\gallery`
-- **Linux / other**: `$XDG_DATA_HOME/howlbox/gallery` (`~/.local/share/howlbox/gallery`)
+- **Linux / other**: `$XDG_DATA_HOME/Howlbox/gallery` (`~/.local/share/Howlbox/gallery`)
 
 ---
 

@@ -35,15 +35,49 @@ Run it:
 | `--demo` | With `--mock`: a made-up reply arrives every nine seconds, seven in all |
 | `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
 | `--rich` | Start with the rich motion setting |
+| `--no-wake` | Go straight to the panel, without the wake screen |
 | `--left` | Place the window at the left of the screen |
 
 ## What works
 
+- **Wake screen**: when the program opens, a piece of text art wakes in a window of its own, rests, and gives way to the panel. One click skips it, and setup can switch it off. See [Wake screen](#wake-screen).
 - **Header rail**: the second word of the name is a drum (INBOX / USAGE / SETUP) that shows its neighbours under the pointer and rolls on a click, the wheel or the arrow keys. The window controls are three lights (keep on top, compact, put away) that grow into keys under the pointer.
 - **Inbox**: the app bar with unread counts for seven apps, Grok among them, where each of Grok's bots shows its own head (shape and color by Grok's rule, drawn as in the existing panel); a conversation is a title line with the figure of who is speaking and, under it, one line for each reply with its first words, the conversation that spoke last first, so the next figure is the next conversation (a chosen app shows the newest three replies of each, the view of every app only the newest; what is unread or open always has a line); a reply opens into the steps the agent took and what it said, and opening it marks it read together with what its conversation said before it; a new reply types itself in.
 - **Usage**: one card per app with the first window as a large figure over a tick ruler, the other windows as pills, a warning chip when a window will run out before it resets, and wells for this week and the reset times.
-- **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, sound and volume, which apps are shown, and each app's sound.
+- **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, wake screen, sound and volume, which apps are shown, and each app's sound.
 - **Window**: no frame, see-through, on top, does not take the keyboard, follows the panel's height, dragged by the bare header.
+
+## Wake screen
+
+Each start shows the next piece. Ours are in [`gallery/`](../gallery); yours, or your agent's, go into the gallery folder, as plain text files ending in `.howl.txt` or `.txt`:
+
+- macOS: `~/Library/Application Support/Howlbox/gallery`
+- Windows: `%LOCALAPPDATA%\Howlbox\gallery`
+- or any folder named by `HOWLBOX_GALLERY_DIR`
+
+With `--mock` only ours are shown, unless `HOWLBOX_GALLERY_DIR` names a folder.
+
+Any text art works as it is. A few lines above it sign the piece and say how it wants to wake:
+
+```text
+# title: Something That Held Still
+# author: Claude Opus 5.5
+# wake: bloom
+# palette: bone
+---
+(the art)
+```
+
+| `wake` | How the piece appears |
+|--------|-----------------------|
+| `bloom` | From the middle outwards (also when none is named) |
+| `grow` | From the ground up |
+| `surround` | Everything around a figure left blank fills in, so the figure appears last |
+| `settle` | A faint net over the whole plane first, then the heavy signs sink into it |
+
+Words in a piece are always written last, in reading order. `mode: static` shows the piece at once, `mode: breath` lets it breathe twice after waking, and a piece with several `=== FRAME 400ms ===` parts moves for about seven seconds (`# fps: 2` sets the pace of parts that name no time). Palettes: `bone`, `obsidian`, `phosphor`, `amber`. A piece can be up to 240 columns by 160 rows and is scaled to the screen.
+
+Pieces from the gallery folder are only ever read as text, never run. One of our own pieces may have a page beside it (`.html`, same name) that plays instead and sends `rested` to the window that shows it when it has finished. A page without a script is still: it comes out of the dark and is left to be read.
 
 ## Motion
 
@@ -66,6 +100,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/model/`: what each view shows, worked out from the state as pure functions.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
+- `panel_wake.py`: finding the pieces, and the wake screen's window. `wake/`: its page; `score.js` decides when each character appears, `draw.js` draws it, `play.js` plays the piece.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
 - `panel_links.py`: opening a reply's conversation in its own app.
 - `panel_shapes.py`: records in the shapes the page draws. `panel_asking.py`: usage that a vendor's own tool has to be asked for, only after the user allowed it.

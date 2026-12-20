@@ -54,9 +54,11 @@ const draw=t=>{x.setTransform(D,0,0,D,0,0);x.fillStyle='#08080a';x.fillRect(0,0,
   if('░▒▓█'.includes(g)){x.fillStyle=`rgba(240,237,230,${a*[.2,.42,.7,.97]['░▒▓█'.indexOf(g)]})`;x.fillRect(px,py,cw+.15,ch+.15)}
   else x.fillText(g,px+cw/2,py+.4)}
  if(t>=END||Math.floor(t*2.4)%2===0){x.fillStyle='rgba(240,237,230,.95)';x.fillRect(2+(L+15)*cw,11+60*ch,cw*.85,ch-2)}};
-let raf,t0;const go=n=>{t0??=n;const t=(n-t0)/1000;draw(t);if(t<END)raf=requestAnimationFrame(go);else draw(99)};
+// Whoever shows this page in a frame learns that the piece has come to rest.
+const rest=()=>{draw(99);if(parent!==window)parent.postMessage('rested','*')};
+let raf,t0;const go=n=>{t0??=n;const t=(n-t0)/1000;draw(t);if(t<END)raf=requestAnimationFrame(go);else rest()};
 const wake=()=>{cancelAnimationFrame(raf);t0=undefined;raf=requestAnimationFrame(go)};
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)draw(99);else wake();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)rest();else wake();
 cv.onclick=wake;
 })();
 </script>

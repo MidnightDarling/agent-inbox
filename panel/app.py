@@ -7,15 +7,23 @@ follows its height.
 
 By default the page shows the real records, read through `service.py`. With `--mock` it shows
 made-up data and nothing is read.
+
+Before the panel, a piece from the gallery wakes in a window of its own (`panel_wake.py`).
 """
 import json
 import logging
 import math
+import os
 from pathlib import Path
 import sys
 import threading
 
+import panel_closing
 import panel_dock
+import panel_wake
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import languages  # noqa: E402
 
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
@@ -119,18 +127,22 @@ class Bridge:
         """End the program."""
         if self._service:
             self._service.stopped.set()
-        self._window.destroy()
+        panel_closing.close_soon(self._window)
         return True
 
 
-def place(window, bridge, screen, left):
-    """Crop the window to the panel, put it in a top corner of the screen, and show it."""
+def place(window, bridge, screen, left, show=True):
+    """Crop the window to the panel, put it in a top corner of the screen, and show it, unless it has to wait."""
     room = screen.height - INSET
     window.evaluate_js(ROOM % room)
     bridge._attach(window, room)
     window.resize(WIDTH, window_height(window.evaluate_js(MEASURE), room))
     window.move(INSET - MARGIN if left else screen.width - WIDTH - INSET + MARGIN, INSET)
-    window.show()
+    if show:
+        window.show()
+    else:
+        # On Windows, placing a window also shows it.
+        window.hide()
 
 
 def create(arguments):
@@ -152,10 +164,51 @@ def create(arguments):
         frameless=True, transparent=True, on_top=pinned, focus=False, easy_drag=False, resizable=False,
         shadow=False,
     )
-    window.events.loaded += lambda: place(window, bridge, webview.screens[0], "--left" in arguments)
+    # The panel is shown once its page is ready and the wake screen is over, whichever comes last.
+    loaded, over, one = threading.Event(), threading.Event(), threading.Lock()
+
+    def appear():
+        with one:
+            if loaded.is_set():
+                place(window, bridge, webview.screens[0], "--left" in arguments, over.is_set())
+
+    def after(event):
+        def then():
+            event.set()
+            appear()
+        return then
+
+    window.events.loaded += after(loaded)
+    if not wake(arguments, live, after(over)):
+        over.set()
     if live:
         window.events.loaded += once(threading.Thread(target=live.watch, args=(hand_over(window),), daemon=True).start)
     return window, live
+
+
+def wake(arguments, live, then):
+    """Open the wake screen and answer True, with `then` called once it is over, or answer False if there is none.
+
+    It is an extra: whatever goes wrong with it is written down, and the panel is shown without it.
+    """
+    import webview
+
+    prefs = live.prefs() if live else {}
+    if not panel_wake.wanted(prefs, arguments):
+        return False
+    try:
+        # With made-up data nothing of the user's is shown, unless they name a gallery for it.
+        theirs = live is not None or bool(os.environ.get(panel_wake.FOLDER))
+        piece = panel_wake.choose(theirs, panel_wake.last(live.folder) if live else None)
+        if piece is None:
+            return False
+        if live:
+            panel_wake.keep(live.folder, piece["id"])
+        panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then)
+    except Exception as error:
+        logging.warning("No wake screen this time: %s", type(error).__name__)
+        return False
+    return True
 
 
 def once(act):
