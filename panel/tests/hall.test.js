@@ -78,8 +78,15 @@ test('a piece is signed by its author, and beside them by whoever it was made wi
 });
 
 test('a name that turns the writing round does not turn the other name with it', () => {
-  const both = signed({ author: 'Claude\u202e', with: 'Ada' }, TEXTS.en);
-  assert.ok(both.indexOf('\u2069') > both.indexOf('\u202e') && both.indexOf('\u2069') < both.indexOf('with'), 'the turn ends with the name');
+  const plain = '\u2068Claude\u2069 with \u2068Ada\u2069';
+  assert.equal(signed({ author: 'Claude\u202e', with: 'Ada' }, TEXTS.en), plain);
+  assert.equal(signed({ author: 'Claude\u2069\u202e', with: 'Ada' }, TEXTS.en), plain, 'nor by first closing what sets it apart');
+  assert.equal(signed({ author: 'Claude', with: '\u2067Ada\u202b' }, TEXTS.en), plain);
+});
+
+test('a name written from right to left keeps every letter', () => {
+  const name = '\u0643\u0644\u0648\u062f';
+  assert.equal(signed({ author: name, with: 'Ada' }, TEXTS.en), `\u2068${name}\u2069 with \u2068Ada\u2069`);
 });
 
 test('both names are named in each language, the author first', () => {

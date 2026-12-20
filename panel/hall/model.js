@@ -49,8 +49,9 @@ export const heights = (pieces) => pieces.map((piece) => Math.max(SMALLEST, piec
 /** Who signs a piece: its author, and beside them whoever it was made with, if the piece names them. */
 export const signed = (piece, text) => {
   const author = piece.author || text.unsigned;
-  // Each name is set apart, so one written from right to left does not turn the other round.
-  const apart = (name) => `\u2068${name}\u2069`;
+  // Each name is set apart, so one written from right to left does not turn the other round. Marks that turn the
+  // writing by force, or that end what sets a name apart, are left out: letters say by themselves which way they run.
+  const apart = (name) => `\u2068${name.replace(/[\u202a-\u202e\u2066-\u2069]/g, '')}\u2069`;
   return piece.with ? text.pair(apart(author), apart(piece.with)) : author;
 };
 
