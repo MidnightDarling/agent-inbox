@@ -78,7 +78,7 @@ Wähle für jede App einen der sieben Töne oder **Stumm**. Mit **Anhören** spi
 Getestet unter Windows 11 mit CPython 3.14, jeweils in der 64-Bit-Version. Installiere [Python für Windows](https://www.python.org/downloads/windows/) mit dem Python-Launcher oder füge Python zur Umgebungsvariablen PATH hinzu.
 
 1. Lade den Quellcode als ZIP-Datei herunter und entpacke ihn in einen Ordner mit Schreibrechten.
-2. Doppelklicke auf **Start.cmd**. Beim ersten Start wird die virtuelle Umgebung `.venv` angelegt. Das Skript lädt die in `requirements.txt` aufgeführten Pakete herunter. Behalte die Ordnerstruktur bei.
+2. Öffne darin den Ordner `scripts\windows` und doppelklicke auf **Start.cmd**. Beim ersten Start wird im entpackten Ordner die virtuelle Umgebung `.venv` angelegt. Das Skript lädt die in `requirements.txt` aufgeführten Pakete herunter. Behalte die Ordnerstruktur bei.
 3. Lass Agent Inbox geöffnet und warte in einer unterstützten App auf eine Antwort. Das Programm prüft die lokalen Daten etwa alle 2,5 Sekunden. Beim ersten Verbinden übernimmt es pro App bis zu drei der neuesten Antworten aus den letzten sieben Tagen als bereits gelesen.
 
 Für den manuellen Start öffnest du PowerShell im entpackten Ordner und führst die folgenden Befehle aus.
@@ -86,7 +86,7 @@ Für den manuellen Start öffnest du PowerShell im entpackten Ordner und führst
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\pythonw.exe -B inbox.pyw
+.\.venv\Scripts\pythonw.exe -B legacy\inbox.pyw
 ```
 
 ### Aus dem Quellcode unter macOS starten (Beta)
@@ -98,7 +98,7 @@ Getestet unter macOS 26 auf einem Mac mit Apple-Chip und CPython 3.14. Andere Ve
 ```bash
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -B inbox.pyw
+.venv/bin/python -B legacy/inbox.pyw
 ```
 
 Das Symbol von Agent Inbox liegt in der Menüleiste, nicht im Dock. Mit **Beenden** in seinem Menü stoppst du das Programm. Auch das Schließen des Terminalfensters beendet es. Für den Start ohne Terminal aktivierst du unter **Benachrichtigungen** die Option **Bei der Anmeldung starten**. Sie gilt ab der nächsten Anmeldung.
@@ -171,13 +171,13 @@ Die aktuelle Windows-Version ist nicht signiert. Die SHA-256-Prüfsumme bestäti
 
 ## Entwicklung
 
-Mit `python -B -m unittest -v` prüfst du anhand von Testdaten das Einlesen von Antworten, die Synchronisierung des Lesestatus, den Sprachwechsel und das Speichern der Einstellungen. Unter Windows prüft `.\Start.cmd --check` die Installation und die Modulimporte, ohne das Fenster zu öffnen. Der Zugriff auf echte Datenbanken und das Öffnen von Gesprächen müssen separat getestet werden. Das neue Panel hat [eigene Tests](../panel/README.md#tests).
+Mit `python -B -m unittest -v` prüfst du anhand von Testdaten das Einlesen von Antworten, die Synchronisierung des Lesestatus, den Sprachwechsel und das Speichern der Einstellungen. Unter Windows prüft `.\scripts\windows\Start.cmd --check` die Installation und die Modulimporte, ohne das Fenster zu öffnen. Der Zugriff auf echte Datenbanken und das Öffnen von Gesprächen müssen separat getestet werden. Das neue Panel hat [eigene Tests](../panel/README.md#tests).
 
 Um die EXE für Windows x64 zu erstellen, installiere die festgelegten Paketversionen in einer neuen 64-Bit-Python-Umgebung. Getestet mit CPython 3.14.2.
 
 ```powershell
 python -m pip install pyinstaller==6.22.3
-python -B build_windows.py
+python -B scripts\windows\build_windows.py
 ```
 
 Die fertige Datei liegt unter `dist\AgentInbox.exe`. Weitere Informationen findest du in den [Hinweisen zu Drittanbietern und Bibliotheken](../THIRD_PARTY.md).

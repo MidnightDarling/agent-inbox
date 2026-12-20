@@ -2,7 +2,7 @@
 
 These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_DMG for the disk image:
 
-    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v test_macos_app
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
 
 HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
 
@@ -16,6 +16,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -25,7 +26,7 @@ import alerts
 import build_macos
 import feeds
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 APP = Path(os.environ["HOWLBOX_APP"]).resolve() if os.environ.get("HOWLBOX_APP") else None
 DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG") else None
 KIND = os.environ.get("HOWLBOX_KIND")
@@ -103,7 +104,7 @@ class InsideTheApp(unittest.TestCase):
         self.assertEqual(held, {name for name in files if name.startswith(tuple(f"{folder}/" for folder in build_macos.FOLDERS))})
 
     def test_the_shared_modules_beside_the_panel_are_tracked_ones_and_unchanged(self):
-        beside = sorted(path.name for path in self.resources.glob("*.py"))
+        beside = sorted(path.relative_to(self.resources).as_posix() for path in (self.resources / "src" / "howlbox").glob("*.py"))
         self.assertEqual(SHARED - {Path(name).stem for name in beside}, set())
         self.assertEqual(set(beside) - set(build_macos.tracked()), set())
         self.assertEqual([name for name in beside if (self.resources / name).read_bytes() != (ROOT / name).read_bytes()], [])
@@ -225,6 +226,22 @@ class WhatWasThereBefore(unittest.TestCase):
         before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
         shown = ask([program(APP)], f"--data={self.folder}")["shown"]
         self.assertEqual(len(shown["connected"]), len(feeds.NAMES))
+        self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
+
+    def test_a_reply_written_but_not_yet_folded_into_the_history_file_is_counted(self):
+        # A panel that is running may hold replies beside the history file. The file alone would be one reply short.
+        self.keep("settings.json", {"visible": list(feeds.NAMES)})
+        writer = sqlite3.connect(self.folder / "inbox.sqlite")
+        self.addCleanup(writer.close)
+        writer.execute("pragma journal_mode=wal")
+        writer.execute("pragma wal_autocheckpoint=0")
+        with writer:
+            writer.execute("insert into notes values(?,?,?,?,?,?,?)", (0, "made-up-late", "conversation-0", "Made-up title 0", "A made-up reply written last.", 5000.0, 1))
+        before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        self.assertIn("inbox.sqlite-wal", before)
+        app = ask([program(APP)], f"--data={self.folder}")["shown"]
+        self.assertEqual((app["replies"]["gpt"], app["unread"]["gpt"]), (2, 1))
+        self.assertEqual(app, from_source(f"--data={self.folder}")["shown"])
         self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
 
     def test_a_folder_with_no_history_is_shown_as_a_first_start_and_stays_empty(self):

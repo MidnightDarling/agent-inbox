@@ -44,6 +44,13 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
 - **Art before the inbox.** Each time Howlbox opens, a piece of native glyph art wakes out of black glass before the inbox appears.
 
+<p align="center">
+  <a href="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.png" width="48%" alt="The inbox view of the panel: a row of keys, one for each connected app, each with its number of unread replies; below it, the finished replies grouped by conversation, the unread ones bright and the read ones dim"></a>
+  <a href="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.png" width="48%" alt="The usage view of the panel: one card each for Claude, GPT and Antigravity, with how much of the five-hour window and of the week is spent, when each resets, and a notice that this week will run out in 13 hours"></a>
+</p>
+
+<p align="center"><sub>The inbox and the usage view, with demonstration data.</sub></p>
+
 ## Install
 
 ### macOS
@@ -56,8 +63,8 @@ Howlbox has not published a release yet, so there is nothing to download. Until 
 git clone https://github.com/MidnightDarling/agent-inbox.git
 cd agent-inbox
 python3.14 -m venv panel/.venv
-panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
-panel/.venv/bin/python -B build_macos.py
+panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
+panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
 This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-0.7.5-arm64.dmg`, and checks both. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
@@ -78,7 +85,7 @@ It is still young. There is no menu bar icon yet, so putting the panel away ends
 
 [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and double-click it. This is Ming’s original single-file panel (tested on Windows 11 x64; Grok Bot is not in that download yet). The [manual](docs/original-panel.md) covers everything it does.
 
-It shows replies. Subscription usage, the wake screen and the hall belong to the new panel, which is written for Windows too and is awaiting live Windows verification.
+It shows replies. Subscription usage, the wake screen and the hall belong to the new panel, which is written for Windows too. Run from source it comes up on Windows 11 with made-up data; real records have not been tried there, and there is no Windows download of it yet.
 
 ## A darkroom corridor without walls
 

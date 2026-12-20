@@ -18,7 +18,7 @@ To get the newer Claude Code figures, run Agent Inbox from source and let Claude
 {
   "statusLine": {
     "type": "command",
-    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/usage.py'"
+    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/src/howlbox/usage.py'"
   }
 }
 ```

@@ -202,7 +202,7 @@ def _startup_arguments():
     # Use the persistent executable, never a bundle's temporary folder.
     if getattr(sys, "frozen", False):
         return [sys.executable]
-    return [sys.executable, "-B", str(Path(__file__).with_name("inbox.pyw").resolve())]
+    return [sys.executable, "-B", str(Path(__file__).resolve().parent.parent.parent / "legacy" / "inbox.pyw")]
 
 
 def startup_command():

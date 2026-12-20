@@ -2,6 +2,8 @@
 // window: each request then does nothing and answers null. A request the window failed to
 // carry out answers false.
 
+import { asked } from './asked.js';
+
 function ask(action, ...values) {
   const call = window.pywebview?.api?.[action];
   if (typeof call !== 'function') return Promise.resolve(null);
@@ -54,7 +56,7 @@ export const ready = () => new Promise((resolve) => {
 });
 
 /** Whether the page was opened by the panel's own window. */
-export const hosted = () => new URLSearchParams(location.search).has('hosted');
+export const hosted = () => asked().has('hosted');
 
 /** Keep the window as tall as `stage`, whatever makes the panel grow or shrink. */
 export function keepFitted(stage) {

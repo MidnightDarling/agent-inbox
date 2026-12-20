@@ -3,6 +3,7 @@ import ast
 import logging
 from pathlib import Path
 import runpy
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -13,10 +14,13 @@ from uuid import uuid4
 import alerts
 import feeds
 import system
+import system_macos
 import system_other
 import system_windows
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
+# Where the shared readers and the platform layer lie.
+SHARED = ROOT / "src" / "howlbox"
 WINDOWS_ONLY = {"psutil", "pythoncom", "win32api", "win32com", "win32con", "win32gui", "win32process",
                 "win32file", "winreg", "winsound"}
 TRIED = "已尝试打开应用，请按标题查找对话"
@@ -33,10 +37,10 @@ def exported(path):
 
 class SystemSeam(unittest.TestCase):
     def test_every_backend_offers_the_same_names(self):
-        backends = sorted(ROOT.glob("system_*.py"))
+        backends = sorted(SHARED.glob("system_*.py"))
         self.assertIn("system_windows.py", [p.name for p in backends])
         self.assertGreater(len(backends), 1)
-        expected = exported(ROOT / "system_windows.py")
+        expected = exported(SHARED / "system_windows.py")
         self.assertTrue(expected)
         for path in backends:
             self.assertEqual(exported(path), expected, path.name)
@@ -45,7 +49,7 @@ class SystemSeam(unittest.TestCase):
                 self.assertTrue(callable(defined[name]), f"{path.name}: {name}")
 
     def test_selected_backend_is_wired_through(self):
-        for name in exported(ROOT / "system_windows.py"):
+        for name in exported(SHARED / "system_windows.py"):
             self.assertTrue(hasattr(system, name), name)
             if sys.platform == "win32":
                 self.assertIs(getattr(system, name), getattr(system_windows, name), name)
@@ -54,7 +58,7 @@ class SystemSeam(unittest.TestCase):
             self.assertIs(getattr(alerts, name), getattr(system, name), name)
 
     def test_main_script_loads(self):
-        ns = runpy.run_path(str(ROOT / "inbox.pyw"))
+        ns = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))
         for name in ("Panel", "Monitor", "tray_icon", "maintain_topmost", "hermes_taskbar_icon", "paths", "main",
                      "snapshot_icon", "saved_icon", "valid_icon"):
             self.assertTrue(callable(ns[name]), name)
@@ -63,7 +67,7 @@ class SystemSeam(unittest.TestCase):
         self.assertEqual(ns["DIR"].name, "AgentInbox")
 
     def test_windows_backend_has_no_top_level_windows_imports(self):
-        tree = ast.parse((ROOT / "system_windows.py").read_text(encoding="utf8"))
+        tree = ast.parse((SHARED / "system_windows.py").read_text(encoding="utf8"))
         top = set()
         for node in tree.body:
             if isinstance(node, ast.Import):
@@ -75,7 +79,7 @@ class SystemSeam(unittest.TestCase):
     def test_first_launch_creates_its_data_folder(self):
         class Stop(Exception):
             pass
-        ns = runpy.run_path(str(ROOT / "inbox.pyw"))
+        ns = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))
         root = logging.getLogger()
         before = list(root.handlers)
 
@@ -181,7 +185,7 @@ class SystemSeam(unittest.TestCase):
 class Jump(unittest.TestCase):
     """Opening a notification tries the most exact route first and never guesses."""
     def setUp(self):
-        self.ns = runpy.run_path(str(ROOT / "inbox.pyw"))
+        self.ns = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))
         self.id = str(uuid4())
 
     def jump(self, app, target, title=None, **outcomes):
@@ -244,6 +248,21 @@ class Jump(unittest.TestCase):
         slow = subprocess.TimeoutExpired("powershell", 10)
         self.assertEqual(self.jump(4, self.id, title="Only one", select_conversation=slow)[1], [MISSING])
         self.assertEqual(self.jump(1, self.id, open_antigravity=slow)[1], [MISSING])
+
+
+class StartedFromSource(unittest.TestCase):
+    """The command each system keeps to start the Qt panel at sign-in, when the panel runs from source.
+
+    The system keeps it, outside the repository, so nothing else notices when the file it names is moved.
+    """
+
+    def test_the_command_each_backend_writes_names_the_qt_panel_where_it_lies(self):
+        named = {"macOS": shlex.split(system_macos.startup_command())[-1],
+                 "Windows": system_windows.startup_command().rsplit('"', 2)[1]}
+        for name, file in named.items():
+            with self.subTest(system=name):
+                self.assertEqual(Path(file), ROOT / "legacy" / "inbox.pyw")
+                self.assertTrue(Path(file).is_file())
 
 
 if __name__ == "__main__":

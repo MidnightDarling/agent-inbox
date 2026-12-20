@@ -3,7 +3,9 @@ from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -19,7 +21,23 @@ SHARED_READERS = {"alerts", "desktop_feeds", "feeds", "grok", "languages", "ques
                   "usage_antigravity", "usage_codex"}
 
 
+# Where the shared modules lie, those of them that work something out from where they lie, and how many lines of each do so.
+# Neither needs a file in the app: system_macos names the Qt panel's own file, and only when it is not packaged;
+# system_windows names the Windows helpers and is never loaded on a Mac.
+SHARED = PANEL.parent / "src" / "howlbox"
+KNOWN = {"system_macos": 1, "system_windows": 3}
+
+
 class Places(unittest.TestCase):
+    def test_no_shared_module_finds_a_file_from_where_it_lies_but_the_ones_known(self):
+        found = {}
+        for path in SHARED.glob("*.py"):
+            lines = sum("__file__" in line for line in path.read_text("utf8").splitlines())
+            if lines:
+                found[path.stem] = lines
+        self.assertEqual(found, KNOWN, "a shared module finds a file from where it lies: give that file to the app "
+                                            "in build_macos.py and check it there, or say here why it needs none")
+
     def test_every_place_worked_out_from_where_a_file_lies_is_listed(self):
         found = Counter()
         for path in PANEL.glob("*.py"):
@@ -39,7 +57,7 @@ class Places(unittest.TestCase):
     def test_the_shared_readers_are_in_use_and_each_is_told_with_its_file(self):
         modules = packaged.report()["modules"]
         self.assertEqual(SHARED_READERS - set(modules), set())
-        self.assertEqual(Path(modules["feeds"]), PANEL.parent / "feeds.py")
+        self.assertEqual(Path(modules["feeds"]), SHARED / "feeds.py")
         self.assertEqual(Path(modules["service"]), PANEL / "service.py")
 
     def test_the_gallerys_pieces_are_named(self):
@@ -115,6 +133,102 @@ class Shown(unittest.TestCase):
         self.assertEqual((shown["connected"], shown["replies"]), ([], {}))
         self.assertEqual(list(self.folder.iterdir()), [])
 
+    def writing(self):
+        """A connection that keeps the history open with a reply written beside it, not yet folded into the file."""
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        writer = service.feeds.Store(self.folder / "inbox.sqlite").c
+        self.addCleanup(writer.close)
+        writer.execute("pragma journal_mode=wal")
+        writer.execute("pragma wal_autocheckpoint=0")
+        with writer:
+            writer.execute("insert into notes values(?,?,?,?,?,?,?)", (4, "kimi-2", "target", "a made-up title", "a made-up reply", 1001.0, 1))
+        self.assertGreater((self.folder / "inbox.sqlite-wal").stat().st_size, 0)
+        return writer
+
+    def test_a_reply_written_but_not_yet_folded_into_the_history_file_is_counted(self):
+        writer = self.writing()
+        self.assertEqual(writer.execute("select count(*) from notes").fetchone()[0], 2)
+        self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+
+    def test_looking_at_a_history_that_is_being_written_changes_nothing_in_the_folder(self):
+        self.writing()
+        before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        packaged.shown(self.folder)
+        self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
+
+    def test_the_count_is_the_same_once_the_writer_has_folded_its_replies_in(self):
+        writer = self.writing()
+        writer.execute("pragma wal_checkpoint(truncate)")
+        self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+
+    def test_a_history_that_may_only_be_read_is_looked_at_in_a_copy_that_can_be_written(self):
+        # Folding in what lies beside the history writes to the copy. The copy is ours, whatever the folder allows.
+        self.writing()
+        kept = sorted(path for path in self.folder.iterdir() if not path.name.endswith("-shm"))
+        for path in kept:
+            path.chmod(0o444)
+            self.addCleanup(path.chmod, 0o644)
+        writable, real = [], service.Service
+
+        def watching(folder, **options):
+            writable.append({path.name: os.access(path, os.W_OK) for path in Path(folder).iterdir()})
+            return real(folder, **options)
+        with patch.object(service, "Service", side_effect=watching):
+            shown = packaged.shown(self.folder)
+        self.assertEqual(writable, [{path.name: True for path in kept}])
+        self.assertEqual(shown["replies"], {"kimi": 2})
+        self.assertEqual([os.access(path, os.W_OK) for path in kept], [False] * len(kept), "the folder's own files are as they were")
+
+    def test_a_history_rewritten_at_the_same_size_and_time_while_it_was_copied_is_copied_again(self):
+        # Some disks keep the time of a change only to two seconds, so size and time cannot tell that a file was
+        # rewritten. Here the history gains a reply right after it was copied and keeps both its size and its time.
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        history = self.folder / "inbox.sqlite"
+        before, first = history.read_bytes(), history.stat()
+        self.note(4, "kimi-2", True)
+        after = history.read_bytes()
+        history.write_bytes(before)
+        os.utime(history, ns=(first.st_atime_ns, first.st_mtime_ns))
+        self.assertEqual(len(after), len(before), "the made-up history keeps its size when it gains a reply")
+        copied = []
+
+        def copy(real):
+            def then(source, target, **options):
+                result = real(source, target, **options)
+                copied.append(Path(source).name)
+                if copied == ["inbox.sqlite"]:
+                    history.write_bytes(after)
+                    os.utime(history, ns=(first.st_atime_ns, first.st_mtime_ns))
+                return result
+            return then
+        with patch.object(shutil, "copyfile", side_effect=copy(shutil.copyfile)):
+            shown = packaged.shown(self.folder)
+        self.assertEqual(shown["replies"], {"kimi": 2}, "the check told of a history that was no longer there")
+        self.assertEqual(copied.count("inbox.sqlite"), 2)
+
+    def test_a_history_that_changes_every_time_it_is_copied_is_not_reported_as_settled(self):
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        with patch.object(packaged, "same", return_value=False) as compared:
+            with self.assertRaises(packaged.Unsettled):
+                packaged.shown(self.folder)
+        self.assertEqual(compared.call_count, packaged.TRIES)
+
+    def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_is_only_a_change(self):
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        real, asked = packaged.present, []
+
+        def present(folder):
+            asked.append(folder)
+            # The first look still sees a file beside the history that is gone by the time it is copied.
+            return ["inbox.sqlite", "inbox.sqlite-journal"] if len(asked) == 1 else real(folder)
+        with patch.object(packaged, "present", side_effect=present):
+            self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 1})
+        self.assertGreater(len(asked), 1)
+
     def test_the_history_is_looked_for_under_the_name_the_panel_gives_it(self):
         store = service.Service(self.folder, figures={}, asking={}).store()
         store.c.close()
@@ -123,12 +237,12 @@ class Shown(unittest.TestCase):
     def test_only_the_panels_own_three_files_are_looked_at(self):
         (self.folder / "state_5.sqlite").write_bytes(b"another program's records")
         seen = []
-        with patch.object(packaged.shutil, "copy2", side_effect=lambda source, target: seen.append(Path(source).name)):
+        with patch.object(packaged.shutil, "copyfile", side_effect=lambda source, target: seen.append(Path(source).name)):
             packaged.shown(self.folder)
         self.assertEqual(seen, [])
         self.connect("Kimi")
         self.note(4, "kimi-1", True)
-        with patch.object(packaged.shutil, "copy2", wraps=packaged.shutil.copy2) as copied:
+        with patch.object(packaged.shutil, "copyfile", wraps=packaged.shutil.copyfile) as copied:
             packaged.shown(self.folder)
         self.assertEqual(sorted(Path(call.args[0]).name for call in copied.call_args_list), ["inbox.sqlite", "settings.json"])
 
@@ -172,6 +286,13 @@ class Starting(unittest.TestCase):
         self.assertIsNone(json.loads(bare)["shown"])
         self.assertEqual(json.loads(named)["shown"]["connected"], [])
         self.assertEqual(list(folder.iterdir()), [])
+
+    def test_a_history_that_will_not_settle_ends_the_check_with_a_plain_sentence(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(packaged, "shown", side_effect=packaged.Unsettled):
+            code, out, err = self.run_main(packaged.CHECK, f"--data={folder}")
+        self.assertEqual((code, out), (3, ""))
+        self.assertIn("being written", err)
 
     def test_a_data_folder_that_is_not_there_is_refused_and_not_made(self):
         missing = Path(self.enterContext(tempfile.TemporaryDirectory())) / "not-here"

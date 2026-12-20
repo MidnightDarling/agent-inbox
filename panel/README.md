@@ -24,7 +24,7 @@ Run it:
 .venv/bin/python app.py
 ```
 
-On Windows the same in PowerShell. The panel is written for Windows too, but has not been tried there yet:
+On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the wake screen and the panel both come up. Real records, usage and opening a conversation have not been tried on Windows:
 
 ```powershell
 py -3.14 -m venv .venv
@@ -40,7 +40,8 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 |--------|--------------|
 | (none) | The panel with the real records of the connected apps |
 | `--mock` | Made-up data; nothing is read and nothing is saved |
-| `--demo` | With `--mock`: a made-up reply arrives every nine seconds, seven in all |
+| `--demo` | With `--mock`: a made-up reply arrives every nine seconds, six in all |
+| `--language=CODE` | With `--mock`: the made-up data in `zh-CN` (as without it), `en` or `de` |
 | `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
 | `--rich` | Start with the rich motion setting |
 | `--no-wake` | Go straight to the panel, without the wake screen and without the first run |
@@ -60,13 +61,13 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 
 ## The app for macOS
 
-`build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
+`scripts/macos/build_macos.py`, counted from the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt` beside it, so the Mac it runs on needs neither.
 
-- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
+- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from `src/howlbox/` beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
 - **The marks** of the other apps, in `app-marks/`, go in with the rest, so the app bar and setup show each app as they do from source. A mark of your own (see `marks/` under [Files](#files)) works from source only: the app is sealed, and nothing can be put into it.
 - **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
-- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
-- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
+- **The checks.** The build ends by running [`tests/test_macos_app.py`](../tests/test_macos_app.py), in the repository's root, against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B scripts/macos/build_macos.py --check`, from the repository's root, runs them again, with the same `--arch` if the build had one.
+- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it. Replies that a running panel has written but not yet folded into the history file are counted too.
 - **Not signed.** The app is sealed so that macOS can tell when it was changed, but it is signed by nobody, and macOS stops a downloaded copy at its first open. Signing and notarising need a paid Apple developer account.
 - **Which Macs.** Without an option the app is for the kind of Mac it is built on; one for Apple silicon alone asks for macOS 11 or later. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
 - **Its data** is where the panel's data has always been, `~/Library/Application Support/AgentInbox`.
@@ -196,7 +197,7 @@ node --test
 python3 -B -m unittest discover -s tests
 ```
 
-The Python tests use made-up records in throwaway folders; they read nothing real. The project's Windows workflow does not run these yet.
+The Python tests use made-up records in throwaway folders; they read nothing real. The macOS workflow runs them before it builds the disk image; the Windows workflow does not run them yet.
 
 ## The Dock picture
 
@@ -215,7 +216,7 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
 - Clicks on the see-through margin around the panel and focus on launch have not been checked.
 - The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.
-- Windows has not been tried.
+- On Windows the panel has only been started from source with made-up data. Real records, usage, opening a conversation and sounds have not been tried there, and there is no Windows build of it.
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
 - A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.

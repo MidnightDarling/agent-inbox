@@ -1,6 +1,10 @@
 import sys, math, threading, html, logging
 import re, time, json
 from datetime import datetime
+from pathlib import Path
+# The panel's own modules lie beside this file, and the readers shared with the web panel in src/howlbox.
+# Both are named here, because a program that loads this file by its path does not look beside it.
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "src" / "howlbox")]
 from PySide6.QtCore import Qt, QRect, QRectF, QPoint, QPointF, QTimer, QObject, Signal, QFileInfo, QSize
 from PySide6.QtGui import QPainter, QFont, QColor, QPen, QIcon, QPixmap, QFontMetrics
 from PySide6.QtWidgets import (QApplication, QWidget, QFileIconProvider, QSystemTrayIcon,

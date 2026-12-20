@@ -1,8 +1,8 @@
 """Build Howlbox.app and its disk image in dist/, unsigned.
 
-    panel/.venv/bin/python -B build_macos.py                     the app, its disk image, then the checks
-    panel/.venv/bin/python -B build_macos.py --arch=universal2   the same, for Apple silicon and Intel in one
-    panel/.venv/bin/python -B build_macos.py --check             only the checks, on what is in dist/
+    panel/.venv/bin/python -B scripts/macos/build_macos.py                     the app, its disk image, then the checks
+    panel/.venv/bin/python -B scripts/macos/build_macos.py --arch=universal2   the same, for Apple silicon and Intel in one
+    panel/.venv/bin/python -B scripts/macos/build_macos.py --check             only the checks, on what is in dist/
 
 Without --arch the app is for the kind of Mac this runs on. Building for another kind, or for both, needs a
 Python that holds both, such as the one from python.org. --check takes the same --arch as the build it checks.
@@ -23,17 +23,22 @@ import subprocess
 import sys
 import sysconfig
 
-from alerts import VERSION
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+# The shared readers, the version among them, live in src/howlbox.
+SHARED = ROOT / "src" / "howlbox"
+sys.path.insert(0, str(SHARED))
 
-ROOT = Path(__file__).resolve().parent
+from alerts import VERSION  # noqa: E402
+
 NAME = "Howlbox"
 IDENTIFIER = "io.github.midnightdarling.howlbox"
 ENTRY = ROOT / "panel" / "packaged.py"
 PICTURE = ROOT / "panel" / "icon" / "agent-inbox.png"
-PINS = ROOT / "requirements-macos-app.txt"
+PINS = HERE / "requirements-macos-app.txt"
 WORK = ROOT / "build" / "macos"
 DIST = ROOT / "dist"
-CHECKS = "test_macos_app"
+CHECKS = "tests.test_macos_app"
 # The kinds of Mac an app can be built for, and the variable that tells the packaging tool which one.
 KINDS = ("arm64", "x86_64", "universal2")
 ARCH = "HOWLBOX_ARCH"
@@ -70,8 +75,14 @@ def tracked(*paths):
     return sorted(name for name in listed.decode("utf8").split("\0") if name)
 
 
-def is_file(path):
-    return Path(path).is_file()
+def lying(path):
+    """What lies at a path: a "file", a "link", something "other" such as a folder, or nothing, which is "missing"."""
+    path = Path(path)
+    if path.is_symlink():
+        return "link"
+    if path.is_file():
+        return "file"
+    return "other" if path.exists() else "missing"
 
 
 def own(file):
@@ -197,12 +208,17 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     built_for = os.environ.get(ARCH) or platform.machine()
     known = tracked()
     files = shipped(name for name in known if name in ALONE or name.startswith(tuple(f"{folder}/" for folder in FOLDERS)))
-    # A repository kept inside this one is tracked as a single entry, and everything in it would be taken along.
-    folders = [name for name in files if not is_file(ROOT / name)]
-    if folders:
-        raise SystemExit("Tracked, but not a file of this repository: " + ", ".join(folders))
+    found_at = {name: lying(ROOT / name) for name in files}
+    gone = [name for name, what in found_at.items() if what == "missing"]
+    if gone:
+        raise SystemExit("Tracked, but not in the working folder: " + ", ".join(gone))
+    # A link is tracked as a link and a repository kept inside this one as a single entry, but the packaging tool
+    # copies what they hold, and that may lie anywhere.
+    odd = [name for name, what in found_at.items() if what != "file"]
+    if odd:
+        raise SystemExit("Tracked, but not a plain file, so what would go in is not what git tracks: " + ", ".join(odd))
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
-    found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
+    found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(SHARED), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
                      datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
     gathered = [os.path.realpath(file) for _, file, _ in (*found.pure, *found.binaries, *found.datas)]
     extra, missing = strangers(gathered, owners())
@@ -225,8 +241,8 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
 
 def altered():
     """Tracked files that differ from the last commit. They go into the app as they are, so the build says which."""
-    listed = run("git", "-C", ROOT, "status", "--porcelain", "--untracked-files=no", capture_output=True).stdout.decode("utf8")
-    return sorted(line[3:] for line in listed.splitlines())
+    listed = run("git", "-C", ROOT, "diff", "--name-only", "-z", "HEAD", capture_output=True).stdout.decode("utf8")
+    return sorted(name for name in listed.split("\0") if name)
 
 
 def kind(arguments):
@@ -238,7 +254,7 @@ def kind(arguments):
 def package(kind):
     """Run the packaging tool on a spec file that hands over to `assemble`."""
     spec = WORK / f"{NAME}.spec"
-    spec.write_text(f"import sys\nsys.path.insert(0, {str(ROOT)!r})\nimport build_macos\n"
+    spec.write_text(f"import sys\nsys.path.insert(0, {str(HERE)!r})\nimport build_macos\n"
                     "build_macos.assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE)\n", encoding="utf8")
     run(sys.executable, "-B", "-m", "PyInstaller", "--noconfirm", "--distpath", DIST, "--workpath", WORK / "work", spec, cwd=ROOT,
         env={**os.environ, ARCH: kind})
@@ -289,7 +305,7 @@ def main(arguments):
     if "--check" not in arguments:
         wrong = unpinned(pins(PINS.read_text(encoding="utf8")))
         if wrong:
-            print("\n".join([*wrong, f"Install what the build asks for: {sys.executable} -m pip install -r {PINS.name}"]), file=sys.stderr)
+            print("\n".join([*wrong, f"Install what the build asks for: {sys.executable} -m pip install -r {PINS.relative_to(ROOT)}"]), file=sys.stderr)
             return 2
         WORK.mkdir(parents=True, exist_ok=True)
         icon(WORK)

@@ -18,7 +18,7 @@ Für die neueren Werte aus Claude Code startest du Agent Inbox aus dem Quellcode
 {
   "statusLine": {
     "type": "command",
-    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/usage.py'"
+    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/src/howlbox/usage.py'"
   }
 }
 ```

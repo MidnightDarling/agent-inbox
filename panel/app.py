@@ -24,7 +24,7 @@ import panel_gallery
 import panel_hall
 import panel_wake
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox"))
 import languages  # noqa: E402
 import panel_first  # noqa: E402
 
@@ -40,6 +40,8 @@ INSET = 24
 LOWEST = 2 * MARGIN + 52
 OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich"}
 DATA = "--data="
+# The language the made-up data is to speak. With the real records the saved setting stands.
+LANGUAGE = "--language="
 LOG = "panel.log"
 RECEIVE = "window.agentInbox && window.agentInbox.receive(%s)"
 
@@ -48,9 +50,15 @@ ROOM = "document.documentElement.style.setProperty('--room', '%dpx')"
 
 
 def address(arguments):
-    """The page's address, with the options the command line asked for."""
+    """The page's address, with the options the command line asked for.
+
+    They follow a `#`, not a `?`. On Windows the window is handed its address through .NET, which takes what
+    follows a `?` in the address of a file for part of the file's name, and then finds no such file.
+    """
     asked = [query for flag, query in OPTIONS.items() if flag in arguments]
-    return PAGE.as_uri() + "?" + "&".join(["hosted", *asked])
+    # Only a language the panel speaks is passed on, so nothing typed on the command line reaches the address as it is.
+    spoken = [given[len(LANGUAGE):] for given in arguments if given.startswith(LANGUAGE) and given[len(LANGUAGE):] in languages.LANGUAGES]
+    return PAGE.as_uri() + "#" + "&".join(["hosted", *asked, *(f"lang={code}" for code in spoken[-1:])])
 
 
 def window_height(asked, tallest):

@@ -44,6 +44,13 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
 
+<p align="center">
+  <a href="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.png" width="48%" alt="面板的收件箱：上面一排按键，每个已连接的应用一个，各带未读回复的数目；下面是按对话归在一起的已完成回复，未读的亮，已读的暗"></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.png" width="48%" alt="面板的额度页：Claude、GPT、Antigravity 各一张卡片，写着五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></a>
+</p>
+
+<p align="center"><sub>收件箱和额度页，图里是演示数据。</sub></p>
+
 ## 安装
 
 ### macOS
@@ -56,8 +63,8 @@ Howlbox 还没有发布过正式版本，所以暂时没有可下载的文件。
 git clone https://github.com/MidnightDarling/agent-inbox.git
 cd agent-inbox
 python3.14 -m venv panel/.venv
-panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
-panel/.venv/bin/python -B build_macos.py
+panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
+panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
 完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-0.7.5-arm64.dmg`，两者都已自动检查过。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
@@ -78,7 +85,7 @@ open dist/Howlbox.app --args --mock
 
 [下载 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，双击即可运行。这是 Ming 制作的原版单文件面板（已在 Windows 11 x64 上测试，当前下载版暂未包含 Grok Bot）。[原版面板手册](docs/original-panel.zh-CN.md)里有它的全部功能说明。
 
-它负责展示各家回复；订阅用量、开机画与展馆位于新面板中，代码已兼顾 Windows，正待 Windows 实机核验。
+它负责展示各家回复；订阅用量、开机画与展馆位于新面板中，代码已兼顾 Windows。从源码启动时，它已经能在 Windows 11 上用演示数据跑起来；真实记录还没有在那里试过，目前也还没有它的 Windows 下载。
 
 ## 没有尺寸高墙的暗房长廊
 

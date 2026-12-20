@@ -1,6 +1,7 @@
 @echo off
 setlocal
-pushd "%~dp0" || exit /b 1
+rem The repository is two folders up; everything below is named from there.
+pushd "%~dp0..\.." || exit /b 1
 if exist ".venv\Scripts\python.exe" goto dependencies
 where.exe py >nul 2>nul
 if errorlevel 1 (
@@ -21,11 +22,11 @@ copy /y requirements.txt ".venv\installed.txt" >nul
 
 :launch
 if /i "%~1"=="--check" (
-    ".venv\Scripts\python.exe" -B -c "import runpy; runpy.run_path('inbox.pyw')"
+    ".venv\Scripts\python.exe" -B -c "import runpy; runpy.run_path('legacy/inbox.pyw')"
     if errorlevel 1 goto failed
     echo Agent Inbox imports OK.
 ) else (
-    start "" ".venv\Scripts\pythonw.exe" -B "inbox.pyw"
+    start "" ".venv\Scripts\pythonw.exe" -B "legacy\inbox.pyw"
 )
 popd
 exit /b 0

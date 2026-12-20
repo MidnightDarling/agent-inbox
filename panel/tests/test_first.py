@@ -1,6 +1,7 @@
 """The first run: when its page is shown, what it offers, what connecting does, and that it is shown once."""
 import builtins
 import json
+import logging
 from pathlib import Path
 import sqlite3
 import sys
@@ -328,7 +329,13 @@ class Start(Folder):
         self.enterContext(patch.object(service.Service, "watch"))
         with patch.dict(sys.modules, webview=webview), patch.multiple(first, **firsts), \
                 patch.object(panel_wake, "open_window", self.wake), patch.object(panel_gallery, "added", lambda: self.folder / "none"):
+            written = list(logging.root.handlers)
             app.create(list(arguments))
+        # Started on real records, the program writes its log into the test's folder and keeps the file open.
+        # It is closed again when the test ends: Windows cannot clear a folder that holds an open file.
+        for handler in [handler for handler in logging.root.handlers if handler not in written]:
+            self.addCleanup(handler.close)
+            self.addCleanup(logging.root.removeHandler, handler)
         return window
 
     def opened(self, *arguments):

@@ -10,7 +10,9 @@ import unittest
 from unittest.mock import Mock, patch
 
 PANEL = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(PANEL), str(PANEL.parent)]
+# Where the readers shared with the Qt panel lie.
+SHARED = PANEL.parent / "src" / "howlbox"
+sys.path[:0] = [str(PANEL), str(SHARED)]
 import service
 import panel_lock as lock
 from test_first_keeping import AG, GPT, Keeping
@@ -137,7 +139,7 @@ class OneAtATime(Keeping):
     def test_programs_that_write_at_the_same_time_lose_nothing(self):
         self.saved(volume=55)
         each = 60
-        writers = [subprocess.Popen([sys.executable, "-B", "-c", WRITER, f"{PANEL}|{PANEL.parent}", str(self.folder), name, str(each)],
+        writers = [subprocess.Popen([sys.executable, "-B", "-c", WRITER, f"{PANEL}|{SHARED}", str(self.folder), name, str(each)],
                                     stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for name in ("a", "b", "c")]
         for writer in writers:
             writer.stdin.write("go\n")

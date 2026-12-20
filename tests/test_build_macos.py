@@ -14,7 +14,7 @@ from unittest.mock import patch
 import alerts
 import build_macos
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 # How a page, a style sheet and a script name another file.
 REFERENCES = {".html": re.compile(r'(?:src|href)="([^"]+)"'), ".css": re.compile(r"""url\(\s*["']?([^"')]+)["']?\s*\)"""),
               ".js": re.compile(r"""(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]""")}
@@ -73,6 +73,11 @@ class Contents(unittest.TestCase):
         self.assertEqual(build_macos.tracked("panel/marks"), [])
         ignored = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "panel/marks/claude.png"])
         self.assertEqual(ignored.returncode, 0, "git has to pass over a picture the user puts there")
+
+    def test_only_the_users_own_folder_is_passed_over_and_no_other_folder_of_that_name(self):
+        checkout(self)
+        elsewhere = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "panel/scripts/marks/drawn.js"])
+        self.assertEqual(elsewhere.returncode, 1, "a folder named marks somewhere else in the panel is ours, and tracked")
 
     def test_the_icon_is_made_from_a_picture_that_is_in_the_repository(self):
         checkout(self)
@@ -159,7 +164,7 @@ class FakeAnalysis:
 class Assembling(unittest.TestCase):
     """How the app is put together, with the packaging tool's building blocks replaced by ones that only take notes."""
 
-    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], []), files=None):
+    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], []), files=None, links=()):
         notes = {}
         # Made-up paths are not on the disk; `files` names the ones that count as files there.
         there = {str(ROOT / name) for name in (tracked if files is None else files)}
@@ -171,7 +176,8 @@ class Assembling(unittest.TestCase):
             return take
         with patch.object(build_macos, "tracked", return_value=list(tracked)), patch.object(build_macos, "strangers", return_value=strangers), \
                 patch.object(build_macos, "owners", return_value={}), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}), \
-                patch.object(build_macos, "is_file", side_effect=lambda path: str(path) in there):
+                patch.object(build_macos, "lying", side_effect=lambda path: "link" if str(path) in {str(ROOT / name) for name in links}
+                             else "file" if str(path) in there else "missing"):
             build_macos.assemble(analysis, block("PYZ"), block("EXE"), block("COLLECT"), block("BUNDLE"))
         return notes
 
@@ -215,10 +221,36 @@ class Assembling(unittest.TestCase):
         self.assertIn("helpers/tool.py", gathered)
         self.assertNotIn("panel/inside/tool.py", gathered, "what lies in panel/ is given to the app with the panel's files")
 
-    def test_something_tracked_that_is_no_file_stops_the_build(self):
-        # A repository inside the repository is tracked as one entry, and all that lies in it would be taken along.
-        with self.assertRaisesRegex(SystemExit, "panel/vendored"):
+    def test_a_tracked_link_stops_the_build_because_what_it_points_at_would_be_taken_along(self):
+        # A link is tracked as a link, but the packaging tool copies what it points at, which may lie anywhere.
+        with self.assertRaisesRegex(SystemExit, "not a plain file.*panel/styles/borrowed.css"):
+            self.assemble(tracked=("feeds.py", "panel/app.py", "panel/index.html", "panel/styles/borrowed.css"), links=("panel/styles/borrowed.css",))
+
+    def test_a_tracked_file_that_is_gone_from_the_working_folder_is_told_as_gone(self):
+        with self.assertRaisesRegex(SystemExit, "not in the working folder.*panel/vendored"):
             self.assemble(tracked=("feeds.py", "panel/app.py", "panel/index.html", "panel/vendored"), files=("feeds.py", "panel/app.py", "panel/index.html"))
+
+    def test_what_lies_at_a_path_is_told_apart_as_file_link_folder_or_nothing(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (folder / "plain.css").write_text("a file", "utf8")
+        (folder / "inside").mkdir()
+        self.assertEqual([build_macos.lying(folder / name) for name in ("plain.css", "inside", "nothing.css")], ["file", "other", "missing"])
+        try:
+            (folder / "link.css").symlink_to(folder / "plain.css")
+            (folder / "dangling.css").symlink_to(folder / "nothing.css")
+        except OSError:
+            self.skipTest("this account may not make links")
+        self.assertEqual([build_macos.lying(folder / name) for name in ("link.css", "dangling.css")], ["link", "link"])
+
+    def test_files_that_differ_from_the_last_commit_are_named_whole_even_with_a_space_in_the_name(self):
+        asked = []
+
+        def run(*command, **options):
+            asked.append([str(part) for part in command])
+            return subprocess.CompletedProcess(command, 0, stdout="panel/a b.css\0feeds.py\0".encode("utf8"))
+        with patch.object(build_macos, "run", side_effect=run):
+            self.assertEqual(build_macos.altered(), ["feeds.py", "panel/a b.css"])
+        self.assertEqual(asked[0][-4:], ["diff", "--name-only", "-z", "HEAD"])
 
     def test_a_library_too_many_or_missing_stops_the_build(self):
         for found in ((["numpy"], []), ([], ["bottle"])):

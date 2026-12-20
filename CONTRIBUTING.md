@@ -26,24 +26,24 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 ## Repository layout
 
-The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files and changes no behaviour. This section says where things are today and where they will be afterwards.
+The layout has been moved (tracked by the maintainers as HCG88-22), in steps that only moved files. What the programs do stayed the same. What changed is every path that a person typed into their own settings, such as the status line command for usage or a Qt panel set to start at sign-in; the changelog names each one. No code, test or script is left in the root. One step is still to come: `src/howlbox/` is a folder on the search path, not yet a package. This section says where things are today and what the tree is meant to be.
 
 ### Where things are today
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer, used by both panels | Root: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py` |
-| Ming's Qt panel and the modules only it uses | Root: `inbox.pyw`, `preferences.py`, `heads.py`, `agent_icons.py` |
+| Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Ming's Qt panel and the modules only it uses | `legacy/`: `inbox.pyw`, `preferences.py`, `heads.py` |
 | Web panel | `panel/` |
-| Tests | 15 `test_*.py` in the root, `panel/tests/`, `plugins/howl-ascii/tests/` |
-| Build and helper scripts | Root: `build_windows.py`, `build_macos.py` with `requirements-macos-app.txt`, `Start.cmd`, `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1` |
+| Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl-ascii/tests/` |
+| Build and start scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt`. `scripts/windows/`: `build_windows.py`, `Start.cmd`. `requirements.txt`, which the Qt panel and its tests are installed from, stays in the root |
 | Gallery | `gallery/` |
 | Plugins | `plugins/howl-ascii/` |
 | Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
 
-Until the move lands, put a new file beside its neighbours as they are today: a new reader in the root, its test in the root as `test_<module>.py`. Do not create the target folders ahead of the move; a half-moved tree is worse than either state.
+Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
 
-### Where things go after the move
+### What the tree is meant to be
 
 ```text
 .
@@ -95,6 +95,8 @@ python3.14 -m venv .venv
 .venv/bin/python -B -m unittest
 ```
 
+Run it from the root: the tests are in `tests/` and find the code they test from there. One file alone is `.venv/bin/python -B -m unittest tests.test_feeds`.
+
 On macOS the Windows-only tests of the Qt panel are reported as skipped.
 
 **Web panel**, from `panel/`. The JavaScript tests need Node.js with its built-in test runner (22 was used); the Python tests need only the standard library:
@@ -116,10 +118,10 @@ What to know about them:
 
 - A bug fix comes with a test that fails before the fix and passes after it. New behaviour comes with tests for its main path and its edges.
 - Python tests are `unittest` files named `test_*.py`. JavaScript tests use `node:test` and are named `*.test.js`.
-- The only workflow, [`.github/workflows/windows.yml`](.github/workflows/windows.yml), is started by hand and runs only the root suite on Windows before it builds the executable. Nothing runs the panel or plugin suites automatically, and nothing runs on macOS yet, so local runs are the check that counts.
-- `test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
+- There are two workflows. [`.github/workflows/windows.yml`](.github/workflows/windows.yml) is started by hand and runs only the root suite on Windows before it builds the executable. [`.github/workflows/macos.yml`](.github/workflows/macos.yml) starts when a version tag is pushed, or by hand, and runs all four suites on macOS before it builds the disk image. Neither runs on a pull request, so local runs are the check that counts.
+- `tests/test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
 - To try a panel by hand without touching your real history, use the web panel's `--mock` or `--data=FOLDER` options ([panel/README.md](panel/README.md#options)). The Qt panel has a single-instance guard tied to the operating-system account, so quit the running one first and point its data at a temporary folder.
-- The move changes these paths. Whoever moves the tests updates this section in the same pull request.
+- A later step of the move that changes these commands updates this section in the same pull request.
 
 ## Branches and commits
 
@@ -130,6 +132,16 @@ What to know about them:
 - **Ask before anything that cannot be undone**: deleting a branch or tracked files, rewriting pushed history, a force push. Those are Alice's decisions.
 
 ## Pull requests and review
+
+### The burden of justification
+
+Whoever proposes a change must explain why it is worth making. First understand what people use the feature for and how commonplace that use is. Picture someone using it on an ordinary day. What could go wrong for them if things stay as they are? What would they lose if the author followed your advice?
+
+If you find a problem, look for a way to solve it while keeping what people rely on. If you cannot explain why a change is needed, leave things as they are.
+
+*A review comment is itself a proposal, and it too must stand up to review.*
+
+### Opening and reviewing a pull request
 
 - Open pull requests against `main` of this fork, one topic each. A pull request that builds on an unmerged one names that branch as its base and says so.
 - The description follows the [pull request template](.github/pull_request_template.md): what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.

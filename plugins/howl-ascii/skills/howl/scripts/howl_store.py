@@ -19,6 +19,7 @@ from howl_moment import (
     local_today_iso,
     mtime_local_date,
     mtime_utc_iso,
+    preview_moment_overrides,
     resolve_prior_moment,
     stamp_header_fields,
 )
@@ -26,7 +27,6 @@ from howl_parser import (
     MAX_FILE_BYTES,
     Piece,
     ValidationReport,
-    is_valid_iso_date,
     parse_piece,
     safe_echo,
     validate_piece,
@@ -341,6 +341,11 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
                 live_sha = hashlib.sha256(raw_norm.encode("utf-8")).hexdigest()
                 frames_path = gallery_dir / f"{pid}.frames.json"
                 if rep.ok and (live_sha != it.get("sha256") or not frames_path.is_file()):
+                    if not piece.has_header:
+                        prior_title = str(it.get("title", "")).strip()
+                        prior_author = str(it.get("author", "")).strip()
+                        if prior_title and (live_sha == it.get("sha256") or prior_author in ("", "unattributed")):
+                            piece.title = prior_title
                     _, prior_date, created_iso = resolve_prior_moment(it, raw_fpath, now_iso, today_local, load_from_path)
                     frames_payload = {"id": pid, "cols": piece.cols, "rows": piece.rows, "frames": compile_frames(piece)}
                     _atomic_write_text(
@@ -471,21 +476,15 @@ def deposit_piece_status(
     date: str | None = None,
 ) -> tuple[Path, Path, dict[str, object], bool]:
     """Validate and deposit a piece. Final bool is True when written, False when skipped as unchanged."""
-    for label, val in (("--with", with_whom), ("--date", date)):
-        if val is not None and ("\n" in val or "\r" in val):
-            raise ValueError(f"Invalid {label}: value must be a single line.")
-
-    cli_with = with_whom.strip() if with_whom is not None else ""
-    cli_date = date.strip() if date is not None else ""
-    if cli_date and not is_valid_iso_date(cli_date):
-        raise ValueError(
-            f"Invalid --date '{safe_echo(cli_date)}'; expected a real calendar date in YYYY-MM-DD form."
-        )
-
-    report = validate_piece(piece)
+    orig_title = piece.title
+    orig_author = piece.author
+    orig_has_header = piece.has_header
+    _, report = preview_moment_overrides(raw, piece, with_whom=with_whom, date=date)
     if not report.ok or (strict and report.warnings):
         reasons = report.errors + (report.warnings if strict else [])
         raise ValueError("; ".join(reasons))
+    cli_with = with_whom.strip() if with_whom is not None else ""
+    cli_date = date.strip() if date is not None else ""
 
     explicit_slug = validate_explicit_slug(slug) if slug is not None else None
     manifest_path = gallery_dir / "manifest.json"
@@ -570,7 +569,10 @@ def deposit_piece_status(
         )
         if len(raw_norm.encode("utf-8")) > MAX_FILE_BYTES:
             raise ValueError(f"Input exceeds maximum allowed size ({MAX_FILE_BYTES} bytes).")
-        piece = parse_piece(raw_norm, fallback_title=piece.title, fallback_author=piece.author)
+        expects_stamped_header = orig_has_header or bool(target_with) or bool(target_date)
+        piece = parse_piece(raw_norm, fallback_title=orig_title, fallback_author=orig_author)
+        if expects_stamped_header and not piece.has_header:
+            raise ValueError("Frontmatter header could not be preserved after stamping moment fields.")
         stamped_report = validate_piece(piece)
         if not stamped_report.ok or (strict and stamped_report.warnings):
             reasons = stamped_report.errors + (stamped_report.warnings if strict else [])

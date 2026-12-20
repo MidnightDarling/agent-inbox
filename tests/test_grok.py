@@ -55,7 +55,7 @@ class GrokPanel(unittest.TestCase):
     def panel(self, files=lambda: [None]*len(feeds.NAMES), **saved):
         from PySide6.QtWidgets import QApplication
         self.app = QApplication.instance() or QApplication(["AgentInboxTest", "-platform", "offscreen"])
-        ns = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))
+        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
         (self.root / "settings.json").write_text(json.dumps(saved))
         with patch.dict(ns["Panel"].__init__.__globals__, DIR=self.root, PREF=self.root / "settings.json",
                         HERMES_DB=self.root / "none", paths=files), \
@@ -393,7 +393,7 @@ class GrokTests(GrokPanel):
 
     def test_the_panel_polls_grok(self):
         self.write(bot(at=time.time()))
-        ns = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))
+        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
         monitor = ns["Monitor"]()
         monitor.sync_reads = False
         monitor.stop = threading.Event()

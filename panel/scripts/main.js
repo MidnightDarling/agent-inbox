@@ -1,6 +1,7 @@
 // Where the panel starts: get the state, bring each part to life, and redraw every part
 // whenever the state changes.
 
+import { asked } from './asked.js';
 import { arrival, snapshot } from './data/mock.js';
 import { firstState } from './data/source.js';
 import { inStep } from './data/step.js';
@@ -20,14 +21,14 @@ import { mountUsage } from './views/usage.js';
 const DEMO_PACE = 9;
 
 const now = () => Date.now() / 1000;
-const options = new URLSearchParams(location.search);
+const options = asked();
 const inner = (name) => document.querySelector(`#view-${name} .view-in`);
 
 /** Let made-up replies arrive one by one, then stop. */
 function demonstrate(store) {
   let index = 0;
   const timer = setInterval(() => {
-    const reply = arrival(index++, now());
+    const reply = arrival(index++, now(), store.get().settings.language);
     if (reply) store.set((state) => receive(state, reply));
     else clearInterval(timer);
   }, DEMO_PACE * 1000);
@@ -41,7 +42,7 @@ window.agentInbox = { receive: (raw) => { waiting = raw; } };
 async function start() {
   if (hosted()) document.documentElement.dataset.host = 'window';
   const { state: first, live, whole } = await firstState({
-    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now()),
+    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now(), options.get('lang')),
   });
   // Starting in rich motion is for looking at made-up data; with the real records the saved setting stands.
   const store = createStore(!live && options.get('motion') === 'rich' ? withSettings(first, { motion: 'rich' }) : first);
