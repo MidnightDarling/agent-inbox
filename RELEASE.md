@@ -1,10 +1,10 @@
-# Releasing Agent Inbox
+# Releasing Howlbox
 
-How a version of this fork is numbered, what has to be true before it goes out, and who publishes it.
+How a version of Howlbox is numbered, what has to be true before it goes out, and who publishes it.
 
 **Alice publishes.** Agents prepare everything up to a draft: the release pull request, the builds, the checksums, the release notes. Creating the tag and publishing the release on GitHub is Alice's step, or an agent's only after her explicit yes for that one release.
 
-This fork has not published a release yet. Its first one is planned as `v1.0.0`.
+Howlbox has not published a release yet. Its first one is planned as `v1.0.0`.
 
 ## Version numbers
 
@@ -17,7 +17,7 @@ Versions are `MAJOR.MINOR.PATCH` and the tag is the version with a `v` in front,
 | PATCH | Something that was wrong is put right | Fixes, wording, performance |
 
 - A release candidate is tagged `v1.0.0-rc.1`, `v1.0.0-rc.2` and so on, and is marked as a pre-release.
-- Ming's upstream releases are numbered `v0.1.0` to `v0.7.5`. This fork starts at `v1.0.0` and never uses a `v0` number, so a version always tells which line it belongs to.
+- Ming's releases of Agent Inbox are numbered `v0.1.0` to `v0.7.5`. Howlbox starts at `v1.0.0` and never uses a `v0` number, so a version always tells which of the two it belongs to.
 - The number is written in one place, `VERSION` in `alerts.py`; the settings window, the web panel and the Windows build all read it from there. It must be three plain numbers, because the Windows build turns it into the executable's file version. A release candidate keeps the plain number there and carries `-rc.N` only in its tag.
 
 ## What a release contains
@@ -27,7 +27,7 @@ Versions are `MAJOR.MINOR.PATCH` and the tag is the version with a `v` in front,
 | Windows x64 | `AgentInbox.exe` and `AgentInbox.exe.sha256` | Built by the [Windows workflow](.github/workflows/windows.yml), which is started by hand |
 | macOS | A packaged app and its checksum file | Not built yet; packaging and a macOS workflow are planned |
 
-Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
+The file names are today's; the program has not been renamed yet. Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
 Until the macOS build and workflow exist, steps 2, 6 and 7 below cannot be completed for macOS, so no release can be published by this checklist yet.
 

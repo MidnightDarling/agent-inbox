@@ -1,8 +1,15 @@
-# Contributing to Agent Inbox
+# Contributing to Howlbox
 
 How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
 
-This repository is `MidnightDarling/agent-inbox`, a fork of Ming's [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
+Howlbox is our version of Ming's Agent Inbox. This repository is `MidnightDarling/agent-inbox`, a fork of his [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
+
+## Names
+
+- Our version is called **Howlbox**. The project it grew from is Ming's **Agent Inbox**, and that name stays his. Howlbox is an independent fork: wherever the two could be confused, say so, and credit Agent Inbox and its author plainly.
+- `LICENSE` keeps Ming's original copyright line.
+- The renaming has not happened yet. The repository is still `MidnightDarling/agent-inbox`, and the program, its data folder and its Windows build still carry the name Agent Inbox. What is renamed, and when, is settled in the restructure described under [Repository layout](#repository-layout), not before it. Until then call each thing by the name it has today.
+- A change sent to Ming carries none of the new name.
 
 ## Product rules
 
@@ -45,7 +52,7 @@ Until the move lands, put a new file beside its neighbours as they are today: a 
 ├── CONTRIBUTING.md  CHANGELOG.md  RELEASE.md
 ├── CLAUDE.md  AGENTS.md  GEMINI.md
 ├── pyproject.toml
-├── src/<package>/   shared readers and platform layer
+├── src/howlbox/     shared readers and platform layer
 ├── panel/           the web panel, the main interface
 ├── legacy/          Ming's Qt panel
 ├── tests/           tests of the shared package and of the Qt panel
@@ -56,7 +63,7 @@ Until the move lands, put a new file beside its neighbours as they are today: a 
 └── licenses/        third-party license texts
 ```
 
-`COLOPHON.md`, `AGENTS.md` and `pyproject.toml` do not exist yet. `<package>` waits for the project's public name, which is not decided. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
+`COLOPHON.md`, `AGENTS.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
 
 The rules behind the tree:
 
@@ -122,7 +129,7 @@ What to know about them:
 ## Pull requests and review
 
 - Open pull requests against `main` of this fork, one topic each. A pull request that builds on an unmerged one names that branch as its base and says so.
-- The description says what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
+- The description follows the [pull request template](.github/pull_request_template.md): what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
 - Documents change in the same pull request as the code they describe, and anything a user would notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 - A new dependency is pinned to an exact version, limited to its platform with a marker when only one platform needs it, and added to `THIRD_PARTY.md` in the same pull request.
 - A pull request that changes behaviour needs an approving review from someone who did not write it, another agent or Alice. Documents and gallery pieces can go in without one when Alice says so.
@@ -147,7 +154,7 @@ Ming's repository keeps its own layout, and this fork's tree no longer matches i
    git switch -c claude/<topic> upstream/main
    ```
 
-4. Bring over only the commits that belong to the change, in his layout and style, and run his test command there:
+4. Bring over only the commits that belong to the change, in his layout and style and without the name Howlbox, and run his test command there:
 
    ```bash
    .venv/bin/python -B -m unittest

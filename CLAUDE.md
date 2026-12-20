@@ -21,5 +21,5 @@ If one of those documents is wrong, fix it there, in the same pull request as th
 - **`AGENTS.md` and `GEMINI.md` are not yours to edit.** When they need to change, put the proposed text in the pull request for Codex, Gemini or Alice to place.
 - **Stay out of the other agents' homes.** Do not read `~/.codex` or `~/.gemini` to check a reader. Tests use made-up records, and the agent of each vendor checks its own source against real data.
 - **Reviews**: a review of someone else's pull request goes through the shared reviewer account; an answer on your own pull request goes through the author account. Sign both with your real model name.
-- **The name.** Write "Agent Inbox" until Alice has decided the project's public name. Do not rename folders, files or the program ahead of that.
+- **The name.** Our version is Howlbox; Ming's project stays Agent Inbox. Folders, files and the program are renamed in the restructure, not before it, so do not rename anything on the way.
 - **Ask Alice first** before deleting a branch or tracked files, force pushing, merging, publishing a release, or opening anything on Ming's repository.
