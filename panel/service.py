@@ -157,16 +157,19 @@ class Service(Kept):
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
 
+        Whether it is connected is what the settings' file says now: another panel may have disconnected it.
         Allowing an app that is allowed already changes nothing, so it cannot bring the next question forward.
         """
         if not isinstance(name, str) or name not in IDS or IDS.index(name) not in self._asking:
             raise ValueError("not an app that asks for its usage")
         app = IDS.index(name)
-        with self._lock:
-            if not _connected(self._prefs)[app] or not self._able(app):
+        able = self._able(app)
+
+        def alter(prefs):
+            if not able or not _connected(prefs)[app]:
                 raise ValueError("not an app that can be allowed now")
-            if not _allowed(self._prefs)[app]:
-                self._keep(allowing(self._prefs, app))
+            return allowing(prefs, app)
+        self.change(alter)
         return True
 
     def read(self, key):
@@ -186,10 +189,12 @@ class Service(Kept):
         return True
 
     def save(self, settings):
-        """Keep the page's settings, in the panel's own file."""
-        with self._lock:
-            self._keep(merged(self._prefs, settings))
-        return True
+        """Keep what was changed on the page, and answer the page's settings as they are kept now.
+
+        `settings` names only what was changed. The rest stays as the settings' file has it, which may no longer be
+        what the page shows; that is why the page is answered.
+        """
+        return page_settings(self.change(lambda prefs: merged(prefs, settings)))
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""

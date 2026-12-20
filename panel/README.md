@@ -122,6 +122,17 @@ The panel steps aside for the hall and is back when you leave it. Pieces hang on
 
 Nothing moves in the hall once a piece has come to rest.
 
+## Settings
+
+The settings are one file in the data folder, `panel.json`, beside the old panel's `settings.json`, which is read once and never written. More than one panel can be open on the same folder, so no panel writes a copy it read earlier:
+
+- Every write (the setup view, keeping the window on top, letting an app ask its vendor, the first run) reads the file as it is at that moment, changes only what it is about, and writes the file whole. An app that one panel disconnected is not connected again, or allowed to ask its vendor again, by what another one writes.
+- The page sends only the settings that were changed on it, and is answered with all of them as they are kept now, which it then shows.
+- The lock on an empty file, `panel.lock`, is held from the reading to the writing, so that panels take turns. A panel waits for it for one second at most. If it still cannot be had, that is noted in `panel.log` and the write goes ahead without it; the file is then looked at once more just before it is written, and read again if it has changed.
+- A file that is there and cannot be read is left as it is, and the write fails.
+
+A panel that is already running goes by what another one wrote from its own next write, or from its next start.
+
 ## Motion
 
 Economy is the default: nothing moves while the panel is idle. Motion answers an event (a reply arrives, the pointer, a switch) and stops. Rich adds what keeps moving; all of it lives in `styles/motion-rich.css`, scoped to that setting. Everything holds while the panel is not on screen, and the system's "reduce motion" setting turns all motion off. `tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
@@ -148,10 +159,11 @@ The existing Qt panel uses about 61 MB.
 - `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
 - `panel_wake.py`: the wake screen's window. `wake/`: its page; `score.js` decides when each character appears, `draw.js` draws it, `play.js` plays the piece.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
+- `panel_keeping.py`: keeping them in `panel.json`; see [Settings](#settings).
 - `panel_links.py`: opening a reply's conversation in its own app.
 - `panel_shapes.py`: records in the shapes the page draws. `panel_asking.py`: usage that a vendor's own tool has to be asked for, only after the user allowed it.
-- `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged, and keeps the panel's settings in `panel.json` beside the old panel's `settings.json`, which it reads once and never writes.
-- `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
+- `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged.
+- `scripts/data/adopt.js`: checks what the window hands over before the page uses it. `scripts/data/keeping.js`: sends back the settings that were changed.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).

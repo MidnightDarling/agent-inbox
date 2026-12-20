@@ -58,6 +58,7 @@ Everything Howlbox keeps is in one folder:
 | --- | --- |
 | `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. Read replies beyond the newest 100 of an app are dropped; unread ones are kept |
 | `panel.json`, `settings.json` | Your settings, for the web panel and the Qt panel |
+| `panel.lock` | Web panel only: always empty. It is held for a moment while the settings are written, so that two open panels do not write them at once |
 | `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |
 | `wake-last.txt` | Web panel only: the name of the piece the wake screen showed last |
 | `first-run-seen.txt` | Web panel only: a note that its first run was seen |

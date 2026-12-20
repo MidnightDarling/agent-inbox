@@ -8,7 +8,7 @@ The project can also read how much of your subscription you have used. The figur
 | --- | --- | --- | --- |
 | Claude | 5 hours, week | The usage history that Claude desktop saves. It can be a day or more behind and has no reset times. Command-line Claude Code can pass on newer figures with reset times through its status line. | No |
 | GPT | 5 hours, week | The limits that Codex writes to its local session logs, as of its latest reply. | No |
-| Antigravity | 5 hours, week | Google’s own `agy usage --json`, if the tool is installed. | Yes, only after you allow it, and at most every ten minutes |
+| Antigravity | 5 hours, week | Google’s own `agy usage --json`, if the tool is installed. | Yes, only after you allow it: once each time the panel starts, then at most every ten minutes |
 
 Reading Claude and GPT usage opens no login or token. Agent Inbox never sees the login that `agy` uses. Once a Claude or GPT figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model isn’t included. Kimi, ZCode, Hermes and Grok aren’t covered yet.
 

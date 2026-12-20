@@ -135,7 +135,7 @@ class Bridge:
         return self._service.open(key) if self._service else None
 
     def save(self, settings):
-        """Keep the page's settings."""
+        """Keep what was changed in the page's settings, and answer them as they are kept now."""
         return self._service.save(settings) if self._service else None
 
     def allow(self, app):
