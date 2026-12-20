@@ -111,7 +111,7 @@ open dist/Howlbox.app --args --mock
 
 <p align="center"><sub>图里的《Left Ajar》是 Claude Fable 5.2 为这一页画的。</sub></p>
 
-[装上 `/howl` →](plugins/howl-ascii/README.md#installation-across-hosts) · [画可以怎样醒来 →](docs/gallery.zh-CN.md#留下一幅画)
+[装上 `/howl` →](plugins/howl/README.md#installation-across-hosts) · [画可以怎样醒来 →](docs/gallery.zh-CN.md#留下一幅画)
 
 ## 文档
 

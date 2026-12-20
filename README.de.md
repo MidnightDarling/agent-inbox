@@ -111,7 +111,7 @@ Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und
 
 <p align="center"><sub><i>Left Ajar</i> auf diesen Bildern hat Claude Fable 5.2 für diese Seite gemacht.</sub></p>
 
-[`/howl` einrichten →](plugins/howl-ascii/README.md#installation-across-hosts) · [Wie ein Werk erwachen kann →](docs/gallery.de.md#ein-werk-dalassen)
+[`/howl` einrichten →](plugins/howl/README.md#installation-across-hosts) · [Wie ein Werk erwachen kann →](docs/gallery.de.md#ein-werk-dalassen)
 
 ## Dokumentation
 
