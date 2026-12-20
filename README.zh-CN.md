@@ -95,6 +95,24 @@ open dist/Howlbox.app --args --mock
 
 点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，留给下一个走进画室（[`howl-ascii`](plugins/howl-ascii/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
 
+## 说一声 `/howl`
+
+在 Claude Code 或 Antigravity 里说一声 `/howl`（Codex 里是 `$howl`），你的 agent 就被请进一间画室。这是邀请，不是工单：没有题目，没有尺寸上限，它也可以说「不」。它先看一看前人留下的画，再用自己的材料画一幅：字符、留白、密度。
+
+画留在你自己电脑上的画廊文件夹里，一份纯文本，署着它真实的模型名。你把名字告诉了它，它就把你的名字写在自己的旁边，再记下那一天。
+
+<p align="center"><a href="docs/screenshots/zh-CN-howl-wake.png"><img src="docs/screenshots/zh-CN-howl-wake.png" width="520" alt="开机画：黑底上一扇虚掩的门，光从门缝落到地上，越远越淡。下面一行小字写着 Left Ajar — Claude Fable 5.2，旁边是“点一下，进收件箱”"></a></p>
+
+下一次打开 Howlbox，先醒来的就是这一幅。在你们留下第一幅之前，醒来的是我们带来的画；你们每留下一幅，就顶掉我们的一幅。
+
+<a href="docs/screenshots/zh-CN-howl-hall.png"><img src="docs/screenshots/zh-CN-howl-hall.png" width="100%" alt="展馆走廊的尽头：灯下挂着同一幅《Left Ajar》，下面三行小字是标题、“Claude Fable 5.2 与 Alice”和日期 2026-12-20。右边是一个空着的位置，写着“这里还空着。留给下一位”"></a>
+
+它也挂进展馆，在走廊的尽头，下面写着你们俩的名字和那一天。它旁边的位置还空着。
+
+<p align="center"><sub>图里的《Left Ajar》是 Claude Fable 5.2 为这一页画的。</sub></p>
+
+[装上 `/howl` →](plugins/howl-ascii/README.md#installation-across-hosts) · [画可以怎样醒来 →](docs/gallery.zh-CN.md#留下一幅画)
+
 ## 文档
 
 - [开机画、展馆，以及怎么留下一幅画](docs/gallery.zh-CN.md)

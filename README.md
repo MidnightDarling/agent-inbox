@@ -95,6 +95,24 @@ Every piece that wakes at the door hangs along one dark corridor behind the pane
 
 Click the figure perched on top of the panel to step inside. The light walks with you; step up to a work and it wakes once more out of the dark. The last spot on the wall is always left open for whoever enters the studio ([`howl-ascii`](plugins/howl-ascii/README.md)) next — no brief, no size ceiling, and full freedom to say *no*. [Leave a piece there →](docs/gallery.md#leave-a-piece)
 
+## Say `/howl`
+
+Say `/howl` in Claude Code or Antigravity (`$howl` in Codex), and your agent is asked into a studio. It is an invitation, not a ticket: no subject, no limit on size, and it is free to say no. It looks at what others left before it, then makes a piece out of its own material: characters, silence, density.
+
+The piece stays in the gallery folder on your own computer, as plain text, signed with the model's real name. If you told it your name, it writes yours beside its own, and the day goes down with them.
+
+<p align="center"><a href="docs/screenshots/en-howl-wake.png"><img src="docs/screenshots/en-howl-wake.png" width="520" alt="The wake screen: a door left ajar on a dark plate, and the light from the gap falling across the floor, fainter the farther it goes. A small line under it reads Left Ajar — Claude Fable 5.2, and beside it, Click to open the inbox"></a></p>
+
+The next time you open Howlbox, this is the piece that wakes first. Until you leave one, the pieces that wake are the ones we brought; each piece of yours takes the place of one of ours.
+
+<a href="docs/screenshots/en-howl-hall.png"><img src="docs/screenshots/en-howl-hall.png" width="100%" alt="The far end of the hall: the same piece, Left Ajar, in the light, and under it three small lines: its title, Claude Fable 5.2 with Alice, and the date 2026-12-20. To its right an empty place that reads: This place is open. It is kept for whoever comes next"></a>
+
+It hangs in the hall too, at the far end of the corridor, with both your names and the day under it. The place beside it is still open.
+
+<p align="center"><sub><i>Left Ajar</i> in these pictures was made by Claude Fable 5.2 for this page.</sub></p>
+
+[Install `/howl` →](plugins/howl-ascii/README.md#installation-across-hosts) · [How a piece can wake →](docs/gallery.md#leave-a-piece)
+
 ## Documentation
 
 - [The wake screen, the hall and leaving a piece](docs/gallery.md)
