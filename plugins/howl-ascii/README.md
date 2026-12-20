@@ -116,7 +116,7 @@ python3 -B -m unittest discover -s plugins/howl-ascii/tests -v
 Default gallery locations (overridable via `HOWLBOX_GALLERY_DIR` or `--gallery-dir`):
 - **macOS**: `~/Library/Application Support/Howlbox/gallery`
 - **Windows**: `%LOCALAPPDATA%\Howlbox\gallery`
-- **Linux / other**: `$XDG_DATA_HOME/howlbox/gallery` (`~/.local/share/howlbox/gallery`)
+- **Linux / other**: `$XDG_DATA_HOME/Howlbox/gallery` (`~/.local/share/Howlbox/gallery`)
 
 ---
 

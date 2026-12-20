@@ -6,10 +6,12 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import panel_gallery as gallery
+
+PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "howl-ascii" / "skills" / "howl-ascii" / "scripts"
 
 
 def text(title="Moon", author="Gemini", body="░▒▓\n▓▒░", extra=""):
@@ -165,6 +167,21 @@ class Added(Folder):
         (self.own / "howlbox" / "gallery").mkdir(parents=True)
         self.assertTrue(gallery.added("linux", share).is_dir(), "the plugin's first name for the folder still counts")
         self.assertEqual(gallery.added("linux", {"XDG_DATA_HOME": "not/whole"}), Path.home() / ".local" / "share" / "Howlbox" / "gallery")
+
+    def test_the_plugin_and_the_panel_agree_on_the_folder(self):
+        with patch.object(sys, "path", [str(PLUGIN), *sys.path]):
+            import howl_gallery
+        share = {"XDG_DATA_HOME": str(self.own), "LOCALAPPDATA": str(self.own)}
+        for made in ((), ("howlbox",), ("howlbox", "Howlbox")):
+            for name in made:
+                (self.own / name / "gallery").mkdir(parents=True, exist_ok=True)
+            for platform in ("linux", "darwin", "win32"):
+                for named in ({}, {gallery.FOLDER: "/tmp/named"}, {"XDG_DATA_HOME": "not/whole"}):
+                    with self.subTest(made=made, platform=platform, named=named), patch.object(sys, "platform", platform), \
+                            patch.dict(os.environ, {**share, **named}):
+                        if gallery.FOLDER not in named:
+                            os.environ.pop(gallery.FOLDER, None)
+                        self.assertEqual(howl_gallery.default_gallery_dir(), gallery.added(platform, os.environ))
 
 
 if __name__ == "__main__":

@@ -50,7 +50,11 @@ def default_gallery_dir() -> Path:
         return Path(local) / "Howlbox" / "gallery"
     xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
     base = Path(xdg_data) if xdg_data and Path(xdg_data).is_absolute() else (Path.home() / ".local" / "share")
-    return base / "howlbox" / "gallery"
+    canonical = base / "Howlbox" / "gallery"
+    legacy_lower = base / "howlbox" / "gallery"
+    if not canonical.exists() and legacy_lower.exists():
+        return legacy_lower
+    return canonical
 
 
 def validate_explicit_slug(slug: str) -> str:
