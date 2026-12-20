@@ -34,7 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 - Neither the history nor the settings carry a version mark, and there is no code that converts an older shape. A change to the shape of either therefore has to bring its own way of reading the old shape, with a test that loads it. If old data cannot be carried over, that is a MAJOR version and the changelog says so.
 - Renaming the program is part of this: a version that keeps its data under a new folder name still has to find what is in the old one.
 
-Where this is not yet true, say so in the release notes. Today: the web panel has not been tried on Windows.
+Where this is not yet true, say so in the release notes. Today: on Windows the web panel has been started from source with made-up data, and no more; real records have not been tried there.
 
 ## A release is a tag
 
