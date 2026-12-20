@@ -1,0 +1,33 @@
+# Security
+
+How to report a security or privacy problem in Howlbox, and what counts as one.
+
+## Which versions get fixes
+
+The latest release. Howlbox has not published a release yet; until it has, fixes go to `main`.
+
+## What counts
+
+Howlbox reads private records on your computer, so a broken promise of [PRIVACY.md](PRIVACY.md) is a security problem here, not an ordinary bug:
+
+- Anything is read from an app you did not connect in the web panel.
+- The panel itself uses the network in any way.
+- Reply text, a login, a token or any other of your data leaves the computer.
+- A vendor is asked for usage without your switch for that app being on.
+- Another app's files are written to, or its saved login is read.
+
+So is anything that lets a record, a file or a link the panel handles make it run a program or reach a file it was not meant to.
+
+These are known and written down, not reports: the installers are not signed, and the data folder is not encrypted, so someone who can already open the files of your user account can read it.
+
+## How to report
+
+Use GitHub's private **Report a vulnerability** form, on the **Security** tab of this repository. Do not put the details into a public issue or pull request.
+
+If the form is not offered there, open an issue that says only that you have a security report, with no details, and wait to be asked for them in private.
+
+Say which version or commit, which system, what you did and what happened. Use made-up records to show it: do not send your database, your transcripts or screenshots of real conversations.
+
+## What to expect
+
+This is a small project, kept by one person with the help of AI agents. There is no bounty and no promised answering time. A confirmed problem is fixed in the next release, named in [CHANGELOG.md](CHANGELOG.md), and credited to you if you want that.

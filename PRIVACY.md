@@ -31,7 +31,7 @@ There are two panels in this repository, and they do not treat your apps the sam
 | An app you untick | Is no longer read | Is hidden, with no sound and no badge, but its records are still read and kept |
 | Usage figures | Shown for the apps you ticked | Not shown |
 
-One thing to know when moving from the Qt panel to the web panel: at its first start the web panel takes over the settings the Qt panel saved, including which apps were ticked there. Those apps count as connected from the start.
+One thing to know when moving from the Qt panel to the web panel: at its first start the web panel takes over the settings the Qt panel saved, including which apps were ticked there. Those apps count as connected from the start. That is on purpose: an upgrade does not make you connect your apps again. Permission to ask a vendor for usage is not taken over; it stays off until you switch it on.
 
 ## Usage figures
 
@@ -74,4 +74,4 @@ When you report or fix a problem, do not attach your database, your transcripts 
 
 ## If this page is wrong
 
-Every sentence here is meant to describe the code as it is. If you find one that does not, that is a bug: please open a pull request that corrects the code or this page. The rules contributors follow to keep it true are in [CONTRIBUTING.md](CONTRIBUTING.md#product-rules).
+Every sentence here is meant to describe the code as it is. If you find one that does not, that is a bug: please open an issue. If the code breaks one of the promises in [In short](#in-short), report it as [SECURITY.md](SECURITY.md) says instead. The rules contributors follow to keep it true are in [CONTRIBUTING.md](CONTRIBUTING.md#product-rules).

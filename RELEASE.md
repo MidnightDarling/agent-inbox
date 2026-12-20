@@ -28,6 +28,9 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 - Both panels, and Agent Inbox, keep their data in the same folder, with the history in `inbox.sqlite` and the Qt panel's settings in `settings.json`. The history has the same two tables it had in Agent Inbox v0.7.5.
 - The web panel opens that same history. It reads `settings.json` once, at its first start, never writes it, and keeps its own settings in `panel.json` beside it.
+- An upgrade never asks the user to connect their apps again. What was connected stays connected, also for someone coming from the Qt panel: the web panel takes over which apps were shown there when it reads `settings.json` at its first start.
+- Only a major change in what is read from an app, or in how it is read, asks again, and then only for the app it concerns, never for all of them.
+- Permission to ask a vendor for usage is separate. It is never taken over or assumed: it stays off until the user switches it on for that app, and the Qt panel's settings hold no such permission.
 - Neither the history nor the settings carry a version mark, and there is no code that converts an older shape. A change to the shape of either therefore has to bring its own way of reading the old shape, with a test that loads it. If old data cannot be carried over, that is a MAJOR version and the changelog says so.
 - Renaming the program is part of this: a version that keeps its data under a new folder name still has to find what is in the old one.
 
@@ -87,6 +90,7 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
 
   The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. For Windows the command is in the README under [Download verification](README.md#download-verification).
 - **An upgrade keeps what was there.** Started over the data of the previous version, and over the data of Ming's Agent Inbox, it shows the same history, the same read and unread replies and the same settings.
+- **Connected apps stay connected.** After the upgrade no app has to be connected again, and no vendor is asked for usage that was not switched on before.
 - **A first start is clean.** With no data folder, the web panel starts and reads nothing until an app is ticked.
 - **The other system still works.** Whatever was changed for one system has been tried on the other.
 - **The documents show this version.** The screenshots are of this version, and [PRIVACY.md](PRIVACY.md) is still true of it.

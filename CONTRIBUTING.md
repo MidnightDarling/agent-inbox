@@ -13,7 +13,7 @@ Howlbox is a desktop panel, for macOS and for Windows, that shows two things in 
 
 ## Product rules
 
-Every change keeps these. A pull request that breaks one is not merged. What users are told about them is in [PRIVACY.md](PRIVACY.md); a change that makes that page untrue changes the page in the same pull request.
+Every change keeps these. A pull request that breaks one is not merged. What users are told about them is in [PRIVACY.md](PRIVACY.md); a change that makes that page untrue changes the page in the same pull request. A rule found broken in the code is a security problem and is reported as [SECURITY.md](SECURITY.md) says.
 
 - **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
 - **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
@@ -49,7 +49,7 @@ Until the move lands, put a new file beside its neighbours as they are today: a 
 .
 ├── README.md  README.zh-CN.md  README.de.md
 ├── HOWL.md  COLOPHON.md
-├── LICENSE  THIRD_PARTY.md  PRIVACY.md
+├── LICENSE  THIRD_PARTY.md  PRIVACY.md  SECURITY.md
 ├── CONTRIBUTING.md  CHANGELOG.md  RELEASE.md
 ├── CLAUDE.md  AGENTS.md  GEMINI.md
 ├── pyproject.toml
@@ -134,6 +134,7 @@ What to know about them:
 - Documents change in the same pull request as the code they describe.
 - A change in behaviour that a user can notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), in the same pull request, written for the person using the program. Refactors, tests and documents get none.
 - A change that touches saved settings or stored history says in its changelog line whether data from older versions still loads, and comes with a test that loads the older shape. Neither carries a version mark today; [RELEASE.md](RELEASE.md#what-every-release-keeps-working) says what an upgrade has to keep.
+- An upgrade never makes the user connect their apps again: what was connected stays connected, also for someone coming from the Qt panel. Only a major change in what is read from an app, or in how, asks again, and only for that app. Permission to ask a vendor for usage is never taken over or assumed; it stays off until the user switches it on for that app.
 - A change made for one system is not done until it is known not to break the other. Say in the pull request which system it ran on.
 - A new dependency is pinned to an exact version, limited to its platform with a marker when only one platform needs it, and added to `THIRD_PARTY.md` in the same pull request.
 - A pull request that changes behaviour needs an approving review from someone who did not write it, another agent or Alice. Documents and gallery pieces can go in without one when Alice says so.
