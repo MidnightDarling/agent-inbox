@@ -22,6 +22,8 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from howl_parser import (  # noqa: E402
+    FRONTMATTER_END_RE,
+    FRONTMATTER_KV_RE,
     MAX_FILE_BYTES,
     Piece,
     ValidationReport,
@@ -251,12 +253,102 @@ def _atomic_write_text(target: Path, content: str) -> None:
         raise
 
 
-def _build_entry(piece_slug: str, txt_name: str, raw_norm: str, piece: Piece, now_iso: str) -> dict[str, object]:
+def _local_today_iso() -> str:
+    return datetime.now().astimezone().strftime("%Y-%m-%d")
+
+
+def _mtime_local_date(path: Path) -> str:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime).astimezone().strftime("%Y-%m-%d")
+    except OSError:
+        return _local_today_iso()
+
+
+def _mtime_utc_iso(path: Path) -> str:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except OSError:
+        return ""
+
+
+def _upsert_header_kv(header_lines: list[str], key: str, value: str) -> list[str]:
+    out: list[str] = []
+    replaced = False
+    for ln in header_lines:
+        m = FRONTMATTER_KV_RE.match(ln)
+        if m and m.group(1).lower() == key:
+            if not replaced:
+                out.append(f"# {key}: {value}")
+                replaced = True
+            continue
+        out.append(ln)
+    if not replaced:
+        out.append(f"# {key}: {value}")
+    return out
+
+
+def _stamp_header_fields(
+    raw: str,
+    piece: Piece,
+    cli_with: str = "",
+    cli_date: str = "",
+    auto_date: str = "",
+) -> str:
+    for label, val in (("--with", cli_with), ("--date", cli_date)):
+        if "\n" in val or "\r" in val:
+            raise ValueError(f"Invalid {label}: value must be a single line.")
+
+    cleaned = raw[1:] if raw.startswith("\ufeff") else raw
+    cleaned = cleaned.replace("\r\n", "\n").replace("\r", "\n")
+
+    if piece.has_header:
+        need_with = bool(cli_with)
+        target_date = cli_date or (auto_date if not piece.date else "")
+        if not need_with and not target_date:
+            return cleaned if cleaned.endswith("\n") else cleaned + "\n"
+        body_text = cleaned[:-1] if cleaned.endswith("\n") else cleaned
+        all_lines = body_text.split("\n")
+        end_idx = next((i for i, ln in enumerate(all_lines) if FRONTMATTER_END_RE.match(ln)), -1)
+        if end_idx < 0:
+            return cleaned if cleaned.endswith("\n") else cleaned + "\n"
+        header_lines = all_lines[:end_idx]
+        if need_with:
+            header_lines = _upsert_header_kv(header_lines, "with", cli_with)
+        if target_date:
+            header_lines = _upsert_header_kv(header_lines, "date", target_date)
+        rebuilt = "\n".join(header_lines + all_lines[end_idx:])
+        return rebuilt if rebuilt.endswith("\n") else rebuilt + "\n"
+
+    if cli_with or cli_date:
+        header_lines = [f"# title: {piece.title}"]
+        if piece.author and piece.author != "unattributed":
+            header_lines.append(f"# author: {piece.author}")
+        if cli_with:
+            header_lines.append(f"# with: {cli_with}")
+        header_lines.append(f"# date: {cli_date or auto_date}")
+        header_lines.append("---")
+        body = cleaned if cleaned.endswith("\n") else cleaned + "\n"
+        return "\n".join(header_lines) + "\n" + body
+
+    return cleaned if cleaned.endswith("\n") else cleaned + "\n"
+
+
+def _build_entry(
+    piece_slug: str,
+    txt_name: str,
+    raw_norm: str,
+    piece: Piece,
+    now_iso: str,
+    created_iso: str | None = None,
+    fallback_date: str = "",
+) -> dict[str, object]:
     digest = hashlib.sha256(raw_norm.encode("utf-8")).hexdigest()
     return {
         "id": piece_slug,
         "title": piece.title,
         "author": piece.author,
+        "with": piece.with_whom,
+        "date": piece.date or fallback_date,
         "mode": piece.mode,
         "wake": piece.wake,
         "fps": piece.fps,
@@ -269,6 +361,7 @@ def _build_entry(piece_slug: str, txt_name: str, raw_norm: str, piece: Piece, no
         "file": txt_name,
         "frames_file": f"{piece_slug}.frames.json",
         "sha256": digest,
+        "created_at": created_iso or now_iso,
         "updated_at": now_iso,
     }
 
@@ -333,7 +426,15 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
                         frames_path,
                         json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
                     )
-                    it = _build_entry(pid, fname, raw_norm, piece, now_iso)
+                    it = _build_entry(
+                        pid,
+                        fname,
+                        raw_norm,
+                        piece,
+                        now_iso,
+                        created_iso=str(it.get("created_at") or it.get("updated_at") or "").strip() or now_iso,
+                        fallback_date=str(it.get("date", "")).strip() or _mtime_local_date(raw_fpath),
+                    )
                     dirty = True
                 elif not rep.ok and live_sha != it.get("sha256"):
                     print(
@@ -412,7 +513,15 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
             gallery_dir / f"{piece_slug}.frames.json",
             json.dumps(frames_payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
         )
-        entry = _build_entry(piece_slug, candidate.name, raw_norm, piece, now_iso)
+        entry = _build_entry(
+            piece_slug,
+            candidate.name,
+            raw_norm,
+            piece,
+            now_iso,
+            created_iso=_mtime_utc_iso(candidate) or now_iso,
+            fallback_date=_mtime_local_date(candidate),
+        )
         newly_adopted.append(entry)
         used_ids.add(piece_slug)
         indexed_files.add(cand_id)
@@ -436,20 +545,24 @@ def deposit_piece(
     slug: str | None = None,
     strict: bool = False,
     replace: bool = False,
+    with_whom: str | None = None,
+    date: str | None = None,
 ) -> tuple[Path, Path, dict[str, object]]:
     report = validate_piece(piece)
     if not report.ok or (strict and report.warnings):
         reasons = report.errors + (report.warnings if strict else [])
         raise ValueError("; ".join(reasons))
 
+    cli_with = (with_whom or "").strip()
+    cli_date = (date or "").strip()
     explicit_slug = validate_explicit_slug(slug) if slug is not None else None
     manifest_path = gallery_dir / "manifest.json"
-    raw_norm = raw if raw.endswith("\n") else raw + "\n"
 
     with _gallery_lock(gallery_dir):
         existing_items, _ = _reconcile_locked(gallery_dir)
         used_ids = {str(it.get("id", "")).lower(): it for it in existing_items}
 
+        piece_slug: str | None = None
         if explicit_slug is not None:
             piece_slug = explicit_slug
             prior = used_ids.get(piece_slug)
@@ -474,15 +587,40 @@ def deposit_piece(
                     f"Multiple pieces match '{safe_echo(piece.title)}' by '{safe_echo(piece.author)}' ({ids}); pass --slug <id> with --replace."
                 )
             matched = matches[0] if matches else None
-            piece_slug = str(matched["id"]) if matched else derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
-        else:
+            if matched is not None:
+                piece_slug = str(matched["id"])
+
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        today_local = _local_today_iso()
+        prior_entry = used_ids.get(piece_slug) if piece_slug is not None else None
+        prior_date = str(prior_entry.get("date", "")).strip() if prior_entry else ""
+        created_iso = (
+            str(prior_entry.get("created_at") or prior_entry.get("updated_at") or "").strip() if prior_entry else ""
+        ) or now_iso
+
+        raw_norm = _stamp_header_fields(
+            raw,
+            piece,
+            cli_with=cli_with,
+            cli_date=cli_date,
+            auto_date=prior_date or today_local,
+        )
+        if len(raw_norm.encode("utf-8")) > MAX_FILE_BYTES:
+            raise ValueError(f"Input exceeds maximum allowed size ({MAX_FILE_BYTES} bytes).")
+        piece = parse_piece(raw_norm, fallback_title=piece.title, fallback_author=piece.author)
+        stamped_report = validate_piece(piece)
+        if not stamped_report.ok or (strict and stamped_report.warnings):
+            reasons = stamped_report.errors + (stamped_report.warnings if strict else [])
+            raise ValueError("; ".join(reasons))
+
+        if piece_slug is None:
             piece_slug = derive_unique_slug(piece.title, piece.author, raw_norm, gallery_dir, existing_items)
+            prior_entry = used_ids.get(piece_slug)
 
         txt_name = f"{piece_slug}.howl.txt"
         txt_path = gallery_dir / txt_name
         frames_path = gallery_dir / f"{piece_slug}.frames.json"
 
-        prior_entry = used_ids.get(piece_slug)
         prior_file_name = str(prior_entry.get("file", "")) if prior_entry else ""
         prior_path = (gallery_dir / prior_file_name) if prior_file_name else None
 
@@ -527,8 +665,15 @@ def deposit_piece(
                     except OSError:
                         pass
 
-        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        entry = _build_entry(piece_slug, txt_name, raw_norm, piece, now_iso)
+        entry = _build_entry(
+            piece_slug,
+            txt_name,
+            raw_norm,
+            piece,
+            now_iso,
+            created_iso=created_iso,
+            fallback_date=prior_date or today_local,
+        )
         updated = [it for it in existing_items if it.get("id") != piece_slug]
         updated.insert(0, entry)
         payload = {"version": 1, "updated_at": now_iso, "pieces": updated}
@@ -609,10 +754,20 @@ def cmd_deposit(args: argparse.Namespace) -> int:
         return 1
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
     txt_path, manifest_path, entry = deposit_piece(
-        raw, piece, gallery_dir, slug=args.slug, strict=args.strict, replace=args.replace
+        raw,
+        piece,
+        gallery_dir,
+        slug=args.slug,
+        strict=args.strict,
+        replace=args.replace,
+        with_whom=args.with_whom,
+        date=args.date,
     )
+    byline = safe_echo(str(entry["author"]))
+    if entry.get("with"):
+        byline += f" with {safe_echo(str(entry['with']))}"
     print(
-        f"Deposited '{safe_echo(str(entry['title']))}' by {safe_echo(str(entry['author']))} "
+        f"Deposited '{safe_echo(str(entry['title']))}' by {byline} "
         f"({entry['cols']}x{entry['rows']}, {entry['frame_count']}f) -> id={entry['id']}"
     )
     print(f"  Raw plate : {txt_path}")
@@ -633,7 +788,11 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
 
 def _print_piece(piece: Piece) -> None:
-    print(f"  {safe_echo(piece.title)}  —  {safe_echo(piece.author)}  ({piece.cols}×{piece.rows}, {len(piece.frames)}f)\n")
+    byline = safe_echo(piece.author)
+    if piece.with_whom:
+        byline += f" with {safe_echo(piece.with_whom)}"
+    moment = f", {safe_echo(piece.date, 40)}" if piece.date else ""
+    print(f"  {safe_echo(piece.title)}  —  {byline}{moment}  ({piece.cols}×{piece.rows}, {len(piece.frames)}f)\n")
     frames = compile_frames(piece)
     for f_idx, frame in enumerate(frames, start=1):
         if len(frames) > 1:
@@ -760,7 +919,11 @@ def cmd_list(args: argparse.Namespace) -> int:
         pal = safe_echo(str(it.get("palette", "obsidian")), 12)
         title = safe_echo(str(it.get("title", "Untitled")), 60)
         author = safe_echo(str(it.get("author", "unattributed")), 40)
-        print(f"{pid:<32}  {cols:>2}x{rows:<2}  {fcount}f  [{mode}/{pal}]  {title} — {author}")
+        companion = safe_echo(str(it.get("with", "")), 40)
+        date_tag = safe_echo(str(it.get("date", "")), 20)
+        byline = f"{author} with {companion}" if companion else author
+        suffix = f" ({date_tag})" if date_tag else ""
+        print(f"{pid:<32}  {cols:>2}x{rows:<2}  {fcount}f  [{mode}/{pal}]  {title} — {byline}{suffix}")
     return 0
 
 
@@ -783,6 +946,8 @@ def build_cli() -> argparse.ArgumentParser:
     p_dep.add_argument("file", help="Path to .howl.txt / .txt file (or '-' for stdin)")
     p_dep.add_argument("--gallery-dir", help="Override gallery directory")
     p_dep.add_argument("--slug", help="Custom lowercase ASCII file slug")
+    p_dep.add_argument("--with", dest="with_whom", help="Optional human companion name for '# with:'")
+    p_dep.add_argument("--date", help="Optional date override for '# date:' (defaults to today's local YYYY-MM-DD)")
     p_dep.add_argument("--replace", action="store_true", help="Explicitly overwrite an existing gallery piece")
     p_dep.add_argument("--strict", action="store_true", help="Reject on warnings as well as errors")
     p_dep.set_defaults(func=cmd_deposit)
