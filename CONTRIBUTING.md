@@ -26,7 +26,7 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 ## Repository layout
 
-The layout has been moved (tracked by the maintainers as HCG88-22), in steps that only moved files and changed no behaviour. No code, test or script is left in the root. One step is still to come: `src/howlbox/` is a folder on the search path, not yet a package. This section says where things are today and what the tree is meant to be.
+The layout has been moved (tracked by the maintainers as HCG88-22), in steps that only moved files. What the programs do stayed the same. What changed is every path that a person typed into their own settings, such as the status line command for usage or a Qt panel set to start at sign-in; the changelog names each one. No code, test or script is left in the root. One step is still to come: `src/howlbox/` is a folder on the search path, not yet a package. This section says where things are today and what the tree is meant to be.
 
 ### Where things are today
 
