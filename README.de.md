@@ -35,7 +35,7 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Fenster un
 
 - **Alle Antworten an einem Ort.** Sieben Apps, nach Gesprächen geordnet. Öffne eine Antwort, um zu sehen, welche Schritte der Agent gemacht hat.
 - **Was von deinem Abo übrig ist.** Die Nutzung von Claude, GPT und Antigravity, mit einer Warnung, wenn ein Limit nicht bis zum Zurücksetzen reicht.
-- **Deine Daten bleiben bei dir.** Gelesen wird nur, was deine Apps ohnehin auf deinem Computer speichern, und nur bei den Apps, die du ankreuzt. Du brauchst weder ein Konto noch einen API-Schlüssel, und niemandem wird etwas gemeldet. Nur die Nutzung von Antigravity braucht das Internet: Googles eigenes Werkzeug fragt sie ab, und erst, wenn du es erlaubst.
+- **Deine Daten bleiben bei dir.** Gelesen wird nur, was deine Apps ohnehin auf deinem Computer speichern. Das neue Panel liest nur die Apps, die du ankreuzt. Du brauchst weder ein Konto noch einen API-Schlüssel, und niemandem wird etwas gemeldet. Nur die Nutzung von Antigravity braucht das Internet: Googles eigenes Werkzeug fragt sie ab, und erst, wenn du es erlaubst.
 - **Ruhig.** Das Panel nimmt dir nie die Tastatur weg. In der Grundeinstellung bewegt sich nichts, solange nichts passiert.
 - **Kunst an der Tür.** Bei jedem Öffnen erwacht zuerst ein Bild aus Schriftzeichen, dann der Posteingang.
 

@@ -35,7 +35,7 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 
 - **Every reply in one place.** Seven apps, grouped by conversation. Open a reply to see the steps the agent took.
 - **What is left of your plan.** Usage for Claude, GPT and Antigravity, with a warning when a limit will run out before it resets.
-- **Yours stays with you.** It reads the records your apps already keep on your computer, and only those of the apps you tick. It needs no account and no API key, and it reports nothing to anyone. Only Antigravity’s usage needs the internet: Google’s own tool asks for it, and only after you allow that.
+- **Yours stays with you.** It reads the records your apps already keep on your computer. The new panel reads only the apps you tick. Howlbox needs no account and no API key, and it reports nothing to anyone. Only Antigravity’s usage needs the internet: Google’s own tool asks for it, and only after you allow that.
 - **Quiet.** The panel never takes the keyboard. By default, nothing in it moves while nothing is happening.
 - **Art at the door.** Each time it opens, a piece of text art wakes before the inbox does.
 
