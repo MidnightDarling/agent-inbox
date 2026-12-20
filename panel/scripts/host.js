@@ -30,6 +30,8 @@ export const host = {
   open: (id) => ask('open', id),
   /** Keep the settings. */
   save: (settings) => ask('save', settings),
+  /** Go to the hall; the panel steps aside until the visitor leaves. */
+  hall: () => ask('hall'),
   /** Let one app ask its vendor for its usage: the user has switched it on. */
   allow: (app) => ask('allow', app),
 };

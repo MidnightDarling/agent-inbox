@@ -1,8 +1,9 @@
 // The parts of the panel that belong to no single view: which view is showing, what is
 // folded away, the motion setting, and Clawd on the top edge.
 
-import { replay } from './dom.js';
+import { mark, replay } from './dom.js';
 import { showDrum } from './drum-hint.js';
+import { host } from './host.js';
 import { VIEWS } from './rail.js';
 
 /** How long, in ms, the usage view keeps the class that plays its entrance. */
@@ -21,10 +22,14 @@ export function mountFrame(page) {
   const fold = page.getElementById('fold');
   const views = VIEWS.map((name) => page.getElementById(`view-${name}`));
   let leaving = 0;
+  // The figure on the box is the way into the hall.
+  perch.addEventListener('click', () => host.hall());
   return (state, text, before) => {
     const current = VIEWS.indexOf(state.ui.view);
     root.lang = state.settings.language;
     root.dataset.motion = state.settings.motion;
+    mark(perch, 'aria-label', text.hall);
+    mark(perch, 'title', text.hall);
     views.forEach((view, index) => {
       view.classList.toggle('on', index === current);
       view.inert = index !== current;

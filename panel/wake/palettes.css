@@ -1,0 +1,8 @@
+/* The colours a piece can ask for with `# palette:`. Bone is for pieces that name none. */
+
+:root,
+[data-palette] { --ground: #08080a; --ink: 240 237 230; }
+
+[data-palette='obsidian'] { --ground: #07080b; --ink: 226 232 240; }
+[data-palette='phosphor'] { --ground: #060a07; --ink: 158 214 164; }
+[data-palette='amber'] { --ground: #0b0805; --ink: 240 184 104; }

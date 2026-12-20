@@ -19,6 +19,8 @@ import threading
 
 import panel_closing
 import panel_dock
+import panel_gallery
+import panel_hall
 import panel_wake
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -76,6 +78,11 @@ class Bridge:
         self._window = None
         self._tallest = LOWEST
         self._service = service
+        self._visit = None
+        # While the panel has stepped aside for the hall, the height its page asks for waits here.
+        self._aside = False
+        self._asked = None
+        self._turn = threading.Lock()
 
     def _attach(self, window, tallest):
         self._window = window
@@ -85,8 +92,26 @@ class Bridge:
         """Make the window as tall as the panel has become. Answers False until the window is in place."""
         if self._window is None:
             return False
-        self._window.resize(WIDTH, window_height(height, self._tallest))
+        height = window_height(height, self._tallest)
+        with self._turn:
+            if self._aside:
+                # On Windows a new size would also bring the panel back on screen.
+                self._asked = height
+            else:
+                self._window.resize(WIDTH, height)
         return True
+
+    def _step_aside(self):
+        with self._turn:
+            self._aside = True
+            self._window.hide()
+
+    def _come_back(self):
+        with self._turn:
+            if self._asked is not None:
+                self._window.resize(WIDTH, self._asked)
+            self._aside, self._asked = False, None
+            self._window.show()
 
     def pin(self, on):
         """Keep the window above the others, or let them cover it."""
@@ -114,6 +139,10 @@ class Bridge:
     def allow(self, app):
         """Let one app ask its vendor for its usage: the user has switched it on."""
         return self._service.allow(app) if self._service else None
+
+    def hall(self):
+        """Go to the hall. The panel steps aside and is back when the visitor leaves."""
+        return self._visit() if self._visit else False
 
     def put_away(self):
         """Take the panel off the screen.
@@ -180,8 +209,9 @@ def create(arguments):
     window.events.loaded += after(loaded)
     if not wake(arguments, live, after(over)):
         over.set()
+    bridge._visit = visits(window, bridge, live)
     if live:
-        window.events.loaded += once(threading.Thread(target=live.watch, args=(hand_over(window),), daemon=True).start)
+        window.events.loaded += panel_closing.once(threading.Thread(target=live.watch, args=(hand_over(window),), daemon=True).start)
     return window, live
 
 
@@ -196,7 +226,7 @@ def wake(arguments, live, then):
     if not panel_wake.wanted(prefs, arguments):
         return False
     try:
-        piece = panel_wake.after(panel_wake.gallery(panel_wake.OWN, panel_wake.added()), prefs.get("wake_last"))
+        piece = panel_wake.after(panel_gallery.gallery(panel_gallery.OWN, panel_gallery.added()), prefs.get("wake_last"))
         if piece is None:
             return False
         if live:
@@ -208,15 +238,50 @@ def wake(arguments, live, then):
     return True
 
 
-def once(act):
-    """A function that carries out `act` the first time it is called and does nothing after: the page may load again."""
-    done = threading.Event()
+def visits(window, bridge, live):
+    """The function that opens the hall in place of the panel. While someone is in there, it does nothing."""
+    import webview
 
-    def first():
-        if not done.is_set():
-            done.set()
-            act()
-    return first
+    inside, quitting, rooms = threading.Lock(), threading.Event(), []
+
+    def closed():
+        # The program ends with its last window, so the hall goes with the panel.
+        quitting.set()
+        for room in rooms:
+            panel_closing.close_soon(room)
+
+    window.events.closed += closed
+
+    def visit():
+        if not inside.acquire(blocking=False):
+            return True
+        over, turn = threading.Event(), threading.Lock()
+
+        def aside():
+            with turn:
+                if not over.is_set():
+                    bridge._step_aside()
+
+        def back():
+            with turn:
+                over.set()
+                rooms.clear()
+                if not quitting.is_set():
+                    bridge._come_back()
+            inside.release()
+
+        language = languages.language(live.prefs().get("language") if live else None)
+        try:
+            room = panel_hall.open_window(language, webview.screens[0], aside, back)
+        except Exception as error:
+            logging.warning("The hall could not be opened: %s", type(error).__name__)
+            inside.release()
+            return False
+        rooms.append(room)
+        if quitting.is_set():
+            closed()
+        return True
+    return visit
 
 
 def hand_over(window):

@@ -1,0 +1,83 @@
+/* One piece up close: what its author says at the left, the piece in the rest of the room. */
+
+.close {
+  grid-row: 2;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 56px;
+  padding: 0 56px 0 88px;
+}
+
+.about {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.about h2 {
+  margin: 0;
+  font: 400 27px/1.25 var(--font-name);
+  font-variation-settings: 'BLED' 0, 'SCAN' -24;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.about h2:focus { outline: none; }
+.about p { margin: 0; }
+.about .who { margin-top: 16px; font: 400 14px/1.4 var(--font-mono); }
+.about .size { margin-top: 7px; font: 400 12px/1.4 var(--font-mono); color: rgb(var(--ink) / .62); }
+
+.about .said {
+  margin-top: 28px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: rgb(var(--ink) / .86);
+  white-space: pre-line;
+}
+
+.about .note { font-size: 13.5px; color: rgb(var(--ink) / .72); }
+
+.keys {
+  display: grid;
+  justify-items: start;
+  gap: 13px;
+  margin-top: 36px;
+}
+
+.turn { display: flex; gap: 8px; margin: 0 0 6px -10px; }
+
+.turn button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgb(var(--ink) / .8);
+  font: 400 17px/1 var(--font-mono);
+}
+
+.turn button:hover { background: rgb(var(--ink) / .1); color: rgb(var(--ink)); }
+.turn button:disabled { color: rgb(var(--ink) / .25); background: none; cursor: default; }
+
+.place {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.place:focus-visible { outline: 1px solid rgb(var(--ink) / .4); outline-offset: -1px; }
+.place canvas { display: block; }
+.place .page { width: 100%; height: 100%; border: 0; pointer-events: none; }
+
+/* Close enough to read: the piece is larger than its place and can be moved about in it. */
+.place.reading { display: block; overflow: auto; cursor: zoom-out; }
+.place.reading canvas { margin: 0 auto; }

@@ -3,13 +3,7 @@
 :root {
   /* The room around the art. PAD in panel_wake.py must be the same. */
   --pad: 48px;
-  --ground: #08080a;
-  --ink: 240 237 230;
 }
-
-:root[data-palette='obsidian'] { --ground: #07080b; --ink: 226 232 240; }
-:root[data-palette='phosphor'] { --ground: #060a07; --ink: 158 214 164; }
-:root[data-palette='amber'] { --ground: #0b0805; --ink: 240 184 104; }
 
 html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
 
