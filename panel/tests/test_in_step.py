@@ -53,6 +53,27 @@ class NextLook(Running):
     def test_an_app_disconnected_while_a_look_is_under_way_is_not_asked_at_its_end(self):
         self.assertEqual(self.look(during=self.disconnect), ([AG_AT, KIMI_AT], 0))
 
+    def test_an_app_connected_and_allowed_while_a_look_is_under_way_is_read_and_asked_from_the_next_one_on(self):
+        self.disconnect()
+
+        def connect():
+            self.other.save({"hidden": {"ag": False}})
+            self.other.allow("ag")
+        self.assertEqual(self.look(during=connect), ([KIMI_AT], 0))
+        self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1))
+
+    def test_an_app_disconnected_while_the_figures_on_this_computer_are_read_is_not_asked_after_them(self):
+        def figures():
+            self.disconnect()
+            return ()
+        for look in (lambda: self.look(), lambda: self.mine.snapshot()):
+            self.other.save({"hidden": {"ag": False}})
+            self.other.allow("ag")
+            self.mine.follow()
+            self.mine._figures = {KIMI_AT: figures}
+            look()
+            self.assertEqual(self.wanted, [])
+
     def test_the_page_is_handed_what_the_other_panel_decided_and_no_vendor_is_asked_for_it(self):
         self.disconnect()
         shown = self.mine.snapshot()
@@ -88,6 +109,20 @@ class NextLook(Running):
                 order[1]()
                 unread = {note.key: bool(note.unread) for note in self.store.items(KIMI_AT)}
                 self.assertEqual((unread[missed.key], unread[new.key]), (False, True))
+
+    def test_so_it_does_when_the_settings_could_not_be_read_at_the_look_between(self):
+        said = []
+        readers = tuple((lambda since: iter(said)) if app == KIMI_AT else (lambda since: ()) for app in range(len(service.IDS)))
+        self.other.save({"hidden": {"kimi": True}})
+        for panel in (self.other, self.mine):
+            panel.scan(self.store, readers, None, None)
+        self.other.save({"hidden": {"kimi": False}})
+        self.other.scan(self.store, readers, None, None)
+        with self.unreadable(), self.assertLogs(level="WARNING"):
+            self.mine.scan(self.store, readers, None, None)
+        said.append(service.feeds.Note(KIMI_AT, "new", "target", "title", "body", time.time()))
+        self.mine.scan(self.store, readers, None, None)
+        self.assertEqual([bool(note.unread) for note in self.store.items(KIMI_AT)], [True])
 
 
 class NotReadable(Running):
@@ -151,6 +186,7 @@ class Watching(Running):
         self.enterContext(patch.object(service, "readers", lambda: (lambda since: (),) * len(service.IDS)))
         self.enterContext(patch.object(stopped, "wait", wait))
         self.mine.watch(pushes.append)
+        self.pushes = pushes
         return [push["settings"] for push in pushes]
 
     def test_any_setting_the_page_shows_is_handed_over_when_the_other_panel_changed_it(self):
@@ -166,6 +202,12 @@ class Watching(Running):
             self.other.save({"hidden": {"kimi": False}})
         shown = self.watch(there_and_back, lambda: None, lambda: None)
         self.assertEqual([settings["hidden"]["kimi"] for settings in shown], [False, False], "the page was last told it is disconnected")
+
+    def test_an_app_connected_on_the_page_brings_the_replies_kept_from_before(self):
+        with self.store.c:
+            self.store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (KIMI_AT, "k", "target", "title", "body", 1, 0))
+        self.watch(lambda: self.mine.save({"hidden": {"kimi": True}}), lambda: self.mine.save({"hidden": {"kimi": False}}))
+        self.assertEqual([len(push["replies"]) for push in self.pushes], [1, 0, 1], "the answer to the save told the page of the setting only")
 
     def test_so_is_one_that_is_put_back_after_the_page_was_loaded_again(self):
         def there_and_back():

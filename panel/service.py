@@ -84,8 +84,6 @@ class Service(Kept):
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
         self._was = None
-        # When the last look began.
-        self._looked = None
         self._since = {}
         self._figures = FIGURES if figures is None else figures
         self._roster = roster
@@ -93,6 +91,8 @@ class Service(Kept):
         self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
+        # When the last look began that could read the settings.
+        self._looked = self.started
         self.stopped = threading.Event()
         self._player = alerts.Player(lambda text: logging.warning("%s", text))
 
@@ -103,15 +103,15 @@ class Service(Kept):
     def snapshot(self):
         """Everything the page shows, for the connected apps only, by the settings as their file holds them now."""
         self.follow()
-        prefs, sure, settings = self.for_page()
-        connected = sorted(_on(_connected(prefs)))
+        prefs, settings = self.for_page()
+        connected = _on(_connected(prefs))
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
-                    for app in connected]
+                    for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         may = _on(_allowed(prefs))
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may if sure else set()).items() if windows}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -137,17 +137,20 @@ class Service(Kept):
                 self._looks = looks
             return self._looks
 
-    def _usages(self, connected, may):
+    def _usages(self, connected):
         """The usage figures of each connected app, by the app's place in feeds.NAMES.
 
-        Figures an app leaves on this computer are read; figures a vendor has to be asked for are only asked for
-        when the user has allowed it for that app (`may`), and then no more often than the asking allows.
+        Figures an app leaves on this computer are read. A vendor is only asked when the user has allowed it for that
+        app, no more often than the asking allows, and by what the settings' file says just before: another panel may
+        have taken the leave back during this look. Where the file cannot be read, no vendor is asked.
         """
         local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
+        prefs, sure = self.follow()
+        may = connected & _on(_connected(prefs)) & _on(_allowed(prefs)) if sure else set()
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
         asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
-                 for app, asking in self._asking.items() if app in connected and app in may}
+                 for app, asking in self._asking.items() if app in may}
         return {**local, **asked}
 
     def _able(self, app):
@@ -203,7 +206,7 @@ class Service(Kept):
         what the page shows; that is why the page is answered.
         """
         self.change(lambda prefs: merged(prefs, settings))
-        return self.for_page()[2]
+        return self.for_page()[1]
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""
@@ -217,17 +220,18 @@ class Service(Kept):
         self._errors.pop((app, step), None)
         return result
 
-    def _reconnect(self, store, connected, now):
+    def _reconnect(self, store, connected, now, sure):
         """An app connected while the panel runs starts afresh: what it said while it was not read does not flood in as unread.
 
         Where another panel has begun afresh with it already, after this one's last look, its beginning counts:
-        what the app has said since then is new.
+        what the app has said since then is new. A look that could not read the settings (not `sure`) does not count
+        as one, for the app may have been connected by then.
         """
         for app in connected - (self._was if self._was is not None else connected):
             with store.c:
                 store.c.execute("delete from sync where app=? and born<=?", (app, self._looked))
             self._since[app] = now
-        self._was, self._looked = connected, now
+        self._was, self._looked = connected, now if sure else self._looked
 
     def _look(self, store, app, reader, receipts, questions, sync):
         """Look at one app's records. Returns the replies before and after when something changed, else None."""
@@ -245,22 +249,20 @@ class Service(Kept):
     def scan(self, store, readers, receipts, questions):
         """Look once at every connected app's records. Returns whether any reply or usage figure has changed.
 
-        The settings are read from their file first, and again before a vendor is asked: another panel may have
-        disconnected an app since the last look, or during this one. Where they could not be read, no vendor is asked.
+        The settings are read from their file first: another panel may have changed them since the last look.
         """
         now = time.time()
-        prefs, _ = self.follow()
+        prefs, sure = self.follow()
         sync = prefs.get("sync_reads", True) is not False
         connected = _on(_connected(prefs))
-        self._reconnect(store, connected, now)
+        self._reconnect(store, connected, now, sure)
         changed = False
         for app in sorted(connected):
             lists = self._look(store, app, readers[app], receipts, questions, sync)
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        prefs, sure = self.follow()
-        figures = self._usages(_on(_connected(prefs)), _on(_allowed(prefs)) if sure else set())
+        figures = self._usages(connected)
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

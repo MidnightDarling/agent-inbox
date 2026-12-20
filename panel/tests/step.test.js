@@ -163,7 +163,7 @@ test('an app another panel disconnected does not stay the chosen one', (t) => {
 });
 
 test('a snapshot without settings leaves the ones on the page', (t) => {
-  const world = panel(t, raw, true);
+  const world = panel(t, at(0), true);
   world.receive({ ...raw, settings: undefined });
   assert.equal(world.store.get().settings.language, 'de');
 });

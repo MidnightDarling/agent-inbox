@@ -42,14 +42,14 @@ class Kept:
             return dict(self._prefs)
 
     def for_page(self):
-        """The settings this panel goes by, whether it is sure of them, and the same as the page is told them, with their number.
+        """The settings this panel goes by, and the same as the page is told them, with their number.
 
         A higher number is a later set: a snapshot can reach the page after the answer to a later save, and must
         not undo it there.
         """
         with self._lock:
             self._told = shown(self._prefs)
-            return dict(self._prefs), not self._unsure, {**page_settings(self._prefs), "revision": self._revision}
+            return dict(self._prefs), {**page_settings(self._prefs), "revision": self._revision}
 
     def told(self):
         """What the page was last told of the settings, as `shown` gives it, or None before the first time."""
