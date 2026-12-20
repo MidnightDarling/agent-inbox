@@ -63,14 +63,17 @@ export function mountClose(section, { text, still, back, walk }) {
     const mine = new AbortController();
     wakes(mine);
     const canvas = lay(fitting());
-    await (piece.page ? playPage(canvas, piece, mine.signal) : play(canvas, piece, ink(), { still, signal: mine.signal }));
+    await (piece.page ? playPage(canvas, piece, mine.signal, still) : play(canvas, piece, ink(), { still, signal: mine.signal }));
     if (waking === mine) wakes(null);
   }
 
   function read(on) {
     stop();
     reads(on);
-    whole(lay(on ? READING : fitting()));
+    const canvas = lay(on ? READING : fitting());
+    // The light and dark of a still page are in the page, not in its text.
+    if (piece.still && !on) playPage(canvas, piece, new AbortController().signal, true);
+    else whole(canvas);
   }
 
   /** A click on the piece: while it wakes, it is there at once; at rest, it wakes again. */

@@ -5,6 +5,8 @@ import { play } from './play.js';
 import { requests } from './requests.js';
 
 const REST = 2600;
+// A still page is there to be read.
+const READ = 7600;
 const LEAVE = 600;
 const SKIP = { 'zh-CN': '点一下，进收件箱', en: 'Click to open the inbox', de: 'Klicken öffnet den Posteingang' };
 
@@ -30,8 +32,8 @@ async function show(piece) {
   await Promise.all([document.fonts.load('12px "JetBrains Mono"'), document.fonts.ready]);
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   plate.toggleAttribute('data-on', true);
-  await (piece.page ? playPage(canvas, piece, over.signal) : play(canvas, piece, ink, { still, signal: over.signal }));
-  await wait(REST);
+  await (piece.page ? playPage(canvas, piece, over.signal, still) : play(canvas, piece, ink, { still, signal: over.signal }));
+  await wait(piece.still ? READ : REST);
 }
 
 async function start() {

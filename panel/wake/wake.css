@@ -30,8 +30,9 @@ html, body { height: 100%; margin: 0; background: transparent; overflow: hidden;
 
 .page { width: calc(100% - 2 * var(--pad)); }
 
-/* Clicks belong to the plate, so a click anywhere opens the inbox. */
-.page { border: 0; pointer-events: none; }
+/* Clicks belong to the plate, so a click anywhere opens the inbox. A page brings a black of its own: it takes on the plate's,
+   so that no edge shows. */
+.page { border: 0; pointer-events: none; mix-blend-mode: lighten; }
 
 .caption {
   position: absolute;
