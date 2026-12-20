@@ -11,7 +11,7 @@ from PyInstaller.utils.win32.versioninfo import (
     VSVersionInfo, FixedFileInfo, StringFileInfo, StringTable, StringStruct, VarFileInfo, VarStruct,
 )
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 # The shared readers, the version among them, live in src/howlbox.
 SHARED = ROOT / "src" / "howlbox"
 sys.path.insert(0, str(SHARED))
@@ -23,7 +23,7 @@ from alerts import VERSION  # noqa: E402
 def metadata(folder):
     app = QApplication([])
     # Reuse the app's own tray artwork for the executable.
-    icon = runpy.run_path("inbox.pyw")["tray_icon"](0)
+    icon = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))["tray_icon"](0)
     if not icon.pixmap(64, 64).save(str(folder / "agent.ico"), "ICO"):
         raise RuntimeError("Could not write icon")
     version = tuple(map(int, VERSION.split("."))) + (0,)
@@ -71,5 +71,5 @@ if __name__ == "__main__":
         "--add-data", f"{SHARED / 'sidebar.ps1'}:.",
         "--add-data", f"{SHARED / 'question_view.ps1'}:.",
         "--add-data", f"{folder / 'Notices.txt'}:.",
-        str(ROOT / "inbox.pyw"),
+        str(ROOT / "legacy" / "inbox.pyw"),
     ], check=True)

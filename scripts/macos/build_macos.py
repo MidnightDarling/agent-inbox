@@ -1,8 +1,8 @@
 """Build Howlbox.app and its disk image in dist/, unsigned.
 
-    panel/.venv/bin/python -B build_macos.py                     the app, its disk image, then the checks
-    panel/.venv/bin/python -B build_macos.py --arch=universal2   the same, for Apple silicon and Intel in one
-    panel/.venv/bin/python -B build_macos.py --check             only the checks, on what is in dist/
+    panel/.venv/bin/python -B scripts/macos/build_macos.py                     the app, its disk image, then the checks
+    panel/.venv/bin/python -B scripts/macos/build_macos.py --arch=universal2   the same, for Apple silicon and Intel in one
+    panel/.venv/bin/python -B scripts/macos/build_macos.py --check             only the checks, on what is in dist/
 
 Without --arch the app is for the kind of Mac this runs on. Building for another kind, or for both, needs a
 Python that holds both, such as the one from python.org. --check takes the same --arch as the build it checks.
@@ -23,7 +23,8 @@ import subprocess
 import sys
 import sysconfig
 
-ROOT = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 # The shared readers, the version among them, live in src/howlbox.
 SHARED = ROOT / "src" / "howlbox"
 sys.path.insert(0, str(SHARED))
@@ -34,7 +35,7 @@ NAME = "Howlbox"
 IDENTIFIER = "io.github.midnightdarling.howlbox"
 ENTRY = ROOT / "panel" / "packaged.py"
 PICTURE = ROOT / "panel" / "icon" / "agent-inbox.png"
-PINS = ROOT / "requirements-macos-app.txt"
+PINS = HERE / "requirements-macos-app.txt"
 WORK = ROOT / "build" / "macos"
 DIST = ROOT / "dist"
 CHECKS = "tests.test_macos_app"
@@ -253,7 +254,7 @@ def kind(arguments):
 def package(kind):
     """Run the packaging tool on a spec file that hands over to `assemble`."""
     spec = WORK / f"{NAME}.spec"
-    spec.write_text(f"import sys\nsys.path.insert(0, {str(ROOT)!r})\nimport build_macos\n"
+    spec.write_text(f"import sys\nsys.path.insert(0, {str(HERE)!r})\nimport build_macos\n"
                     "build_macos.assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE)\n", encoding="utf8")
     run(sys.executable, "-B", "-m", "PyInstaller", "--noconfirm", "--distpath", DIST, "--workpath", WORK / "work", spec, cwd=ROOT,
         env={**os.environ, ARCH: kind})
@@ -304,7 +305,7 @@ def main(arguments):
     if "--check" not in arguments:
         wrong = unpinned(pins(PINS.read_text(encoding="utf8")))
         if wrong:
-            print("\n".join([*wrong, f"Install what the build asks for: {sys.executable} -m pip install -r {PINS.name}"]), file=sys.stderr)
+            print("\n".join([*wrong, f"Install what the build asks for: {sys.executable} -m pip install -r {PINS.relative_to(ROOT)}"]), file=sys.stderr)
             return 2
         WORK.mkdir(parents=True, exist_ok=True)
         icon(WORK)

@@ -56,7 +56,7 @@ class SystemSeam(unittest.TestCase):
             self.assertIs(getattr(alerts, name), getattr(system, name), name)
 
     def test_main_script_loads(self):
-        ns = runpy.run_path(str(ROOT / "inbox.pyw"))
+        ns = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))
         for name in ("Panel", "Monitor", "tray_icon", "maintain_topmost", "hermes_taskbar_icon", "paths", "main",
                      "snapshot_icon", "saved_icon", "valid_icon"):
             self.assertTrue(callable(ns[name]), name)
@@ -77,7 +77,7 @@ class SystemSeam(unittest.TestCase):
     def test_first_launch_creates_its_data_folder(self):
         class Stop(Exception):
             pass
-        ns = runpy.run_path(str(ROOT / "inbox.pyw"))
+        ns = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))
         root = logging.getLogger()
         before = list(root.handlers)
 
@@ -183,7 +183,7 @@ class SystemSeam(unittest.TestCase):
 class Jump(unittest.TestCase):
     """Opening a notification tries the most exact route first and never guesses."""
     def setUp(self):
-        self.ns = runpy.run_path(str(ROOT / "inbox.pyw"))
+        self.ns = runpy.run_path(str(ROOT / "legacy" / "inbox.pyw"))
         self.id = str(uuid4())
 
     def jump(self, app, target, title=None, **outcomes):

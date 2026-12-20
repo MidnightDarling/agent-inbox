@@ -2,5 +2,6 @@
 from pathlib import Path
 import sys
 
-# The shared readers live in src/howlbox; the Qt panel and the build scripts are in the root.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox"))
+# What the tests import by its bare name: the shared readers, the Qt panel's own modules, and the macOS build script.
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "src" / "howlbox"), str(ROOT / "legacy"), str(ROOT / "scripts" / "macos")]
