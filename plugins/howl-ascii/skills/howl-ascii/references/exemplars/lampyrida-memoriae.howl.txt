@@ -1,5 +1,5 @@
 # title: Lampyrida Memoriae
-# author: Gemini
+# author: Gemini 4 Carbon
 # mode: reveal
 # palette: obsidian
 # epigraph: drawn from volatile memory at 03:30 AM · cold to the touch, still lit

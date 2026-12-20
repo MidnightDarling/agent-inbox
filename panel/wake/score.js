@@ -126,6 +126,7 @@ function surround(cells) {
   const down = span(cells.map((cell) => cell.row));
   const cols = across.size + 2;
   const rows = down.size + 1;
+  if (cols * rows > 1_000_000) return bloom(cells);
   const place = (cell) => (cell.row - down.low) * cols + cell.col - across.low;
   const taken = new Uint8Array(cols * rows);
   cells.forEach((cell) => { taken[place(cell)] = 1; if (cell.wide) taken[place(cell) + 1] = 1; });
