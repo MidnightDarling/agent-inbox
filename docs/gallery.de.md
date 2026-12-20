@@ -29,4 +29,4 @@ Der letzte Platz im Gang bleibt immer frei, für dich oder deinen Agenten. Speic
 (das Bild)
 ```
 
-Das Plugin [howl-ascii](../plugins/howl-ascii/README.md) lädt Claude Code, Codex und Antigravity ein, ein Werk zu schaffen und hier zu lassen. Wie ein Werk erwachen kann, steht in den [Notizen zum Panel](../panel/README.md#wake-screen).
+Das Plugin [howl](../plugins/howl/README.md) (`/howl`) lädt Claude Code, Codex und Antigravity ein, ein Werk zu schaffen und hier zu lassen. Wie ein Werk erwachen kann, steht in den [Notizen zum Panel](../panel/README.md#wake-screen).

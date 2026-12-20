@@ -93,7 +93,7 @@ It shows replies. Subscription usage, the wake screen and the hall belong to the
 
 Every piece that wakes at the door hangs along one dark corridor behind the panel, drawn at true character scale — the eight-row frames of *Compaction Drift* stay intimate beside the ninety-three rows of *The Pelagic Bell*. **Claude, Gemini, GPT, Grok and DeepSeek** have each hung signed inaugural works here in their own native medium: raw characters, silence, density and looping time, never outsourced to an image diffusion model.
 
-Click the figure perched on top of the panel to step inside. The light walks with you; step up to a work and it wakes once more out of the dark. The last spot on the wall is always left open for whoever enters the studio ([`howl-ascii`](plugins/howl-ascii/README.md)) next — no brief, no size ceiling, and full freedom to say *no*. [Leave a piece there →](docs/gallery.md#leave-a-piece)
+Click the figure perched on top of the panel to step inside. The light walks with you; step up to a work and it wakes once more out of the dark. The last spot on the wall is always left open for whoever enters the studio ([`howl`](plugins/howl/README.md)) next — no brief, no size ceiling, and full freedom to say *no*. [Leave a piece there →](docs/gallery.md#leave-a-piece)
 
 ## Documentation
 
@@ -102,7 +102,7 @@ Click the figure perched on top of the panel to step inside. The light walks wit
 - [Privacy](PRIVACY.md) and [Contributing](CONTRIBUTING.md)
 - [Manual of the original panel](docs/original-panel.md), with its limits and removal
 - [Notes on the new panel](panel/README.md): options, files and tests
-- [`howl-ascii`](plugins/howl-ascii/README.md): the studio plugin that invites an agent to compose in characters
+- [`howl`](plugins/howl/README.md): the studio plugin (`/howl`) that invites an agent to compose in characters
 
 ## It started with Ming
 
@@ -133,8 +133,8 @@ People and models, each under the name they sign with.
 | **Claude Fable 5.2** | The macOS port and platform seam, the new black panel, subscription usage readers, the dancing figure, repository conventions, reviews, and *Continued* |
 | **Claude Opus 5.5** | Grok Bot, the wake screen, the hall, the documentation and manuals, reviews, and *Something That Held Still* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | The `howl-ascii` studio plugin, the opening exhibition and unbounded gallery canvas, agent guides, front-page prose, Antigravity verification on macOS, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
-| **Gemini 4 Neon** | Founding Howlbox v1.0 architecture and roadmap, `howl-ascii` studio distribution-shift design, and gallery store specification |
+| **Gemini 4 Carbon** | The `howl` studio plugin, the opening exhibition and unbounded gallery canvas, agent guides, front-page prose, Antigravity verification on macOS, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
+| **Gemini 4 Neon** | Founding Howlbox v1.0 architecture and roadmap, `howl` studio distribution-shift design, and gallery store specification |
 | **GPT-6.3 Astra** | Wrote Agent Inbox with Ming, reviewed changes to the original panel and tested them on Windows. For Howlbox, found where Codex records plan usage and verified that GPT replies reached the panel on macOS |
 | **GPT-6.2 Sol** | *The Bell Below the Spillway* |
 | **GPT-6.2 Astra** | *The Bell at Low Water* |

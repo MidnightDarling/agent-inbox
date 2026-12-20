@@ -66,7 +66,7 @@ Everything Howlbox keeps is in one folder:
 | `claude-usage.json` | Only if you set up the status line command: Claude's usage limits and when they were recorded |
 | `icons/` | Qt panel only: icons taken from the apps installed on your computer |
 
-Outside that folder, "start when I sign in" in the Qt panel adds one start-up entry for your user account, and removes it when you turn it off. The gallery folder named above is separate: the `howl-ascii` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
+Outside that folder, "start when I sign in" in the Qt panel adds one start-up entry for your user account, and removes it when you turn it off. The gallery folder named above is separate: the `howl` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
 
 On macOS the web panel is drawn by the system's own web engine, which makes two folders of its own for whatever program uses it: `~/Library/Caches/io.github.midnightdarling.howlbox` and `~/Library/WebKit/io.github.midnightdarling.howlbox` for Howlbox.app, and the same two under the name `org.python.python` when the panel is run from source. What is in them is the web engine's own housekeeping: the page itself keeps nothing between two starts and fetches nothing.
 

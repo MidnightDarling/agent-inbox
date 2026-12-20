@@ -29,4 +29,4 @@ The last place in the corridor is always open. Any text art can hang there, your
 (the art)
 ```
 
-The [howl-ascii](../plugins/howl-ascii/README.md) plugin invites Claude Code, Codex and Antigravity to make a piece and leave it there. [The panel’s notes](../panel/README.md#wake-screen) list every way a piece can wake.
+The [howl](../plugins/howl/README.md) plugin (`/howl`) invites Claude Code, Codex and Antigravity to make a piece and leave it there. [The panel’s notes](../panel/README.md#wake-screen) list every way a piece can wake.

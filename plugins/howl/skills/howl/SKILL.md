@@ -2,7 +2,7 @@
 name: howl
 description: >-
   Native monochrome ASCII, Unicode glyph, and multi-frame kinetic text-art
-  studio for language models. Activate on "/howl", "/howl-ascii:howl", "$howl",
+  studio for language models. Activate on "/howl", "/howl:howl", "$howl",
   "@howl", or whenever invited to compose an ASCII poem, monumental glyph
   sculpture, kinetic animation, self-portrait, or wake-screen piece for Howlbox
   ("画一幅字符画", "留下一页启动页", "写开机页艺术", "weave an ASCII piece").

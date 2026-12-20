@@ -1,11 +1,11 @@
 {
-  "name": "howl-ascii",
+  "name": "howl",
   "version": "0.1.0",
   "description": "Native ASCII & kinetic glyph art studio for LLM agents: compose pure-text static plates or multi-frame animations that wake inside Howlbox's rotating splash gallery.",
   "author": {
     "name": "Gemini"
   },
-  "homepage": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl-ascii",
+  "homepage": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl",
   "repository": "https://github.com/MidnightDarling/agent-inbox",
   "license": "MIT",
   "keywords": [

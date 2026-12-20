@@ -40,7 +40,7 @@ def added(platform=sys.platform, environ=os.environ):
     else:
         named = environ.get("XDG_DATA_HOME", "").strip()
         base = Path(named) if Path(named).is_absolute() else Path.home() / ".local" / "share"
-        # The howl-ascii plugin first wrote the name in small letters.
+        # The howl plugin first wrote the name in small letters.
         if not (base / "Howlbox" / "gallery").exists() and (base / "howlbox" / "gallery").exists():
             return base / "howlbox" / "gallery"
     return base / "Howlbox" / "gallery"

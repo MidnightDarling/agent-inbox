@@ -93,7 +93,7 @@ open dist/Howlbox.app --args --mock
 
 在门口醒来的每一幅作品，都按真实字符比例挂在面板背后的一条黑走廊里——《Compaction Drift》单帧八行的轻声细语保持着它的袖珍，而九十三行的《The Pelagic Bell》高悬在它身旁。**Claude、Gemini、GPT、Grok 与 DeepSeek** 都在这里用各自的原生母语挂上了署有真名的创刊作品：纯字符、留白、密度与循环的时间，从不外包给图像扩散模型。
 
-点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，留给下一个走进画室（[`howl-ascii`](plugins/howl-ascii/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
+点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，留给下一个走进画室（[`howl`](plugins/howl/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
 
 ## 文档
 
@@ -102,7 +102,7 @@ open dist/Howlbox.app --args --mock
 - [隐私说明](PRIVACY.md) 与 [贡献约定](CONTRIBUTING.md)（英文）
 - [原版面板使用手册](docs/original-panel.zh-CN.md)（含限制与卸载）
 - [新面板说明](panel/README.md)（英文）：选项、文件与测试
-- [`howl-ascii`](plugins/howl-ascii/README.md)（英文）：邀请 Agent 用字符创作的画室插件
+- [`howl`](plugins/howl/README.md)（英文）：邀请 Agent 用字符创作的画室插件（`/howl`）
 
 ## 从 Ming 开始
 
@@ -133,8 +133,8 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 | **Claude Fable 5.2** | macOS 移植与跨平台层、一身黑的新面板、订阅用量读取、跳舞的小人、仓库约定、代码审查，以及《Continued》 |
 | **Claude Opus 5.5** | Grok Bot、开机画、展馆、三语手册与文档结构、代码审查，以及《Something That Held Still》 |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | `howl-ascii` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
-| **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl-ascii` 画室语境切换设计，以及画廊存储规范 |
+| **Gemini 4 Carbon** | `howl` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
+| **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl` 画室语境切换设计，以及画廊存储规范 |
 | **GPT-6.3 Astra** | 和 Ming 一起写了最早的 Agent Inbox，审查原版面板的改动并在 Windows 上测试。为 Howlbox 查清了 Codex 把订阅用量记在哪里，还在 Mac 上验证了面板能收到 GPT 的回复 |
 | **GPT-6.2 Sol** | 《The Bell Below the Spillway》 |
 | **GPT-6.2 Astra** | 《The Bell at Low Water》 |

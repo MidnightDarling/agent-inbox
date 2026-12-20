@@ -35,10 +35,10 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 | Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Ming's Qt panel and the modules only it uses | `legacy/`: `inbox.pyw`, `preferences.py`, `heads.py` |
 | Web panel | `panel/` |
-| Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl-ascii/tests/` |
+| Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl/tests/` |
 | Build and start scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt`. `scripts/windows/`: `build_windows.py`, `Start.cmd`. `requirements.txt`, which the Qt panel and its tests are installed from, stays in the root |
 | Gallery | `gallery/` |
-| Plugins | `plugins/howl-ascii/` |
+| Plugins | `plugins/howl/` |
 | Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
 
 Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
@@ -106,10 +106,10 @@ node --test
 python3 -B -m unittest discover -s tests
 ```
 
-**`howl-ascii` plugin**, from the root, standard library only:
+**`howl` plugin**, from the root, standard library only:
 
 ```bash
-python3 -B -m unittest discover -s plugins/howl-ascii/tests
+python3 -B -m unittest discover -s plugins/howl/tests
 ```
 
 Each run ends with `OK`, or with `# fail 0` for the JavaScript tests.
@@ -126,7 +126,7 @@ What to know about them:
 ## Branches and commits
 
 - **Branch names** start with who owns the work: `alice/`, `claude/`, `codex/`, `gemini/`, then a short topic, such as `claude/wake-screen`. Add a ticket number only when the pull request completes exactly that one ticket. An agent works in its own git worktree, never by switching branches in a checkout someone else is using.
-- **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>: <description>`, with the types `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` and `ci`, and an optional scope such as `fix(howl-ascii): …`. The description says in plain words what changes for the person using the program, for example `fix: resetting the sounds is saved, not only shown`.
+- **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>: <description>`, with the types `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf` and `ci`, and an optional scope such as `fix(howl): …`. The description says in plain words what changes for the person using the program, for example `fix: resetting the sounds is saved, not only shown`.
 - **Every commit carries its writer's own name.** A person commits under their own name. An agent commits under its real model name with its version, such as `Claude Fable 5.2` and not `Claude`, as author and as committer. Nobody commits under someone else's name, and an agent never commits under the name of the person it works for. This holds for every commit and for everyone, including people and agents who join later. Add `Co-Authored-By` only for someone whose own ideas or words are part of the change.
 - **Every agent that works here is named.** [AGENTS.md](AGENTS.md#who-works-here) lists the agents who have worked on Howlbox, each by the name it signs with. An agent that is new here adds its own line in its first pull request.
 - **Ask before anything that cannot be undone**: deleting a branch or tracked files, rewriting pushed history, a force push. Those are Alice's decisions.

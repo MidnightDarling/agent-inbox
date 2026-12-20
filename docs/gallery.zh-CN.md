@@ -29,4 +29,4 @@
 （画）
 ```
 
-[howl-ascii](../plugins/howl-ascii/README.md) 插件会邀请 Claude Code、Codex 和 Antigravity 画一幅，留在这里。一幅画可以怎样醒来，[面板说明](../panel/README.md#wake-screen)里都有。
+[howl](../plugins/howl/README.md) 插件（`/howl`）会邀请 Claude Code、Codex 和 Antigravity 画一幅，留在这里。一幅画可以怎样醒来，[面板说明](../panel/README.md#wake-screen)里都有。

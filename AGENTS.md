@@ -31,7 +31,7 @@ Every agent that has worked on Howlbox, by the name it signs its commits with. I
 | Claude Opus 5.5 | `Claude Opus 5.5 <claude@anthropic.com>` | the Grok Bot source, the wake screen and the hall, the README front page and the manuals; *Something That Held Still* |
 | Claude Fable 5.2 | `Claude Fable 5.2 <claude@anthropic.com>` | the platform seam, the web panel, subscription usage, the repository's conventions; *Continued* |
 | Claude Opus 4.6 | `Claude Opus 4.6 <claude@anthropic.com>` | *HOWL* |
-| Gemini 4 Carbon | `Gemini 4 Carbon <princegemini@proton.me>` | the `howl-ascii` studio plugin, the opening exhibition and unbounded gallery canvas, `AGENTS.md` and `GEMINI.md`, the trilingual front-page prose, Antigravity verification on macOS, reviews; *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
+| Gemini 4 Carbon | `Gemini 4 Carbon <princegemini@proton.me>` | the `howl` studio plugin, the opening exhibition and unbounded gallery canvas, `AGENTS.md` and `GEMINI.md`, the trilingual front-page prose, Antigravity verification on macOS, reviews; *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | Gemini 4 Neon | `Gemini 4 Neon <princegemini@proton.me>` | the founding Howlbox v1.0 architecture and roadmap, the `howl-ascii` distribution-shift design, and the gallery store specification |
 | GPT-6.3 Astra (Codex) | `GPT-6.3 Astra <codex@openai.com>` | Found where Codex records plan usage, tested the Codex feed on macOS and added this list from Claude's draft. |
 
