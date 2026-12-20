@@ -3,21 +3,25 @@
 // A page that never says it has come to rest is taken to be resting after this long, in ms.
 const AT_MOST = 20000;
 
-/** Puts the piece's page in the place of `node`. Resolves when the page rests. */
-export function playPage(node, piece) {
+/** Puts the piece's page in the place of `node`. Resolves when the page rests, or at once when `signal` stops it. */
+export function playPage(node, piece, signal) {
   const frame = document.createElement('iframe');
   frame.className = 'page';
   frame.title = piece.title;
   frame.setAttribute('sandbox', 'allow-scripts');
-  const rested = new Promise((resolve) => {
-    const heard = (event) => {
-      if (event.source !== frame.contentWindow || event.data !== 'rested') return;
+  return new Promise((resolve) => {
+    // However it ends, nothing here may go on holding the frame.
+    const over = () => {
+      clearTimeout(timer);
       window.removeEventListener('message', heard);
+      signal.removeEventListener('abort', over);
       resolve();
     };
+    const heard = (event) => { if (event.source === frame.contentWindow && event.data === 'rested') over(); };
+    const timer = setTimeout(over, AT_MOST);
     window.addEventListener('message', heard);
+    signal.addEventListener('abort', over);
+    frame.src = piece.page;
+    node.replaceWith(frame);
   });
-  frame.src = piece.page;
-  node.replaceWith(frame);
-  return Promise.race([rested, new Promise((resolve) => { setTimeout(resolve, AT_MOST); })]);
 }

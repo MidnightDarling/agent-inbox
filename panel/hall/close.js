@@ -63,7 +63,7 @@ export function mountClose(section, { text, still, back, walk }) {
     const mine = new AbortController();
     wakes(mine);
     const canvas = lay(fitting());
-    await (piece.page ? playPage(canvas, piece) : play(canvas, piece, ink(), { still, signal: mine.signal }));
+    await (piece.page ? playPage(canvas, piece, mine.signal) : play(canvas, piece, ink(), { still, signal: mine.signal }));
     if (waking === mine) wakes(null);
   }
 

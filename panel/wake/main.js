@@ -30,7 +30,7 @@ async function show(piece) {
   await Promise.all([document.fonts.load('12px "JetBrains Mono"'), document.fonts.ready]);
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   plate.toggleAttribute('data-on', true);
-  await (piece.page ? playPage(canvas, piece) : play(canvas, piece, ink, { still, signal: over.signal }));
+  await (piece.page ? playPage(canvas, piece, over.signal) : play(canvas, piece, ink, { still, signal: over.signal }));
   await wait(REST);
 }
 
