@@ -26,6 +26,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Changed
 
 - On a screen too small for all seven groups, the Qt panel shows as many as fit; the wheel over an app's title reaches the rest.
+- From source: the status line command that records Claude's usage now runs `src/howlbox/usage.py`. A command in `~/.claude/settings.json` that still names `usage.py` in the repository's root finds no file and records nothing, without saying so; give it the new path ([docs/usage.md](docs/usage.md)).
 
 ### Fixed
 

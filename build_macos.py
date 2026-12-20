@@ -23,9 +23,13 @@ import subprocess
 import sys
 import sysconfig
 
-from alerts import VERSION
-
 ROOT = Path(__file__).resolve().parent
+# The shared readers, the version among them, live in src/howlbox.
+SHARED = ROOT / "src" / "howlbox"
+sys.path.insert(0, str(SHARED))
+
+from alerts import VERSION  # noqa: E402
+
 NAME = "Howlbox"
 IDENTIFIER = "io.github.midnightdarling.howlbox"
 ENTRY = ROOT / "panel" / "packaged.py"
@@ -213,7 +217,7 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     if odd:
         raise SystemExit("Tracked, but not a plain file, so what would go in is not what git tracks: " + ", ".join(odd))
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
-    found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
+    found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(SHARED), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
                      datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
     gathered = [os.path.realpath(file) for _, file, _ in (*found.pure, *found.binaries, *found.datas)]
     extra, missing = strangers(gathered, owners())

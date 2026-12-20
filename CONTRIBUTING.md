@@ -26,22 +26,22 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 ## Repository layout
 
-The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files and changes no behaviour. It goes in steps: the tests of the shared readers and of the Qt panel are in `tests/` already, and the code in the root follows. This section says where things are today and where they will be afterwards.
+The layout is changing. The move itself is one separate piece of work (tracked by the maintainers as HCG88-22) that only moves files and changes no behaviour. It goes in steps: the tests of the shared readers and of the Qt panel are in `tests/` and the shared readers in `src/howlbox/` already; the Qt panel and the scripts in the root follow. This section says where things are today and where they will be afterwards.
 
 ### Where things are today
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer, used by both panels | Root: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py` |
-| Ming's Qt panel and the modules only it uses | Root: `inbox.pyw`, `preferences.py`, `heads.py`, `agent_icons.py` |
+| Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Ming's Qt panel and the modules only it uses | Root: `inbox.pyw`, `preferences.py`, `heads.py` |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl-ascii/tests/` |
-| Build and helper scripts | Root: `build_windows.py`, `build_macos.py` with `requirements-macos-app.txt`, `Start.cmd`, `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1` |
+| Build and start scripts | Root: `build_windows.py`, `build_macos.py` with `requirements-macos-app.txt`, `Start.cmd` |
 | Gallery | `gallery/` |
 | Plugins | `plugins/howl-ascii/` |
 | Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
 
-Until the rest of the move lands, put a new file beside its neighbours as they are today: a new reader in the root, its test in `tests/` as `test_<module>.py`. Do not create the other target folders ahead of their step.
+Until the rest of the move lands, put a new file beside its neighbours as they are today: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`. Do not create the other target folders ahead of their step.
 
 ### Where things go after the move
 

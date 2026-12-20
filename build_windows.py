@@ -11,9 +11,13 @@ from PyInstaller.utils.win32.versioninfo import (
     VSVersionInfo, FixedFileInfo, StringFileInfo, StringTable, StringStruct, VarFileInfo, VarStruct,
 )
 
-from alerts import VERSION
-
 ROOT = Path(__file__).resolve().parent
+# The shared readers, the version among them, live in src/howlbox.
+SHARED = ROOT / "src" / "howlbox"
+sys.path.insert(0, str(SHARED))
+
+from alerts import VERSION  # noqa: E402
+
 
 
 def metadata(folder):
@@ -62,9 +66,10 @@ if __name__ == "__main__":
         "--noconfirm", "--noupx", "--windowed", "--name", "AgentInbox",
         "--specpath", "build", "--icon", str(folder / "agent.ico"),
         "--version-file", str(folder / "version.txt"),
-        "--add-data", f"{ROOT / 'antigravity.ps1'}:.",
-        "--add-data", f"{ROOT / 'sidebar.ps1'}:.",
-        "--add-data", f"{ROOT / 'question_view.ps1'}:.",
+        "--paths", str(SHARED),
+        "--add-data", f"{SHARED / 'antigravity.ps1'}:.",
+        "--add-data", f"{SHARED / 'sidebar.ps1'}:.",
+        "--add-data", f"{SHARED / 'question_view.ps1'}:.",
         "--add-data", f"{folder / 'Notices.txt'}:.",
         str(ROOT / "inbox.pyw"),
     ], check=True)

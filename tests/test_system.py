@@ -17,6 +17,8 @@ import system_other
 import system_windows
 
 ROOT = Path(__file__).resolve().parent.parent
+# Where the shared readers and the platform layer lie.
+SHARED = ROOT / "src" / "howlbox"
 WINDOWS_ONLY = {"psutil", "pythoncom", "win32api", "win32com", "win32con", "win32gui", "win32process",
                 "win32file", "winreg", "winsound"}
 TRIED = "已尝试打开应用，请按标题查找对话"
@@ -33,10 +35,10 @@ def exported(path):
 
 class SystemSeam(unittest.TestCase):
     def test_every_backend_offers_the_same_names(self):
-        backends = sorted(ROOT.glob("system_*.py"))
+        backends = sorted(SHARED.glob("system_*.py"))
         self.assertIn("system_windows.py", [p.name for p in backends])
         self.assertGreater(len(backends), 1)
-        expected = exported(ROOT / "system_windows.py")
+        expected = exported(SHARED / "system_windows.py")
         self.assertTrue(expected)
         for path in backends:
             self.assertEqual(exported(path), expected, path.name)
@@ -45,7 +47,7 @@ class SystemSeam(unittest.TestCase):
                 self.assertTrue(callable(defined[name]), f"{path.name}: {name}")
 
     def test_selected_backend_is_wired_through(self):
-        for name in exported(ROOT / "system_windows.py"):
+        for name in exported(SHARED / "system_windows.py"):
             self.assertTrue(hasattr(system, name), name)
             if sys.platform == "win32":
                 self.assertIs(getattr(system, name), getattr(system_windows, name), name)
@@ -63,7 +65,7 @@ class SystemSeam(unittest.TestCase):
         self.assertEqual(ns["DIR"].name, "AgentInbox")
 
     def test_windows_backend_has_no_top_level_windows_imports(self):
-        tree = ast.parse((ROOT / "system_windows.py").read_text(encoding="utf8"))
+        tree = ast.parse((SHARED / "system_windows.py").read_text(encoding="utf8"))
         top = set()
         for node in tree.body:
             if isinstance(node, ast.Import):

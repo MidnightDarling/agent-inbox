@@ -371,7 +371,7 @@ def startup_command():
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}"'
     pythonw = Path(sys.executable).with_name("pythonw.exe")
-    return f'"{pythonw}" -B "{Path(__file__).with_name("inbox.pyw").resolve()}"'
+    return f'"{pythonw}" -B "{Path(__file__).resolve().parent.parent.parent / "inbox.pyw"}"'
 
 
 def current_startup():

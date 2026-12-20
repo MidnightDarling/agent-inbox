@@ -27,7 +27,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          version="$(python -B -c 'from alerts import VERSION; print(VERSION)')"
+          version="$(PYTHONPATH=src/howlbox python -B -c 'from alerts import VERSION; print(VERSION)')"
           named="${TAG#v}"
           named="${named%%-rc.*}"
           if [ "$named" != "$version" ]; then
