@@ -11,8 +11,8 @@ from unittest.mock import Mock, patch
 
 PANEL = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(PANEL), str(PANEL.parent)]
-import panel_keeping as keeping
 import service
+import panel_lock as lock
 from test_first_keeping import AG, GPT, Keeping
 
 KIMI = service.feeds.NAMES[service.IDS.index("kimi")]
@@ -20,9 +20,9 @@ KIMI = service.feeds.NAMES[service.IDS.index("kimi")]
 WRITER = """
 import sys
 sys.path[:0] = sys.argv[1].split("|")
-import panel_keeping
+import panel_keeping, panel_lock
 # A busy machine may keep a writer waiting; what is tried here is that nothing is lost, not how long it takes.
-panel_keeping.LIMIT = 60
+panel_lock.LIMIT = 60
 kept = panel_keeping.Kept(__import__("pathlib").Path(sys.argv[2]))
 sys.stdin.readline()
 for number in range(int(sys.argv[4])):
@@ -122,7 +122,7 @@ class OneAtATime(Keeping):
         first = threading.Thread(target=other.change, args=(slow,))
         seen = []
         second = threading.Thread(target=mine.change, args=(lambda prefs: seen.append(prefs["volume"]) or {**prefs, "pinned": False},))
-        with patch.object(keeping, "LIMIT", 5):
+        with patch.object(lock, "LIMIT", 5):
             first.start()
             self.assertTrue(inside.wait(5))
             second.start()
@@ -148,36 +148,46 @@ class OneAtATime(Keeping):
         kept = json.loads((self.folder / "panel.json").read_text("utf8"))
         self.assertEqual(len(kept), 1 + 3 * each)
 
-    def test_a_lock_that_is_never_given_back_does_not_hang_the_panel(self):
-        self.saved(visible=[AG], usage_allowed=[AG])
-        mine = self.panel()
-        with keeping.alone(self.folder), patch.object(keeping, "LIMIT", .05), self.assertLogs(level="WARNING"):
-            mine.save({"hidden": {"ag": True}})
-        self.assertEqual(self.after_a_restart(), ([], [], 0), "an app can be disconnected all the same")
+    def test_a_panel_that_cannot_get_its_turn_is_refused_soon_and_writes_nothing(self):
+        self.saved(visible=[AG, GPT], usage_allowed=[AG])
+        mine, text = self.panel(), (self.folder / "panel.json").read_text("utf8")
+        with lock.alone(self.folder), patch.object(lock, "LIMIT", .05):
+            for write in (lambda: mine.save({"hidden": {"ag": True}}), lambda: mine.remember("pinned", False), lambda: mine.allow("ag")):
+                with self.assertRaises(lock.Busy):
+                    write()
+        self.assertEqual((self.folder / "panel.json").read_text("utf8"), text)
+        self.assertEqual(mine.save({"hidden": {"ag": True}})["hidden"]["ag"], True, "and can do it once the other has finished")
 
-    def test_where_there_can_be_no_lock_the_settings_are_kept_at_once(self):
-        mine = self.panel()
-        with patch.object(keeping, "_take", side_effect=OSError("no locks here")) as take, self.assertLogs(level="WARNING"):
-            mine.remember("pinned", False)
-        self.assertEqual(take.call_count, 1, "it is not waited for")
-        self.assertIs(mine.on_file()["pinned"], False)
+    def test_a_panel_held_up_while_writing_does_not_undo_what_was_refused_or_done_after_it(self):
+        self.saved(visible=[AG, GPT], usage_allowed=[AG])
+        mine, other = self.panel(), self.panel()
+        reached, go, replace = threading.Event(), threading.Event(), os.replace
 
-    def test_a_lock_file_that_cannot_be_opened_does_not_keep_the_settings_from_being_kept(self):
-        (self.folder / keeping.LOCK).mkdir()
-        mine = self.panel()
-        with self.assertLogs(level="WARNING"):
-            mine.remember("pinned", False)
-        self.assertIs(mine.on_file()["pinned"], False)
+        def held(source, target):
+            reached.set()
+            go.wait(5)
+            return replace(source, target)
+        with patch.object(os, "replace", held):
+            writer = threading.Thread(target=other.save, args=({"volume": 20},))
+            writer.start()
+            self.assertTrue(reached.wait(5))
+            with patch.object(lock, "LIMIT", .05), self.assertRaises(lock.Busy):
+                mine.save({"hidden": {"ag": True}})
+            go.set()
+            writer.join(5)
+        mine.save({"hidden": {"ag": True}})
+        self.assertEqual(self.after_a_restart(), ([GPT], [], 0))
+        self.assertEqual(mine.on_file()["volume"], 20)
 
     def test_the_lock_is_given_back_when_a_change_fails(self):
         mine = self.panel()
-        with patch.object(keeping, "_give_back", wraps=keeping._give_back) as given, self.assertRaises(ValueError):
+        with patch.object(lock, "_give_back", wraps=lock._give_back) as given, self.assertRaises(ValueError):
             mine.save("not settings")
         self.assertEqual(given.call_count, 1)
 
     def test_a_change_that_was_made_does_not_fail_over_giving_the_lock_back(self):
         mine = self.panel()
-        with patch.object(keeping, "_give_back", side_effect=OSError):
+        with patch.object(lock, "_give_back", side_effect=OSError):
             mine.remember("pinned", False)
         with self.assertNoLogs(level="WARNING"):
             self.panel().remember("pinned", True)
@@ -199,7 +209,7 @@ class OneAtATime(Keeping):
 
     def test_the_lock_file_says_nothing(self):
         self.panel().remember("pinned", False)
-        self.assertEqual((self.folder / keeping.LOCK).read_bytes(), b"")
+        self.assertEqual((self.folder / lock.LOCK).read_bytes(), b"")
 
 
 if __name__ == "__main__":

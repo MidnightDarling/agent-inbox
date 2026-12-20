@@ -26,8 +26,12 @@ function paint(check, state) {
   check.disabled = state.settled;
 }
 
-/** The lines for one app: its replies, and its usage where it has any. Answers the lines and whether asking is chosen. */
-function lines(app, text, allow) {
+/**
+ * The lines for one app: its replies, and its usage where it has any. Answers the lines, whether asking is chosen,
+ * and `settle(on)`, which shows the vendor line as the window keeps it. `answered(id, kept)` is called when the
+ * window answered a switch whose sheet is no longer the one on the page.
+ */
+function lines(app, text, allow, answered) {
   let state = asksLine(app);
   const rows = [line(text.replies, text.repliesTip, true, null)];
   if (app.usage === 'here') rows.push(line(text.usageHere, text.usageHereTip, true, null));
@@ -39,16 +43,22 @@ function lines(app, text, allow) {
       if (next === state) return;
       state = next;
       paint(check, state);
-      if (state.settled && !(await allow(app.id))) {
+      if (!state.settled) return;
+      const kept = await allow(app.id);
+      if (!kept) {
         state = { on: false, settled: false };
         paint(check, state);
       }
+      // The sheet was put away and opened again meanwhile: the line that stands there now shows what was kept.
+      if (!check.isConnected) answered(app.id, kept);
     };
     const row = line(text.usageAsks, text.usageAsksTip, state.on, flip);
-    paint(row.querySelector('.ck'), state);
+    const check = row.querySelector('.ck');
+    paint(check, state);
     rows.push(row);
+    return { rows, asking: () => state.on, settle: (on) => { state = { on, settled: on }; paint(check, state); } };
   }
-  return { rows, asking: () => state.on };
+  return { rows, asking: () => false, settle: () => {} };
 }
 
 /**
@@ -62,11 +72,12 @@ export function mountLeave(root, within, { text, connect, disconnect, allow }) {
   const body = el('div', { class: 'leave-lines' });
   const foot = el('div', { class: 'leave-foot' });
   root.append(name, body, foot);
-  let opener = null;
+  let [opener, open] = [null, null];
   return {
     show(app, y, from) {
       opener = from ?? null;
-      const made = lines(app, text, allow);
+      const made = lines(app, text, allow, (id, kept) => { if (open?.id === id) open.settle(kept); });
+      open = { id: app.id, settle: made.settle };
       const key = app.connected
         ? el('button', { type: 'button', class: 'tl', text: text.disconnect, on: { click: () => disconnect(app.id) } })
         : el('button', { type: 'button', class: 'leave-go', text: text.connect, on: { click: () => connect(app.id, made.asking()) } });
@@ -80,6 +91,7 @@ export function mountLeave(root, within, { text, connect, disconnect, allow }) {
     },
     hide() {
       const held = root.contains(document.activeElement);
+      open = null;
       root.hidden = true;
       if (held) opener?.focus({ preventScroll: true });
     },

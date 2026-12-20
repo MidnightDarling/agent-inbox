@@ -95,7 +95,7 @@ class Service(Kept):
 
     def snapshot(self):
         """Everything the page shows, for the connected apps only."""
-        prefs = self.prefs()
+        prefs, sure = self._sure()
         connected = [app for app, on in enumerate(_connected(prefs)) if on]
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
@@ -103,7 +103,7 @@ class Service(Kept):
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         may = {app for app, on in enumerate(_allowed(prefs)) if on}
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may).items() if windows}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may if sure else set()).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -231,7 +231,7 @@ class Service(Kept):
 
     def scan(self, store, readers, receipts, questions):
         """Look once at every connected app's records. Returns whether anything the page shows has changed."""
-        prefs = self.prefs()
+        prefs, sure = self._sure()
         sync = prefs.get("sync_reads", True) is not False
         connected = {app for app, on in enumerate(_connected(prefs)) if on}
         self._reconnect(store, connected)
@@ -241,7 +241,7 @@ class Service(Kept):
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on})
+        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on} if sure else set())
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

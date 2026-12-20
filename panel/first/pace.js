@@ -50,3 +50,21 @@ export function next(parts, times, time) {
   const coming = times.findIndex((entry, at) => entry.at > time && parts[at].first);
   return coming < 0 ? whole(times) : times[coming].at;
 }
+
+/**
+ * The hold on the poem's last line before the page opens. `rest(ms)` lasts `ms`; `cut(ms)` says the poem was gone
+ * past: a hold in progress then ends after `ms` at most, and one that has not begun lasts no longer than that.
+ */
+export function holding() {
+  let [end, most] = [() => {}, Infinity];
+  return {
+    rest: (ms) => new Promise((resolve) => {
+      end = resolve;
+      setTimeout(resolve, Math.min(ms, most));
+    }),
+    cut(ms) {
+      most = ms;
+      setTimeout(() => end(), ms);
+    },
+  };
+}

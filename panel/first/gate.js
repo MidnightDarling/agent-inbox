@@ -168,6 +168,9 @@ function surface(button) {
   return { canvas, ctx };
 }
 
+/** A press that is being played out, as the moment it was made, or -1: it is kept only while there is something to go in for. */
+export const kept = (pressed, ready) => (ready ? pressed : -1);
+
 /**
  * Bring the key to life in `button`. A press decodes `word` and then calls `enter()`.
  * With `still` nothing rains: a press enters at once. In the default motion the rain under the pointer stops a
@@ -216,6 +219,8 @@ export function mountGate(button, { word, enter, still, rich }) {
   return (ready) => {
     if (ready === on) return;
     on = ready;
+    // A press made while something was connected does not lead in once nothing is: it has to be made again.
+    pressed = kept(pressed, on);
     button.disabled = !on;
     rest();
   };
