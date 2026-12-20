@@ -23,6 +23,15 @@ PLACES = (("app", "PAGE"), ("panel_wake", "PAGE"), ("panel_hall", "PAGE"), ("pan
 SHARED = ("app", "service")
 # The file the panel keeps its history in, as `Service.store` names it.
 HISTORY = "inbox.sqlite"
+# What may lie beside the history while a panel writes it: replies that are written and not yet folded into the
+# file, and what puts the file right again after a write that was cut short.
+BESIDE = ("-wal", "-journal")
+# How often the history is copied anew when it changed while it was being copied.
+TRIES = 3
+
+
+class Unsettled(Exception):
+    """The history changed every time it was copied, so there is no one moment to report on."""
 # What draws the window, on every system and on a Mac.
 WINDOW = {"": ("webview",), "darwin": ("webview.platforms.cocoa",)}
 
@@ -58,6 +67,39 @@ def window(platform=sys.platform):
     return parts
 
 
+def stamp(folder):
+    """The size and the time of the history and of what lies beside it, to tell whether any of it has changed."""
+    found = []
+    for name in (HISTORY, *(HISTORY + ending for ending in BESIDE)):
+        try:
+            facts = (Path(folder) / name).stat()
+        except FileNotFoundError:
+            continue
+        found.append((name, facts.st_size, facts.st_mtime_ns))
+    return found
+
+
+def history(folder, aside):
+    """Copy the history aside as it stands at one moment, with what lies beside it.
+
+    The file alone can be behind: a panel that is running may have written replies beside it. Those are copied
+    too, and are folded in when the copy is opened. If anything changed while it was copied, the copy is taken
+    again; a history that never holds still is not reported on. Nothing here writes into `folder`.
+    """
+    for _ in range(TRIES):
+        before = stamp(folder)
+        try:
+            for name, _, _ in before:
+                shutil.copy2(Path(folder) / name, Path(aside) / name)
+        except FileNotFoundError:
+            before = None
+        if before is not None and stamp(folder) == before:
+            return
+        for name in (HISTORY, *(HISTORY + ending for ending in BESIDE)):
+            (Path(aside) / name).unlink(missing_ok=True)
+    raise Unsettled
+
+
 def shown(folder):
     """What the panel would show from the history and settings in `folder`, as figures and a fingerprint.
 
@@ -68,7 +110,8 @@ def shown(folder):
     import service
 
     with tempfile.TemporaryDirectory() as aside:
-        for name in (HISTORY, service.OWN, service.OLD):
+        history(folder, aside)
+        for name in (service.OWN, service.OLD):
             if (Path(folder) / name).is_file():
                 shutil.copy2(Path(folder) / name, Path(aside) / name)
         snapshot = service.Service(aside, figures={}, roster=tuple, asking={}).snapshot()
@@ -106,7 +149,12 @@ def check(arguments):
     if named and not Path(named).is_dir():
         print(f"{named} is not a folder.", file=sys.stderr)
         return 2
-    print(json.dumps(report(named), ensure_ascii=False, indent=1))
+    try:
+        told = report(named)
+    except Unsettled:
+        print(f"The history in {named} was being written each time it was looked at. Try again in a moment.", file=sys.stderr)
+        return 3
+    print(json.dumps(told, ensure_ascii=False, indent=1))
     return 0
 
 

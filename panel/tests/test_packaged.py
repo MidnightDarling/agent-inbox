@@ -115,6 +115,50 @@ class Shown(unittest.TestCase):
         self.assertEqual((shown["connected"], shown["replies"]), ([], {}))
         self.assertEqual(list(self.folder.iterdir()), [])
 
+    def writing(self):
+        """A connection that keeps the history open with a reply written beside it, not yet folded into the file."""
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        writer = service.feeds.Store(self.folder / "inbox.sqlite").c
+        self.addCleanup(writer.close)
+        writer.execute("pragma journal_mode=wal")
+        writer.execute("pragma wal_autocheckpoint=0")
+        with writer:
+            writer.execute("insert into notes values(?,?,?,?,?,?,?)", (4, "kimi-2", "target", "a made-up title", "a made-up reply", 1001.0, 1))
+        self.assertGreater((self.folder / "inbox.sqlite-wal").stat().st_size, 0)
+        return writer
+
+    def test_a_reply_written_but_not_yet_folded_into_the_history_file_is_counted(self):
+        writer = self.writing()
+        self.assertEqual(writer.execute("select count(*) from notes").fetchone()[0], 2)
+        self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+
+    def test_looking_at_a_history_that_is_being_written_changes_nothing_in_the_folder(self):
+        self.writing()
+        before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
+        packaged.shown(self.folder)
+        self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
+
+    def test_the_count_is_the_same_once_the_writer_has_folded_its_replies_in(self):
+        writer = self.writing()
+        writer.execute("pragma wal_checkpoint(truncate)")
+        self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+
+    def test_a_history_that_changes_every_time_it_is_copied_is_not_reported_as_settled(self):
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        moments = iter(range(100))
+        with patch.object(packaged, "stamp", side_effect=lambda folder: [("inbox.sqlite", 1, next(moments))]):
+            with self.assertRaises(packaged.Unsettled):
+                packaged.shown(self.folder)
+
+    def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_is_only_a_change(self):
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        real, gone = packaged.stamp, [("inbox.sqlite", 1, 1), ("inbox.sqlite-journal", 1, 1)]
+        with patch.object(packaged, "stamp", side_effect=[gone, gone, *[real(self.folder)] * 2]):
+            self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 1})
+
     def test_the_history_is_looked_for_under_the_name_the_panel_gives_it(self):
         store = service.Service(self.folder, figures={}, asking={}).store()
         store.c.close()
@@ -172,6 +216,13 @@ class Starting(unittest.TestCase):
         self.assertIsNone(json.loads(bare)["shown"])
         self.assertEqual(json.loads(named)["shown"]["connected"], [])
         self.assertEqual(list(folder.iterdir()), [])
+
+    def test_a_history_that_will_not_settle_ends_the_check_with_a_plain_sentence(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(packaged, "shown", side_effect=packaged.Unsettled):
+            code, out, err = self.run_main(packaged.CHECK, f"--data={folder}")
+        self.assertEqual((code, out), (3, ""))
+        self.assertIn("being written", err)
 
     def test_a_data_folder_that_is_not_there_is_refused_and_not_made(self):
         missing = Path(self.enterContext(tempfile.TemporaryDirectory())) / "not-here"
