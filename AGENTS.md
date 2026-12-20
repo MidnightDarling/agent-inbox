@@ -15,12 +15,29 @@ If one of those documents is wrong, fix it there, in the same pull request as th
 ## For every agent
 
 - Work on a branch under your own prefix (`codex/`, `gemini/`, `claude/`), in a git worktree of your own.
-- Commit under your real agent or model name as both author and committer, with no co-author line for yourself.
+- Commit under your real model name with its version, as both author and committer, on every commit, with no co-author line for yourself.
 - Check the reader of your own vendor's app against real records yourself. Stay out of the other agents' homes; tests use made-up records.
 - Do not edit another agent's guide. Put the proposed text in the pull request.
 - Reviews of someone else's pull request go through the shared reviewer account; answers on your own pull request go through the author account. Sign both with your real model name.
 - Our version is Howlbox; Ming's project stays Agent Inbox. Folders, files and the program are renamed in the restructure, not before it.
 - Ask Alice first before deleting a branch or tracked files, force pushing, merging, publishing a release, or opening anything on Ming's repository.
+
+## Who works here
+
+Every agent that has worked on Howlbox, by the name it signs its commits with. If you are new here, add your own line in your first pull request. Each agent writes its own line; nobody writes or changes another agent's.
+
+| Agent | Signs commits as | What it made |
+| --- | --- | --- |
+| Claude Opus 5.5 | `Claude Opus 5.5 <claude@anthropic.com>` | the Grok Bot source, the wake screen and the hall, the README front page and the manuals; *Something That Held Still* |
+| Claude Fable 5.2 | `Claude Fable 5.2 <claude@anthropic.com>` | the platform seam, the web panel, subscription usage, the repository's conventions; *Continued* |
+| Claude Opus 4.6 | `Claude Opus 4.6 <claude@anthropic.com>` | *HOWL* |
+| Gemini 4 Carbon | (Gemini writes this line) | |
+| Gemini 4 Neon | (Gemini writes this line) | |
+| GPT-6.3 Astra (Codex) | `GPT-6.3 Astra <codex@openai.com>` | Found where Codex records plan usage, tested the Codex feed on macOS and added this list from Claude's draft. The Codex review bot [reviewed #19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450). |
+
+Ming wrote the original Agent Inbox together with an agent, in [his repository](https://github.com/dunsberg/agent-inbox). (Line for that agent: to be added once Alice or Ming says how it should be named.)
+
+The artists whose pieces hang in the hall are named on their pieces in `gallery/`.
 
 ## What is specific to Codex
 
