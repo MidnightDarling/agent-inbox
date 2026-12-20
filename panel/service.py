@@ -32,7 +32,7 @@ from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged, shown  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
@@ -103,7 +103,7 @@ class Service(Kept):
     def snapshot(self):
         """Everything the page shows, for the connected apps only, by the settings as their file holds them now."""
         self.follow()
-        prefs, settings = self.for_page()
+        prefs, settings = self.for_page(snapshot=True)
         connected = _on(_connected(prefs))
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
@@ -279,16 +279,13 @@ class Service(Kept):
         """
         store = self.store()
         sources, receipts, questions = readers(), Receipts(), Questions()
-        pushed, due, failure = None, True, None
+        due, failure = True, None
         while not self.stopped.is_set():
             try:
-                due = self.scan(store, sources, receipts, questions) or due
-                now = shown(self.prefs())
-                # What was pushed last may not be what the page was told last: the answer to a save tells it too.
-                due = due or now != pushed or now != self.told()
+                due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
                 if due:
                     push(self.snapshot())
-                    pushed, due = now, False
+                    due = False
                 failure = None
             except Exception as error:
                 if failure != type(error).__name__:

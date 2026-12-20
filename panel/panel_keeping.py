@@ -29,8 +29,9 @@ class Kept:
         self._prefs = load(own) if own.is_file() else load(folder / OLD)
         # Goes up whenever this panel comes to go by other settings, so that of two sets the newer one can be told.
         self._revision = 0
-        # What the page was last told of them, by a snapshot or by the answer to a save.
-        self._told = None
+        # What the page was last told of them, by a snapshot or by the answer to a save, and what they were at the
+        # last snapshot. Only a snapshot brings the replies and the usage that go with them.
+        self._told = self._pictured = None
         # The kind of error the settings' file last could not be read for, so that it is written down once.
         self._unread = None
         self._lock = threading.Lock()
@@ -41,20 +42,23 @@ class Kept:
         with self._lock:
             return dict(self._prefs)
 
-    def for_page(self):
-        """The settings this panel goes by, and the same as the page is told them, with their number.
+    def for_page(self, snapshot=False):
+        """The settings this panel goes by, and the same as the page is told them, with their number: in a `snapshot`, or on their own.
 
         A higher number is a later set: a snapshot can reach the page after the answer to a later save, and must
         not undo it there.
         """
         with self._lock:
             self._told = shown(self._prefs)
+            if snapshot:
+                self._pictured = self._told
             return dict(self._prefs), {**page_settings(self._prefs), "revision": self._revision}
 
-    def told(self):
-        """What the page was last told of the settings, as `shown` gives it, or None before the first time."""
+    def page_is_behind(self):
+        """Whether the page was last told other settings than this panel goes by, or has the replies and usage that went with others."""
         with self._lock:
-            return self._told
+            now = shown(self._prefs)
+            return now != self._told or now != self._pictured
 
     def _go_by(self, prefs):
         """Go by these settings from now on. Called with the settings locked."""

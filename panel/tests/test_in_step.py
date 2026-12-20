@@ -217,6 +217,17 @@ class Watching(Running):
             self.mine.remember("pinned", False)
         self.assertEqual([settings["hidden"]["ag"] for settings in self.watch(pin, lambda: None)], [True, False])
 
+    def test_an_app_connected_again_after_the_page_was_loaded_without_it_brings_its_replies_at_the_next_look(self):
+        with self.store.c:
+            self.store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (KIMI_AT, "k", "target", "title", "body", 1, 1))
+
+        def between_two_looks():
+            self.other.save({"hidden": {"kimi": True}})
+            self.assertEqual(self.mine.snapshot()["replies"], [], "the page is loaded again while Kimi is disconnected")
+            self.assertFalse(self.mine.save({"hidden": {"kimi": False}})["hidden"]["kimi"])
+        self.watch(between_two_looks, lambda: None, lambda: None)
+        self.assertEqual([len(push["replies"]) for push in self.pushes], [1, 1], "handed over once more, and then no more")
+
     def test_so_is_one_that_is_put_back_after_the_page_was_loaded_again(self):
         def there_and_back():
             self.other.save({"volume": 20})
