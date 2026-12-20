@@ -5,6 +5,7 @@ user's own gallery folder. A piece starts with lines such as `# title: ...`, the
 without such lines is shown as it is. One of our own pieces may have a page of the same name beside it, which
 is then played instead. A page in the user's folder is never run: what comes from outside is only ever text.
 """
+import hashlib
 import logging
 import os
 from pathlib import Path
@@ -121,7 +122,9 @@ def _read(path, name):
             "mode": facts.get("mode", "").lower(), "palette": facts.get("palette", "").lower(),
             "wake": facts.get("wake", "").lower(), "epigraph": facts.get("epigraph", ""), "note": facts.get("note", ""),
             "frames": frames, "cols": cols, "rows": rows,
-            "wide": "".join(sorted(sign for sign in set(text) if _width(sign) == 2)), "page": None, "still": False}
+            "wide": "".join(sorted(sign for sign in set(text) if _width(sign) == 2)), "page": None, "still": False,
+            # What the file holds, in short: the same piece under another name has the same print, a changed one another.
+            "print": hashlib.sha256(data).hexdigest()}
 
 
 def _files(folder):

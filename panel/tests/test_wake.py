@@ -50,11 +50,12 @@ class Turns(unittest.TestCase):
 
 
 def ours(*names):
-    return [{"id": name, "theirs": False, "at": None} for name in names]
+    return [{"id": name, "theirs": False, "at": None, "print": "ours " + name} for name in names]
 
 
 def theirs(**arrived):
-    return [{"id": name, "theirs": True, "at": at} for name, at in arrived.items()]
+    """Pieces of the user's own, each holding something of its own: its print is its name."""
+    return [{"id": name, "theirs": True, "at": at, "print": name} for name, at in arrived.items()]
 
 
 class Places(unittest.TestCase):
@@ -75,7 +76,7 @@ class Places(unittest.TestCase):
         self.assertEqual(self.ids(ours("a", "b") + theirs(one=1, two=2, three=3)), ["three", "two", "one"])
 
     def test_a_piece_whose_time_is_not_known_still_has_its_place(self):
-        self.assertEqual(self.ids(ours("a", "b") + [{"id": "undated", "theirs": True, "at": None}]), ["undated", "b"])
+        self.assertEqual(self.ids(ours("a", "b") + [{"id": "undated", "theirs": True, "at": None, "print": "x"}]), ["undated", "b"])
 
     def test_the_turns_are_a_new_list_and_the_pieces_are_left_as_they_were(self):
         pieces = ours("a") + theirs(mine=1)
@@ -114,6 +115,21 @@ class Next(unittest.TestCase):
         self.assertEqual(self.woke(pieces, "copied", {"seen", "ahead", "copied"}), "ahead")
         self.assertEqual(self.woke(pieces, "ahead", {"seen", "ahead", "copied"}), "seen")
 
+    def test_a_piece_changed_under_the_same_name_wakes_again(self):
+        changed = [{"id": "mine", "theirs": True, "at": 10, "print": "second drawing"}]
+        self.assertEqual(self.woke(ours("a", "b", "c") + changed, "b", {"first drawing"}), "mine")
+        self.assertEqual(self.woke(ours("a", "b", "c") + changed, "b", {"first drawing", "second drawing"}), "c")
+
+    def test_a_new_piece_under_a_name_that_was_used_before_is_still_new(self):
+        # "mine" woke once, was deleted, and another piece was left under that name.
+        again = [{"id": "mine", "theirs": True, "at": 50, "print": "another piece"}]
+        self.assertEqual(self.woke(ours("a", "b", "c") + again, "b", {"mine"}), "mine")
+
+    def test_the_same_piece_left_twice_wakes_as_new_only_once(self):
+        twice = [{"id": name, "theirs": True, "at": at, "print": "one drawing"} for name, at in (("mine", 10), ("mine-copy", 20))]
+        self.assertEqual(self.woke(ours("a", "b", "c") + twice, "c", {"one drawing"}), "mine-copy")
+        self.assertEqual(self.woke(ours("a", "b", "c") + twice, "mine-copy", {"one drawing"}), "mine")
+
     def test_our_pieces_never_count_as_new(self):
         self.assertEqual(self.woke(ours("a", "b", "c"), "a"), "b")
 
@@ -137,7 +153,12 @@ class Chosen(unittest.TestCase):
         self.folder = Path(tmp.name)
 
     def starts(self, pieces, times):
-        return [wake.choose(pieces, self.folder)["id"] for _ in range(times)]
+        woke = []
+        for _ in range(times):
+            piece = wake.choose(pieces, self.folder)
+            wake.record(self.folder, piece)
+            woke.append(piece["id"])
+        return woke
 
     def test_ours_take_turns_until_a_piece_of_theirs_arrives_and_then_it_wakes_at_once(self):
         self.assertEqual(self.starts(ours("a", "b", "c"), 2), ["a", "b"])
@@ -147,16 +168,25 @@ class Chosen(unittest.TestCase):
     def test_each_piece_of_theirs_wakes_once_before_the_turns_go_on(self):
         self.assertEqual(self.starts(ours("a", "b", "c") + theirs(one=1, two=2), 5), ["two", "one", "c", "two", "one"])
 
-    def test_what_woke_is_remembered_in_the_folder(self):
-        self.starts(ours("a", "b") + theirs(mine=10), 2)
-        self.assertEqual((wake.last(self.folder), wake.woken(self.folder)), ("b", {"mine"}))
+    def test_what_woke_is_remembered_in_the_folder_by_what_the_piece_holds(self):
+        pieces = ours("a", "b") + [{"id": "mine", "theirs": True, "at": 10, "print": "a drawing"}]
+        self.starts(pieces, 2)
+        self.assertEqual((wake.last(self.folder), wake.woken(self.folder)), ("b", {"a drawing"}))
+
+    def test_choosing_writes_nothing_so_a_piece_that_was_never_shown_is_chosen_again(self):
+        pieces = ours("a", "b") + theirs(mine=10)
+        self.assertEqual([wake.choose(pieces, self.folder)["id"] for _ in range(2)], ["mine", "mine"])
+        self.assertEqual(list(self.folder.iterdir()), [])
 
     def test_without_a_folder_nothing_is_written_and_the_first_in_line_wakes(self):
         pieces = ours("a", "b") + theirs(mine=10)
-        self.assertEqual([wake.choose(pieces, None)["id"] for _ in range(2)], ["mine", "mine"])
+        for _ in range(2):
+            piece = wake.choose(pieces, None)
+            wake.record(None, piece)
+            self.assertEqual(piece["id"], "mine")
         self.assertEqual(list(self.folder.iterdir()), [])
 
-    def test_with_nothing_to_show_nothing_is_written(self):
+    def test_with_nothing_to_show_nothing_is_chosen(self):
         self.assertIsNone(wake.choose([], self.folder))
         self.assertEqual(list(self.folder.iterdir()), [])
 
@@ -288,6 +318,33 @@ class Start(unittest.TestCase):
                 self.assertTrue(app.wake([], live, Mock()))
         self.assertEqual(woke, ["mine", "b", "mine"])
         self.assertEqual((wake.last(live.folder), wake.woken(live.folder)), ("mine", {"mine"}))
+
+    def waking(self, live, found, open_window):
+        return (patch.dict(sys.modules, webview=Mock(screens=[SCREEN])), patch.object(panel_gallery, "search", lambda theirs: found),
+                patch.object(wake, "open_window", open_window))
+
+    def test_a_piece_whose_window_could_not_be_opened_has_not_woken(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        live, woke = Mock(folder=Path(tmp.name), prefs=Mock(return_value={})), []
+        found = ours("a", "b") + theirs(mine=10)
+        modules, search, broken = self.waking(live, found, Mock(side_effect=RuntimeError("no window")))
+        with modules, search, broken, self.assertLogs(level="WARNING"):
+            self.assertFalse(app.wake([], live, Mock()))
+        self.assertEqual(list(live.folder.iterdir()), [], "nothing was shown, so nothing has woken")
+        modules, search, working = self.waking(live, found, lambda piece, screen, then: woke.append(piece["id"]))
+        with modules, search, working:
+            self.assertTrue(app.wake([], live, Mock()))
+        self.assertEqual(woke, ["mine"], "the piece that was never seen still wakes first")
+
+    def test_a_wake_that_could_not_be_written_down_is_still_a_wake(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        live, woke = Mock(folder=Path(tmp.name) / "gone", prefs=Mock(return_value={})), []
+        modules, search, working = self.waking(live, ours("a") + theirs(mine=10), lambda piece, screen, then: woke.append(piece["id"]))
+        with modules, search, working, self.assertLogs(level="WARNING"):
+            self.assertTrue(app.wake([], live, Mock()), "the window is open: the panel must wait for it")
+        self.assertEqual(woke, ["mine"])
 
     def test_whatever_goes_wrong_with_the_wake_screen_the_panel_is_shown(self):
         for wrong in (RuntimeError("no home"), StopIteration(), UnicodeEncodeError("utf8", "x", 0, 1, "x")):

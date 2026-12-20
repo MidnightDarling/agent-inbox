@@ -38,12 +38,13 @@ def turns(pieces):
 def following(pieces, last, seen):
     """The piece that wakes now, or None when there is none.
 
-    A piece of the user's own that is not in `seen` has never woken, and wakes before anyone's turn, the newest
-    of them first. Otherwise it is the turn of the one after `last`. Whether a piece has woken is remembered by
-    name and not read from the file's date: a piece copied in keeps an old date, and a clock can be wrong.
+    A piece of the user's own whose print is not in `seen` has never woken, and wakes before anyone's turn, the
+    newest of them first. Otherwise it is the turn of the one after `last`. What has woken is told by what a piece
+    holds, not by its name or its file's date: a name can be used again, a piece copied in keeps an old date, and
+    a clock can be wrong.
     """
     line = turns(pieces)
-    unseen = [piece for piece in line if piece.get("theirs") and piece["id"] not in seen]
+    unseen = [piece for piece in line if piece.get("theirs") and piece.get("print") not in seen]
     return unseen[0] if unseen else after(line, last)
 
 
@@ -61,34 +62,37 @@ def keep(folder, name):
 
 
 def woken(folder):
-    """The names of the user's own pieces that have woken. None have, if the file does not say so in so many words."""
+    """The prints of the user's own pieces that have woken. None have, if the file does not say so in so many words."""
     try:
-        names = json.loads((folder / SEEN).read_text("utf8"))
+        prints = json.loads((folder / SEEN).read_text("utf8"))
     except (OSError, ValueError):
         return frozenset()
-    return frozenset(names) if isinstance(names, list) and all(isinstance(name, str) for name in names) else frozenset()
+    return frozenset(prints) if isinstance(prints, list) and all(isinstance(one, str) for one in prints) else frozenset()
 
 
-def remember(folder, names):
+def remember(folder, prints):
     """Write down which of the user's own pieces have woken."""
-    (folder / SEEN).write_text(json.dumps(sorted(names), ensure_ascii=False), "utf8")
+    (folder / SEEN).write_text(json.dumps(sorted(prints), ensure_ascii=False), "utf8")
 
 
 def choose(pieces, folder):
-    """The piece that wakes at this start, written down as having woken, or None when there is none.
+    """The piece whose turn it is at this start, or None when there is none. Nothing is written: `record` does that.
 
-    `folder` is where the panel keeps its files. Without one, as with made-up data, nothing is read or written.
+    `folder` is where the panel keeps its files. Without one, as with made-up data, nothing is read either.
     """
     if folder is None:
         return following(pieces, None, frozenset())
-    seen = woken(folder)
-    piece = following(pieces, last(folder), seen)
-    if piece is None:
-        return None
+    return following(pieces, last(folder), woken(folder))
+
+
+def record(folder, piece):
+    """Write down that `piece` has woken. For once its window is open: a piece that could not be shown has not woken."""
+    if folder is None:
+        return
     keep(folder, piece["id"])
-    if piece.get("theirs") and piece["id"] not in seen:
-        remember(folder, seen | {piece["id"]})
-    return piece
+    seen = woken(folder)
+    if piece.get("theirs") and piece.get("print") not in seen:
+        remember(folder, seen | {piece["print"]})
 
 
 def wanted(prefs, arguments):
