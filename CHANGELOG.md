@@ -4,7 +4,7 @@ Every change a user of Howlbox can notice is recorded here, newest first. It is 
 
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers follow the rules in [RELEASE.md](RELEASE.md). A pull request adds its own line under `Unreleased`, as [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-and-review) says.
 
-Howlbox is a fork of Agent Inbox by [dunsberg](https://github.com/dunsberg) and has not published a release yet. It builds on Agent Inbox v0.7.5, so `Unreleased` below is everything on `main` since that version. The versions before it, v0.1.0 to v0.7.5, are described in the [upstream releases](https://github.com/dunsberg/agent-inbox/releases).
+Howlbox is a desktop panel for macOS and Windows that shows what your AI agents said and how much of your plans is used. It is a fork of Agent Inbox by [dunsberg](https://github.com/dunsberg) and has not published a release yet. It builds on Agent Inbox v0.7.5, so `Unreleased` below is everything on `main` since that version. The versions before it, v0.1.0 to v0.7.5, are described in the [upstream releases](https://github.com/dunsberg/agent-inbox/releases).
 
 ## [Unreleased]
 

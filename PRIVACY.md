@@ -70,8 +70,8 @@ This is your own data on your own computer, and Howlbox treats it that way.
 - There is no lock, no hidden mode and no automatic wiping. History stays until you delete it.
 - When you run a vendor's tool through the switch above, what that tool sends is between it and its vendor.
 
-If you report a problem, do not attach your database, your transcripts or screenshots of real conversations.
+When you report or fix a problem, do not attach your database, your transcripts or screenshots of real conversations.
 
 ## If this page is wrong
 
-Every sentence here is meant to describe the code as it is. If you find one that does not, that is a bug: please open an issue. The rules contributors follow to keep it true are in [CONTRIBUTING.md](CONTRIBUTING.md#product-rules).
+Every sentence here is meant to describe the code as it is. If you find one that does not, that is a bug: please open a pull request that corrects the code or this page. The rules contributors follow to keep it true are in [CONTRIBUTING.md](CONTRIBUTING.md#product-rules).

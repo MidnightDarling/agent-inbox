@@ -1,6 +1,6 @@
 # Releasing Howlbox
 
-How a version of Howlbox is numbered, what has to be true before it goes out, and who publishes it.
+How a version of Howlbox is numbered, what every release has to keep working, what is checked before one goes out, and who publishes it.
 
 **Alice publishes.** Agents prepare everything up to a draft: the release pull request, the tag once she has said yes, the builds, the checksums. Publishing the release on GitHub is Alice's step.
 
@@ -20,6 +20,19 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 - Ming's releases of Agent Inbox keep their own numbers, `v0.1.0` to `v0.7.5` so far. Howlbox starts at `v1.0.0` and never uses a `v0` number, so a version always tells which of the two it belongs to.
 - The number is written in one place, `VERSION` in `alerts.py`; the settings window, the web panel and the Windows build all read it from there. It must be three plain numbers, because the Windows build turns it into the executable's file version. A trial build keeps the plain number there and carries `-rc.N` only in its tag.
 
+## What every release keeps working
+
+**Both systems.** Every release is built and tested on macOS and on Windows, and a change made for one must not break the other. One machine cannot show this: on macOS the Windows-only tests of the Qt panel are skipped, so each system needs its own run. Two tests in `test_system.py` keep the platform backends in step (`test_every_backend_offers_the_same_names`, `test_windows_backend_has_no_top_level_windows_imports`); they do not replace a run on the other system.
+
+**What the user already has.** An upgrade keeps the history and the settings that are on the computer, also for someone coming from Ming's Agent Inbox. As the code stands:
+
+- Both panels, and Agent Inbox, keep their data in the same folder, with the history in `inbox.sqlite` and the Qt panel's settings in `settings.json`. The history has the same two tables it had in Agent Inbox v0.7.5.
+- The web panel opens that same history. It reads `settings.json` once, at its first start, never writes it, and keeps its own settings in `panel.json` beside it.
+- Neither the history nor the settings carry a version mark, and there is no code that converts an older shape. A change to the shape of either therefore has to bring its own way of reading the old shape, with a test that loads it. If old data cannot be carried over, that is a MAJOR version and the changelog says so.
+- Renaming the program is part of this: a version that keeps its data under a new folder name still has to find what is in the old one.
+
+Where this is not yet true, say so in the release notes. Today: the web panel has not been tried on Windows.
+
 ## A release is a tag
 
 - The `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) becomes the section of the new version, with its date.
@@ -34,30 +47,51 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 The file names are today's; the program has not been renamed yet. Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
-Until the macOS build and workflow exist, steps 2 and 7 to 9 below cannot be completed for macOS, so no release can be published by this checklist yet.
+## How a release goes
 
-## Checklist
-
-Work through it in order. Steps 1 to 5 are one release pull request against `main`.
-
-1. **Scope.** Every pull request meant for this version is merged. Nothing half-finished is on `main`.
-2. **Tests on Windows and on macOS.** All four suites in [CONTRIBUTING.md](CONTRIBUTING.md#tests) pass on both systems. Say in the pull request where each one ran. Today the Windows workflow runs only the root suite, and nothing runs on macOS automatically, so the rest is run by hand.
-3. **Version.** `VERSION` holds the new number.
-4. **Changelog.** In [CHANGELOG.md](CHANGELOG.md) the heading `## [Unreleased]` gets a new heading `## [X.Y.Z] - YYYY-MM-DD` under it that takes over its entries, so a fresh empty `Unreleased` stays on top. The links at the bottom of the file point at the new tag.
-5. **Documents match what ships.** The three READMEs (version, download links, supported systems, screenshots), [PRIVACY.md](PRIVACY.md), `THIRD_PARTY.md` and `licenses/` describe this version and its bundled dependencies.
-6. **Tag.** After the release pull request is merged, and with Alice's yes, the tag `vX.Y.Z` goes on that merge commit on `main`. Put a trial tag first if the builds have not been tried on real machines.
-7. **Build.** The workflows build the installers and their checksum files from the tag.
-8. **Checksums.** Download the files as a user would and compare each one's checksum with its checksum file. On macOS:
-
-   ```bash
-   shasum -a 256 AgentInbox.exe
-   ```
-
-   The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. For Windows the command is in the README under [Download verification](README.md#download-verification).
-9. **Try the real thing.** On one real machine per platform, without Python installed: the downloaded file starts, shows replies, plays a sound, quits, and still opens the history and settings left by the previous version.
-10. **Alice publishes.** She publishes the GitHub release for the tag, with the installers, their checksum files and this version's changelog section as the notes.
+1. A release pull request against `main` sets `VERSION`, turns `Unreleased` into the version, and brings the documents up to date. Open it with the release template, which carries the list for a person below: add `?quick_pull=1&template=release.md` to the address of the compare page for the branch.
+2. Both lists below are worked through on that pull request.
+3. It is merged. With Alice's yes, the tag `vX.Y.Z` goes on that merge commit on `main`. Put a trial tag first if the builds have not been tried on real machines.
+4. The workflows build the installers and their checksum files from the tag.
+5. A person tries the built files, as the second list says.
+6. Alice publishes the GitHub release for the tag, with the installers, their checksum files and this version's changelog section as the notes.
 
 After publishing: open the download links in the three READMEs and confirm they fetch the new files.
+
+## What is checked
+
+What a machine can check is left to a machine; the written list holds what needs eyes.
+
+### Checked by the release check
+
+**This check does not exist yet.** Neither the script nor a workflow that starts from a tag has been written; both are planned with the macOS build. Until they exist, a person checks these too and says in the release pull request how. Until the macOS build exists, the last two cannot be done for macOS at all, so no release can go out by this list yet.
+
+- `VERSION`, the changelog heading and the tag name the same version.
+- [CHANGELOG.md](CHANGELOG.md) has a section for this version with its date, an empty `Unreleased` stays on top, and the links at the bottom of the file point at the new tag.
+- The four suites in [CONTRIBUTING.md](CONTRIBUTING.md#tests) pass on macOS and on Windows, at the commit that is tagged.
+- The version and the download links in the three READMEs point at this release.
+- `THIRD_PARTY.md` and `licenses/` cover everything that is bundled.
+- Each installer is built from the tag and has its SHA-256 file beside it.
+
+### Checked by a person
+
+This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/release.md](.github/PULL_REQUEST_TEMPLATE/release.md), so it is ticked where the release is decided.
+
+- **Scope.** Every pull request meant for this version is merged, and nothing half-finished is on `main`.
+- **It opens.** On a Mac and on a Windows computer without Python, the downloaded file starts, shows replies and usage, plays a sound and quits.
+- **The download is intact.** Its checksum is the one in its checksum file. On macOS:
+
+  ```bash
+  shasum -a 256 AgentInbox.exe
+  ```
+
+  The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. For Windows the command is in the README under [Download verification](README.md#download-verification).
+- **An upgrade keeps what was there.** Started over the data of the previous version, and over the data of Ming's Agent Inbox, it shows the same history, the same read and unread replies and the same settings.
+- **A first start is clean.** With no data folder, the web panel starts and reads nothing until an app is ticked.
+- **The other system still works.** Whatever was changed for one system has been tried on the other.
+- **The documents show this version.** The screenshots are of this version, and [PRIVACY.md](PRIVACY.md) is still true of it.
+- **The changelog reads well** for someone who uses the program, and every entry that touches settings or stored data says whether older data still loads.
+- **Alice has said yes** to the tag.
 
 ## What never happens
 

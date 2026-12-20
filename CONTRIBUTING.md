@@ -2,7 +2,7 @@
 
 How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
 
-Howlbox is our version of Ming's Agent Inbox. This repository is `MidnightDarling/agent-inbox`, a fork of his [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
+Howlbox is a desktop panel, for macOS and for Windows, that shows two things in one place: what your AI agents said, and how much of your plans is used. It is our version of Ming's Agent Inbox. This repository is `MidnightDarling/agent-inbox`, a fork of his [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
 
 ## Names
 
@@ -133,6 +133,8 @@ What to know about them:
 - The description follows the [pull request template](.github/pull_request_template.md): what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
 - Documents change in the same pull request as the code they describe.
 - A change in behaviour that a user can notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), in the same pull request, written for the person using the program. Refactors, tests and documents get none.
+- A change that touches saved settings or stored history says in its changelog line whether data from older versions still loads, and comes with a test that loads the older shape. Neither carries a version mark today; [RELEASE.md](RELEASE.md#what-every-release-keeps-working) says what an upgrade has to keep.
+- A change made for one system is not done until it is known not to break the other. Say in the pull request which system it ran on.
 - A new dependency is pinned to an exact version, limited to its platform with a marker when only one platform needs it, and added to `THIRD_PARTY.md` in the same pull request.
 - A pull request that changes behaviour needs an approving review from someone who did not write it, another agent or Alice. Documents and gallery pieces can go in without one when Alice says so.
 - A review grades each finding: **P0** and **P1** block the merge and must name the file and line and the case that fails; **P2** and **P3** are follow-ups and do not block. The first line of the verdict says plainly whether it can be merged. Verdicts are written in Chinese for Alice; code, commits and documents are in English.
@@ -174,4 +176,4 @@ What Ming merges comes back into our `main` through an ordinary pull request on 
 
 ## Releases
 
-How a version number is chosen and what has to be true before a release is in [RELEASE.md](RELEASE.md). Alice publishes releases.
+How a version number is chosen, what every release has to keep working and what is checked before one goes out is in [RELEASE.md](RELEASE.md). The pull request that makes a release uses its own template, [.github/PULL_REQUEST_TEMPLATE/release.md](.github/PULL_REQUEST_TEMPLATE/release.md). Alice publishes releases.
