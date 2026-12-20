@@ -9,10 +9,10 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import service  # first: it puts the modules the panel shares with the old one on the path
 import panel_first as first
 import panel_keeping
 import panel_prefs
-import service
 
 GPT, AG = service.feeds.NAMES[service.IDS.index("gpt")], service.feeds.NAMES[service.IDS.index("ag")]
 ALL = [True] * 7
@@ -95,13 +95,14 @@ class Changing(Keeping):
 
     def test_settings_written_while_a_change_is_at_work_are_read_again(self):
         self.saved(visible=[AG], usage_allowed=[AG])
-        mine, other = self.panel(), self.panel()
+        mine = self.panel()
         seen = []
 
         def alter(prefs):
             seen.append(prefs["visible"])
             if len(seen) == 1:
-                other.save({"hidden": {"ag": True}})
+                # Written by someone who does not know the lock: panels that do would wait.
+                self.saved(visible=[], usage_allowed=[])
             return {**prefs, "volume": 20}
         kept = mine.change(alter)
         self.assertEqual(seen, [[AG], []])
@@ -109,10 +110,11 @@ class Changing(Keeping):
 
     def test_settings_that_never_hold_still_are_not_written_over(self):
         self.saved(visible=[AG])
-        mine, other = self.panel(), self.panel()
+        mine, turns = self.panel(), []
 
         def alter(prefs):
-            other.remember("pinned", not other.prefs().get("pinned", False))
+            turns.append(1)
+            self.saved(visible=[AG], turn=len(turns))
             return {**prefs, "volume": 20}
         with self.assertRaises(OSError):
             mine.change(alter)
@@ -223,6 +225,59 @@ class Unreadable(Keeping):
             live = self.panel()
         self.assertEqual(self.bridge(live).connect("gpt", True), {"connected": True, "asking": False, "saved": True})
         self.assertEqual(self.after_a_restart(), ([GPT], [], 0))
+
+
+class Unsure(Keeping):
+    """This panel leaves its first run just when the settings cannot be read, so it does not know what another panel decided."""
+
+    def test_no_vendor_is_asked_until_the_settings_could_be_read_again(self):
+        self.saved(visible=[AG], usage_allowed=[AG])
+        mine, other = self.panel(), self.panel()
+        other.save({"hidden": {"ag": True}})
+        with self.unreadable(), self.assertLogs(level="WARNING"):
+            self.bridge(mine).done()
+            mine.snapshot()
+            self.assertEqual(self.wanted, [], "the leave may have been taken back, so it is not used")
+            self.assertEqual(mine.prefs()["visible"], [AG], "the settings it had are kept, not emptied")
+        mine.snapshot()
+        self.assertEqual((mine.prefs()["visible"], mine.prefs()["usage_allowed"], self.wanted), ([], [], []))
+
+    def test_leave_that_still_stands_is_used_again_once_it_was_read(self):
+        self.saved(visible=[AG], usage_allowed=[AG])
+        mine = self.panel()
+        with self.unreadable(), self.assertLogs(level="WARNING"):
+            self.bridge(mine).done()
+            mine.snapshot()
+            self.assertEqual(self.wanted, [])
+        mine.snapshot()
+        self.assertEqual(self.wanted, [1])
+
+    def test_a_look_that_began_unsure_asks_no_vendor_even_when_the_settings_are_read_meanwhile(self):
+        self.saved(visible=[AG], usage_allowed=[AG])
+        mine, other = self.panel(), self.panel()
+        other.save({"hidden": {"ag": True}})
+        unreadable = self.unreadable()
+        unreadable.start()
+        self.addCleanup(unreadable.stop)
+        with self.assertLogs(level="WARNING"):
+            self.bridge(mine).done()
+
+        def reader(since):
+            # While the watch is looking at the records, the file can be read again and the page asks for everything anew.
+            unreadable.stop()
+            mine.snapshot()
+            return ()
+        mine.scan(mine.store(), [reader] * 7, None, None)
+        self.assertEqual(self.wanted, [], "leave read before the settings were sure is not used after they are")
+        self.assertEqual(mine.prefs()["usage_allowed"], [])
+
+    def test_the_watch_asks_no_vendor_either(self):
+        self.saved(visible=[AG], usage_allowed=[AG])
+        mine = self.panel()
+        with self.unreadable(), self.assertLogs(level="WARNING"):
+            self.bridge(mine).done()
+            mine.scan(mine.store(), [lambda since: ()] * 7, None, None)
+        self.assertEqual(self.wanted, [])
 
 
 class RecordsGone(Keeping):

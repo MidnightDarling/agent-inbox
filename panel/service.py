@@ -103,7 +103,7 @@ class Service(Kept):
     def snapshot(self):
         """Everything the page shows, for the connected apps only, by the settings as their file holds them now."""
         self.follow()
-        prefs, settings = self.for_page()
+        prefs, sure, settings = self.for_page()
         connected = sorted(_on(_connected(prefs)))
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
@@ -111,7 +111,7 @@ class Service(Kept):
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         may = _on(_allowed(prefs))
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may).items() if windows}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may if sure else set()).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -203,7 +203,7 @@ class Service(Kept):
         what the page shows; that is why the page is answered.
         """
         self.change(lambda prefs: merged(prefs, settings))
-        return self.for_page()[1]
+        return self.for_page()[2]
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""
@@ -246,10 +246,10 @@ class Service(Kept):
         """Look once at every connected app's records. Returns whether any reply or usage figure has changed.
 
         The settings are read from their file first, and again before a vendor is asked: another panel may have
-        disconnected an app since the last look, or during this one.
+        disconnected an app since the last look, or during this one. Where they could not be read, no vendor is asked.
         """
         now = time.time()
-        prefs = self.follow()
+        prefs, _ = self.follow()
         sync = prefs.get("sync_reads", True) is not False
         connected = _on(_connected(prefs))
         self._reconnect(store, connected, now)
@@ -259,8 +259,8 @@ class Service(Kept):
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        prefs = self.follow()
-        figures = self._usages(_on(_connected(prefs)), _on(_allowed(prefs)))
+        prefs, sure = self.follow()
+        figures = self._usages(_on(_connected(prefs)), _on(_allowed(prefs)) if sure else set())
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

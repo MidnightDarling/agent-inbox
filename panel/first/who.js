@@ -46,6 +46,8 @@ function ledger(get) {
       turns.set(id, mine);
       return () => turns.get(id) === mine;
     },
+    /** Whether the window gave no answer, or answered that it could not save. */
+    unkept: (answer) => answer === false || answer?.saved === false,
     /** Take in the window's answer. A window that gave none leaves the app as it was last known to be kept. */
     heard(id, answer) {
       if (answer !== null && typeof answer === 'object') kept.set(id, { connected: answer.connected === true, asking: answer.asking === true });
@@ -79,7 +81,7 @@ function waiting() {
  * as the connection it was made for.
  */
 export function deciding({ host, get, set, choose, struck, refused }) {
-  const { begin, heard } = ledger(get);
+  const { begin, heard, unkept } = ledger(get);
   const { track, idle } = waiting();
   const connect = async (id, asking) => {
     const newest = begin(id);
@@ -87,20 +89,22 @@ export function deciding({ host, get, set, choose, struck, refused }) {
     // Shown at once as it was chosen, the vendor line too; what the window did not keep is taken back below.
     set(id, { connected: true, asking });
     struck(id);
-    const now = heard(id, await host.connect(id, true, asking));
+    const answer = await host.connect(id, true, asking);
+    const now = heard(id, answer);
     if (!newest()) return;
     set(id, now);
-    // Not kept as it was chosen, the connection or the vendor line: the app's leave opens again and shows what is.
-    if (!now.connected || now.asking !== asking) refused(id);
+    // Not saved, or not kept as it was chosen, the connection or the vendor line: the app's leave opens again and shows what is.
+    if (unkept(answer) || !now.connected || now.asking !== asking) refused(id);
   };
   const disconnect = async (id) => {
     const newest = begin(id);
     choose(null);
     set(id, { connected: false, asking: false });
-    const now = heard(id, await host.connect(id, false, false));
+    const answer = await host.connect(id, false, false);
+    const now = heard(id, answer);
     if (!newest()) return;
     set(id, now);
-    if (now.connected) refused(id);
+    if (unkept(answer) || now.connected) refused(id);
   };
   const allow = async (id) => {
     const newest = begin(id);

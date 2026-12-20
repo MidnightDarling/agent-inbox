@@ -7,9 +7,9 @@ import { test } from 'node:test';
 
 import { LETTER, span, spell } from '../first/dots.js';
 import { field, noise, strip } from '../first/field.js';
-import { KEY, LINGER, SPELLS, TIMES, hash, lively, locks, said } from '../first/gate.js';
+import { KEY, LINGER, SPELLS, TIMES, hash, kept as pressKept, lively, locks, said } from '../first/gate.js';
 import { LABELS, TIERS, anyConnected, arrange, asksLine, pressed, withApp } from '../first/order.js';
-import { PACE, arrived, next, score, whole } from '../first/pace.js';
+import { PACE, arrived, holding, next, score, whole } from '../first/pace.js';
 import { lines, read, written } from '../first/poem.js';
 import { TEXTS } from '../first/strings.js';
 import { deciding } from '../first/who.js';
@@ -241,6 +241,14 @@ async function again(first, second) {
   return [made.state.app.connected, made.state.app.asking, made.state.refused];
 }
 
+test('a choice the window says it could not save is told, even where the settings already stood as it was pressed', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
+  acts.connect('ag', false);
+  asked[0].answer(kept(true, false, false));
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, false, ['ag']]);
+});
+
 test('after both were kept the app is connected and may not ask', async () => {
   assert.deepEqual(await again(kept(false, false), kept(true, false)), [true, false, []]);
 });
@@ -355,6 +363,43 @@ test('the word in the key is decoded letter by letter, and the panel follows onl
   [...word].forEach((letter, index) => { if (index) assert.ok(locks(index) > locks(index - 1)); });
   assert.equal(said(word), locks(word.length - 1) + TIMES.held);
   assert.ok(said(word) < 2, 'going in is not kept waiting');
+});
+
+test('a press on the key is dropped when there is no longer anything to go in for', () => {
+  assert.equal(pressKept(12.5, true), 12.5);
+  assert.equal(pressKept(12.5, false), -1, 'the panel does not follow a press made before the last app turned out not to be connected');
+  assert.equal(pressKept(-1, true), -1);
+});
+
+test('the hold on the last line can be cut short while it lasts, and is as short from the start once the poem was gone past', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const over = [];
+  const whole = holding();
+  whole.rest(2400).then(() => over.push('whole'));
+  t.mock.timers.tick(2399);
+  await Promise.resolve();
+  assert.deepEqual(over, [], 'left alone it lasts as long as it was given');
+  t.mock.timers.tick(1);
+  await Promise.resolve();
+  assert.deepEqual(over, ['whole']);
+
+  const cut = holding();
+  cut.rest(2400).then(() => over.push('cut'));
+  t.mock.timers.tick(100);
+  cut.cut(500);
+  t.mock.timers.tick(499);
+  await Promise.resolve();
+  assert.deepEqual(over, ['whole']);
+  t.mock.timers.tick(1);
+  await Promise.resolve();
+  assert.deepEqual(over, ['whole', 'cut'], 'going past the poem ends a hold in progress after the short one');
+
+  const early = holding();
+  early.cut(500);
+  early.rest(2400).then(() => over.push('early'));
+  t.mock.timers.tick(500);
+  await Promise.resolve();
+  assert.deepEqual(over, ['whole', 'cut', 'early'], 'gone past before the hold began, the hold is the short one');
 });
 
 test('every language says the same things', () => {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date as calendar_date
 import math
 import re
 import unicodedata
@@ -19,6 +20,7 @@ SLOP_PATTERNS = (
 )
 FRONTMATTER_KV_RE = re.compile(r"^#[ \t]*([a-zA-Z_][a-zA-Z0-9_-]*)[ \t]*:(.*)$")
 FRONTMATTER_END_RE = re.compile(r"^---[ \t]*$")
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 FRAME_SPLIT_RE = re.compile(r"^[ \t]*===[ \t]*FRAME(?:\s+(\d+(?:\.\d+)?)\s*(ms|s))?[ \t]*===[ \t]*$", re.IGNORECASE)
 FRAME_SUSPECT_RE = re.compile(r"^[ \t]*===[ \t]*FRAME\b.*===[ \t]*$", re.IGNORECASE)
 
@@ -64,6 +66,8 @@ class Piece:
     note: str = ""
     with_whom: str = ""
     date: str = ""
+    has_with_key: bool = False
+    has_date_key: bool = False
     has_header: bool = True
     cols: int = 0
     rows: int = 0
@@ -79,6 +83,16 @@ class ValidationReport:
     @property
     def ok(self) -> bool:
         return not self.errors
+
+
+def is_valid_iso_date(value: str) -> bool:
+    if not ISO_DATE_RE.fullmatch(value):
+        return False
+    try:
+        calendar_date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
 
 
 def safe_echo(text: str, limit: int = 120) -> str:
@@ -283,6 +297,8 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
     author = raw_author or fallback_author
     with_whom = meta.get("with", "").strip()
     date = meta.get("date", "").strip()
+    has_with_key = has_header and ("with" in meta)
+    has_date_key = has_header and ("date" in meta)
     epigraph = meta.get("epigraph", "")
     note = meta.get("note", "")
 
@@ -298,6 +314,8 @@ def parse_piece(raw: str, fallback_title: str = "Untitled", fallback_author: str
         note=note,
         with_whom=with_whom,
         date=date,
+        has_with_key=has_with_key,
+        has_date_key=has_date_key,
         has_header=has_header,
         cols=max((f.cols for f in frames), default=0),
         rows=max((f.rows for f in frames), default=0),
@@ -404,6 +422,10 @@ def validate_piece(piece: Piece) -> ValidationReport:
         _check_text_safety("Metadata with", piece.with_whom, rep, check_slop=False)
     if piece.date:
         _check_text_safety("Metadata date", piece.date, rep, check_slop=False)
+        if not is_valid_iso_date(piece.date):
+            rep.errors.append(
+                f"Invalid date '{safe_echo(piece.date)}'; expected a real calendar date in YYYY-MM-DD form."
+            )
     if piece.epigraph:
         _check_text_safety("Metadata epigraph", piece.epigraph, rep, check_slop=True)
     if piece.note:

@@ -91,9 +91,11 @@ class NextLook(Running):
 
 
 class NotReadable(Running):
+    """The last known settings stand for what is read and shown. Leave to ask a vendor may have been taken back, so none is asked."""
+
     def test_settings_that_cannot_be_read_just_then_do_not_count_as_empty_and_are_written_down_once(self):
         with self.unreadable(), self.assertLogs(level="WARNING") as logs:
-            self.assertEqual([self.look(), self.look()], [([AG_AT, KIMI_AT], 1)] * 2)
+            self.assertEqual([self.look(), self.look()], [([AG_AT, KIMI_AT], 0)] * 2)
         self.assertEqual(len(logs.output), 1)
         self.assertIn("PermissionError", logs.output[0])
         self.disconnect()
@@ -106,11 +108,24 @@ class NotReadable(Running):
         for text in ("", '{"visible": [', "[]", "\x00"):
             with self.subTest(text=text), self.assertLogs(level="WARNING"):
                 (self.folder / "panel.json").write_text(text, "utf8")
-                self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1))
+                self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 0))
+                self.assertEqual((self.mine.snapshot()["settings"]["hidden"]["ag"], self.wanted), (False, []))
                 self.saved(visible=[AG, KIMI], usage_allowed=[AG], sync_reads=False)
-                self.look()
+                self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1), "leave that still stands is used again")
 
-    def test_a_file_that_is_gone_leaves_the_last_known_ones(self):
+    def test_settings_that_cannot_be_read_any_more_at_the_end_of_a_look_ask_no_vendor(self):
+        refused = self.unreadable()
+        self.addCleanup(refused.stop)
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(self.look(during=refused.start), ([AG_AT, KIMI_AT], 0))
+
+    def test_leave_that_could_be_read_again_by_the_end_of_a_look_is_used(self):
+        refused = self.unreadable()
+        refused.start()
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(self.look(during=refused.stop), ([AG_AT, KIMI_AT], 1))
+
+    def test_a_file_that_is_gone_leaves_the_last_known_ones_and_holds_nothing_that_was_missed(self):
         (self.folder / "panel.json").unlink()
         self.assertEqual(self.look(), ([AG_AT, KIMI_AT], 1))
 
@@ -167,7 +182,8 @@ class Watching(Running):
         refused = self.unreadable()
         with self.assertLogs(level="WARNING") as logs:
             shown = self.watch(refused.start, lambda: None, refused.stop, self.disconnect)
-        self.assertEqual(([settings["hidden"]["ag"] for settings in shown], len(logs.output)), ([False, True], 1))
+        self.assertEqual([settings["hidden"]["ag"] for settings in shown], [False, False, False, True], "the usage goes, comes back, and then the app goes")
+        self.assertEqual(len(logs.output), 1)
 
 
 class Numbered(Running):
