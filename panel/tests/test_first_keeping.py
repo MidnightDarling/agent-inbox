@@ -38,6 +38,12 @@ class Keeping(unittest.TestCase):
     def panel(self):
         return service.Service(self.folder, figures={}, roster=list, asking={1: tuple}, tools={1: lambda: "/tool"})
 
+    def history(self, panel):
+        """The panel's history, closed again when the test ends: Windows cannot clear a folder that holds an open file."""
+        store = panel.store()
+        self.addCleanup(store.c.close)
+        return store
+
     def bridge(self, live, there=ALL):
         return first.FirstBridge(live, "# HOWL\n", lambda: there, lambda: None, lambda: None)
 
@@ -270,7 +276,7 @@ class Unsure(Keeping):
             unreadable.stop()
             mine.snapshot()
             return ()
-        mine.scan(mine.store(), [reader] * 7, None, None)
+        mine.scan(self.history(mine), [reader] * 7, None, None)
         self.assertEqual(self.wanted, [], "leave read before the settings were sure is not used after they are")
         self.assertEqual(mine.prefs()["usage_allowed"], [])
 
@@ -284,7 +290,7 @@ class Unsure(Keeping):
             with self.unreadable(), self.assertLogs(level="WARNING"):
                 self.bridge(mine).done()
             return ()
-        mine.scan(mine.store(), [reader] * 7, None, None)
+        mine.scan(self.history(mine), [reader] * 7, None, None)
         self.assertEqual(self.wanted, [], "leave read when the look began is not what the vendor is asked by")
 
     def test_a_look_under_way_asks_no_vendor_once_the_settings_read_anew_took_the_leave_away(self):
@@ -295,7 +301,7 @@ class Unsure(Keeping):
             other.save({"hidden": {"ag": True}})
             self.bridge(mine).done()
             return ()
-        mine.scan(mine.store(), [reader] * 7, None, None)
+        mine.scan(self.history(mine), [reader] * 7, None, None)
         self.assertEqual(self.wanted, [])
 
     def test_the_watch_asks_no_vendor_either(self):
@@ -303,7 +309,7 @@ class Unsure(Keeping):
         mine = self.panel()
         with self.unreadable(), self.assertLogs(level="WARNING"):
             self.bridge(mine).done()
-            mine.scan(mine.store(), [lambda since: ()] * 7, None, None)
+            mine.scan(self.history(mine), [lambda since: ()] * 7, None, None)
         self.assertEqual(self.wanted, [])
 
 
