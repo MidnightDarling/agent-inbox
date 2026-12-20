@@ -56,6 +56,31 @@ function fit(corridor, pieces, hanging) {
   hanging.forEach((piece, at) => piece.size(line, shown(pieces[at].rows, line, height, labels[at])));
 }
 
+/**
+ * Hangs the pieces now, and again whenever the corridor has a new height that stays: the hall is given the whole
+ * screen a moment after it opens. Pieces already drawn are drawn again. `standing()` is the piece the visitor is at.
+ */
+function keepFitted(corridor, pieces, hanging, standing) {
+  fit(corridor, pieces, hanging);
+  const centre = (node) => node.getBoundingClientRect().left + node.getBoundingClientRect().width / 2;
+  let fitted = corridor.clientHeight;
+  let waiting = null;
+  new ResizeObserver(() => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      // Hidden behind a piece seen up close, the corridor has no height to hang anything in.
+      if (!corridor.clientHeight || corridor.clientHeight === fitted) return;
+      fitted = corridor.clientHeight;
+      // A visitor who has walked stays before the piece they stand at; one still at the entrance stays there.
+      const node = corridor.scrollLeft > 0 ? standing() : null;
+      const stood = node ? centre(node) : 0;
+      fit(corridor, pieces, hanging);
+      hanging.forEach((piece) => piece.again());
+      if (node) corridor.scrollLeft += centre(node) - stood;
+    }, STAYS);
+  }).observe(corridor);
+}
+
 const endOf = (text, openFolder) => el('div', { class: 'open' }, el('p', { class: 'lid', text: text.open }),
   el('p', { class: 'walk', text: text.openFor }), el('button', { type: 'button', class: 'text-key', text: text.folder, on: { click: openFolder } }));
 
@@ -86,21 +111,7 @@ export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFo
   corridor.append(el('div', { class: 'entry' }, el('p', { class: 'lid', text: text.lid }), el('p', { class: 'walk', text: text.walk }),
     pieces.length > 0 && el('p', { class: 'count', text: text.count(pieces.length, signers(pieces)) })), ...nodes, endOf(text, openFolder));
   ruler.append(...marks);
-  fit(corridor, pieces, hanging);
-  // The hall is given the whole screen a moment after it opens. Once the corridor has its new height, the pieces
-  // are hung again for it, and those already drawn are drawn again.
-  let fitted = corridor.clientHeight;
-  let waiting = null;
-  new ResizeObserver(() => {
-    clearTimeout(waiting);
-    waiting = setTimeout(() => {
-      // Hidden behind a piece seen up close, the corridor has no height to hang anything in.
-      if (!corridor.clientHeight || corridor.clientHeight === fitted) return;
-      fitted = corridor.clientHeight;
-      fit(corridor, pieces, hanging);
-      hanging.forEach((piece) => piece.again());
-    }, STAYS);
-  }).observe(corridor);
+  keepFitted(corridor, pieces, hanging, () => nodes[at]);
   mark(corridor, 'aria-label', text.corridor);
   mark(ruler, 'aria-label', text.corridor);
 
