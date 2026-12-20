@@ -1,0 +1,228 @@
+"""The finished Howlbox.app and its disk image, checked from outside.
+
+These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_DMG for the disk image:
+
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v test_macos_app
+
+The app is asked with `--self-check`, which opens no window and reads no app's records, in an empty environment
+and from another folder, as when it is opened from the Finder. The history and settings it is shown are made up.
+"""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import alerts
+import build_macos
+import feeds
+
+ROOT = Path(__file__).resolve().parent
+APP = Path(os.environ["HOWLBOX_APP"]).resolve() if os.environ.get("HOWLBOX_APP") else None
+DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG") else None
+SHARED = {"alerts", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system", "system_macos",
+          "usage", "usage_antigravity", "usage_codex"}
+# The first bytes of a program or library for a Mac, of one kind of processor or of several.
+MACH_O = {bytes.fromhex(magic) for magic in ("cffaedfe", "cefaedfe", "cafebabe", "cafebabf")}
+# Where a library may come from: the app itself, or the system.
+OWN_OR_SYSTEM = ("@rpath/", "@loader_path/", "@executable_path/", "/usr/lib/", "/System/Library/")
+
+
+def program(app):
+    return app / "Contents" / "MacOS" / build_macos.NAME
+
+
+def ask(command, *arguments):
+    """What `--self-check` reports, asked with nothing in the environment and from the top folder."""
+    asked = subprocess.run([*map(str, command), "--self-check", *arguments], capture_output=True, text=True, env={}, cwd="/")
+    if asked.returncode:
+        raise AssertionError(f"the check ended with {asked.returncode}: {asked.stderr}")
+    return json.loads(asked.stdout)
+
+
+def from_source(*arguments):
+    return ask([sys.executable, "-B", ROOT / "panel" / "packaged.py"], *arguments)
+
+
+def inside(path, folder):
+    return Path(path).resolve().is_relative_to(folder)
+
+
+@unittest.skipUnless(APP, "HOWLBOX_APP names no built app")
+class InsideTheApp(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report, cls.source = ask([program(APP)]), from_source()
+        cls.resources = APP / "Contents" / "Resources"
+
+    def test_it_knows_that_it_is_packaged_and_carries_this_version(self):
+        self.assertTrue(self.report["packaged"])
+        self.assertEqual(self.report["version"], alerts.VERSION)
+        self.assertTrue(inside(self.report["home"], APP))
+
+    def test_every_place_the_panel_looks_for_is_there_inside_the_app(self):
+        self.assertEqual(set(self.report["places"]), set(self.source["places"]))
+        for name, place in self.report["places"].items():
+            self.assertTrue(place["there"], name)
+            self.assertTrue(inside(place["path"], APP), name)
+
+    def test_the_places_lie_as_they_lie_in_the_repository(self):
+        def lying(report):
+            return {name: Path(place["path"]).relative_to(report["home"]).as_posix() for name, place in report["places"].items()}
+        self.assertEqual(lying(self.report), lying(self.source))
+
+    def test_our_own_modules_are_the_same_as_from_source_and_are_read_inside_the_app(self):
+        self.assertEqual(set(self.report["modules"]), set(self.source["modules"]))
+        self.assertEqual(SHARED - set(self.report["modules"]), set())
+        self.assertEqual([name for name, file in self.report["modules"].items() if not inside(file, APP)], [])
+
+    def test_what_draws_the_window_can_be_loaded(self):
+        self.assertEqual(self.report["window"], {"webview": True, "webview.platforms.cocoa": True})
+
+    def test_every_piece_of_the_gallery_hangs(self):
+        self.assertTrue(self.report["pieces"])
+        self.assertEqual(self.report["pieces"], self.source["pieces"])
+
+    def test_the_app_holds_the_files_of_this_commit_and_no_others_beside_them(self):
+        files = build_macos.shipped(build_macos.tracked(*build_macos.FOLDERS, *build_macos.ALONE))
+        self.assertEqual([name for name in files if not (self.resources / name).is_file()
+                          or (self.resources / name).read_bytes() != (ROOT / name).read_bytes()], [])
+        held = {path.relative_to(self.resources).as_posix() for folder in build_macos.FOLDERS
+                for path in (self.resources / folder).rglob("*") if path.is_file()}
+        self.assertEqual(held, {name for name in files if name.startswith(tuple(f"{folder}/" for folder in build_macos.FOLDERS))})
+
+    def test_no_mark_of_another_app_is_in_the_app(self):
+        self.assertEqual([str(path) for path in APP.rglob("marks")], [])
+
+    def test_the_app_says_who_it_is(self):
+        about = plistlib.loads((APP / "Contents" / "Info.plist").read_bytes())
+        self.assertEqual((about["CFBundleIdentifier"], about["CFBundleName"]), (build_macos.IDENTIFIER, build_macos.NAME))
+        self.assertEqual((about["CFBundleShortVersionString"], about["CFBundleVersion"]), (alerts.VERSION, alerts.VERSION))
+        self.assertTrue(program(APP).is_file())
+        self.assertTrue((self.resources / about["CFBundleIconFile"]).is_file())
+        self.assertTrue(about["LSMinimumSystemVersion"])
+
+    def test_the_licences_of_what_it_holds_travel_with_it(self):
+        notices = (self.resources / "Notices.txt").read_text("utf8")
+        self.assertEqual([name for name in (*build_macos.BUNDLED, "CPython") if name.lower() not in notices.lower()], [])
+
+    def test_nothing_in_it_needs_a_library_from_outside_the_app_and_the_system(self):
+        foreign = []
+        for path in (APP / "Contents").rglob("*"):
+            if path.is_symlink() or not path.is_file():
+                continue
+            with path.open("rb") as file:
+                if file.read(4) not in MACH_O:
+                    continue
+            lines = subprocess.run(["/usr/bin/otool", "-L", str(path)], capture_output=True, text=True, check=True).stdout.splitlines()
+            foreign += [f"{path.name}: {line.split()[0]}" for line in lines if line.startswith("\t") and not line.strip().startswith(OWN_OR_SYSTEM)]
+        self.assertEqual(foreign, [])
+
+    def test_it_is_sealed_but_signed_by_nobody(self):
+        told = subprocess.run(["/usr/bin/codesign", "-dv", str(APP)], capture_output=True, text=True).stderr
+        self.assertIn("Signature=adhoc", told)
+        self.assertIn("TeamIdentifier=not set", told)
+
+    def test_the_seal_still_holds_after_the_app_has_run(self):
+        ask([program(APP)])
+        self.assertEqual([str(path) for path in APP.rglob("__pycache__")], [])
+        sealed = subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(APP)], capture_output=True, text=True)
+        self.assertEqual((sealed.returncode, sealed.stderr), (0, ""))
+
+
+@unittest.skipUnless(APP, "HOWLBOX_APP names no built app")
+class WhatWasThereBefore(unittest.TestCase):
+    """An upgrade: the app is shown the history and the settings an earlier version left. All of it is made up."""
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "AgentInbox"
+        self.folder.mkdir()
+        store = feeds.Store(self.folder / "inbox.sqlite")
+        with store.c:
+            for app in range(len(feeds.NAMES)):
+                for number in range(app + 1):
+                    store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (app, f"made-up-{app}-{number}", f"conversation-{app}",
+                                    f"Made-up title {app}", f"Made-up reply {number} of app {app}.", 1000.0 + app * 10 + number, number % 2))
+                store.c.execute("insert into sync values(?,?,?)", (app, 2000.0, 900.0))
+        store.c.close()
+
+    def keep(self, name, settings):
+        (self.folder / name).write_text(json.dumps(settings), "utf8")
+
+    def both(self):
+        """What the source and the app each show of a copy of the folder, and the app's copy afterwards."""
+        copy = self.folder.with_name("copy")
+        shutil.copytree(self.folder, copy)
+        return from_source(f"--data={self.folder}")["shown"], ask([program(APP)], f"--data={copy}")["shown"], copy
+
+    def test_history_and_settings_of_the_qt_panel_load_as_they_do_from_source(self):
+        # The Qt panel, and Ming's Agent Inbox, save every app as shown.
+        self.keep("settings.json", {"pos": [40, 60], "compact": False, "pinned": False, "rows": 5, "sound": True, "volume": 30,
+                                    "tones": ["off", "water", "glass", "drum", "glass", "flute", "pulse"],
+                                    "visible": list(feeds.NAMES), "sync_reads": False, "language": "zh-CN"})
+        source, app, _ = self.both()
+        self.assertEqual(app, source)
+        self.assertEqual(app["connected"], ["gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok"])
+        self.assertEqual(app["replies"], {"gpt": 1, "ag": 2, "claude": 3, "zcode": 4, "kimi": 5, "hermes": 6, "grok": 7})
+        self.assertEqual(app["unread"], {"gpt": 0, "ag": 1, "claude": 1, "zcode": 2, "kimi": 2, "hermes": 3, "grok": 3})
+        self.assertEqual((app["settings"]["language"], app["settings"]["volume"], app["settings"]["sync"], app["pinned"]), ("zh-CN", 30, False, False))
+
+    def test_the_web_panels_own_settings_load_as_they_do_from_source(self):
+        self.keep("settings.json", {"visible": list(feeds.NAMES), "language": "en"})
+        self.keep("panel.json", {"visible": ["Claude Code", "Kimi"], "usage_allowed": [], "language": "de", "motion": "rich",
+                                 "wake": False, "pinned": True, "welcomed": True})
+        source, app, _ = self.both()
+        self.assertEqual(app, source)
+        self.assertEqual(app["connected"], ["claude", "kimi"])
+        self.assertEqual(app["replies"], {"claude": 3, "kimi": 5})
+        self.assertEqual((app["settings"]["language"], app["settings"]["motion"], app["settings"]["wake"]), ("de", "rich", False))
+
+    def test_looking_at_the_folder_changes_nothing_in_it(self):
+        self.keep("settings.json", {"visible": list(feeds.NAMES)})
+        _, _, copy = self.both()
+        self.assertEqual({path.name: path.read_bytes() for path in copy.iterdir()},
+                         {path.name: path.read_bytes() for path in self.folder.iterdir()})
+
+
+@unittest.skipUnless(APP and DMG, "HOWLBOX_APP and HOWLBOX_DMG name no built app and disk image")
+class TheDiskImage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mounted = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / "image"
+        cls.mounted.mkdir()
+        subprocess.run(["/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", str(cls.mounted), str(DMG)],
+                       capture_output=True, check=True)
+        cls.addClassCleanup(subprocess.run, ["/usr/bin/hdiutil", "detach", "-force", str(cls.mounted)], capture_output=True)
+        cls.app = cls.mounted / APP.name
+
+    def test_it_holds_the_app_and_a_link_to_the_applications_folder(self):
+        self.assertEqual({path.name for path in self.mounted.iterdir() if not path.name.startswith(".")}, {APP.name, "Applications"})
+        self.assertEqual(os.readlink(self.mounted / "Applications"), "/Applications")
+
+    def test_the_app_on_it_is_the_app_that_was_built_with_its_seal_whole(self):
+        seal = Path("Contents") / "_CodeSignature" / "CodeResources"
+        self.assertEqual((self.app / seal).read_bytes(), (APP / seal).read_bytes())
+        sealed = subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(self.app)], capture_output=True, text=True)
+        self.assertEqual((sealed.returncode, sealed.stderr), (0, ""))
+
+    def test_the_app_finds_everything_when_run_from_the_image_which_cannot_be_written(self):
+        self.assertFalse(os.access(self.mounted, os.W_OK))
+        report = ask([program(self.app)])
+        self.assertEqual({name for name, place in report["places"].items() if not place["there"]}, set())
+        self.assertTrue(all(inside(place["path"], self.mounted.resolve()) for place in report["places"].values()))
+        self.assertEqual(report["window"], {"webview": True, "webview.platforms.cocoa": True})
+
+    def test_the_checksum_beside_it_is_its_own_and_can_be_checked_with_shasum(self):
+        beside = DMG.with_name(DMG.name + ".sha256")
+        self.assertEqual(beside.read_bytes(), f"{sha256(DMG.read_bytes()).hexdigest()}  {DMG.name}\n".encode("ascii"))
+        checked = subprocess.run(["/usr/bin/shasum", "-a", "256", "-c", beside.name], cwd=DMG.parent, capture_output=True, text=True)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
