@@ -1,6 +1,7 @@
 // Where the panel starts: get the state, bring each part to life, and redraw every part
 // whenever the state changes.
 
+import { asked } from './asked.js';
 import { arrival, snapshot } from './data/mock.js';
 import { firstState } from './data/source.js';
 import { inStep } from './data/step.js';
@@ -20,7 +21,7 @@ import { mountUsage } from './views/usage.js';
 const DEMO_PACE = 9;
 
 const now = () => Date.now() / 1000;
-const options = new URLSearchParams(location.search);
+const options = asked();
 const inner = (name) => document.querySelector(`#view-${name} .view-in`);
 
 /** Let made-up replies arrive one by one, then stop. */

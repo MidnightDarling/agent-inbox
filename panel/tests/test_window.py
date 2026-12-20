@@ -3,20 +3,33 @@ import math
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app
 import panel_closing
+import panel_guest
 
 
 class AddressTest(unittest.TestCase):
     def test_the_page_is_always_told_it_is_in_its_window(self):
-        self.assertEqual(app.address([]), app.PAGE.as_uri() + "?hosted")
+        self.assertEqual(app.address([]), app.PAGE.as_uri() + "#hosted")
 
     def test_options_are_passed_on_and_unknown_ones_are_not(self):
-        self.assertEqual(app.address(["--rich", "--demo", "--nonsense"]), app.PAGE.as_uri() + "?hosted&demo&motion=rich")
-        self.assertEqual(app.address(["--mock", "--data=/tmp/x"]), app.PAGE.as_uri() + "?hosted&mock")
+        self.assertEqual(app.address(["--rich", "--demo", "--nonsense"]), app.PAGE.as_uri() + "#hosted&demo&motion=rich")
+        self.assertEqual(app.address(["--mock", "--data=/tmp/x"]), app.PAGE.as_uri() + "#hosted&mock")
+
+    def test_no_address_says_anything_after_a_question_mark(self):
+        # On Windows the window is handed its address through .NET, which takes whatever follows a `?` in the
+        # address of a file for part of the file's name, and then finds no such file: the window shows an error
+        # page where the panel should be. What a page is told therefore follows a `#`, which names no file anywhere.
+        self.assertNotIn("?", app.address(list(app.OPTIONS)))
+
+    def test_a_window_that_stands_in_for_the_panel_gets_the_plain_address_of_its_page(self):
+        webview = Mock(create_window=Mock(return_value=MagicMock()))
+        with patch.dict(sys.modules, webview=webview), patch.object(panel_guest.threading, "Timer"):
+            panel_guest.open_window(app.PAGE, lambda end: None, (10, 10), None, lambda: None, 60)
+        self.assertEqual(webview.create_window.call_args.kwargs["url"], app.PAGE.as_uri())
 
     def test_a_folder_can_be_named_for_trying_the_panel_out(self):
         self.assertEqual(app.data_folder(["--rich", "--data=/tmp/a", "--data=/tmp/b"]), "/tmp/b")

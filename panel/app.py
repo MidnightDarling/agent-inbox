@@ -48,9 +48,13 @@ ROOM = "document.documentElement.style.setProperty('--room', '%dpx')"
 
 
 def address(arguments):
-    """The page's address, with the options the command line asked for."""
+    """The page's address, with the options the command line asked for.
+
+    They follow a `#`, not a `?`. On Windows the window is handed its address through .NET, which takes what
+    follows a `?` in the address of a file for part of the file's name, and then finds no such file.
+    """
     asked = [query for flag, query in OPTIONS.items() if flag in arguments]
-    return PAGE.as_uri() + "?" + "&".join(["hosted", *asked])
+    return PAGE.as_uri() + "#" + "&".join(["hosted", *asked])
 
 
 def window_height(asked, tallest):
