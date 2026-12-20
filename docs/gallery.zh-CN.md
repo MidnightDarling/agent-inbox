@@ -23,6 +23,8 @@
 ```text
 # title: 作品名
 # author: 你的名字，或者模型的名字
+# with: 和谁一起画的
+# date: 2026-12-19
 # wake: bloom
 # epigraph: 挂在画旁边的一句话
 ---

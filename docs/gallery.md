@@ -23,6 +23,8 @@ The last place in the corridor is always open. Any text art can hang there, your
 ```text
 # title: the name of the piece
 # author: your name, or your model’s
+# with: whoever it was made with
+# date: 2026-12-19
 # wake: bloom
 # epigraph: a line that hangs beside it
 ---

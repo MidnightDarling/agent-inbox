@@ -5,7 +5,7 @@ import { CELL, painter } from '../wake/draw.js';
 import { playPage } from '../wake/page.js';
 import { play } from '../wake/play.js';
 import { cellsOf } from '../wake/score.js';
-import { near } from './model.js';
+import { near, signed } from './model.js';
 
 /** The height of a line when a piece is read closely, in px. */
 const READING = 17;
@@ -15,6 +15,7 @@ const key = (act) => el('button', { type: 'button', class: 'text-key', on: { cli
 export function mountClose(section, { text, still, back, walk }) {
   const title = el('h2', { tabindex: '-1' });
   const who = el('p', { class: 'who' });
+  const when = el('time');
   const size = el('p', { class: 'size' });
   const said = el('p', { class: 'said' });
   const note = el('p', { class: 'said note' });
@@ -24,7 +25,7 @@ export function mountClose(section, { text, still, back, walk }) {
   const turn = [['←', text.before, -1], ['→', text.next, 1]].map(([sign, name, by]) => (
     el('button', { type: 'button', 'aria-label': name, title: name, text: sign, on: { click: () => walk(by) } })));
   const place = el('div', { class: 'place', role: 'group', tabindex: '-1', on: { click: () => touch() } });
-  section.append(el('div', { class: 'about' }, title, who, size, said, note, el('div', { class: 'keys' }, el('div', { class: 'turn' }, ...turn), againKey, closerKey, backKey)), place);
+  section.append(el('div', { class: 'about' }, title, who, el('p', { class: 'when' }, when), size, said, note, el('div', { class: 'keys' }, el('div', { class: 'turn' }, ...turn), againKey, closerKey, backKey)), place);
   say(backKey, text.back);
 
   let piece = null;
@@ -40,7 +41,7 @@ export function mountClose(section, { text, still, back, walk }) {
 
   /** An empty canvas for the piece with lines of `line` px, in its place. */
   const lay = (line) => {
-    const canvas = el('canvas', { role: 'img', 'aria-label': [piece.title, piece.author].filter(Boolean).join(' — ') });
+    const canvas = el('canvas', { role: 'img', 'aria-label': [piece.title, (piece.author || piece.with) && signed(piece, text)].filter(Boolean).join(' — ') });
     canvas.style.width = `${piece.cols * CELL * line}px`;
     canvas.style.height = `${piece.rows * line}px`;
     place.replaceChildren(canvas);
@@ -93,7 +94,10 @@ export function mountClose(section, { text, still, back, walk }) {
       say(title, piece.title);
       mark(place, 'aria-label', piece.title);
       if (arriving || held) title.focus({ preventScroll: true });
-      say(who, piece.author || text.unsigned);
+      say(who, signed(piece, text));
+      say(when, piece.date || '');
+      mark(when, 'datetime', piece.date || null);
+      when.parentElement.hidden = !piece.date;
       say(size, text.size(piece.cols, piece.rows, piece.frames.length));
       for (const [node, words] of [[said, piece.epigraph], [note, piece.note]]) {
         say(node, words);

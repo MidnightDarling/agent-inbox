@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CELL } from '../wake/draw.js';
-import { heights, hung, near, neighbour, signers } from '../hall/model.js';
+import { heights, hung, near, neighbour, signed, signers } from '../hall/model.js';
 import { TEXTS } from '../hall/strings.js';
 
 const piece = (cols, rows, author = 'Claude') => ({ cols, rows, author });
@@ -14,6 +14,14 @@ test('every piece hangs at the same size of character, so a small one is small',
   assert.ok(line * 93 <= 700 && line * 93 > 690);
   assert.equal(hung([piece(61, 8)], 700), 9, 'a lone small piece is not blown up');
   assert.equal(hung([], 700), 9);
+});
+
+test('the pieces make room for the label that needs most of it', () => {
+  const pieces = [piece(106, 93), piece(40, 60)];
+  assert.equal(hung(pieces, 700, [75, 75]), 550 / 93);
+  assert.equal(hung(pieces, 700, [100, 75]), 500 / 93, 'a deep label under the tallest piece');
+  assert.equal(hung(pieces, 700, [75, 200]), 300 / 60, 'a deeper one still under a smaller piece');
+  assert.equal(hung([piece(61, 8)], 700, [75]), 9, 'a small piece with room to spare stays as it was');
 });
 
 test('one vast piece does not shrink the others out of sight', () => {
@@ -40,6 +48,26 @@ test('the ruler draws the skyline of the corridor', () => {
 
 test('authors are counted once, and unsigned pieces not at all', () => {
   assert.equal(signers([piece(1, 1, 'Gemini'), piece(1, 1, 'Gemini'), piece(1, 1, ''), piece(1, 1, 'DeepSeek')]), 2);
+});
+
+test('a piece is signed by its author, and beside them by whoever it was made with', () => {
+  const text = TEXTS.en;
+  assert.equal(signed({ author: 'Claude', with: 'Ada' }, text), '\u2068Claude\u2069 with \u2068Ada\u2069');
+  assert.equal(signed({ author: 'Claude', with: '' }, text), 'Claude');
+  assert.equal(signed({ author: 'Claude' }, text), 'Claude', 'a piece from before the hall knew of a second name');
+  assert.equal(signed({ author: '', with: '' }, text), 'Unsigned');
+  assert.equal(signed({ author: '', with: 'Ada' }, text), '\u2068Unsigned\u2069 with \u2068Ada\u2069');
+});
+
+test('a name that turns the writing round does not turn the other name with it', () => {
+  const both = signed({ author: 'Claude\u202e', with: 'Ada' }, TEXTS.en);
+  assert.ok(both.indexOf('\u2069') > both.indexOf('\u202e') && both.indexOf('\u2069') < both.indexOf('with'), 'the turn ends with the name');
+});
+
+test('both names are named in each language, the author first', () => {
+  for (const [language, text] of Object.entries(TEXTS)) {
+    assert.match(text.pair('Claude', 'Ada'), /^Claude .*Ada$/, language);
+  }
 });
 
 test('the hall says everything in each language', () => {

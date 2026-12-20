@@ -29,7 +29,7 @@
 .about h2:focus { outline: none; }
 .about p { margin: 0; }
 .about .who { margin-top: 16px; font: 400 14px/1.4 var(--font-mono); }
-.about .size { margin-top: 7px; font: 400 12px/1.4 var(--font-mono); color: rgb(var(--ink) / .62); }
+.about .when, .about .size { margin-top: 7px; font: 400 12px/1.4 var(--font-mono); color: rgb(var(--ink) / .62); }
 
 .about .said {
   margin-top: 28px;

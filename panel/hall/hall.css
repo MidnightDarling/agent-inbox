@@ -115,7 +115,7 @@ html[data-host='window'] body { overflow: hidden; }
   font: 400 12px/1.35 var(--font-mono);
 }
 
-.tag .who { color: rgb(var(--ink) / .66); }
+.tag .who, .tag .when { color: rgb(var(--ink) / .66); }
 
 /* The ruler is the corridor seen from afar: one mark for each piece, as tall as the piece is. */
 .ruler {
