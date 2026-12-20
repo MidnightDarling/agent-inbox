@@ -93,23 +93,25 @@ def page_settings(prefs):
 
 
 def _tones(saved, given):
-    """The tone of each app after the page sent `given`.
+    """The tone of each app after the page sent `given`, which names only the apps whose tone was changed.
 
-    The page keeps only the tones the user chose, and shows an app's own sound for the rest. So an app it no
-    longer names goes back to its own sound: that is how "reset sounds" arrives. A tone that makes no sense
-    leaves the saved one.
+    None gives an app its own sound back: that is how "reset sounds" arrives. A tone that makes no sense leaves
+    the saved one.
     """
     own = dict(zip(IDS, alerts.DEFAULT_TONES))
 
     def tone(name):
-        if name not in given:
+        if name in given and given[name] is None:
             return own[name]
-        return given[name] if isinstance(given[name], str) and given[name] in alerts.TONE_NAMES else saved[name]
+        return given[name] if isinstance(given.get(name), str) and given[name] in alerts.TONE_NAMES else saved[name]
     return {name: tone(name) for name in saved}
 
 
 def merged(prefs, settings):
-    """`prefs` with the page's settings taken over. The page is not trusted: a value that makes no sense is left out."""
+    """`prefs` with what the page changed taken over. What `settings` does not name stays as it is.
+
+    The page is not trusted: a value that makes no sense is left out.
+    """
     if not isinstance(settings, dict):
         raise ValueError("not a set of settings")
     now = page_settings(prefs)

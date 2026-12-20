@@ -7,13 +7,10 @@ the sounds, and the usage figures. Nothing here draws anything or uses the netwo
 An app is read only once the user has connected it: an app that is not ticked in the setup
 view is never read at all.
 """
-from contextlib import closing, suppress
-import json
+from contextlib import closing
 import logging
-import os
 from pathlib import Path
 import sys
-import tempfile
 import threading
 import time
 
@@ -33,23 +30,18 @@ from receipts import Receipts  # noqa: E402
 
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
-from panel_lock import alone  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings, settings_in, written  # noqa: E402
+from panel_keeping import Kept  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
 GROK = IDS.index("grok")
-# The panel's own settings. The old panel's file is read once, on the first run, and never written.
-OWN = "panel.json"
-OLD = "settings.json"
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
 # How many replies of one app are handed to the page.
 NEWEST = 50
 LONGEST_KEY = 400
-# How often a change is begun again because another panel wrote the settings while it was at work.
-TURNS = 3
 
 
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
@@ -71,7 +63,7 @@ def _key(value):
     return value
 
 
-class Service:
+class Service(Kept):
     """The records behind one panel.
 
     `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
@@ -80,13 +72,9 @@ class Service:
     """
 
     def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None):
-        self.folder = Path(folder) if folder else system.data_dir()
-        self.folder.mkdir(parents=True, exist_ok=True)
-        own = self.folder / OWN
-        self._prefs = _load(own) if own.is_file() else _load(self.folder / OLD)
-        self._lock = threading.Lock()
-        # Whether the settings could not be read again when they should have been: until they are, no vendor is asked.
-        self._unsure = False
+        folder = Path(folder) if folder else system.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        super().__init__(folder)
         self._errors = {}
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
@@ -104,10 +92,6 @@ class Service:
     def store(self):
         """A connection to the reply store, for the thread that asks for it."""
         return feeds.Store(self.folder / "inbox.sqlite")
-
-    def prefs(self):
-        with self._lock:
-            return dict(self._prefs)
 
     def snapshot(self):
         """Everything the page shows, for the connected apps only."""
@@ -176,16 +160,19 @@ class Service:
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
 
+        Whether it is connected is what the settings' file says now: another panel may have disconnected it.
         Allowing an app that is allowed already changes nothing, so it cannot bring the next question forward.
         """
         if not isinstance(name, str) or name not in IDS or IDS.index(name) not in self._asking:
             raise ValueError("not an app that asks for its usage")
         app = IDS.index(name)
-        with self._lock:
-            if not _connected(self._prefs)[app] or not self._able(app):
+        able = self._able(app)
+
+        def alter(prefs):
+            if not able or not _connected(prefs)[app]:
                 raise ValueError("not an app that can be allowed now")
-            if not _allowed(self._prefs)[app]:
-                self._keep(allowing(self._prefs, app))
+            return allowing(prefs, app)
+        self.change(alter)
         return True
 
     def read(self, key):
@@ -205,80 +192,12 @@ class Service:
         return True
 
     def save(self, settings):
-        """Keep the page's settings, in the panel's own file."""
-        with self._lock:
-            self._keep(merged(self._prefs, settings))
-        return True
+        """Keep what was changed on the page, and answer the page's settings as they are kept now.
 
-    def _held(self, text):
-        return self._prefs if text is None else settings_in(text)
-
-    def on_file(self):
-        """The settings as their file holds them now, which is what the next start goes by. A file that cannot be read is an error."""
-        with self._lock:
-            return dict(self._held(written(self.folder / OWN)))
-
-    def renew(self):
-        """Go by the settings as their file holds them now: another panel may have written them since this one read them.
-
-        A file that cannot be read is an error. The settings then stay as they were, but leave to ask a vendor may
-        have been taken back meanwhile, so no vendor is asked until the file could be read: every look tries again.
+        `settings` names only what was changed. The rest stays as the settings' file has it, which may no longer be
+        what the page shows; that is why the page is answered.
         """
-        with self._lock:
-            try:
-                prefs = self._held(written(self.folder / OWN))
-            except OSError:
-                self._unsure = True
-                raise
-            self._prefs, self._unsure = prefs, False
-
-    def _sure(self):
-        """The settings to go by, and whether it is sure that they are still the file's.
-
-        After a renewal that failed, the file is read again first. Both are answered as of one moment, so that a
-        look never uses leave it read before the settings were sure.
-        """
-        if self._unsure:
-            with suppress(OSError):
-                self.renew()
-        with self._lock:
-            return dict(self._prefs), not self._unsure
-
-    def change(self, alter):
-        """Keep the settings as `alter` makes them from what their file holds now, and answer them.
-
-        Nothing is taken from what this panel read when it started: another panel on the same folder may have
-        written since. Other panels that change them wait until this is done (`alone`), from the reading to the
-        writing; settings written all the same while this is at work are read again, not written over, and a file
-        that cannot be read is an error and is left as it is. `alter` is called with the settings locked, so it
-        must not ask this service for anything.
-        """
-        own = self.folder / OWN
-        with self._lock, alone(self.folder):
-            for _ in range(TURNS):
-                before = written(own)
-                prefs = alter(self._held(before))
-                if written(own) == before:
-                    self._keep(prefs)
-                    return dict(prefs)
-        raise OSError("the settings were being written by another panel")
-
-    def remember(self, name, value):
-        """Keep one fact about the window, such as whether it stays on top."""
-        with self._lock:
-            self._keep({**self._prefs, name: value})
-
-    def _keep(self, prefs):
-        """Write the settings, and only then go by them: a write that fails leaves everything as it was."""
-        handle, name = tempfile.mkstemp(dir=self.folder, suffix=".json")
-        try:
-            with os.fdopen(handle, "w", encoding="utf8") as file:
-                json.dump(prefs, file, ensure_ascii=False, indent=1)
-            os.replace(name, self.folder / OWN)
-        except OSError:
-            Path(name).unlink(missing_ok=True)
-            raise
-        self._prefs = prefs
+        return page_settings(self.change(lambda prefs: merged(prefs, settings)))
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""

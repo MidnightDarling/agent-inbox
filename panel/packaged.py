@@ -67,9 +67,10 @@ def shown(folder):
     at there, so that nothing in the folder can change.
     """
     import service
+    import panel_keeping
 
     with tempfile.TemporaryDirectory() as aside:
-        for name in (HISTORY, service.OWN, service.OLD):
+        for name in (HISTORY, panel_keeping.OWN, panel_keeping.OLD):
             if (Path(folder) / name).is_file():
                 shutil.copy2(Path(folder) / name, Path(aside) / name)
         snapshot = service.Service(aside, figures={}, roster=tuple, asking={}).snapshot()

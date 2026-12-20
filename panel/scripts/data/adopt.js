@@ -36,7 +36,8 @@ function reply(raw) {
   };
 }
 
-function settings(raw) {
+/** The settings the window gave, each one that makes no sense at its default. */
+export function settings(raw) {
   const given = record(raw);
   const volume = Number.isInteger(given.volume) && given.volume >= 1 && given.volume <= 100 ? given.volume : DEFAULT_VOLUME;
   return {

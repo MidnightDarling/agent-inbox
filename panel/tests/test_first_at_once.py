@@ -12,8 +12,9 @@ import time
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import panel_lock
 import service
+import panel_keeping
+import panel_lock
 
 from test_first_keeping import AG, GPT, Keeping
 
@@ -50,13 +51,13 @@ class AtOnce(Keeping):
 
     def writing(self):
         """This panel connects GPT and is held where its settings are written out and about to take the file's place."""
-        reached, go, answers, replace = threading.Event(), threading.Event(), [], service.os.replace
+        reached, go, answers, replace = threading.Event(), threading.Event(), [], panel_keeping.os.replace
 
         def held(source, target):
             reached.set()
             go.wait(30)
             return replace(source, target)
-        patched = patch.object(service.os, "replace", held)
+        patched = patch.object(panel_keeping.os, "replace", held)
         patched.start()
         self.addCleanup(patched.stop)
         worker = threading.Thread(target=lambda: answers.append(self.mine.connect("gpt", True)), daemon=True)

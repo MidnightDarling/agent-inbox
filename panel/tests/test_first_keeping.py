@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import service  # first: it puts the modules the panel shares with the old one on the path
 import panel_first as first
+import panel_keeping
 import panel_prefs
 
 GPT, AG = service.feeds.NAMES[service.IDS.index("gpt")], service.feeds.NAMES[service.IDS.index("ag")]
@@ -55,14 +56,14 @@ class Keeping(unittest.TestCase):
 
     def failing(self, writes):
         """Writing the settings fails for the first `writes` of them."""
-        replace, left = service.os.replace, [writes]
+        replace, left = panel_keeping.os.replace, [writes]
 
         def refuse(source, target):
             if left[0] > 0:
                 left[0] -= 1
                 raise PermissionError("the settings cannot be replaced")
             return replace(source, target)
-        return patch.object(service.os, "replace", refuse)
+        return patch.object(panel_keeping.os, "replace", refuse)
 
 
 class OneChoice(unittest.TestCase):
@@ -94,13 +95,14 @@ class Changing(Keeping):
 
     def test_settings_written_while_a_change_is_at_work_are_read_again(self):
         self.saved(visible=[AG], usage_allowed=[AG])
-        mine, other = self.panel(), self.panel()
+        mine = self.panel()
         seen = []
 
         def alter(prefs):
             seen.append(prefs["visible"])
             if len(seen) == 1:
-                other.save({"hidden": {"ag": True}})
+                # Written by someone who does not know the lock: panels that do would wait.
+                self.saved(visible=[], usage_allowed=[])
             return {**prefs, "volume": 20}
         kept = mine.change(alter)
         self.assertEqual(seen, [[AG], []])
@@ -108,10 +110,11 @@ class Changing(Keeping):
 
     def test_settings_that_never_hold_still_are_not_written_over(self):
         self.saved(visible=[AG])
-        mine, other = self.panel(), self.panel()
+        mine, turns = self.panel(), []
 
         def alter(prefs):
-            other.remember("pinned", not other.prefs().get("pinned", False))
+            turns.append(1)
+            self.saved(visible=[AG], turn=len(turns))
             return {**prefs, "volume": 20}
         with self.assertRaises(OSError):
             mine.change(alter)
