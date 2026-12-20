@@ -74,9 +74,9 @@
   to { -webkit-mask-position: 0 0, 100% 0; mask-position: 0 0, 100% 0; }
 }
 
-/* and the plating of the key that leads into the panel turns, as the app bar's does */
-[data-motion='rich'] .lineup {
-  animation: plate-drift 16s linear infinite;
+/* and the cursor after the line that leads into the panel blinks */
+[data-motion='rich'] .enter:not(:disabled) .cur {
+  animation: blink 1s steps(1) infinite;
 }
 
 /* ---- a band of characters crosses a reply's line, and a reply longer than its line drifts along it */

@@ -1,38 +1,64 @@
-/* The leave to read one app. It opens under the wire, below the app that was pressed, in the panel's own setup
-   look: a name, sunken lines with a check each, and one white key. Nothing frames it; a short lead joins it
-   to the wire. */
-
-.leave-wrap {
-  position: relative;
-  width: 72ch;
-  margin: 0 auto;
-  padding: 0 0 18px;
-  font: 400 15px/26px var(--font-mono);
-}
-
-/* The lead runs from the wire, under the pressed app, down to its lines. */
-.leave-lead {
-  position: absolute;
-  left: var(--x, 0);
-  top: -12px;
-  width: 1px;
-  height: 20px;
-  background: rgb(var(--ink-rgb) / .34);
-}
+/* The leave to read one app: a sheet that opens beside the name that was pressed, in the panel's own look.
+   Its name, then sunken lines with a check each, then one white key. */
 
 .leave {
+  position: absolute;
+  left: 236px;
+  top: var(--top, 0);
+  z-index: 4;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 372px;
-  margin-left: clamp(0px, calc(var(--x, 0px) - var(--lead, 34px)), calc(100% - 372px));
-  padding-top: 14px;
+  width: 360px;
+  box-sizing: border-box;
+  padding: 16px 14px 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(27, 27, 30, .97), rgba(13, 13, 15, .98));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .1), 0 30px 60px -24px rgba(0, 0, 0, .95), 0 10px 20px -12px rgba(0, 0, 0, .7);
   font-family: var(--font-ui);
+}
+
+.leave[hidden] {
+  display: none;
+}
+
+/* It rises out of a blur, as the panel does. */
+.leave:not([hidden]) {
+  animation: leave-rise .36s var(--out) both;
+}
+
+@keyframes leave-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(.98);
+    filter: blur(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* The lit rim. */
+.leave::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .04) 30%, rgba(255, 255, 255, 0) 68%, rgba(255, 255, 255, .06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 .leave-name {
   margin: 0;
-  padding: 0 6px 4px;
+  padding: 0 6px 6px;
   font: 400 17px/1 var(--font-name);
   font-variation-settings: 'BLED' 0, 'SCAN' -24;
   letter-spacing: .04em;
@@ -63,7 +89,7 @@
 
 .leave .tip > .tt {
   bottom: calc(100% + 12px);
-  width: 300px;
+  width: 296px;
 }
 
 .leave-foot {
@@ -71,7 +97,7 @@
   align-items: center;
   justify-content: flex-end;
   min-height: 34px;
-  padding: 2px 4px 0;
+  padding: 4px 2px 0;
 }
 
 .leave-go {
@@ -94,29 +120,4 @@
 .leave-go:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
-}
-
-/* Its parts come one after another as it opens. */
-.fold-y:not(.shut) .leave > * {
-  animation: leave-in .42s var(--out) backwards;
-}
-
-.fold-y:not(.shut) .leave > :nth-child(2) {
-  animation-delay: .06s;
-}
-
-.fold-y:not(.shut) .leave > :nth-child(3) {
-  animation-delay: .12s;
-}
-
-@keyframes leave-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }

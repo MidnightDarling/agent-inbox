@@ -17,8 +17,6 @@ const PAST = 500;
 /** How long the opening takes, and the leaving, in ms. */
 const OPENING = 1500;
 const LEAVE = 550;
-/** How long the leave takes to open under the wire, in ms. */
-const FOLD = 460;
 /** The least time between two steps on through the poem, in ms: one turn of the wheel is one step. */
 const STEP_REST = 380;
 /** A character of the field, in px: its width and its line. */
@@ -48,16 +46,6 @@ function letters(word, seed) {
 function name(word, seed) {
   part('mark').append(...letters(word, seed));
   part('mark').classList.add('on');
-}
-
-/** A short run of light along the wire, from under a key to the wire's far end. */
-function current(key) {
-  const wire = part('wire');
-  const box = wire.getBoundingClientRect();
-  const from = key.getBoundingClientRect();
-  wire.style.setProperty('--from', `${from.left + from.width / 2 - box.left}px`);
-  wire.style.setProperty('--to', `${box.width}px`);
-  replay(wire, 'run');
 }
 
 /** What is on the page besides the poem and the apps: the field behind them, who wrote the poem, the words on the keys. */
@@ -109,18 +97,6 @@ async function open(poem, who, text) {
   part('unfold').classList.add('open');
 }
 
-/** Open the leave for an app under the wire, or shut it; the poem above gives way and comes back. */
-function unfold(poem, shown) {
-  const fold = part('leave-fold');
-  clearTimeout(unfold.resting);
-  fold.classList.remove('open');
-  fold.classList.toggle('shut', !shown);
-  fold.inert = !shown;
-  // Once it is open an explanation may reach up out of it.
-  if (shown) unfold.resting = setTimeout(() => fold.classList.add('open'), FOLD);
-  if (!still) poem.settle(FOLD + 200);
-}
-
 /** Bring the poem and the apps to the page. `ways()` is called whenever what is connected has changed. */
 function mount(given, parts, text, host, ways) {
   const poem = mountPoem(part('poem'), part('lines'), parts, {
@@ -136,18 +112,14 @@ function mount(given, parts, text, host, ways) {
   };
   const who = mountWho(part('who'), apps, {
     text, still, changed: ways, host: { connect: ask('connect'), allow: ask('allow') },
-    // An app is connected: current runs along the wire from where it stands, and for Claude, Clawd hops on the top edge.
-    lit: (id, key) => {
-      current(key);
-      if (id === 'claude') replay(perch, 'hop');
-    },
-    chose: (app, x) => {
-      unfold(poem, app !== null);
-      if (app) leave.show(app, x).focus({ preventScroll: true });
-    },
+    // Claude is connected: Clawd hops on the top edge.
+    lit: (id) => { if (id === 'claude') replay(perch, 'hop'); },
+    chose: (app, y) => (app ? leave.show(app, y) : leave.hide()),
   });
-  const leave = mountLeave(part('leave'), { text, connect: who.connect, disconnect: who.disconnect, allow: who.allow });
+  const leave = mountLeave(part('leave'), part('lineup'), { text, connect: who.connect, disconnect: who.disconnect, allow: who.allow });
+  // Escape, or a press anywhere but on the names and the leave, puts the leave away.
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') who.choose(null); });
+  document.addEventListener('click', (event) => { if (!who.holds(event.target) && !leave.holds(event.target)) who.choose(null); });
   // The way into the panel is open once something is connected, or when there is nothing here to connect.
   return { poem, who, ready: () => who.any() || apps.length === 0 };
 }
@@ -165,7 +137,7 @@ async function start() {
 
   let [phase, hold] = ['poem', HOLD];
   const ways = () => {
-    part('enter').hidden = !stage.ready();
+    part('enter').disabled = !stage.ready();
     part('way').classList.toggle('gone', phase !== 'poem' && stage.ready());
   };
   const stage = mount(given, parts, text, host, ways);

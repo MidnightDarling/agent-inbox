@@ -1,12 +1,12 @@
-// The leave to read one app. It opens under the wire, below the app that was pressed: every thing connecting
-// would read on a line of its own, and the key that connects. What uses the network is a line that is off
-// until the user switches it on.
+// The leave to read one app: a sheet beside the name that was pressed. Every thing connecting would read is on
+// a line of its own, and one key connects. What uses the network is a line that is off until the user
+// switches it on.
 
 import { el, flag, picture, say } from '../scripts/dom.js';
 
 const CHECK = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M3 7.4l2.7 2.7L11 4.6" fill="none" stroke="#0b0b0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-/** How far to the left of the pressed app the lines begin, in px. */
-const LEAD = 34;
+/** How far above the pressed name the sheet begins, in px. */
+const ABOVE = 16;
 
 /** One line: a check, what is read, and its explanation under the pointer. `flip` makes the check a switch. */
 function line(what, explained, on, flip) {
@@ -38,15 +38,16 @@ function lines(app, text, allow) {
 
 /**
  * Bring the leave to the page. `connect(id, asking)`, `disconnect(id)` and `allow(id)` carry out what the
- * user decides there. `show(app, x)` opens it for an app that stands `x` px along the wire.
+ * user decides there. `show(app, y)` opens it beside a name that stands `y` px down the list, and keeps it
+ * inside `within`, the part of the page the list stands in; `hide()` puts it away.
  */
-export function mountLeave(root, { text, connect, disconnect, allow }) {
+export function mountLeave(root, within, { text, connect, disconnect, allow }) {
   const name = el('p', { class: 'leave-name' });
   const body = el('div', { class: 'leave-lines' });
   const foot = el('div', { class: 'leave-foot' });
-  root.append(el('span', { class: 'leave-lead', 'aria-hidden': 'true' }), el('div', { class: 'leave' }, name, body, foot));
+  root.append(name, body, foot);
   return {
-    show(app, x) {
+    show(app, y) {
       const made = lines(app, text, allow);
       const key = app.connected
         ? el('button', { type: 'button', class: 'tl', text: text.disconnect, on: { click: () => disconnect(app.id) } })
@@ -54,9 +55,12 @@ export function mountLeave(root, { text, connect, disconnect, allow }) {
       say(name, app.name.toUpperCase());
       body.replaceChildren(...made.rows);
       foot.replaceChildren(key);
-      root.style.setProperty('--x', `${x}px`);
-      root.style.setProperty('--lead', `${LEAD}px`);
-      return key;
+      root.hidden = false;
+      // Beside the name, and never below the plate's lower edge: a tall sheet reaches up over the poem.
+      root.style.setProperty('--top', `${Math.min(y - ABOVE, within.clientHeight - root.offsetHeight)}px`);
+      key.focus({ preventScroll: true });
     },
+    hide() { root.hidden = true; },
+    holds: (node) => root.contains(node),
   };
 }

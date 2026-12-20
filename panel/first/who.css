@@ -1,218 +1,67 @@
-/* The apps found on this computer: one small, quiet line under the poem's signature, in the poem's own column
-   and in black and white, like the panel's app bar. Each mark sits in a drum like the one in the panel's
-   header: one face is dim, the other lit, and a press rolls it over. They stand on a thin wire. Connecting one
-   is switching it on: its pin to the wire lights, and a little current runs along the wire to the key at its end. */
+/* The apps found on this computer: a few names, one under the other, in the poem's own column and in the
+   name's typeface. They come the way the poem's lines did. A name that is not connected is dim; connected, it
+   takes its app's own colour: one decided, matte colour each, with no white mixed in and no glow. */
 
 .lineup {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   width: 72ch;
-  height: 36px;
   margin: 0 auto;
-  padding: 8px 0 22px;
+  padding: 4px 0 20px;
   font: 400 15px/26px var(--font-mono);
 }
 
 .who {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 /* The next group of the order stands a little further off. */
 .who .lead {
-  margin-left: 10px;
+  margin-top: 10px;
 }
 
-.who .tip {
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
+.who-name {
+  display: block;
+  height: 30px;
+  padding: 0 10px 0 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--ink-rgb) / .34);
+  font: 400 17px/30px var(--font-name);
+  font-variation-settings: 'BLED' 0, 'SCAN' -24;
+  letter-spacing: .04em;
+  white-space: pre;
+  text-align: left;
+  transition: color .25s ease;
 }
 
-/* ---- the wire, and each mark's pin down to it */
-.wire {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12px;
-  height: 1px;
-  background: rgb(var(--ink-rgb) / .1);
-  overflow: hidden;
-}
-
-.wire i {
-  position: absolute;
-  left: -64px;
-  top: 0;
-  width: 64px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #fff);
-  opacity: 0;
-}
-
-.wire.run i {
-  animation: wire-run .5s cubic-bezier(.45, 0, .75, .5) .2s;
-}
-
-@keyframes wire-run {
-  from {
-    opacity: 1;
-    transform: translateX(var(--from));
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(calc(var(--to) + 64px));
-  }
-}
-
-.who .tip::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 3px);
-  width: 1px;
-  height: 7px;
-  background: rgb(var(--ink-rgb) / .12);
-  opacity: 0;
-}
-
-.who.in .tip::after {
-  opacity: 1;
-  transition: opacity .3s ease calc(.7s + var(--i) * .15s);
-}
-
-.who .tip:has(.on)::after {
-  background: #fff;
-  transition: background 0s .2s;
-}
-
-/* Before a mark is there, its place holds one of the field's characters, as a line not yet said does. */
-.who-sign {
-  position: absolute;
-  color: rgb(var(--ink-rgb) / .16);
-  font-variant-ligatures: none;
+/* Before a name has been said it is only its shape, in the field's characters, like a line of the poem. */
+.who-name.unsaid {
+  color: rgb(var(--ink-rgb) / .12);
+  font: 400 15px/30px var(--font-mono);
+  letter-spacing: 0;
   pointer-events: none;
 }
 
-.who-key {
-  position: relative;
-  display: block;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  opacity: 0;
+.who-name:not(.on):hover,
+.who-name:not(.on):focus-visible,
+.who-name.chosen:not(.on) {
+  color: var(--ink);
 }
 
-/* They come one by one, the way the poem's characters did. */
-.who.in .who-key {
-  opacity: 1;
-  animation: who-in .34s steps(3) calc(.55s + var(--i) * .15s) backwards;
+.who-name:focus-visible {
+  outline: 1px solid rgb(var(--ink-rgb) / .5);
+  outline-offset: 2px;
 }
 
-.who.in .who-sign {
-  opacity: 0;
-  animation: who-out .34s steps(3) calc(.55s + var(--i) * .15s) backwards;
+/* Connected: the name strikes like a lamp, twice, and then holds its colour. */
+.who-name.on {
+  color: var(--own, var(--ink));
 }
 
-@keyframes who-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes who-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-.who-key:focus-visible {
-  outline: 1px solid rgb(var(--ink-rgb) / .7);
-  outline-offset: 1px;
-}
-
-/* ---- the drum. At rest it is one mark and nothing else. Under the pointer, and for a moment when the line has
-   come, its window opens and the other face shows above or below; a press rolls the drum over. */
-.wd {
-  --fade: 0px;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
-  transition: inset .36s var(--roll);
-}
-
-.who-key:hover .wd,
-.who-key:focus-visible .wd,
-.who-key.chosen .wd,
-.who.shown .wd {
-  --fade: 4px;
-  inset: -13px 0;
-}
-
-.ws-in {
-  position: absolute;
-  inset: 0;
-}
-
-/* The line has come: every drum gives a small turn, up and back, to say that it can be turned. */
-.who.shown .ws-in {
-  animation: drum-hint 1.05s cubic-bezier(.3, 1.2, .4, 1) calc(.2s + var(--i) * .09s);
-}
-
-.wf {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  height: 26px;
-  margin-top: -13px;
-  transition: transform .44s cubic-bezier(.3, 1.25, .4, 1), opacity .3s ease;
-}
-
-.wf.dim {
-  color: rgb(var(--ink-rgb) / .34);
-}
-
-.wf.lit {
-  color: #fff;
-}
-
-/* The face that does not show waits a line away, smaller; it is drawn only while the drum is open. */
-.who-key:not(.on) .wf.lit {
-  transform: translateY(15px) scale(.78);
-  opacity: 0;
-}
-
-.who-key.on .wf.dim {
-  transform: translateY(-15px) scale(.78);
-  opacity: 0;
-}
-
-.who-key:not(.on):is(:hover, :focus-visible, .chosen) .wf.lit,
-.who.shown .who-key:not(.on) .wf.lit,
-.who-key.on:is(:hover, :focus-visible, .chosen) .wf.dim,
-.who.shown .who-key.on .wf.dim {
-  opacity: .45;
-}
-
-/* The app whose leave is open: its pin is the brighter end of the lead. */
-.who .tip:has(.chosen:not(.on))::after {
-  background: rgb(var(--ink-rgb) / .34);
-}
-
-/* As the lit face rolls in it strikes like a lamp, twice, and then holds. */
-.who-key.struck .wf.lit .mark {
-  animation: power-on .5s steps(1) .12s both;
+.who-name.struck {
+  animation: power-on .5s steps(1) both;
 }
 
 @keyframes power-on {
@@ -225,20 +74,73 @@
   78%, 100% { opacity: 1; }
 }
 
-/* Once the plate has opened, an explanation may reach up over the poem. */
+.who-name[data-app='claude'] { --own: #d97757; }
+.who-name[data-app='grok'] { --own: #f2f1ee; }
+.who-name[data-app='hermes'] { --own: #3a48ff; }
+.who-name[data-app='kimi'] { --own: #3c7df2; }
+.who-name[data-app='zcode'] { --own: #8669ff; }
+
+/* GPT's own colour is white, so it is chromatic silver; Antigravity is the star's run of colours, kept restrained. */
+.who-name.on[data-app='gpt'],
+.who-name.on[data-app='ag'] {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.who-name.on[data-app='gpt'] {
+  background-image: linear-gradient(90deg, #fff, #cfcfcf 28%, #8e8e8e 50%, #f4f4f4 72%, #c4c4c4);
+}
+
+.who-name.on[data-app='ag'] {
+  background-image: linear-gradient(90deg, #19c8ff, #2b6bff 20%, #7a3cff 40%, #ff2d75 60%, #ff5a1f 80%, #ffd400);
+}
+
+/* Once the plate has opened, the leave may reach up over the poem. */
 .fold-y.open > * {
   overflow: visible;
 }
 
-/* Under the pointer a mark says its name; not while its leave is open. */
-.who .tip > .tt {
-  left: -8px;
-  bottom: calc(100% + 18px);
-  width: auto;
-  padding: 7px 10px;
-  white-space: nowrap;
+/* ---- the way into the panel: one more line, like a line at a prompt. It is dim until something is connected. */
+.enter {
+  display: block;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--ink-rgb) / .2);
+  font: 400 15px/30px var(--font-mono);
+  white-space: pre;
+  text-align: left;
+  transition: color .3s ease;
 }
 
-.who .tip:has(.chosen) > .tt {
-  display: none;
+.enter:disabled {
+  cursor: default;
+}
+
+.enter:not(:disabled) {
+  color: var(--ink);
+}
+
+.enter .cur {
+  display: inline-block;
+  width: .6em;
+  height: 1.05em;
+  margin-left: .3em;
+  vertical-align: -.16em;
+  background: currentColor;
+  opacity: 0;
+}
+
+.enter:not(:disabled) .cur {
+  opacity: 1;
+}
+
+.enter:not(:disabled):hover,
+.enter:not(:disabled):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: rgb(var(--ink-rgb) / .4);
+  outline: none;
 }

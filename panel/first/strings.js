@@ -4,7 +4,7 @@ export const TEXTS = {
   'zh-CN': {
     skip: '跳过',
     later: '先不连接',
-    enter: '进收件箱',
+    enter: '去听它们',
     apps: '这台电脑上的应用',
     state: (name, on) => `${name}，${on ? '已连接' : '未连接'}`,
     replies: '读它留在这台电脑上的回复',
@@ -19,7 +19,7 @@ export const TEXTS = {
   en: {
     skip: 'Skip',
     later: 'Not now',
-    enter: 'Open the inbox',
+    enter: 'Hear them',
     apps: 'The apps on this computer',
     state: (name, on) => `${name}, ${on ? 'connected' : 'not connected'}`,
     replies: 'Read the replies it leaves on this computer',
@@ -34,7 +34,7 @@ export const TEXTS = {
   de: {
     skip: 'Überspringen',
     later: 'Jetzt nicht',
-    enter: 'Posteingang öffnen',
+    enter: 'Ihnen zuhören',
     apps: 'Die Apps auf diesem Computer',
     state: (name, on) => `${name}, ${on ? 'verbunden' : 'nicht verbunden'}`,
     replies: 'Die Antworten lesen, die es auf diesem Computer hinterlässt',
