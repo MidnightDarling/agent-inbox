@@ -1,0 +1,81 @@
+# Privacy
+
+Howlbox shows you what your own AI agents said and how much of your own plans you have used, on your own computer. This page says what it reads, what it keeps and where, as the code does it today.
+
+The program has not been renamed yet, so its folder and files still say `AgentInbox`.
+
+## In short
+
+- **Nothing is collected about you.** No statistics, no crash reports, no install number. We run no server, so there is nowhere for anything to be sent.
+- **This version does not go online.** No part of the program opens a network connection, and the web panel carries its own fonts instead of fetching them. It does not look for updates either.
+- **Connect before read.** The web panel reads an app's records only after you tick that app in its setup view.
+- **Asking a vendor is off until you switch it on, app by app.** Where a usage figure exists only on the vendor's side, the vendor's own tool is run for it, and only after you allowed it for that app. Howlbox never reads another program's saved login and never presents itself as another program.
+- **Your data stays on your computer**, in one folder that you can open, copy or delete.
+
+**Planned, not built yet: a notice for new versions.** The panel will look at this repository's public release page on GitHub, at most once a day, to learn the newest version number. It will be on unless you switch it off. It will send nothing about you or your computer; as with any visit to that page, GitHub sees that a request was made. This page changes in the same pull request that adds it.
+
+## What is read
+
+Howlbox reads the records that these desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, ZCode, Kimi desktop, Hermes and Grok Bot. The exact files and folders are listed in the README under [Privacy and removal](README.md#privacy-and-removal), as they are on Windows; on macOS the same records sit in your home folder and in `~/Library/Application Support`.
+
+- The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
+- It reads no password, token, keychain entry or browser cookie.
+- With "mark as read when viewed in the original app" on, it also reads what each app records about which conversation you opened.
+- The web panel also reads the text art in your gallery folder, to show one piece when it starts and to hang them all in its hall. The folder is `~/Library/Application Support/Howlbox/gallery` on macOS and `%LOCALAPPDATA%\Howlbox\gallery` on Windows, or the one named by `HOWLBOX_GALLERY_DIR`. Pieces are read as plain text; a page put into that folder is never run.
+- On Windows, small helper scripts look at the other app's own window to select the conversation you clicked and to see whether a GPT question is still on screen. They never answer a question for you.
+
+## The two panels differ
+
+There are two panels in this repository, and they do not treat your apps the same way.
+
+| | Web panel (`panel/`), the main one | Qt panel (`inbox.pyw`), Ming's original |
+| --- | --- | --- |
+| At first start | Reads none of your apps' records. With no app ticked, no record is opened | Reads all seven apps |
+| An app you untick | Is no longer read | Is hidden, with no sound and no badge, but its records are still read and kept |
+| Usage figures | Shown for the apps you ticked | Not shown |
+
+One thing to know when moving from the Qt panel to the web panel: at its first start the web panel takes over the settings the Qt panel saved, including which apps were ticked there. Those apps count as connected from the start. That is on purpose: an upgrade does not make you connect your apps again. Permission to ask a vendor for usage is not taken over; it stays off until you switch it on.
+
+## Usage figures
+
+Only the web panel shows usage.
+
+- **Claude and GPT** are read from records on your computer: the usage history Claude desktop keeps, the limits Codex writes into its own session logs, and, if you set that up yourself, the limits Claude Code hands to a status line command. Only the figures and their times are taken.
+- **Antigravity** keeps no usage on your computer. Its own command-line tool, `agy`, can ask Google for it. Howlbox offers a switch for this only if that tool is installed, and the switch is off. After you turn it on, Howlbox runs `agy usage --json`, at most once every ten minutes, and reads the answer. The tool goes online with its own login; Howlbox sends nothing itself and does not read that login. Unticking Antigravity takes the permission back, and ticking it again asks you again.
+- **The other apps** show no usage.
+
+## What is kept, and where
+
+Everything Howlbox keeps is in one folder:
+
+| System | Folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/AgentInbox` |
+| Windows | `%LOCALAPPDATA%\AgentInbox` |
+
+| File | What is in it |
+| --- | --- |
+| `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. Read replies beyond the newest 100 of an app are dropped; unread ones are kept |
+| `panel.json`, `settings.json` | Your settings, for the web panel and the Qt panel |
+| `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |
+| `wake-last.txt` | Web panel only: the name of the piece the wake screen showed last |
+| `claude-usage.json` | Only if you set up the status line command: Claude's usage limits and when they were recorded |
+| `icons/` | Qt panel only: icons taken from the apps installed on your computer |
+
+Outside that folder, "start when I sign in" in the Qt panel adds one start-up entry for your user account, and removes it when you turn it off. The gallery folder named above is separate: the `howl-ascii` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
+
+To start over, quit the program and delete the folder. The web panel's `--data=FOLDER` option keeps everything in a folder you name instead.
+
+## What this does not do
+
+This is your own data on your own computer, and Howlbox treats it that way.
+
+- The folder is not encrypted. Anyone who can open the files of your user account can read it, just as they can read the records the apps themselves keep.
+- There is no lock, no hidden mode and no automatic wiping. History stays until you delete it.
+- When you run a vendor's tool through the switch above, what that tool sends is between it and its vendor.
+
+When you report or fix a problem, do not attach your database, your transcripts or screenshots of real conversations.
+
+## If this page is wrong
+
+Every sentence here is meant to describe the code as it is. If you find one that does not, that is a bug: please open an issue. If the code breaks one of the promises in [In short](#in-short), report it as [SECURITY.md](SECURITY.md) says instead. The rules contributors follow to keep it true are in [CONTRIBUTING.md](CONTRIBUTING.md#product-rules).
