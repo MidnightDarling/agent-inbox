@@ -209,6 +209,14 @@ class Watching(Running):
         self.watch(lambda: self.mine.save({"hidden": {"kimi": True}}), lambda: self.mine.save({"hidden": {"kimi": False}}))
         self.assertEqual([len(push["replies"]) for push in self.pushes], [1, 0, 1], "the answer to the save told the page of the setting only")
 
+    def test_what_the_other_panel_connected_is_handed_over_also_when_this_one_only_pins_its_window(self):
+        self.disconnect()
+
+        def pin():
+            self.other.save({"hidden": {"ag": False}})
+            self.mine.remember("pinned", False)
+        self.assertEqual([settings["hidden"]["ag"] for settings in self.watch(pin, lambda: None)], [True, False])
+
     def test_so_is_one_that_is_put_back_after_the_page_was_loaded_again(self):
         def there_and_back():
             self.other.save({"volume": 20})

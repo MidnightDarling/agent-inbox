@@ -162,6 +162,15 @@ test('an app another panel disconnected does not stay the chosen one', (t) => {
   assert.equal(world.store.get().ui.app, 'all');
 });
 
+test('nor does one whose disconnection comes with the answer to a save', async (t) => {
+  const world = panel(t, raw, true, at(2, { hidden: { claude: false, ag: true } }).settings);
+  world.store.set((state) => ({ ...state, ui: { ...state.ui, app: 'ag' } }));
+  world.set({ language: 'en' });
+  await world.rest();
+  const { settings, ui } = world.store.get();
+  assert.deepEqual([settings.hidden.ag, settings.language, ui.app], [true, 'en', 'all']);
+});
+
 test('a snapshot without settings leaves the ones on the page', (t) => {
   const world = panel(t, at(0), true);
   world.receive({ ...raw, settings: undefined });
