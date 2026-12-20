@@ -131,6 +131,8 @@ Pieces from the gallery folder are only ever read as text, never run. One of our
 
 The panel steps aside for the hall and is back when you leave it. Pieces hang on one line of sight, all at the same size of character, so a small piece is small and a large one large. The light is on the piece in the middle; the ruler at the bottom is the corridor seen from afar, one mark for each piece, as tall as the piece is.
 
+The hall takes the whole screen; where the system does not give it that, its window is 94% of the screen. No piece is hung with lines smaller than three points. One that is still too tall for the corridor is seen from its top and goes dark below, so that its label keeps its place under it.
+
 | Key | What it does |
 |-----|--------------|
 | `←` `→` | Walk to the piece before or after; scrolling works too |

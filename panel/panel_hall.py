@@ -9,7 +9,7 @@ import panel_gallery
 import panel_guest
 
 PAGE = Path(__file__).resolve().parent / "hall" / "index.html"
-# The share of the screen the hall takes, and the seconds its page is given to show itself.
+# The share of the screen the hall takes where it is not given all of it, and the seconds its page is given to show itself.
 SHARE, PATIENCE = .94, 12
 
 
@@ -65,4 +65,4 @@ def open_window(language, theirs, screen, arrived, over):
 
     size = round(screen.width * SHARE), round(screen.height * SHARE)
     return panel_guest.open_window(PAGE, lambda end: HallBridge(language, theirs, here, end), size, screen, over, PATIENCE,
-                                   stuck=lambda: not there, focus=True)
+                                   stuck=lambda: not there, focus=True, full=True)

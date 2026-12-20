@@ -3,28 +3,57 @@
 import { el, mark } from '../scripts/dom.js';
 import { CELL, painter } from '../wake/draw.js';
 import { cellsOf } from '../wake/score.js';
-import { heights, neighbour, settled, signed, signers } from './model.js';
+import { heights, neighbour, settled, shown, signed, signers } from './model.js';
 
 /** How deep a piece's label is taken to reach under it before it can be measured, in px. */
 const LABEL = 75;
+/** How long the corridor's size has to stay as it is before the pieces are hung again, in ms. */
+const STAYS = 150;
 const inkOf = (node) => getComputedStyle(node).getPropertyValue('--ink').trim();
 
 function hang(piece, text, stepUp) {
   const canvas = el('canvas', { 'aria-hidden': 'true' });
+  const view = el('span', { class: 'view' }, canvas);
+  let drawn = false;
+  const paint = () => painter(canvas, piece, inkOf(node)).whole(cellsOf(piece.frames[0].lines, piece.wide));
   const tag = el('span', { class: 'tag' }, el('span', { text: piece.title }), el('span', { class: 'who', text: signed(piece, text) }),
     Boolean(piece.date) && el('time', { class: 'when', datetime: piece.date, text: piece.date }));
-  const node = el('button', { type: 'button', class: 'piece', 'data-palette': piece.palette || 'bone', on: { click: stepUp } }, canvas, tag);
+  const node = el('button', { type: 'button', class: 'piece', 'data-palette': piece.palette || 'bone', on: { click: stepUp } }, view, tag);
   return {
     node,
-    /** Hang the piece with lines of `line` px. */
-    size(line) {
+    /** Hang the piece with lines of `line` px. Of its height `most` px are shown: all of it, if nothing is said. */
+    size(line, most = Infinity) {
+      const tall = piece.rows * line;
       canvas.style.width = `${piece.cols * CELL * line}px`;
-      canvas.style.height = `${piece.rows * line}px`;
+      canvas.style.height = `${tall}px`;
+      view.style.height = `${Math.min(tall, most)}px`;
+      node.classList.toggle('cut', tall > most);
     },
     /** How deep the label reaches under the piece, in px. */
-    label: () => tag.getBoundingClientRect().bottom - canvas.getBoundingClientRect().bottom,
-    draw: () => painter(canvas, piece, inkOf(node)).whole(cellsOf(piece.frames[0].lines, piece.wide)),
+    label: () => tag.getBoundingClientRect().bottom - view.getBoundingClientRect().bottom,
+    draw() {
+      drawn = true;
+      paint();
+    },
+    /** Draw the piece once more, at the size it has now, if it was drawn before. */
+    again() {
+      if (drawn) paint();
+    },
   };
+}
+
+/** Hangs the pieces at the size the corridor has room for now, every label included. */
+function fit(corridor, pieces, hanging) {
+  const height = corridor.clientHeight;
+  const depths = (line) => {
+    hanging.forEach((piece) => piece.size(line));
+    return hanging.map((piece) => Math.max(LABEL, piece.label()));
+  };
+  // A label is as deep as its words need. Where one needs more than was taken, the pieces make room for it.
+  const line = settled(pieces, height, LABEL, depths);
+  // No piece is made smaller than the smallest line. One still too tall for its label to have a place is seen from its top.
+  const labels = depths(line);
+  hanging.forEach((piece, at) => piece.size(line, shown(pieces[at].rows, line, height, labels[at])));
 }
 
 const endOf = (text, openFolder) => el('div', { class: 'open' }, el('p', { class: 'lid', text: text.open }),
@@ -33,7 +62,6 @@ const endOf = (text, openFolder) => el('div', { class: 'open' }, el('p', { class
 /** Fills the corridor and its ruler. `stepUp(index)` is called for the piece the visitor goes up to. */
 export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFolder }) {
   const hanging = pieces.map((piece, index) => hang(piece, text, () => stepUp(index)));
-  const size = (line) => hanging.forEach((piece) => piece.size(line));
   const nodes = hanging.map((piece) => piece.node);
   let at = -1;
   // Where the visitor is being taken. On the way there, the pieces that pass do not take the light.
@@ -58,11 +86,21 @@ export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFo
   corridor.append(el('div', { class: 'entry' }, el('p', { class: 'lid', text: text.lid }), el('p', { class: 'walk', text: text.walk }),
     pieces.length > 0 && el('p', { class: 'count', text: text.count(pieces.length, signers(pieces)) })), ...nodes, endOf(text, openFolder));
   ruler.append(...marks);
-  // A label is as deep as its words need. Where one needs more than was taken, the pieces make room for it.
-  size(settled(pieces, corridor.clientHeight, LABEL, (line) => {
-    size(line);
-    return hanging.map((piece) => Math.max(LABEL, piece.label()));
-  }));
+  fit(corridor, pieces, hanging);
+  // The hall is given the whole screen a moment after it opens. Once the corridor has its new height, the pieces
+  // are hung again for it, and those already drawn are drawn again.
+  let fitted = corridor.clientHeight;
+  let waiting = null;
+  new ResizeObserver(() => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      // Hidden behind a piece seen up close, the corridor has no height to hang anything in.
+      if (!corridor.clientHeight || corridor.clientHeight === fitted) return;
+      fitted = corridor.clientHeight;
+      fit(corridor, pieces, hanging);
+      hanging.forEach((piece) => piece.again());
+    }, STAYS);
+  }).observe(corridor);
   mark(corridor, 'aria-label', text.corridor);
   mark(ruler, 'aria-label', text.corridor);
 

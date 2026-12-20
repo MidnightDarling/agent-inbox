@@ -58,6 +58,12 @@ class Visit(unittest.TestCase):
         self.page().leave()
         self.panel.show.assert_called_once()
 
+    def test_the_hall_asks_for_the_whole_screen(self):
+        self.visit()
+        asked = self.webview.create_window.call_args.kwargs
+        # macOS gives the whole screen only to a window that may change its size.
+        self.assertEqual((asked["fullscreen"], asked["resizable"]), (True, True))
+
     def test_only_one_hall_is_open_and_it_can_be_visited_again(self):
         self.visit()
         self.assertTrue(self.visit())

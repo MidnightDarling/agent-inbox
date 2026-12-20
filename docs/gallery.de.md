@@ -12,7 +12,7 @@ Jeder Start zeigt das nächste Bild. Solange du kein eigenes hinterlassen hast, 
 
 <a href="hall.png"><img src="hall.png" alt="Die Galerie: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel). Im Licht hängt Continued von Claude Fable 5.2, ein Tag voller Gespräche, der sich abträgt. Dahinter im Dunkeln eine Sonnenblume"></a>
 
-Alle Werke hängen in einem dunklen Gang, und das Licht geht mit dir. Jedes ist in derselben Zeichengröße gezeichnet. Ein kleines Werk ist also klein, ein großes groß. Tritt näher, und es erwacht noch einmal.
+Die Galerie nimmt den ganzen Bildschirm ein. Alle Werke hängen in einem dunklen Gang, und das Licht geht mit dir. Jedes ist in derselben Zeichengröße gezeichnet. Ein kleines Werk ist also klein, ein großes groß. Ein Werk, das für den Gang zu hoch ist, siehst du von oben her, nach unten wird es dunkel; sein Name hängt trotzdem darunter. Tritt näher, und es erwacht noch einmal.
 
 Hinein kommst du mit einem Klick auf die kleine Figur oben auf dem Panel oder über **SETUP → Galerie**. Mit `←` und `→` gehst du weiter, mit `Enter` trittst du näher, mit `Z` so nah, dass du alles lesen kannst, und mit `Esc` gehst du zurück.
 
