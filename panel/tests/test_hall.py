@@ -15,6 +15,19 @@ import panel_hall as hall
 SCREEN = Mock(x=0, y=0, width=1440, height=900)
 
 
+class Clock:
+    """Stands in for the timer that gives a visit up, so that a test can let the time run out when it chooses."""
+
+    def __init__(self, wait, ring):
+        self.wait, self.ring, self.started, self.stopped, self.daemon = wait, ring, False, False, False
+
+    def start(self):
+        self.started = True
+
+    def cancel(self):
+        self.stopped = True
+
+
 class Visit(unittest.TestCase):
     def setUp(self):
         self.panel, self.room = Mock(), Mock()
@@ -85,17 +98,22 @@ class Visit(unittest.TestCase):
         self.panel.show.assert_not_called()
 
     def test_a_hall_that_never_appears_is_given_up_and_one_that_did_is_not(self):
+        # The clock that gives a hall up is not left to run: reading the gallery can take longer than any short wait
+        # on a busy machine. The test holds the clock and lets the time run out itself.
         for there in (False, True):
-            with self.subTest(there=there), patch.object(hall, "PATIENCE", .05):
+            clocks = []
+            with self.subTest(there=there), patch.object(threading, "Timer", lambda wait, ring: clocks.append(Clock(wait, ring)) or clocks[-1]):
                 self.panel.reset_mock()
-                shown = threading.Event()
-                self.panel.show.side_effect = shown.set
                 self.visit()
-                self.page().hall()
+                self.assertTrue(self.page().hall()["pieces"])
                 if there:
                     self.page().here()
-                self.assertEqual(shown.wait(.4), not there)
+                clock, = clocks
+                self.assertEqual((clock.wait, clock.started), (hall.PATIENCE, True))
+                clock.ring()
+                self.assertEqual(self.panel.show.called, not there)
                 self.page().leave()
+                self.assertTrue(clock.stopped)
 
     def test_a_hall_that_cannot_be_opened_leaves_the_panel_where_it_is(self):
         self.webview.create_window.side_effect = RuntimeError
