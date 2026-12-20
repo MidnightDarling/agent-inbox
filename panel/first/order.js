@@ -28,3 +28,16 @@ export function arrange(given) {
 export const withApp = (apps, id, fields) => apps.map((app) => (app.id === id ? { ...app, ...fields } : app));
 
 export const anyConnected = (apps) => apps.some((app) => app.connected);
+
+/** The line that lets an app ask its vendor, as its leave opens: on, and settled, when the app may already ask. */
+export const asksLine = (app) => ({ on: app.asking === true, settled: app.asking === true });
+
+/**
+ * That line after a press. Before the app is connected it is a choice that can be taken back. On a connected
+ * app switching it on is the leave itself, so from then on it is settled: it stays on, and only disconnecting
+ * the app takes it back.
+ */
+export function pressed(line, connected) {
+  if (line.settled) return line;
+  return { on: !line.on, settled: connected && !line.on };
+}

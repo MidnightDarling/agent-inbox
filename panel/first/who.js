@@ -54,9 +54,11 @@ function deciding({ host, set, choose, struck }) {
       set(id, { connected: false, asking: false });
       if ((await host.connect(id, false)) === false) set(id, { connected: true });
     },
-    /** Let a connected app ask its vendor. */
+    /** Let a connected app ask its vendor. Answers whether the window kept it. */
     async allow(id) {
-      set(id, { asking: (await host.allow(id)) !== false });
+      const kept = (await host.allow(id)) !== false;
+      set(id, { asking: kept });
+      return kept;
     },
   };
 }

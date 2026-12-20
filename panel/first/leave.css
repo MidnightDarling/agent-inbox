@@ -83,8 +83,9 @@
   gap: 12px;
 }
 
-/* A check that is not a switch says what connecting always reads. */
-.leave span.ck {
+/* A check that is not a switch says what connecting always reads, or what was allowed and stays allowed. */
+.leave span.ck,
+.leave .ck:disabled {
   cursor: default;
 }
 

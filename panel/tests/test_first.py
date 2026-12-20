@@ -263,6 +263,8 @@ class Start(Folder):
     """Starting the program with the window library and the pages' own windows replaced."""
 
     def start(self, arguments, **firsts):
+        # Which apps are there is made up too: a test must not depend on what the person running it has installed.
+        firsts.setdefault("found", lambda where=None: ALL)
         window = Mock(evaluate_js=Mock(return_value=600))
         window.events.loaded, window.events.closed = Event(), Event()
         webview = Mock(screens=[SCREEN], settings={}, create_window=Mock(return_value=window))

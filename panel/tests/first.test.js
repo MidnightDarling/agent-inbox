@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { LETTER, span, spell } from '../first/dots.js';
 import { field, noise, strip } from '../first/field.js';
 import { KEY, SPELLS, TIMES, hash, locks, said } from '../first/gate.js';
-import { LABELS, TIERS, anyConnected, arrange, withApp } from '../first/order.js';
+import { LABELS, TIERS, anyConnected, arrange, asksLine, pressed, withApp } from '../first/order.js';
 import { PACE, arrived, next, score, whole } from '../first/pace.js';
 import { lines, read, written } from '../first/poem.js';
 import { TEXTS } from '../first/strings.js';
@@ -135,6 +135,20 @@ test('every app is called by the name it has on this page, whatever the window c
 test('only an app whose usage has to be asked for can be asking', () => {
   const [claude, ag] = arrange([{ id: 'claude', usage: 'here', asking: true }, { id: 'ag', usage: 'asks', asking: true }]);
   assert.deepEqual([claude.usage, claude.asking, ag.usage, ag.asking], ['here', false, 'asks', true]);
+});
+
+test('on a connected app, switching the vendor line on is the leave itself: a second press does not show it off', () => {
+  const line = asksLine({ asking: false });
+  const once = pressed(line, true);
+  assert.deepEqual(once, { on: true, settled: true });
+  assert.equal(pressed(once, true), once, 'what was allowed stays shown as allowed');
+  assert.deepEqual(asksLine({ asking: true }), { on: true, settled: true });
+});
+
+test('before an app is connected the vendor line is a choice that can be taken back', () => {
+  const on = pressed(asksLine({ asking: false }), false);
+  assert.deepEqual(on, { on: true, settled: false });
+  assert.deepEqual(pressed(on, false), { on: false, settled: false });
 });
 
 test('connecting an app makes a new list and leaves the old one as it was', () => {

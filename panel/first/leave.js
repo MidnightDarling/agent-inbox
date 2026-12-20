@@ -3,6 +3,7 @@
 // switches it on.
 
 import { el, flag, picture, say } from '../scripts/dom.js';
+import { asksLine, pressed } from './order.js';
 
 const CHECK = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M3 7.4l2.7 2.7L11 4.6" fill="none" stroke="#0b0b0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /** How far above the pressed name the sheet begins, in px. */
@@ -18,27 +19,41 @@ function line(what, explained, on, flip) {
   return el('div', { class: 'well line' }, el('span', { class: 'tip leave-what' }, check, el('span', { text: what }), el('span', { class: 'tt', text: explained })));
 }
 
+/** Show a check as its line stands: on or off, and no longer a switch once it is settled. */
+function paint(check, state) {
+  check.classList.toggle('on', state.on);
+  flag(check, 'aria-checked', state.on);
+  check.disabled = state.settled;
+}
+
 /** The lines for one app: its replies, and its usage where it has any. Answers the lines and whether asking is chosen. */
 function lines(app, text, allow) {
-  let asking = app.asking;
+  let state = asksLine(app);
   const rows = [line(text.replies, text.repliesTip, true, null)];
   if (app.usage === 'here') rows.push(line(text.usageHere, text.usageHereTip, true, null));
   if (app.usage === 'asks') {
-    // Once an app may ask, the line stays on: that leave ends when the app is disconnected.
-    const flip = app.asking ? null : (check) => {
-      asking = !asking;
-      check.classList.toggle('on', asking);
-      flag(check, 'aria-checked', asking);
-      if (app.connected && asking) allow(app.id);
+    // On a connected app a press allows at once, and what was allowed stays shown as allowed: that leave ends
+    // only when the app is disconnected. If the window could not keep it, the line is off again.
+    const flip = async (check) => {
+      const next = pressed(state, app.connected);
+      if (next === state) return;
+      state = next;
+      paint(check, state);
+      if (state.settled && !(await allow(app.id))) {
+        state = { on: false, settled: false };
+        paint(check, state);
+      }
     };
-    rows.push(line(text.usageAsks, text.usageAsksTip, asking, flip));
+    const row = line(text.usageAsks, text.usageAsksTip, state.on, flip);
+    paint(row.querySelector('.ck'), state);
+    rows.push(row);
   }
-  return { rows, asking: () => asking };
+  return { rows, asking: () => state.on };
 }
 
 /**
  * Bring the leave to the page. `connect(id, asking)`, `disconnect(id)` and `allow(id)` carry out what the
- * user decides there. `show(app, y)` opens it beside a name that stands `y` px down the list, and keeps it
+ * user decides there; `allow` answers whether the window kept it. `show(app, y)` opens it beside a name that stands `y` px down the list, and keeps it
  * inside `within`, the part of the page the list stands in; `hide()` puts it away.
  */
 export function mountLeave(root, within, { text, connect, disconnect, allow }) {
