@@ -23,6 +23,7 @@ import panel_dock
 import panel_gallery
 import panel_hall
 import panel_wake
+import panel_windows
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox"))
 import languages  # noqa: E402
@@ -198,7 +199,7 @@ def create(arguments):
         logging.basicConfig(filename=live.folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s", encoding="utf8")
     bridge = Bridge(live)
     pinned = live.prefs().get("pinned", True) is not False if live else True
-    window = webview.create_window(
+    window = panel_windows.create_window(
         "Agent Inbox", url=address(arguments), js_api=bridge, width=WIDTH, height=900, hidden=True,
         frameless=True, transparent=True, on_top=pinned, focus=False, easy_drag=False, resizable=False,
         shadow=False,
@@ -331,14 +332,12 @@ def hand_over(window):
 
 
 def main(arguments):
-    import webview
-
     if not PAGE.is_file():
         print(f"{PAGE} is missing.", file=sys.stderr)
         return 1
     _, live = create(arguments)
     panel_dock.dress()
-    webview.start()
+    panel_windows.start()
     if live:
         live.stopped.set()
     return 0

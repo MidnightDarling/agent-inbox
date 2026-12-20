@@ -2,6 +2,7 @@
 import threading
 
 import panel_closing
+import panel_windows
 
 
 def open_window(page, bridge, size, screen, over, patience, stuck=lambda: True, focus=False):
@@ -10,8 +11,6 @@ def open_window(page, bridge, size, screen, over, patience, stuck=lambda: True, 
     `bridge` makes what the page may ask, given the function that ends the visit. It also ends when the window is
     closed, and after `patience` seconds if it is `stuck` by then: a page that fails must never keep the panel away.
     """
-    import webview
-
     closed = threading.Event()
 
     def leave():
@@ -25,7 +24,7 @@ def open_window(page, bridge, size, screen, over, patience, stuck=lambda: True, 
     end = panel_closing.once(leave)
     timer = threading.Timer(patience, lambda: end() if stuck() else None)
     timer.daemon = True
-    window = webview.create_window(
+    window = panel_windows.create_window(
         "Agent Inbox", url=page.as_uri(), js_api=bridge(end), width=size[0], height=size[1], screen=screen,
         frameless=True, transparent=True, on_top=not focus, focus=focus, easy_drag=False, resizable=False, shadow=False,
     )

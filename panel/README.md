@@ -24,7 +24,7 @@ Run it:
 .venv/bin/python app.py
 ```
 
-On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the wake screen and the panel both come up. Real records, usage and opening a conversation have not been tried on Windows:
+On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the first run, the wake screen, the hall and the panel all come up on see-through grounds, the panel waits until the wake screen or the first run is over, and opening it leaves keyboard focus with the window that had it. Real records, usage and opening a conversation have not been tried on Windows:
 
 ```powershell
 py -3.14 -m venv .venv
@@ -170,7 +170,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/model/`: what each view shows, worked out from the state as pure functions.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
-- `packaged.py`: how the app for macOS starts the panel, and its `--self-check`.
+- `packaged.py`: how the app for macOS starts the panel, and its `--self-check`. `panel_dock.py`: the picture in the Dock on macOS. `panel_windows.py`: keeping see-through windows clear, hidden until asked for, and quiet on Windows.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.
 - `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the list of apps, `leave.js` what connecting one reads, `gate.js` the key that leads into the panel and `dots.js` the letters on it.
 - `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
@@ -214,7 +214,7 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - Real data is connected for the seven apps of the existing readers, Grok and its bots' heads among them, for marking read, opening a conversation, sounds, the usage of Claude, of GPT (Codex) and of Antigravity, and the settings. Antigravity keeps no usage on disk: once the user switches it on in the usage view, the panel asks Google's own `agy` tool (`agy usage --json`), at most every ten minutes. Still missing: the names of Hermes agents, usage for Kimi and ZCode (they need the user's own key), start at login (the line is left out), and showing a source that cannot be read. The refresh key in the usage view still changes only what the page holds. Leave to ask a vendor ends when its app is disconnected; a switch to take it back while the app stays connected is not built. The time of the last question to a vendor is kept in memory only, so each start of the panel asks once. On Windows a vendor tool that hangs behind a `.cmd` shim may not be stopped by the time limit. A conversation is known by the target the reader stored with each reply; for Claude that can be one id before the desktop app's record of the session is found and another after, and such a conversation shows as two.
 - The first run can only be seen again with `--first`; nothing in the panel leads back to it. With motion reduced, the poem that is simply there is all at the dimmer brightness until the pointer is over it.
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
-- Clicks on the see-through margin around the panel and focus on launch have not been checked.
+- On Windows, a click in the see-through margin around the panel stays with the panel's window instead of passing through to what is behind it; on macOS that and focus on launch have not been checked.
 - The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.
 - On Windows the panel has only been started from source with made-up data. Real records, usage, opening a conversation and sounds have not been tried there, and there is no Windows build of it.
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
