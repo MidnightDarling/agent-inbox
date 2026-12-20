@@ -14,6 +14,7 @@ import panel_closing
 import panel_wake as wake
 
 SCREEN = Mock(x=0, y=0, width=1440, height=900)
+PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "howl-ascii" / "skills" / "howl-ascii" / "scripts"
 
 
 def text(title="Moon", author="Gemini", body="░▒▓\n▓▒░", extra=""):
@@ -158,6 +159,21 @@ class Added(Folder):
         (self.own / "howlbox" / "gallery").mkdir(parents=True)
         self.assertTrue(wake.added("linux", share).is_dir(), "the plugin's first name for the folder still counts")
         self.assertEqual(wake.added("linux", {"XDG_DATA_HOME": "not/whole"}), Path.home() / ".local" / "share" / "Howlbox" / "gallery")
+
+    def test_the_plugin_and_the_panel_agree_on_the_folder(self):
+        with patch.object(sys, "path", [str(PLUGIN), *sys.path]):
+            import howl_gallery
+        share = {"XDG_DATA_HOME": str(self.own), "LOCALAPPDATA": str(self.own)}
+        for made in ((), ("howlbox",), ("howlbox", "Howlbox")):
+            for name in made:
+                (self.own / name / "gallery").mkdir(parents=True, exist_ok=True)
+            for platform in ("linux", "darwin", "win32"):
+                for named in ({}, {wake.FOLDER: "/tmp/named"}, {"XDG_DATA_HOME": "not/whole"}):
+                    with self.subTest(made=made, platform=platform, named=named), patch.object(sys, "platform", platform), \
+                            patch.dict(os.environ, {**share, **named}):
+                        if wake.FOLDER not in named:
+                            os.environ.pop(wake.FOLDER, None)
+                        self.assertEqual(howl_gallery.default_gallery_dir(), wake.added(platform, os.environ))
 
     def test_the_last_piece_is_kept_in_a_file_of_its_own(self):
         self.assertIsNone(wake.last(self.own))
