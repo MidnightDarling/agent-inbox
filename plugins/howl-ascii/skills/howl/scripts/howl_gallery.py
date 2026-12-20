@@ -29,6 +29,7 @@ from howl_store import (  # noqa: E402
     derive_unique_slug,
     infer_fallback_title,
     load_from_path,
+    preview_moment_overrides,
     validate_explicit_slug,
 )
 
@@ -109,7 +110,8 @@ def cmd_preview(args: argparse.Namespace) -> int:
 
 
 def cmd_deposit(args: argparse.Namespace) -> int:
-    raw, piece, report = load_from_path(args.file)
+    raw, piece, _ = load_from_path(args.file)
+    _, report = preview_moment_overrides(raw, piece, with_whom=args.with_whom, date=args.date)
     for w in report.warnings:
         print(f"WARNING: {w}", file=sys.stderr)
     if not report.ok or (args.strict and report.warnings):
@@ -176,7 +178,7 @@ def _print_piece(piece: Piece) -> None:
 
 def cmd_show(args: argparse.Namespace) -> int:
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
-    candidates: list[tuple[Path, str]] = []
+    candidates: list[tuple[Path, str, str]] = []
     source_note = ""
 
     if gallery_dir.exists():
@@ -185,7 +187,7 @@ def cmd_show(args: argparse.Namespace) -> int:
         for entry in pieces:
             candidate = gallery_dir / str(entry.get("file", ""))
             if candidate.is_file():
-                candidates.append((candidate, str(entry.get("author", ""))))
+                candidates.append((candidate, str(entry.get("author", "")), str(entry.get("title", ""))))
 
     if not candidates:
         repo_gallery = SCRIPT_DIR.parents[4] / "gallery" if len(SCRIPT_DIR.parents) >= 5 else None
@@ -207,12 +209,12 @@ def cmd_show(args: argparse.Namespace) -> int:
             return 0
         shuffled_pool = list(pool)
         random.shuffle(shuffled_pool)
-        candidates = [(p, "") for p in shuffled_pool]
+        candidates = [(p, "", "") for p in shuffled_pool]
         source_note = f"  [personal gallery is empty — showing a piece from the {pool_label}]"
     elif args.random:
         random.shuffle(candidates)
 
-    def _try_load(path_obj: Path, first_errors: list[str]) -> Piece | None:
+    def _try_load(path_obj: Path, manifest_title: str, first_errors: list[str]) -> Piece | None:
         try:
             _, piece_obj, report = load_from_path(str(path_obj))
         except (OSError, UnicodeDecodeError, ValueError) as exc:
@@ -223,13 +225,15 @@ def cmd_show(args: argparse.Namespace) -> int:
             if not first_errors:
                 first_errors.extend(report.errors)
             return None
+        if not piece_obj.has_header and manifest_title.strip():
+            piece_obj.title = manifest_title.strip()
         return piece_obj
 
     first_piece: Piece | None = None
     first_idx = -1
     first_errors: list[str] = []
-    for idx, (path_obj, _) in enumerate(candidates):
-        loaded = _try_load(path_obj, first_errors)
+    for idx, (path_obj, _, manifest_title) in enumerate(candidates):
+        loaded = _try_load(path_obj, manifest_title, first_errors)
         if loaded is not None:
             first_piece = loaded
             first_idx = idx
@@ -247,8 +251,8 @@ def cmd_show(args: argparse.Namespace) -> int:
         first_author = first_piece.author.strip().lower()
         rest.sort(key=lambda item: 0 if (item[1] and item[1].strip().lower() != first_author) else 1)
         fallback_same: Piece | None = None
-        for path_obj, _ in rest:
-            loaded = _try_load(path_obj, first_errors)
+        for path_obj, _, manifest_title in rest:
+            loaded = _try_load(path_obj, manifest_title, first_errors)
             if loaded is None:
                 continue
             if loaded.author.strip().lower() != first_author:

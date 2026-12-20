@@ -22,7 +22,7 @@ jobs:
       - name: Test on synthetic conversation records
         run: python -B -m unittest -v
       - name: Build the Windows executable
-        run: python -B build_windows.py
+        run: python -B scripts/windows/build_windows.py
       - name: Check executable and record its SHA-256
         shell: pwsh
         run: |

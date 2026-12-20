@@ -24,7 +24,7 @@ import panel_gallery
 import panel_hall
 import panel_wake
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox"))
 import languages  # noqa: E402
 import panel_first  # noqa: E402
 

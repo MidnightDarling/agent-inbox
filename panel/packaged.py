@@ -1,7 +1,7 @@
 """How the packaged app starts the panel.
 
 Inside the app the files lie as they do in the repository: `panel/` with its pages and modules, and beside it
-`gallery/` and the shared readers. The panel therefore runs there as it is, and every path it works out from
+`gallery/` and `src/howlbox/` with the shared readers. The panel therefore runs there as it is, and every path it works out from
 where one of its files lies still holds. This is the only module that knows it runs inside an app.
 
 `--self-check` opens no window and reads no app's records. It prints where the panel found its parts and, with
@@ -54,7 +54,7 @@ def places():
 
 def loaded(root):
     """Our own modules that are in use, each with the file it was read from."""
-    names = sorted({path.stem for folder in (root, root / "panel") for path in folder.glob("*.py")})
+    names = sorted({path.stem for folder in (root / "src" / "howlbox", root / "panel") for path in folder.glob("*.py")})
     return {name: sys.modules[name].__file__ for name in names if getattr(sys.modules.get(name), "__file__", None)}
 
 

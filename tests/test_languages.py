@@ -34,7 +34,7 @@ class PanelLanguages(unittest.TestCase):
         from PySide6.QtCore import Qt, QRect
         from PySide6.QtGui import QIcon, QPixmap, QPixmapCache, QPainter
         app = QApplication.instance() or QApplication(["Icons", "-platform", "offscreen"])
-        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))
+        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
         pixels = QPixmap(48,48)
         pixels.fill(Qt.transparent)
         self.assertTrue(ns["snapshot_icon"](QIcon(pixels)).isNull())
@@ -58,7 +58,7 @@ class PanelLanguages(unittest.TestCase):
         from PySide6.QtGui import QIcon, QPixmap
         from PySide6.QtCore import Qt
         app = QApplication.instance() or QApplication(["Icons", "-platform", "offscreen"])
-        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))
+        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
         load = ns["Panel"].load_missing_icons
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -82,7 +82,7 @@ class PanelLanguages(unittest.TestCase):
     def test_hermes_taskbar_icon_can_be_reapplied_and_restored(self):
         from win32com.propsys import propsys, pscon
         import pythoncom
-        apply_icon = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))["hermes_taskbar_icon"]
+        apply_icon = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))["hermes_taskbar_icon"]
         store = propsys.PSCreateMemoryPropertyStore(propsys.IID_IPropertyStore)
         key = pscon.PKEY_AppUserModel_ID
         icon = Path(r"C:\local icons\Hermes.ico")
@@ -113,7 +113,7 @@ class PanelLanguages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, LOCALAPPDATA=home), \
                 patch.object(alerts, "current_startup", return_value=""), \
                 patch.object(alerts, "set_startup") as startup:
-            ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))
+            ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
             ns["DIR"].mkdir()
             pref = ns["PREF"]
             pref.write_text(json.dumps(dict(volume=23, visible=["GPT"], compact=True)))
@@ -190,7 +190,7 @@ class PanelLanguages(unittest.TestCase):
         import win32con as c
         import win32gui
         import win32process
-        repair = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))["maintain_topmost"]
+        repair = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))["maintain_topmost"]
         with patch.multiple(win32gui, IsWindowVisible=lambda h: True, IsIconic=lambda h: False,
                 GetWindowLong=lambda *args: c.WS_EX_TOPMOST, GetWindowRect=lambda h: (0,0,380,112),
                 GetAncestor=lambda h, flag: h, GetClassName=lambda h: "Player",
@@ -214,7 +214,7 @@ class PanelLanguages(unittest.TestCase):
         app = QApplication.instance() or QApplication(["AgentInboxTest", "-platform", "offscreen"])
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, LOCALAPPDATA=home), \
                 patch.object(alerts, "current_startup", return_value=""):
-            ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))
+            ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
             ns["DIR"].mkdir()
             db = Store(":memory:")
             self.addCleanup(db.c.close)

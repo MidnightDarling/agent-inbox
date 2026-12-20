@@ -104,7 +104,7 @@ class InsideTheApp(unittest.TestCase):
         self.assertEqual(held, {name for name in files if name.startswith(tuple(f"{folder}/" for folder in build_macos.FOLDERS))})
 
     def test_the_shared_modules_beside_the_panel_are_tracked_ones_and_unchanged(self):
-        beside = sorted(path.name for path in self.resources.glob("*.py"))
+        beside = sorted(path.relative_to(self.resources).as_posix() for path in (self.resources / "src" / "howlbox").glob("*.py"))
         self.assertEqual(SHARED - {Path(name).stem for name in beside}, set())
         self.assertEqual(set(beside) - set(build_macos.tracked()), set())
         self.assertEqual([name for name in beside if (self.resources / name).read_bytes() != (ROOT / name).read_bytes()], [])
