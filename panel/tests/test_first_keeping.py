@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import panel_first as first
+import panel_keeping
 import panel_prefs
 import service
 
@@ -55,14 +56,14 @@ class Keeping(unittest.TestCase):
 
     def failing(self, writes):
         """Writing the settings fails for the first `writes` of them."""
-        replace, left = service.os.replace, [writes]
+        replace, left = panel_keeping.os.replace, [writes]
 
         def refuse(source, target):
             if left[0] > 0:
                 left[0] -= 1
                 raise PermissionError("the settings cannot be replaced")
             return replace(source, target)
-        return patch.object(service.os, "replace", refuse)
+        return patch.object(panel_keeping.os, "replace", refuse)
 
 
 class OneChoice(unittest.TestCase):

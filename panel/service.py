@@ -8,12 +8,9 @@ An app is read only once the user has connected it: an app that is not ticked in
 view is never read at all.
 """
 from contextlib import closing
-import json
 import logging
-import os
 from pathlib import Path
 import sys
-import tempfile
 import threading
 import time
 
@@ -34,21 +31,17 @@ from receipts import Receipts  # noqa: E402
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings, settings_in, written  # noqa: E402
+from panel_keeping import Kept  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
 GROK = IDS.index("grok")
-# The panel's own settings. The old panel's file is read once, on the first run, and never written.
-OWN = "panel.json"
-OLD = "settings.json"
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
 # How many replies of one app are handed to the page.
 NEWEST = 50
 LONGEST_KEY = 400
-# How often a change is begun again because another panel wrote the settings while it was at work.
-TURNS = 3
 
 
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
@@ -70,7 +63,7 @@ def _key(value):
     return value
 
 
-class Service:
+class Service(Kept):
     """The records behind one panel.
 
     `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
@@ -79,11 +72,9 @@ class Service:
     """
 
     def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None):
-        self.folder = Path(folder) if folder else system.data_dir()
-        self.folder.mkdir(parents=True, exist_ok=True)
-        own = self.folder / OWN
-        self._prefs = _load(own) if own.is_file() else _load(self.folder / OLD)
-        self._lock = threading.Lock()
+        folder = Path(folder) if folder else system.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        super().__init__(folder)
         self._errors = {}
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
@@ -101,10 +92,6 @@ class Service:
     def store(self):
         """A connection to the reply store, for the thread that asks for it."""
         return feeds.Store(self.folder / "inbox.sqlite")
-
-    def prefs(self):
-        with self._lock:
-            return dict(self._prefs)
 
     def snapshot(self):
         """Everything the page shows, for the connected apps only."""
@@ -203,55 +190,6 @@ class Service:
         with self._lock:
             self._keep(merged(self._prefs, settings))
         return True
-
-    def _held(self, text):
-        return self._prefs if text is None else settings_in(text)
-
-    def on_file(self):
-        """The settings as their file holds them now, which is what the next start goes by. A file that cannot be read is an error."""
-        with self._lock:
-            return dict(self._held(written(self.folder / OWN)))
-
-    def renew(self):
-        """Go by the settings as their file holds them now: another panel may have written them since this one read them."""
-        prefs = self.on_file()
-        with self._lock:
-            self._prefs = prefs
-
-    def change(self, alter):
-        """Keep the settings as `alter` makes them from what their file holds now, and answer them.
-
-        Nothing is taken from what this panel read when it started: another panel on the same folder may have
-        written since. Settings written while this is at work are read again, not written over, and a file that
-        cannot be read is an error and is left as it is. `alter` is called with the settings locked, so it must
-        not ask this service for anything.
-        """
-        own = self.folder / OWN
-        with self._lock:
-            for _ in range(TURNS):
-                before = written(own)
-                prefs = alter(self._held(before))
-                if written(own) == before:
-                    self._keep(prefs)
-                    return dict(prefs)
-        raise OSError("the settings were being written by another panel")
-
-    def remember(self, name, value):
-        """Keep one fact about the window, such as whether it stays on top."""
-        with self._lock:
-            self._keep({**self._prefs, name: value})
-
-    def _keep(self, prefs):
-        """Write the settings, and only then go by them: a write that fails leaves everything as it was."""
-        handle, name = tempfile.mkstemp(dir=self.folder, suffix=".json")
-        try:
-            with os.fdopen(handle, "w", encoding="utf8") as file:
-                json.dump(prefs, file, ensure_ascii=False, indent=1)
-            os.replace(name, self.folder / OWN)
-        except OSError:
-            Path(name).unlink(missing_ok=True)
-            raise
-        self._prefs = prefs
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""
