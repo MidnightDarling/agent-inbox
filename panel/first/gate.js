@@ -4,17 +4,18 @@
 // light is the characters. It draws only while something is happening to it. The behaviour and the layering
 // follow a reference design known as the "Matrix Button"; the drawing here is our own.
 
+import { LETTER, span, spell } from './dots.js';
 import { SIGNS } from './field.js';
 
 /** The key, in px: its width, height and the pitch of its dots. */
-export const KEY = { wide: 132, tall: 30, pitch: 2.5 };
-/** What its dots spell, in every language: letters this small hold no other script. The key's name for a reader of the screen is in strings.js. */
+export const KEY = { wide: 180, tall: 40, pitch: 3 };
+/** What its dots spell, in every language: letters of five dots by seven hold no other script. The key's name for a reader of the screen is in strings.js. */
 export const SPELLS = 'LISTEN';
 /** Seconds after the press: when the word's first letter starts to turn, and when everything has been said. */
 export const TIMES = { first: .32, between: .07, turning: .3, held: .5 };
 /** How far around the pointer the rain shows, the columns' distance, the rows' distance, and a glyph's size, in px. */
-const REACH = 36;
-const [COLUMN, ROW, GLYPH] = [8, 9, 8];
+const REACH = 46;
+const [COLUMN, ROW, GLYPH] = [9, 10, 9];
 const RAIN = `${SIGNS}0123456789`;
 const INK = '242,241,238';
 
@@ -40,24 +41,20 @@ function inside(x, y) {
   return round - Math.hypot(Math.max(dx, 0), dy);
 }
 
-/** The dots of the key: a grid, each lit where the label's letters are. */
-function dots(label) {
-  const mask = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  [mask.canvas.width, mask.canvas.height] = [KEY.wide, KEY.tall];
-  mask.textAlign = 'center';
-  mask.textBaseline = 'middle';
-  let size = 20;
-  do {
-    size -= 1;
-    mask.font = `700 ${size}px Inter, sans-serif`;
-    mask.letterSpacing = '1.5px';
-  } while (mask.measureText(label).width > KEY.wide - 40 && size > 10);
-  mask.fillText(label, KEY.wide / 2, KEY.tall / 2 + 1);
-  const seen = mask.getImageData(0, 0, KEY.wide, KEY.tall).data;
+/**
+ * The dots of the key: a grid that stands evenly about its middle, each dot lit where a letter of the word has
+ * one. The word is set out in the middle of the grid, dot for dot.
+ */
+function dots(word) {
+  const [across, down] = [Math.floor((KEY.wide - 2 * KEY.pitch) / KEY.pitch) + 1, Math.floor((KEY.tall - 10) / KEY.pitch) + 1];
+  const [left, top] = [Math.floor((across - span(word)) / 2), Math.floor((down - LETTER.down) / 2)];
+  const lit = new Set(spell(word).map(([x, y]) => `${left + x},${top + y}`));
+  const [x0, y0] = [(KEY.wide - (across - 1) * KEY.pitch) / 2, (KEY.tall - (down - 1) * KEY.pitch) / 2];
   const made = [];
-  for (let y = KEY.pitch; y < KEY.tall; y += KEY.pitch) {
-    for (let x = KEY.pitch; x < KEY.wide; x += KEY.pitch) {
-      if (inside(x, y) >= 2) made.push({ x, y, lit: seen[(Math.round(y) * KEY.wide + Math.round(x)) * 4 + 3] > 96 });
+  for (let row = 0; row < down; row += 1) {
+    for (let column = 0; column < across; column += 1) {
+      const [x, y] = [x0 + column * KEY.pitch, y0 + row * KEY.pitch];
+      if (inside(x, y) >= 2) made.push({ x, y, lit: lit.has(`${column},${row}`) });
     }
   }
   return made;
@@ -89,7 +86,7 @@ function label(ctx, made, { hover, x, y, show, ready }) {
     if (alpha < .01) continue;
     ctx.fillStyle = `rgba(${INK},${alpha})`;
     ctx.beginPath();
-    ctx.arc(dot.x, dot.y, dot.lit ? .85 : .55, 0, 7);
+    ctx.arc(dot.x, dot.y, dot.lit ? 1.05 : .7, 0, 7);
     ctx.fill();
   }
 }
@@ -98,7 +95,7 @@ function label(ctx, made, { hover, x, y, show, ready }) {
 function rain(ctx, { time, hover, x, y, flood }) {
   const fast = 1 + 1.2 * flood;
   ctx.font = `500 ${GLYPH}px "JetBrains Mono", monospace`;
-  for (let column = 0, cx = 4; cx < KEY.wide; column += 1, cx += COLUMN) {
+  for (let column = 0, cx = 4.5; cx < KEY.wide; column += 1, cx += COLUMN) {
     const head = (time * (90 + 150 * hash(column, 1)) * fast + 200 * hash(column, 2)) % (KEY.tall + 90) - 14;
     for (let row = 0, cy = 5; cy < KEY.tall; row += 1, cy += ROW) {
       const behind = head - cy;
@@ -119,9 +116,9 @@ function decode(ctx, word, since, time) {
   ctx.fillRect(0, 0, KEY.wide, KEY.tall);
   const band = ramp(since, TIMES.first - .06, .3);
   ctx.fillStyle = `rgba(10,10,12,${.84 * band})`;
-  ctx.fillRect(0, KEY.tall / 2 - 10, KEY.wide, 20);
-  ctx.font = '400 14px Workbench, "JetBrains Mono", monospace';
-  const step = 12.5;
+  ctx.fillRect(0, KEY.tall / 2 - 12, KEY.wide, 24);
+  ctx.font = '400 17px Workbench, "JetBrains Mono", monospace';
+  const step = 15.5;
   [...word].forEach((letter, index) => {
     const starts = TIMES.first + index * TIMES.between;
     if (since < starts) return;

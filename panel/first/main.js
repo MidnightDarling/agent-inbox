@@ -132,7 +132,7 @@ async function start() {
   const parts = lines(read(given.poem));
   page.lang = given.language;
   page.dataset.motion = given.motion === 'rich' ? 'rich' : 'calm';
-  await Promise.all([document.fonts.load('15px "JetBrains Mono"'), document.fonts.load('17px "Workbench"'), document.fonts.load('700 19px "Inter"')]);
+  await Promise.all([document.fonts.load('15px "JetBrains Mono"'), document.fonts.load('17px "Workbench"')]);
   lay(text, parts.find((line) => line.kind === 'signature').text);
 
   let [phase, hold] = ['poem', HOLD];

@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { LETTER, span, spell } from '../first/dots.js';
 import { field, noise, strip } from '../first/field.js';
-import { TIMES, hash, locks, said } from '../first/gate.js';
+import { KEY, SPELLS, TIMES, hash, locks, said } from '../first/gate.js';
 import { LABELS, TIERS, anyConnected, arrange, withApp } from '../first/order.js';
 import { PACE, arrived, next, score, whole } from '../first/pace.js';
 import { lines, read, written } from '../first/poem.js';
@@ -143,6 +144,24 @@ test('connecting an app makes a new list and leaves the old one as it was', () =
   assert.equal(anyConnected(after), true);
   assert.notEqual(after, apps);
   assert.equal(apps[1].connected, false);
+});
+
+test('a word on the key is set out dot for dot, five across and seven down for each letter', () => {
+  const lit = spell('LISTEN');
+  assert.equal(span('LISTEN'), 6 * LETTER.across + 5 * LETTER.apart);
+  for (const [across, down] of lit) assert.ok(across >= 0 && across < span('LISTEN') && down >= 0 && down < LETTER.down);
+  const column = (at) => lit.filter(([across]) => across === at).length;
+  // An L is its whole left side and its foot; the place between two letters is empty.
+  assert.equal(column(0), 7);
+  assert.equal(lit.filter(([across, down]) => across < 5 && down === 6).length, 5);
+  assert.equal(column(5), 0);
+  assert.deepEqual(spell(' ?'), []);
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') assert.ok(spell(letter).length >= 9, letter);
+});
+
+test('the word on the key fits it, with room on either side', () => {
+  assert.match(SPELLS, /^[A-Z]+$/);
+  assert.ok(span(SPELLS) * KEY.pitch < KEY.wide - KEY.tall, 'it stays clear of the round ends');
 });
 
 test('the rain in the key is the same every time, and never leaves its range', () => {
