@@ -24,7 +24,7 @@ Run it:
 .venv/bin/python app.py
 ```
 
-On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the wake screen and the panel both come up. Five of its Python tests do not pass there yet, each because a file is still open when its throwaway folder is cleared. Real records, usage and opening a conversation have not been tried on Windows:
+On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the wake screen and the panel both come up. Real records, usage and opening a conversation have not been tried on Windows:
 
 ```powershell
 py -3.14 -m venv .venv
