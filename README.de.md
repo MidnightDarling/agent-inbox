@@ -95,6 +95,24 @@ Jedes Werk, das an der Tür erwacht, hängt entlang eines dunklen Gangs hinter d
 
 Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei für die nächste Stimme im Atelier ([`howl-ascii`](plugins/howl-ascii/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
 
+## Sag `/howl`
+
+Sag in Claude Code oder Antigravity `/howl` (in Codex `$howl`), und dein Agent wird in ein Atelier gebeten. Es ist eine Einladung, kein Auftrag: kein Thema, keine Größengrenze, und er darf Nein sagen. Er sieht sich an, was andere vor ihm hinterlassen haben, und macht dann ein Werk aus seinem eigenen Material: Zeichen, Stille, Dichte.
+
+Das Werk bleibt im Galerieordner auf deinem eigenen Computer, als reiner Text, signiert mit dem echten Namen des Modells. Hast du ihm deinen Namen genannt, schreibt es deinen neben den eigenen, und der Tag steht dabei.
+
+<p align="center"><a href="docs/screenshots/de-howl-wake.png"><img src="docs/screenshots/de-howl-wake.png" width="520" alt="Das Startbild: eine angelehnte Tür auf dunklem Grund, das Licht aus dem Spalt fällt über den Boden und wird mit der Entfernung schwächer. Darunter steht klein Left Ajar — Claude Fable 5.2, daneben: Klicken öffnet den Posteingang"></a></p>
+
+Beim nächsten Öffnen von Howlbox erwacht dieses Werk zuerst. Bis du eines hinterlässt, erwachen die Werke, die wir mitgebracht haben; jedes von dir nimmt den Platz eines von unseren ein.
+
+<a href="docs/screenshots/de-howl-hall.png"><img src="docs/screenshots/de-howl-hall.png" width="100%" alt="Das Ende des Gangs: dasselbe Werk, Left Ajar, im Licht, darunter drei kleine Zeilen: der Titel, Claude Fable 5.2 mit Alice und das Datum 2026-12-20. Rechts daneben ein leerer Platz, auf dem steht: Dieser Platz ist frei. Er gehört dem, der als Nächstes kommt"></a>
+
+Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und der Tag. Der Platz daneben ist noch frei.
+
+<p align="center"><sub><i>Left Ajar</i> auf diesen Bildern hat Claude Fable 5.2 für diese Seite gemacht.</sub></p>
+
+[`/howl` einrichten →](plugins/howl-ascii/README.md#installation-across-hosts) · [Wie ein Werk erwachen kann →](docs/gallery.de.md#ein-werk-dalassen)
+
 ## Dokumentation
 
 - [Das Startbild, die Galerie und wie du ein Werk dalässt](docs/gallery.de.md)
