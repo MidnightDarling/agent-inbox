@@ -67,9 +67,10 @@ function listen(poem, saying, skip) {
     poem.advance();
   };
   document.addEventListener('keydown', (event) => {
-    // A key pressed on a button belongs to that button.
-    if (!saying() || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('button')) return;
+    if (!saying() || event.metaKey || event.ctrlKey || event.altKey) return;
+    // Escape goes past the poem wherever the focus is. Any other key pressed on a button belongs to that button.
     if (event.key === 'Escape') skip();
+    else if (event.target.closest?.('button')) return;
     else if ([' ', 'Enter', 'ArrowDown', 'ArrowRight', 'PageDown'].includes(event.key)) step();
     else return;
     event.preventDefault();
@@ -78,12 +79,32 @@ function listen(poem, saying, skip) {
   part('poem').addEventListener('click', step);
 }
 
-/** The page opens: the name takes its second half, the poem moves up to rest, and the apps come to stand under it. */
-async function open(poem, who, text) {
+/** The poem begins: said line by line or, where nothing is to move, simply there from its title on. */
+function begin(poem) {
+  if (!still) return poem.recite();
+  part('poem').toggleAttribute('data-laid', true);
+  return poem.lay();
+}
+
+/** The line that leaves without connecting is offered, or with `gone` it is not: then it can be neither seen nor pressed. */
+function offer(gone) {
+  const way = part('way');
+  // The focus it held goes to the first name, or to the key that leads in.
+  if (gone && document.activeElement === way) (part('who').querySelector('button') ?? part('enter')).focus({ preventScroll: true });
+  way.classList.toggle('gone', gone);
+  way.disabled = gone;
+}
+
+/**
+ * The page opens: the name takes its second half, the poem moves up to rest, and the apps come to stand under it.
+ * `ways()` is called as soon as the names can be reached.
+ */
+async function open(poem, who, text, ways) {
   page.dataset.phase = 'who';
   name(BOX, SEEDS[1]);
   part('unfold').classList.remove('shut');
   part('unfold').inert = false;
+  ways();
   part('by').classList.add('gone');
   say(part('way'), text.later);
   replay(perch, 'hop');
@@ -115,7 +136,7 @@ function mount(given, parts, text, host, ways) {
     text, still, changed: ways, host: { connect: ask('connect'), allow: ask('allow') },
     // Claude is connected: Clawd hops on the top edge.
     lit: (id) => { if (id === 'claude') replay(perch, 'hop'); },
-    chose: (app, y) => (app ? leave.show(app, y) : leave.hide()),
+    chose: (app, y, from) => (app ? leave.show(app, y, from) : leave.hide()),
   });
   const leave = mountLeave(part('leave'), part('lineup'), { text, connect: who.connect, disconnect: who.disconnect, allow: who.allow });
   // Escape, or a press anywhere but on the names and the leave, puts the leave away.
@@ -139,7 +160,7 @@ async function start() {
   let [phase, hold] = ['poem', HOLD];
   const ways = () => {
     gate(stage.ready());
-    part('way').classList.toggle('gone', phase !== 'poem' && stage.ready());
+    offer(phase !== 'poem' && stage.ready());
   };
   const stage = mount(given, parts, text, host, ways);
   const leave = async () => {
@@ -165,14 +186,12 @@ async function start() {
   part('plate').toggleAttribute('data-on', true);
   perch.classList.add('peek');
   await host.here();
-  if (still) stage.poem.lay();
-  else stage.poem.recite();
+  begin(stage.poem);
   await stage.poem.rested;
   await wait(still ? 0 : hold);
   if (phase !== 'poem') return;
   phase = 'who';
-  ways();
-  await open(stage.poem, stage.who, text);
+  await open(stage.poem, stage.who, text, ways);
 }
 
 start();

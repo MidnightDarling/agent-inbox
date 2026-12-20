@@ -42,7 +42,7 @@ One thing to know when moving from the Qt panel to the web panel: at its first s
 Only the web panel shows usage.
 
 - **Claude and GPT** are read from records on your computer: the usage history Claude desktop keeps, the limits Codex writes into its own session logs, and, if you set that up yourself, the limits Claude Code hands to a status line command. Only the figures and their times are taken.
-- **Antigravity** keeps no usage on your computer. Its own command-line tool, `agy`, can ask Google for it. Howlbox offers a switch for this only if that tool is installed, in the usage view and, on the first run, as a line of its own where Antigravity is connected; the switch is off. After you turn it on, Howlbox runs `agy usage --json`, at most once every ten minutes, and reads the answer. The tool goes online with its own login; Howlbox sends nothing itself and does not read that login. Unticking Antigravity takes the permission back, and ticking it again asks you again.
+- **Antigravity** keeps no usage on your computer. Its own command-line tool, `agy`, can ask Google for it. Howlbox offers a switch for this only if that tool is installed, in the usage view and, on the first run, as a line of its own where Antigravity is connected; the switch is off. After you turn it on, Howlbox runs `agy usage --json` once each time the panel starts and after that at most once every ten minutes, and reads the answer. The tool goes online with its own login; Howlbox sends nothing itself and does not read that login. Unticking Antigravity takes the permission back, and ticking it again asks you again.
 - **The other apps** show no usage.
 
 ## What is kept, and where

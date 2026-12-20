@@ -34,7 +34,7 @@ from receipts import Receipts  # noqa: E402
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings, settings_in, written  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
@@ -47,6 +47,8 @@ PAUSE = 2.5
 # How many replies of one app are handed to the page.
 NEWEST = 50
 LONGEST_KEY = 400
+# How often a change is begun again because another panel wrote the settings while it was at work.
+TURNS = 3
 
 
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
@@ -201,6 +203,38 @@ class Service:
         with self._lock:
             self._keep(merged(self._prefs, settings))
         return True
+
+    def _held(self, text):
+        return self._prefs if text is None else settings_in(text)
+
+    def on_file(self):
+        """The settings as their file holds them now, which is what the next start goes by. A file that cannot be read is an error."""
+        with self._lock:
+            return dict(self._held(written(self.folder / OWN)))
+
+    def renew(self):
+        """Go by the settings as their file holds them now: another panel may have written them since this one read them."""
+        prefs = self.on_file()
+        with self._lock:
+            self._prefs = prefs
+
+    def change(self, alter):
+        """Keep the settings as `alter` makes them from what their file holds now, and answer them.
+
+        Nothing is taken from what this panel read when it started: another panel on the same folder may have
+        written since. Settings written while this is at work are read again, not written over, and a file that
+        cannot be read is an error and is left as it is. `alter` is called with the settings locked, so it must
+        not ask this service for anything.
+        """
+        own = self.folder / OWN
+        with self._lock:
+            for _ in range(TURNS):
+                before = written(own)
+                prefs = alter(self._held(before))
+                if written(own) == before:
+                    self._keep(prefs)
+                    return dict(prefs)
+        raise OSError("the settings were being written by another panel")
 
     def remember(self, name, value):
         """Keep one fact about the window, such as whether it stays on top."""

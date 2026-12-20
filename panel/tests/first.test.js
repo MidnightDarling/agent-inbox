@@ -169,6 +169,9 @@ function leaveOf(app) {
 }
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
+/** What the window answers: what is kept now, and whether this request was. */
+const kept = (connected, asking, saved = true) => ({ connected, asking, saved });
+
 test('the choice to ask a vendor travels with the connection it was made for, in one request', async () => {
   const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
   acts.connect('ag', true);
@@ -176,22 +179,22 @@ test('the choice to ask a vendor travels with the connection it was made for, in
   acts.disconnect('ag');
   acts.connect('ag', false);
   assert.deepEqual(asked.map((call) => [call.action, ...call.values]), [['connect', 'ag', true, true], ['connect', 'ag', false, false], ['connect', 'ag', true, false]]);
-  asked[0].answer({ asking: true });
+  asked[0].answer(kept(true, true));
   await settled();
   assert.deepEqual([state.app.connected, state.app.asking], [true, false], 'an answer for an earlier connection is not shown on the newer one');
-  asked[1].answer({ asking: false });
-  asked[2].answer({ asking: false });
+  asked[1].answer(kept(false, false));
+  asked[2].answer(kept(true, false));
   await acts.idle();
   assert.deepEqual(asked.filter((call) => call.action === 'allow'), [], 'nothing is allowed after the fact');
-  assert.deepEqual([state.app.connected, state.app.asking], [true, false]);
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, false, []]);
 });
 
-test('a connection the window could not keep is taken back, the vendor line with it', async () => {
+test('a connection the window could not keep is taken back, the vendor line with it, and the user is told', async () => {
   const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
   acts.connect('ag', true);
-  asked[0].answer(false);
+  asked[0].answer(kept(false, false, false));
   await acts.idle();
-  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [false, false, []]);
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [false, false, ['ag']]);
 });
 
 test('an earlier request that failed does not undo a newer decision', async () => {
@@ -202,27 +205,89 @@ test('an earlier request that failed does not undo a newer decision', async () =
   asked[0].answer(false);
   await settled();
   assert.equal(state.app.connected, true);
-  asked[1].answer({ asking: false });
-  asked[2].answer({ asking: false });
+  asked[1].answer(kept(false, false));
+  asked[2].answer(kept(true, false));
   await acts.idle();
-  assert.equal(state.app.connected, true);
+  assert.deepEqual([state.app.connected, state.refused], [true, []]);
 });
 
-test('a disconnect the window could not keep puts back everything it took away', async () => {
+test('a disconnect the window could not keep shows the app as the window still has it', async () => {
   const { asked, acts, state } = leaveOf({ id: 'ag', connected: true, asking: true });
   acts.disconnect('ag');
   assert.deepEqual([state.app.connected, state.app.asking], [false, false]);
-  asked[0].answer(false);
+  asked[0].answer(kept(true, true, false));
   await acts.idle();
-  assert.deepEqual([state.app.connected, state.app.asking], [true, true]);
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, true, ['ag']]);
 });
 
 test('when the vendor choice was not kept, the app stays connected and the user is told', async () => {
   const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
   acts.connect('ag', true);
-  asked[0].answer({ asking: false });
+  asked[0].answer(kept(true, false));
   await acts.idle();
   assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, false, ['ag']]);
+});
+
+/** Antigravity is connected and may ask; it is disconnected and, before the window has answered, connected again with the vendor line off. */
+async function again(first, second) {
+  const made = leaveOf({ id: 'ag', connected: true, asking: true });
+  made.acts.disconnect('ag');
+  made.acts.connect('ag', false);
+  assert.deepEqual([made.state.app.connected, made.state.app.asking], [true, false], 'what was pressed is shown while the window is asked');
+  made.asked[0].answer(first);
+  await settled();
+  made.asked[1].answer(second);
+  await made.acts.idle();
+  return [made.state.app.connected, made.state.app.asking, made.state.refused];
+}
+
+test('after both were kept the app is connected and may not ask', async () => {
+  assert.deepEqual(await again(kept(false, false), kept(true, false)), [true, false, []]);
+});
+
+test('after a disconnect that was not kept, the new connection is shown as the window kept it', async () => {
+  assert.deepEqual(await again(kept(true, true, false), kept(true, false)), [true, false, []]);
+});
+
+test('when neither was kept the page shows what is still kept, the vendor line on, and says so', async () => {
+  assert.deepEqual(await again(kept(true, true, false), kept(true, true, false)), [true, true, ['ag']]);
+});
+
+test('a window that does not answer at all leaves the app as it was last known to be kept', async () => {
+  assert.deepEqual(await again(false, false), [true, true, ['ag']]);
+  assert.deepEqual(await again(kept(false, false), false), [false, false, ['ag']]);
+});
+
+test('letting a connected app ask is remembered as kept', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: true, asking: false });
+  const may = acts.allow('ag');
+  asked[0].answer(kept(true, true));
+  assert.equal(await may, true);
+  acts.disconnect('ag');
+  asked[1].answer(false);
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, true, ['ag']]);
+});
+
+test('when asking is switched on for an app that turned out not to be connected, the page shows that it is not', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
+  acts.connect('ag', false);
+  const may = acts.allow('ag');
+  asked[0].answer(kept(false, false, false));
+  await settled();
+  assert.equal(state.app.connected, true, 'the newer decision is still waiting for its answer');
+  asked[1].answer(kept(false, false));
+  assert.equal(await may, false);
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [false, false, ['ag']]);
+});
+
+test('a switch the window could not keep leaves the app connected, and its line off', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: true, asking: false });
+  const may = acts.allow('ag');
+  asked[0].answer(false);
+  assert.equal(await may, false);
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, false, []]);
 });
 
 test('the page is idle only when every request, and what follows it, has been answered', async () => {
@@ -232,7 +297,7 @@ test('the page is idle only when every request, and what follows it, has been an
   acts.idle().then(() => { idle = true; });
   await settled();
   assert.equal(idle, false);
-  asked[0].answer({ asking: false });
+  asked[0].answer(kept(true, false));
   await settled();
   assert.equal(idle, true);
 });

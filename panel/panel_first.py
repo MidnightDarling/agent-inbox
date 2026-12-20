@@ -9,7 +9,7 @@ from pathlib import Path
 
 import panel_closing
 import panel_guest
-from panel_prefs import IDS, MOTIONS, allowed, connected
+from panel_prefs import IDS, MOTIONS, allowed, allowing, choosing, connected
 
 PAGE = Path(__file__).resolve().parent / "first" / "index.html"
 # The poem the page recites. It stays where it is cited from, at the top of the repository.
@@ -100,6 +100,11 @@ def size(screen):
     return min(WIDEST, round(screen.width * SHARE)), min(TALLEST, round(screen.height * SHARE))
 
 
+def _asking(prefs, app):
+    """`prefs` with a connected app allowed to ask its vendor. An app that is not connected in them is allowed nothing."""
+    return allowing(prefs, app) if connected(prefs)[app] else prefs
+
+
 class FirstBridge:
     """What the first-run page may ask: for the poem and the apps, to connect one, to let one ask for its usage,
     and to give way to the panel.
@@ -143,34 +148,49 @@ class FirstBridge:
         return True
 
     def connect(self, name, on, asking=False):
-        """Connect one of the offered apps, or disconnect it: the user has pressed it.
+        """Connect one of the offered apps, or disconnect an app: the user has pressed it.
 
         With `asking` the app may also ask its vendor's own tool for its usage. That choice belongs to this
-        connection: it is kept or refused here, in the same request, and never applied to a later one. Answers
-        what was kept.
+        connection: both are written together, into the settings as their file holds them now, and only this
+        app's choice is changed there. An app can be disconnected even when its records are no longer here.
+        Answers what is kept now, `connected` and `asking`, and whether the settings could be written (`saved`).
         """
-        offered = {app["id"]: app for app in self._apps()}
-        if not isinstance(name, str) or type(on) is not bool or type(asking) is not bool or name not in offered:
+        if not isinstance(name, str) or name not in ORDER or type(on) is not bool or type(asking) is not bool:
+            raise ValueError("not an app that can be connected here")
+        offered = {app["id"]: app for app in self._apps()} if on else {}
+        if on and name not in offered:
             raise ValueError("not an app that can be connected here")
         may = on and asking and offered[name]["usage"] == "asks"
-        if self._service:
-            self._service.save({"hidden": {name: not on}})
-            may = may and self._allowed(name)
-        return {"asking": may}
+        if not self._service:
+            return {"connected": on, "asking": may, "saved": True}
+        app = IDS.index(name)
+        return self._kept(app, lambda prefs: choosing(prefs, app, on, may))
 
-    def _allowed(self, name):
-        """Let a just-connected app ask its vendor. A leave that cannot be given leaves the app connected without it."""
+    def _kept(self, app, alter):
+        """Make one app's change to the settings, and answer what is kept for that app now.
+
+        When nothing could be written the page is told what the file still says, so that it shows no leave that
+        was not taken back. When the file cannot even be read there is no answer to give: the error goes to the
+        page, which then shows the app as it last knew it.
+        """
         try:
-            return self._service.allow(name) is True
-        except (ValueError, OSError) as error:
-            logging.warning("%s was connected without leave to ask its vendor: %s", name, type(error).__name__)
-            return False
+            prefs, saved = self._service.change(alter), True
+        except OSError as error:
+            logging.warning("A choice made on the first run could not be kept: %s", type(error).__name__)
+            prefs, saved = self._service.on_file(), False
+        return {"connected": connected(prefs)[app], "asking": allowed(prefs)[app], "saved": saved}
 
     def allow(self, name):
-        """Let one connected app ask its vendor's own tool for its usage: the user has switched that line on."""
+        """Let one connected app ask its vendor's own tool for its usage: the user has switched that line on.
+
+        Answers as `connect` does. An app that is no longer connected in the settings is allowed nothing.
+        """
         if not isinstance(name, str) or not any(app["id"] == name and app["usage"] == "asks" for app in self._apps()):
             raise ValueError("not an app that asks for its usage here")
-        return self._service.allow(name) if self._service else True
+        if not self._service:
+            return {"connected": True, "asking": True, "saved": True}
+        app = IDS.index(name)
+        return self._kept(app, lambda prefs: _asking(prefs, app))
 
     def done(self):
         """The user has left the page: it has been seen, and the panel follows."""
@@ -181,8 +201,17 @@ class FirstBridge:
             # It could not be written down, so the page is shown once more next time. The panel follows all the same.
             logging.warning("The first run could not be marked as seen: %s", type(error).__name__)
         finally:
+            self._renewed()
             self._over()
         return True
+
+    def _renewed(self):
+        """The panel that follows goes by the settings as their file holds them now, not as they were when the page opened."""
+        try:
+            if self._service:
+                self._service.renew()
+        except OSError as error:
+            logging.warning("The settings could not be read again after the first run: %s", type(error).__name__)
 
 
 def open_window(bridge, screen, over):

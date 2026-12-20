@@ -97,6 +97,27 @@ class Found(unittest.TestCase):
         self.assertEqual(len(first.places()), len(service.feeds.NAMES))
         self.assertEqual(len(service.IDS), len(service.feeds.NAMES))
 
+    def test_each_app_is_found_by_its_own_records_and_by_no_other_apps(self):
+        import desktop_feeds
+        import grok
+
+        feeds = service.feeds
+        # Where each app's records are looked for, and what stands there when it has some.
+        own = {"gpt": (feeds, "CODEX", "gpt/thread_history_1.sqlite"), "ag": (feeds, "AG", "ag"), "claude": (feeds, "CLAUDE", "claude"),
+               "zcode": (desktop_feeds, "Z_DB", "zcode"), "kimi": (desktop_feeds, "KIMI", "kimi"),
+               "hermes": (desktop_feeds, "HERMES_DB", "hermes"), "grok": (grok, "RECORDS", "grok")}
+        self.assertEqual(sorted(own), sorted(service.IDS))
+        for name, (_, _, record) in [*own.items(), ("claude", (feeds, "DESKTOP", "desktop"))]:
+            with self.subTest(app=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                with patch.multiple(feeds, CODEX=root / "gpt", AG=root / "ag", CLAUDE=root / "claude", DESKTOP=root / "desktop"), \
+                        patch.multiple(desktop_feeds, Z_DB=root / "zcode", KIMI=root / "kimi", HERMES_DB=root / "hermes"), \
+                        patch.object(grok, "RECORDS", root / "grok"):
+                    self.assertEqual(first.found(), NONE)
+                    (root / record).parent.mkdir(exist_ok=True)
+                    (root / record).touch()
+                    self.assertEqual(first.found(), [other == name for other in service.IDS])
+
 
 class Offered(unittest.TestCase):
     def test_the_everyday_three_come_first_and_the_two_carried_along_last(self):
@@ -180,27 +201,27 @@ class Bridge(Folder):
     def test_asking_a_vendor_is_a_line_of_its_own_and_only_for_a_connected_app(self):
         live = self.asking()
         bridge = self.bridge(live)
-        with self.assertRaises(ValueError):
-            bridge.allow("ag")
+        self.assertEqual(bridge.allow("ag"), {"connected": False, "asking": False, "saved": True})
+        self.assertEqual(live.prefs().get("usage_allowed", []), [], "an app that is not connected is not allowed anything")
         bridge.connect("ag", True)
         self.assertEqual(live.prefs().get("usage_allowed"), [], "connecting alone does not let the vendor be asked")
-        self.assertTrue(bridge.allow("ag"))
+        self.assertEqual(bridge.allow("ag"), {"connected": True, "asking": True, "saved": True})
         self.assertEqual(live.prefs()["usage_allowed"], ["Antigravity"])
 
     def test_the_choice_to_ask_a_vendor_is_kept_with_the_connection_it_was_made_for(self):
         live = self.asking()
         bridge = self.bridge(live)
-        self.assertEqual(bridge.connect("ag", True, True), {"asking": True})
+        self.assertEqual(bridge.connect("ag", True, True), {"connected": True, "asking": True, "saved": True})
         self.assertEqual(live.prefs()["usage_allowed"], ["Antigravity"])
-        self.assertEqual(bridge.connect("ag", False), {"asking": False})
-        self.assertEqual(bridge.connect("ag", True), {"asking": False})
+        self.assertEqual(bridge.connect("ag", False), {"connected": False, "asking": False, "saved": True})
+        self.assertEqual(bridge.connect("ag", True), {"connected": True, "asking": False, "saved": True})
         self.assertEqual(live.prefs()["usage_allowed"], [], "a new connection made with the line off may not ask")
 
     def test_the_choice_to_ask_is_ignored_where_there_is_nothing_to_ask(self):
         live = self.asking(tool=lambda: None)
         bridge = self.bridge(live)
-        self.assertEqual(bridge.connect("ag", True, True), {"asking": False})
-        self.assertEqual(bridge.connect("claude", True, True), {"asking": False})
+        self.assertEqual(bridge.connect("ag", True, True), {"connected": True, "asking": False, "saved": True})
+        self.assertEqual(bridge.connect("claude", True, True), {"connected": True, "asking": False, "saved": True})
         self.assertEqual(live.prefs().get("usage_allowed"), [])
         with self.assertRaises(ValueError):
             bridge.connect("claude", True, "yes")
@@ -214,8 +235,10 @@ class Bridge(Folder):
 
     def test_with_made_up_data_nothing_is_saved(self):
         bridge = self.bridge(None)
-        self.assertTrue(bridge.connect("claude", True))
-        self.assertTrue(bridge.allow("ag"))
+        self.assertEqual(bridge.connect("claude", True), {"connected": True, "asking": False, "saved": True})
+        self.assertEqual(bridge.connect("ag", True, True), {"connected": True, "asking": True, "saved": True})
+        self.assertEqual(bridge.connect("ag", False), {"connected": False, "asking": False, "saved": True})
+        self.assertEqual(bridge.allow("ag"), {"connected": True, "asking": True, "saved": True})
         self.assertTrue(bridge.done())
         self.assertEqual(list(self.folder.iterdir()), [])
 

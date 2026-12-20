@@ -211,10 +211,12 @@ def create(arguments):
     def again():
         # What was connected on the first run reaches the panel's page by loading it again; it is shown once it is there.
         # A page that has not loaded yet will take it in anyway, and one that cannot be loaded again is shown as it is.
-        was = loaded.is_set()
-        try:
+        with one:
+            was = loaded.is_set()
             if live and was:
                 loaded.clear()
+        try:
+            if live and was:
                 window.evaluate_js("location.reload()")
         except Exception as error:
             logging.warning("The panel's page could not be asked to load again: %s", type(error).__name__)

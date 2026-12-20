@@ -53,16 +53,19 @@ function lines(app, text, allow) {
 
 /**
  * Bring the leave to the page. `connect(id, asking)`, `disconnect(id)` and `allow(id)` carry out what the
- * user decides there; `allow` answers whether the window kept it. `show(app, y)` opens it beside a name that stands `y` px down the list, and keeps it
- * inside `within`, the part of the page the list stands in; `hide()` puts it away.
+ * user decides there; `allow` answers whether the window kept it. `show(app, y, from)` opens it beside a name that stands `y` px down the list, and keeps it
+ * inside `within`, the part of the page the list stands in; `hide()` puts it away, and the focus it held goes
+ * back to `from`, the name it was opened from.
  */
 export function mountLeave(root, within, { text, connect, disconnect, allow }) {
   const name = el('p', { class: 'leave-name' });
   const body = el('div', { class: 'leave-lines' });
   const foot = el('div', { class: 'leave-foot' });
   root.append(name, body, foot);
+  let opener = null;
   return {
-    show(app, y) {
+    show(app, y, from) {
+      opener = from ?? null;
       const made = lines(app, text, allow);
       const key = app.connected
         ? el('button', { type: 'button', class: 'tl', text: text.disconnect, on: { click: () => disconnect(app.id) } })
@@ -75,7 +78,11 @@ export function mountLeave(root, within, { text, connect, disconnect, allow }) {
       root.style.setProperty('--top', `${Math.min(y - ABOVE, within.clientHeight - root.offsetHeight)}px`);
       key.focus({ preventScroll: true });
     },
-    hide() { root.hidden = true; },
+    hide() {
+      const held = root.contains(document.activeElement);
+      root.hidden = true;
+      if (held) opener?.focus({ preventScroll: true });
+    },
     holds: (node) => root.contains(node),
   };
 }

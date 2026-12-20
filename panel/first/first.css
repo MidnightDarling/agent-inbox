@@ -143,6 +143,11 @@ body {
   color: rgb(var(--ink-rgb) / .12);
 }
 
+/* Where nothing moves the poem is simply there, from its title on: it begins where the page can be read, and scrolls from there. */
+.poem[data-laid] .lines {
+  padding: 72px 0 96px;
+}
+
 .st {
   margin: 0 0 26px;
   font: inherit;
