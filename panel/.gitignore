@@ -1,4 +1,4 @@
-# The app marks belong to their owners and are not kept in the repository; see README.md.
+# Yours: a mark you put here takes the place of ours for that app. Ours are in app-marks/.
 marks/
 .venv/
 node_modules/

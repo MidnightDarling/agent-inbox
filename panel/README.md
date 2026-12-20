@@ -18,8 +18,6 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-The app marks belong to their owners and are not kept in the repository. Put them into `marks/` yourself, one PNG for each app: `claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png` and `hermes-girl.png`. Each is used as a mask, so what counts is its shape on a transparent ground.
-
 Run it:
 
 ```bash
@@ -33,6 +31,8 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe app.py
 ```
+
+On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](#the-app-for-macos).
 
 ## Options
 
@@ -74,6 +74,19 @@ Pressing a name opens its leave, a sheet beside it. The leave says, line by line
 Once the poem has been said it can be scrolled back through, with the keyboard too. The page is shown once: leaving it, connected or not, is noted in a file of its own beside the settings (`first-run-seen.txt`); the settings themselves are left alone, because another panel may have changed them meanwhile. And from the next start on the wake screen is back. The first run takes the wake screen's place on that one start. Someone who already uses the panel sees it once too, with the apps they had connected already lit.
 
 Nothing moves once the page is at rest. In the rich setting the light on the field drifts; where the system asks for reduced motion the whole poem is simply there, with the apps under it.
+
+## The app for macOS
+
+`build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
+
+- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
+- **The marks** of the other apps, in `app-marks/`, go in with the rest, so the app bar and setup show each app as they do from source. A mark of your own (see `marks/` under [Files](#files)) works from source only: the app is sealed, and nothing can be put into it.
+- **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
+- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
+- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
+- **Not signed.** The app is sealed so that macOS can tell when it was changed, but it is signed by nobody, and macOS stops a downloaded copy at its first open. Signing and notarising need a paid Apple developer account.
+- **Which Macs.** Without an option the app is for the kind of Mac it is built on; one for Apple silicon alone asks for macOS 11 or later. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
+- **Its data** is where the panel's data has always been, `~/Library/Application Support/AgentInbox`.
 
 ## Wake screen
 
@@ -154,6 +167,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/model/`: what each view shows, worked out from the state as pure functions.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
+- `packaged.py`: how the app for macOS starts the panel, and its `--self-check`.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.
 - `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the list of apps, `leave.js` what connecting one reads, `gate.js` the key that leads into the panel and `dots.js` the letters on it.
 - `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
@@ -166,6 +180,8 @@ The existing Qt panel uses about 61 MB.
 - `scripts/data/adopt.js`: checks what the window hands over before the page uses it. `scripts/data/step.js`: keeps the page and the window in step; `scripts/data/keeping.js`: sends back the settings that were changed.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
+- `app-marks/`: the small mark of each app, one PNG each, used as a mask, so what counts is its shape on a transparent ground. They belong to their makers and are here only to name the apps; [CONTRIBUTING.md](../CONTRIBUTING.md#product-rules) says what they may and may not be used for.
+- `marks/`: yours, and not in the repository. A PNG you put there under the name ours has (`claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png`, `hermes-girl.png`) takes the place of ours for that app (`scripts/own-marks.js`). Git passes over the folder, so no upgrade writes over what you put there.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
 
 ## Tests
@@ -201,4 +217,4 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
 - A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.
-- The marks need a home that can be shipped: an app whose mark image is missing is not drawn.
+- The app for macOS is not signed, and nothing builds it automatically yet.
