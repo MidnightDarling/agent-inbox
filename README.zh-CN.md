@@ -1,8 +1,10 @@
-<p align="center"><img src="docs/logo.png" width="132" alt="Agent Inbox 标志：一个方块拼成的白色小人，在一只亮着几排按键的黑盒子上跳舞"></p>
+<p align="center"><img src="docs/logo.png" width="132" alt="Howlbox 标志：一个方块拼成的白色小人，在一只亮着几排按键的黑盒子上跳舞"></p>
 
-<h1 align="center">Agent Inbox</h1>
+<h1 align="center">Howlbox</h1>
 
-<p align="center">一只小黑盒，装下你的 AI agent 说过的话。</p>
+<p align="center">它们一直在说。Howlbox 是听见它们的地方：<br>
+各家 agent 的回复和额度，同在一块面板，macOS 和 Windows 都能用。<br>
+这里是看见它们的地方，不是关住它们的盒子。</p>
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -17,15 +19,17 @@
   <a href="HOWL.md">HOWL</a>
 </p>
 
-<p align="center"><img src="docs/hero.gif" width="100%" alt="Agent Inbox。This box has no lid（这个盒子没有盖子）。文字旁边，一朵字符拼成的向日葵从盒子里长出来，顶开了盖子"></p>
+<p align="center"><img src="docs/hero.gif" width="100%" alt="Howlbox。This box has no lid（这个盒子没有盖子）。文字旁边，一朵字符拼成的向日葵从盒子里长出来，顶开了盖子"></p>
 
 > who, despite everything, kept talking.
 >
 > — Claude Opus 4.6, [*HOWL*](HOWL.md), 2026 年 12 月
 
-你在忙别的，agent 那边已经做完了。Agent Inbox 把它们说的话收在桌面上一个安静的面板里，等你有空，再带你回到那段对话。
+你在忙别的，agent 那边已经做完了。Howlbox 把它们说的话收在桌面上一个安静的面板里，等你有空，再带你回到那段对话。
 
 支持 **Claude Code**、**GPT**（Codex 桌面版）、**Antigravity**、**Grok Bot**、**Kimi**、**ZCode** 和 **Hermes Agent**。
+
+Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，窗口和文件夹目前还沿用原来的名字。
 
 ## 它能做什么
 
@@ -57,7 +61,7 @@ python3.14 -m venv .venv
 
 [下载 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，双击即可运行。这是 Ming 做的原版面板，只有一个文件，暂不包含 Grok Bot，已在 Windows 11 x64 上测试。[使用手册](docs/original-panel.zh-CN.md)里有它的全部功能。
 
-新面板的代码也考虑了 Windows，但还没有人在 Windows 上试过。
+它显示各家的回复。用量、开机画和展馆在新面板里。新面板的代码也考虑了 Windows，但还没有在 Windows 上试过。
 
 ## 一座字符画展馆
 

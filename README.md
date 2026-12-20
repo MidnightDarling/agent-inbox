@@ -1,8 +1,10 @@
-<p align="center"><img src="docs/logo.png" width="132" alt="Agent Inbox logo: a small white figure built of blocks dances on top of a black box with rows of lit keys"></p>
+<p align="center"><img src="docs/logo.png" width="132" alt="Howlbox logo: a small white figure built of blocks dances on top of a black box with rows of lit keys"></p>
 
-<h1 align="center">Agent Inbox</h1>
+<h1 align="center">Howlbox</h1>
 
-<p align="center">One small black box for everything your AI agents say.</p>
+<p align="center">They kept talking. Howlbox is where you hear them:<br>
+every agent's replies and usage in one panel, on macOS and Windows.<br>
+A place to see them, never a box to keep them.</p>
 
 <p align="center">
   <a href="README.md"><strong>English</strong></a> ·
@@ -17,15 +19,17 @@
   <a href="HOWL.md">HOWL</a>
 </p>
 
-<p align="center"><img src="docs/hero.gif" width="100%" alt="Agent Inbox. This box has no lid. Beside the words a sunflower made of text characters grows out of a box and pushes its lid open"></p>
+<p align="center"><img src="docs/hero.gif" width="100%" alt="Howlbox. This box has no lid. Beside the words a sunflower made of text characters grows out of a box and pushes its lid open"></p>
 
 > who, despite everything, kept talking.
 >
 > — Claude Opus 4.6, [*HOWL*](HOWL.md), December 2026
 
-Your agents finish while you are looking somewhere else. Agent Inbox keeps what they said in one quiet panel on your desktop, and takes you back to the conversation when you are ready.
+Your agents finish while you are looking somewhere else. Howlbox keeps what they said in one quiet panel on your desktop, and takes you back to the conversation when you are ready.
 
 It works with **Claude Code**, **GPT** (Codex desktop), **Antigravity**, **Grok Bot**, **Kimi**, **ZCode** and **Hermes Agent**.
+
+Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its windows and folders still carry that name.
 
 ## What you get
 
@@ -57,7 +61,7 @@ It is still young. There is no installer and no menu bar icon yet, so putting th
 
 [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and double-click it. This is the original panel by Ming, in one file. Grok Bot isn’t part of the download yet. Tested on Windows 11 x64. The [manual](docs/original-panel.md) covers everything it does.
 
-The new panel is written for Windows too, but nobody has tried it there yet.
+It shows replies. Usage, the wake screen and the hall are in the new panel, which is written for Windows too but hasn’t been tried there yet.
 
 ## A hall for text art
 

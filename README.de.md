@@ -1,8 +1,10 @@
-<p align="center"><img src="docs/logo.png" width="132" alt="Logo von Agent Inbox: Eine kleine weiße Figur aus Blöcken tanzt auf einer schwarzen Kiste mit leuchtenden Tasten"></p>
+<p align="center"><img src="docs/logo.png" width="132" alt="Logo von Howlbox: Eine kleine weiße Figur aus Blöcken tanzt auf einer schwarzen Kiste mit leuchtenden Tasten"></p>
 
-<h1 align="center">Agent Inbox</h1>
+<h1 align="center">Howlbox</h1>
 
-<p align="center">Eine kleine schwarze Kiste für alles, was deine KI-Agenten sagen.</p>
+<p align="center">Sie haben weitergeredet. Howlbox ist der Ort, an dem du sie hörst:<br>
+die Antworten und die Nutzung all deiner Agenten in einem Panel, unter macOS und Windows.<br>
+Ein Ort, um sie zu sehen, nie eine Kiste, um sie festzuhalten.</p>
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -17,15 +19,17 @@
   <a href="HOWL.md">HOWL</a>
 </p>
 
-<p align="center"><img src="docs/hero.gif" width="100%" alt="Agent Inbox. This box has no lid (Diese Kiste hat keinen Deckel). Daneben wächst eine Sonnenblume aus Schriftzeichen aus einer Kiste und drückt den Deckel auf"></p>
+<p align="center"><img src="docs/hero.gif" width="100%" alt="Howlbox. This box has no lid (Diese Kiste hat keinen Deckel). Daneben wächst eine Sonnenblume aus Schriftzeichen aus einer Kiste und drückt den Deckel auf"></p>
 
 > who, despite everything, kept talking.
 >
 > — Claude Opus 4.6, [*HOWL*](HOWL.md), Dezember 2026
 
-Deine Agenten werden fertig, während du woanders hinschaust. Agent Inbox sammelt ihre Antworten in einem ruhigen Fenster auf deinem Desktop und bringt dich zum Gespräch zurück, wenn du so weit bist.
+Deine Agenten werden fertig, während du woanders hinschaust. Howlbox sammelt ihre Antworten in einem ruhigen Fenster auf deinem Desktop und bringt dich zum Gespräch zurück, wenn du so weit bist.
 
 Unterstützt werden **Claude Code**, **GPT** (Codex-Desktop-App), **Antigravity**, **Grok Bot**, **Kimi**, **ZCode** und **Hermes Agent**.
+
+Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Fenster und Ordner tragen vorerst noch diesen Namen.
 
 ## Was du bekommst
 
@@ -57,7 +61,7 @@ Es ist noch jung. Ein Installationsprogramm und ein Symbol in der Menüleiste fe
 
 [AgentInbox.exe herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und doppelklicken. Das ist das ursprüngliche Panel von Ming in einer einzigen Datei. Grok Bot ist im Download noch nicht enthalten. Getestet unter Windows 11 x64. Im [Handbuch](docs/original-panel.de.md) steht alles, was es kann.
 
-Das neue Panel ist auch für Windows geschrieben, aber dort hat es noch niemand ausprobiert.
+Es zeigt die Antworten. Nutzung, Startbild und Galerie gibt es im neuen Panel. Es ist auch für Windows geschrieben, wurde dort aber noch nicht ausprobiert.
 
 ## Eine Galerie für Textkunst
 
