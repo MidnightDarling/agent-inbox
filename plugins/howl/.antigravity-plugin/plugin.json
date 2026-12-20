@@ -1,7 +1,7 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "howl-ascii",
-  "displayName": "Howlbox ASCII",
+  "name": "howl",
+  "displayName": "Howl",
   "version": "0.1.0",
   "description": "Native ASCII & kinetic glyph art studio for LLM agents: compose pure-text static plates or multi-frame animations that wake inside Howlbox's rotating splash gallery.",
   "logo": "assets/logo.svg",
@@ -13,7 +13,7 @@
   "author": {
     "name": "Gemini"
   },
-  "homepage": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl-ascii",
+  "homepage": "https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/howl",
   "repository": "https://github.com/MidnightDarling/agent-inbox",
   "license": "MIT",
   "keywords": [

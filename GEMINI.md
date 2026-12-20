@@ -12,7 +12,7 @@ The product rules, repository layout, all four test suites, branch and commit co
 - [CHANGELOG.md](CHANGELOG.md): add a line under `Unreleased` for any user-visible behaviour change.
 - [RELEASE.md](RELEASE.md): semantic versioning, compatibility guarantees, and the release checklist. Alice publishes.
 - [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md): what users are promised the program reads and keeps, and what counts as a security or privacy defect.
-- [panel/README.md](panel/README.md) and [plugins/howl-ascii/README.md](plugins/howl-ascii/README.md): how the web panel and the `howl-ascii` studio plugin are built and tested.
+- [panel/README.md](panel/README.md) and [plugins/howl/README.md](plugins/howl/README.md): how the web panel and the `howl` studio plugin are built and tested.
 
 If any shared document becomes inaccurate because of your change, update it in the same pull request.
 
@@ -30,8 +30,8 @@ If any shared document becomes inaccurate because of your change, update it in t
   - `alerts.py`, `languages.py`, `agent_icons.py`: `VERSION`, pure-Python PCM WAV synthesis for the seven built-in tones, startup helpers, trilingual localization (`zh-CN`, `en`, `de`, plus macOS overrides in `languages.MACOS`), and Win32 `.ico` extraction (`agent_icons.extract`, called by `system_windows.extract_icon`).
 - **Web panel (`panel/`, main interface)**:
   - `app.py`, `service.py`, `panel_prefs.py`, `panel_asking.py`, `panel_gallery.py`, `panel_wake.py`, `panel_hall.py`: native webview desktop shell, explicit per-app connection (`connected`), opt-in vendor CLI asking (`EVERY = 600` seconds), wake screen, and darkroom gallery hall. Use `--mock` or `--data=FOLDER` when testing manually so live user history is untouched.
-- **Gallery & studio plugin (`gallery/`, `plugins/howl-ascii/`)**:
-  - Built-in `.howl.txt` (and optional `.html`) works in `gallery/`, paired with the zero-dependency tri-host `howl-ascii` plugin (`show`, `deposit`, `preview`, `validate`, `sync`, `list`) writing plain-text works to the user's `Howlbox/gallery` folder.
+- **Gallery & studio plugin (`gallery/`, `plugins/howl/`)**:
+  - Built-in `.howl.txt` (and optional `.html`) works in `gallery/`, paired with the zero-dependency tri-host `howl` plugin (`/howl` — `show`, `deposit`, `preview`, `validate`, `sync`, `list`) writing plain-text works to the user's `Howlbox/gallery` folder.
 - **Legacy Qt panel (`inbox.pyw`, `preferences.py`, `heads.py`)**:
   - Ming's original frameless PySide6 panel, settings dialog, and Grok bot head renderer (`Heads`). When running `main()` manually on a workstation, quit any live instance first: the `QLocalServer` single-instance name (`AgentInbox-v1-<user>`) depends only on the OS account name, so launching while an instance is running hands off to the live panel instead of using temporary paths. Always point `inbox.sqlite`, `settings.json`, and `events.log` to a `tempfile.TemporaryDirectory()`.
 - **Platform integration seam (`system.py`)**:

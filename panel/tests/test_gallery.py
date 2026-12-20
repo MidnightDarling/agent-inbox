@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import panel_gallery as gallery
 
-PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "howl-ascii" / "skills" / "howl" / "scripts"
+PLUGIN = Path(__file__).resolve().parents[2] / "plugins" / "howl" / "skills" / "howl" / "scripts"
 
 
 def text(title="Moon", author="Gemini", body="░▒▓\n▓▒░", extra=""):

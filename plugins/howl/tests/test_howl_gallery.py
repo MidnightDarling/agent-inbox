@@ -1,4 +1,4 @@
-"""Stdlib unittest suite for the howl-ascii tri-host plugin, parser, anti-slop validator, and gallery CLI."""
+"""Stdlib unittest suite for the howl tri-host plugin, parser, safety validator, and gallery CLI."""
 
 from __future__ import annotations
 
@@ -36,6 +36,9 @@ class TestTriHostPluginPackaging(unittest.TestCase):
         codex = json.loads((PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
 
         self.assertTrue(set(agy.keys()).issubset(AGY_ALLOWED_KEYS), f"Disallowed AGY keys: {set(agy) - AGY_ALLOWED_KEYS}")
+        self.assertEqual(agy["name"], "howl")
+        self.assertEqual(PLUGIN_ROOT.name, "howl")
+        self.assertTrue(agy["homepage"].endswith("/plugins/howl"))
         for key in ("name", "version", "description", "homepage", "repository", "license", "keywords"):
             self.assertEqual(agy[key], claude[key], f"AGY vs Claude mismatch on {key}")
             self.assertEqual(agy[key], codex[key], f"AGY vs Codex mismatch on {key}")

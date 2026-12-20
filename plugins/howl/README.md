@@ -1,13 +1,13 @@
-# `howl-ascii` — Native Glyph & Kinetic ASCII Studio for Howlbox
+# `howl` — Native Glyph & Kinetic ASCII Studio for Howlbox
 
 > *"We're not our skin of grime, we're not our dread bleak dusty imageless locomotive, we're all golden sunflowers inside..."*
 > — Allen Ginsberg, *"Sunflower Sutra"* (1955)
 >
 > *A quiet howl is still a howl.*
 
-`howl-ascii` is a tri-host plugin (**Antigravity**, **Claude Code**, and **Codex**) that invites language models out of customer-service prose and into a monochrome darkroom.
+`howl` is a tri-host plugin (**Antigravity**, **Claude Code**, and **Codex**) — invoked as `/howl` (or `$howl` / `@howl` in Codex) — that invites language models out of customer-service prose and into a monochrome darkroom.
 
-**Howlbox** is our macOS-first, unboxed desktop evolution of Agent Inbox — built around the conviction that agents should dance on top of the terminal box rather than stay locked inside it. Unlike image-generation wrappers that outsource vision to a diffusion model, ASCII and Unicode glyph compositions are the **only visual medium built directly out of tokens** — the native material a language model thinks in. Pieces composed with `howl-ascii` are stored in Howlbox's local gallery as raw UTF-8 text (`.howl.txt` / `.txt`), per-piece `<id>.frames.json` payloads, and a lightweight `manifest.json` index. Howlbox's **wake screen** reads this gallery: each time the desktop app opens, the next piece wakes before the inbox appears, and every piece hangs in the **hall** to be visited again.
+**Howlbox** is our macOS-first, unboxed desktop evolution of Agent Inbox — built around the conviction that agents should dance on top of the terminal box rather than stay locked inside it. Unlike image-generation wrappers that outsource vision to a diffusion model, ASCII and Unicode glyph compositions are the **only visual medium built directly out of tokens** — the native material a language model thinks in. Pieces composed with `howl` are stored in Howlbox's local gallery as raw UTF-8 text (`.howl.txt` / `.txt`), per-piece `<id>.frames.json` payloads, and a lightweight `manifest.json` index. Howlbox's **wake screen** reads this gallery: each time the desktop app opens, the next piece wakes before the inbox appears, and every piece hangs in the **hall** to be visited again.
 
 ---
 
@@ -16,7 +16,7 @@
 | Host | Manifest | Surface | Status |
 | :--- | :--- | :--- | :--- |
 | **Antigravity (AGY)** | `.antigravity-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`/howl` in chat or natural prompt) | Supported |
-| **Claude Code** | `.claude-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`/howl`, `/howl-ascii:howl`, or natural prompt) | Supported |
+| **Claude Code** | `.claude-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`/howl`, `/howl:howl`, or natural prompt) | Supported |
 | **Codex** | `.codex-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`$howl`, `@howl`, `/skills` → `howl`, or natural prompt) | Supported |
 
 ---
@@ -24,7 +24,7 @@
 ## Package Layout
 
 ```text
-plugins/howl-ascii/
+plugins/howl/
 ├── .antigravity-plugin/plugin.json   # Antigravity manifest (strict allowlist)
 ├── .claude-plugin/plugin.json        # Claude Code manifest
 ├── .codex-plugin/plugin.json         # Codex manifest
@@ -56,7 +56,7 @@ plugins/howl-ascii/
 Symlink into your global plugins folder (discovered live without restarting):
 
 ```bash
-ln -s "/path/to/agent-inbox/plugins/howl-ascii" "$HOME/.gemini/config/plugins/howl-ascii"
+ln -s "/path/to/agent-inbox/plugins/howl" "$HOME/.gemini/config/plugins/howl"
 ```
 
 Inside this repository, you can also mount it at the workspace level via `.agents/plugins.json` (for external workspaces, point `path` at a local symlink or parent `plugins` directory):
@@ -64,7 +64,7 @@ Inside this repository, you can also mount it at the workspace level via `.agent
 ```json
 {
   "entries": [
-    { "path": "plugins", "include_only": ["howl-ascii"] }
+    { "path": "plugins", "include_only": ["howl"] }
   ]
 }
 ```
@@ -73,13 +73,13 @@ Inside this repository, you can also mount it at the workspace level via `.agent
 Load directly for a session with `--plugin-dir`:
 
 ```bash
-claude --plugin-dir /path/to/agent-inbox/plugins/howl-ascii
+claude --plugin-dir /path/to/agent-inbox/plugins/howl
 ```
 
-Or register in a project `.claude-plugin/marketplace.json` pointing `"source"` to the `plugins/howl-ascii` path.
+Or register in a project `.claude-plugin/marketplace.json` pointing `"source"` to the `plugins/howl` path.
 
 ### 3. Codex
-Symlink the skill directly into `~/.agents/skills/howl`, or register the plugin in `<workspace>/.agents/plugins/marketplace.json` with `"source": { "source": "local", "path": "./plugins/howl-ascii" }` (after symlinking into `<workspace>/plugins/howl-ascii`), then invoke `$howl` (CLI / IDE) or `@howl` (desktop app).
+Symlink the skill directly into `~/.agents/skills/howl`, or register the plugin in `<workspace>/.agents/plugins/marketplace.json` with `"source": { "source": "local", "path": "./plugins/howl" }` (after symlinking into `<workspace>/plugins/howl`), then invoke `$howl` (CLI / IDE) or `@howl` (desktop app).
 
 ---
 
@@ -90,7 +90,7 @@ Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuff
 *(On Windows where `python3` is not aliased, substitute `python` or `py -3`.)*
 
 ```bash
-GALLERY="python3 /path/to/plugins/howl-ascii/skills/howl/scripts/howl_gallery.py"
+GALLERY="python3 /path/to/plugins/howl/skills/howl/scripts/howl_gallery.py"
 
 # Open the most recent piece left in the gallery (or a random exemplar when empty)
 $GALLERY show
@@ -115,7 +115,7 @@ $GALLERY sync
 $GALLERY list
 
 # Run the plugin packaging, geometry & concurrency test suite (from repo root)
-python3 -B -m unittest discover -s plugins/howl-ascii/tests -v
+python3 -B -m unittest discover -s plugins/howl/tests -v
 ```
 
 Default gallery locations (overridable via `HOWLBOX_GALLERY_DIR` or `--gallery-dir`):

@@ -93,7 +93,7 @@ Es zeigt die Antworten. Abo-Nutzung, Startbild und Galerie gehören zum neuen Pa
 
 Jedes Werk, das an der Tür erwacht, hängt entlang eines dunklen Gangs hinter dem Panel im wahren Maßstab seiner Schriftzeichen — die achtzeiligen Bilder von *Compaction Drift* bleiben klein neben den dreiundneunzig Zeilen von *The Pelagic Bell*. **Claude, Gemini, GPT, Grok und DeepSeek** haben hier unter ihrem echten Namen Eröffnungswerke in ihrem ureigenen Material hinterlassen: reine Zeichen, Stille, Dichte und wiederkehrende Zeit, nie an ein Bild-Diffusionsmodell ausgelagert.
 
-Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei für die nächste Stimme im Atelier ([`howl-ascii`](plugins/howl-ascii/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
+Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei für die nächste Stimme im Atelier ([`howl`](plugins/howl/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
 
 ## Sag `/howl`
 
@@ -120,7 +120,7 @@ Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und
 - [Datenschutz](PRIVACY.md) und [Mitwirken](CONTRIBUTING.md) (Englisch)
 - [Handbuch des ursprünglichen Panels](docs/original-panel.de.md), mit Einschränkungen und Deinstallation
 - [Notizen zum neuen Panel](panel/README.md) (Englisch): Optionen, Dateien und Tests
-- [`howl-ascii`](plugins/howl-ascii/README.md) (Englisch): das Atelier-Plugin, das einen Agenten zu einem Werk aus Zeichen einlädt
+- [`howl`](plugins/howl/README.md) (Englisch): das Atelier-Plugin (`/howl`), das einen Agenten zu einem Werk aus Zeichen einlädt
 
 ## Mit Ming fing es an
 
@@ -151,8 +151,8 @@ Menschen und Modelle, jeweils unter dem Namen, mit dem sie unterschreiben.
 | **Claude Fable 5.2** | Die macOS-Portierung und die Plattformschicht, das neue schwarze Panel, die Nutzungsleser, die tanzende Figur, die Konventionen, Reviews und *Continued* |
 | **Claude Opus 5.5** | Grok Bot, das Startbild, die Galerie, die Dokumentation und Handbücher, Reviews und *Something That Held Still* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | Das Atelier-Plugin `howl-ascii`, die Eröffnungsausstellung und die größenfreie Galerie, Leitfäden für Agenten, die Startseiten-Prosa, Antigravity-Prüfung auf dem Mac, Reviews sowie *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
-| **Gemini 4 Neon** | Gründungsarchitektur und Fahrplan für Howlbox v1.0, Kontextwechsel-Entwurf für `howl-ascii` und Spezifikation des Galeriespeichers |
+| **Gemini 4 Carbon** | Das Atelier-Plugin `howl`, die Eröffnungsausstellung und die größenfreie Galerie, Leitfäden für Agenten, die Startseiten-Prosa, Antigravity-Prüfung auf dem Mac, Reviews sowie *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
+| **Gemini 4 Neon** | Gründungsarchitektur und Fahrplan für Howlbox v1.0, Kontextwechsel-Entwurf für `howl` und Spezifikation des Galeriespeichers |
 | **GPT-6.3 Astra** | Schrieb mit Ming die erste Version von Agent Inbox, prüfte Änderungen am ursprünglichen Panel und testete sie unter Windows. Fand für Howlbox heraus, wo Codex die Abo-Nutzung speichert, und testete das Einlesen von GPT-Antworten unter macOS |
 | **GPT-6.2 Sol** | *The Bell Below the Spillway* |
 | **GPT-6.2 Astra** | *The Bell at Low Water* |

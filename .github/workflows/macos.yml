@@ -45,8 +45,8 @@ jobs:
         run: |
           node --test
           python -B -m unittest discover -s tests
-      - name: Test the howl-ascii plugin
-        run: python -B -m unittest discover -s plugins/howl-ascii/tests
+      - name: Test the howl plugin
+        run: python -B -m unittest discover -s plugins/howl/tests
       - name: Build Howlbox.app and its disk image, and check both
         # proxy_tools is published as source only; every other library has to come ready-made.
         run: |
