@@ -244,6 +244,15 @@ class WhatWasThereBefore(unittest.TestCase):
         self.assertEqual(app, from_source(f"--data={self.folder}")["shown"])
         self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "the leave to look into a folder cannot be taken from this account")
+    def test_a_folder_that_may_not_be_looked_into_is_told_as_unreadable_and_not_as_empty(self):
+        self.keep("settings.json", {"visible": list(feeds.NAMES)})
+        self.folder.chmod(0o600)
+        self.addCleanup(self.folder.chmod, 0o700)
+        asked = subprocess.run([str(program(APP)), "--self-check", f"--data={self.folder}"], capture_output=True, text=True, env={}, cwd="/")
+        self.assertEqual((asked.returncode, asked.stdout), (4, ""))
+        self.assertIn("could not be read", asked.stderr)
+
     def test_a_folder_with_no_history_is_shown_as_a_first_start_and_stays_empty(self):
         empty = self.folder.with_name("empty")
         empty.mkdir()

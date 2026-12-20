@@ -215,18 +215,53 @@ class Shown(unittest.TestCase):
                 packaged.shown(self.folder)
         self.assertEqual(compared.call_count, packaged.TRIES)
 
-    def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_is_only_a_change(self):
+    def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_makes_the_copy_be_taken_again(self):
         self.connect("Kimi")
         self.note(4, "kimi-1", True)
-        real, asked = packaged.present, []
+        real, real_copy, asked, copied = packaged.present, shutil.copyfile, [], []
 
         def present(folder):
             asked.append(folder)
             # The first look still sees a file beside the history that is gone by the time it is copied.
             return ["inbox.sqlite", "inbox.sqlite-journal"] if len(asked) == 1 else real(folder)
-        with patch.object(packaged, "present", side_effect=present):
-            self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 1})
-        self.assertGreater(len(asked), 1)
+
+        def copy(source, target, **options):
+            result = real_copy(source, target, **options)
+            copied.append(Path(source).name)
+            if copied == ["inbox.sqlite"]:
+                # The first copy is behind from here on. Going on with it would tell of one reply.
+                self.note(4, "kimi-2", True)
+            return result
+        with patch.object(packaged, "present", side_effect=present), patch.object(packaged.shutil, "copyfile", side_effect=copy):
+            self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+        self.assertEqual(copied.count("inbox.sqlite"), 2)
+
+    def closed(self, path, mode):
+        """Take away the leave to look at `path`, for this test only. Where that cannot be done, the test is passed over."""
+        if sys.platform == "win32" or os.geteuid() == 0:
+            self.skipTest("here the leave to look at a folder cannot be taken away")
+        path.chmod(mode)
+        self.addCleanup(path.chmod, 0o700 if path.is_dir() else 0o600)
+
+    def test_a_folder_that_may_not_be_looked_into_is_not_taken_for_an_empty_one(self):
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        self.closed(self.folder, 0o600)
+        with self.assertRaises(PermissionError):
+            packaged.shown(self.folder)
+
+    def test_a_history_that_may_not_be_read_is_not_taken_for_no_history(self):
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        self.closed(self.folder / "inbox.sqlite", 0o000)
+        with self.assertRaises(PermissionError):
+            packaged.shown(self.folder)
+
+    def test_settings_that_may_not_be_read_are_not_taken_for_no_settings(self):
+        self.connect("Kimi")
+        self.closed(self.folder / "settings.json", 0o000)
+        with self.assertRaises(PermissionError):
+            packaged.shown(self.folder)
 
     def test_the_history_is_looked_for_under_the_name_the_panel_gives_it(self):
         store = service.Service(self.folder, figures={}, asking={}).store()
@@ -292,6 +327,14 @@ class Starting(unittest.TestCase):
             code, out, err = self.run_main(packaged.CHECK, f"--data={folder}")
         self.assertEqual((code, out), (3, ""))
         self.assertIn("being written", err)
+
+    def test_a_folder_that_may_not_be_read_ends_the_check_by_saying_so_and_tells_of_no_figures(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(packaged, "shown", side_effect=PermissionError(13, "Permission denied", str(folder / "inbox.sqlite"))):
+            code, out, err = self.run_main(packaged.CHECK, f"--data={folder}")
+        self.assertEqual((code, out), (4, ""))
+        self.assertIn("could not be read", err)
+        self.assertIn("inbox.sqlite", err)
 
     def test_a_data_folder_that_is_not_there_is_refused_and_not_made(self):
         missing = Path(self.enterContext(tempfile.TemporaryDirectory())) / "not-here"
