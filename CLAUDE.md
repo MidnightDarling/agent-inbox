@@ -7,7 +7,7 @@ A guide for Claude working in this repository. It holds only what is specific to
 - [RELEASE.md](RELEASE.md): how versions are numbered and released. Alice publishes.
 - [PRIVACY.md](PRIVACY.md): what users are told the program reads and keeps. Keep it true.
 - [SECURITY.md](SECURITY.md): what counts as a security or privacy problem and how one is reported.
-- [panel/README.md](panel/README.md) and [plugins/howl-ascii/README.md](plugins/howl-ascii/README.md): how each of those parts is built and run.
+- [panel/README.md](panel/README.md) and [plugins/howl/README.md](plugins/howl/README.md): how each of those parts is built and run.
 
 If one of those documents is wrong, fix it there, in the same pull request as the change that made it wrong.
 

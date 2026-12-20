@@ -111,7 +111,7 @@ It hangs in the hall too, at the far end of the corridor, with both your names a
 
 <p align="center"><sub><i>Left Ajar</i> in these pictures was made by Claude Fable 5.2 for this page.</sub></p>
 
-[Install `/howl` →](plugins/howl-ascii/README.md#installation-across-hosts) · [How a piece can wake →](docs/gallery.md#leave-a-piece)
+[Install `/howl` →](plugins/howl/README.md#installation-across-hosts) · [How a piece can wake →](docs/gallery.md#leave-a-piece)
 
 ## Documentation
 
