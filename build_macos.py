@@ -70,6 +70,16 @@ def tracked(*paths):
     return sorted(name for name in listed.decode("utf8").split("\0") if name)
 
 
+def is_file(path):
+    return Path(path).is_file()
+
+
+def own(file):
+    """Where in the repository a module of ours lies, or None for a module that is a library's."""
+    path = Path(file or "")
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) and "site-packages" not in path.parts else None
+
+
 def shipped(files):
     """Those of `files` that go into the app."""
     return [name for name in files if not name.startswith(LEFT_OUT)]
@@ -187,6 +197,10 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     built_for = os.environ.get(ARCH) or platform.machine()
     known = tracked()
     files = shipped(name for name in known if name in ALONE or name.startswith(tuple(f"{folder}/" for folder in FOLDERS)))
+    # A repository kept inside this one is tracked as a single entry, and everything in it would be taken along.
+    folders = [name for name in files if not is_file(ROOT / name)]
+    if folders:
+        raise SystemExit("Tracked, but not a file of this repository: " + ", ".join(folders))
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
     found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
                      datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
@@ -194,13 +208,14 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     extra, missing = strangers(gathered, owners())
     if extra or missing:
         raise SystemExit(f"The app would not hold the libraries BUNDLED and THIRD_PARTY.md name. Too many: {extra}. Missing: {missing}.")
-    # Our own modules run from their source files, as they lie in the repository, so they are not packed as well.
-    ours = [entry for entry in found.pure if Path(entry[1]).parent in (ROOT, ROOT / "panel")]
-    untracked = sorted({Path(file).relative_to(ROOT).as_posix() for _, file, _ in ours} - set(known))
+    # Our own modules, in whatever folder of the repository they lie, run from their source files as they lie
+    # there, so they are not packed as well. One that git does not track is not ours to hand on.
+    ours = {own(entry[1]): entry for entry in found.pure if own(entry[1])}
+    untracked = sorted(set(ours) - set(known))
     if untracked:
         raise SystemExit("The panel uses modules that git does not track: " + ", ".join(untracked))
-    shared = [(Path(file).name, file, "DATA") for _, file, _ in ours if Path(file).parent == ROOT]
-    program = EXE(PYZ([entry for entry in found.pure if entry not in ours]), found.scripts, [], exclude_binaries=True,
+    shared = [(lying, entry[1], "DATA") for lying, entry in ours.items() if lying not in files]
+    program = EXE(PYZ([entry for entry in found.pure if entry not in ours.values()]), found.scripts, [], exclude_binaries=True,
                   name=NAME, console=False, upx=False, argv_emulation=False, codesign_identity=None, entitlements_file=None,
                   target_arch=built_for)
     parts = COLLECT(program, found.binaries, [*found.datas, *shared], upx=False, name=NAME)

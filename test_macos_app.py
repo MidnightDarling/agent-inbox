@@ -117,9 +117,12 @@ class InsideTheApp(unittest.TestCase):
 
     def test_the_marks_the_style_sheet_names_are_in_the_app(self):
         sheet = (self.resources / "panel" / "styles" / "marks.css").read_text("utf8")
-        named = set(re.findall(r"url\(\.\./marks/([\w-]+\.png)\)", sheet))
+        named = set(re.findall(r"url\(\.\./app-marks/([\w-]+\.png)\)", sheet))
         self.assertEqual(len(named), 6)
-        self.assertEqual({path.name for path in (self.resources / "panel" / "marks").iterdir()}, named)
+        self.assertEqual({path.name for path in (self.resources / "panel" / "app-marks").iterdir()}, named)
+
+    def test_the_folder_for_a_users_own_marks_is_not_in_the_app(self):
+        self.assertFalse((self.resources / "panel" / "marks").exists())
 
     def test_the_app_says_who_it_is(self):
         about = plistlib.loads((APP / "Contents" / "Info.plist").read_bytes())

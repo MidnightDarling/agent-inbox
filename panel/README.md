@@ -53,7 +53,7 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 `build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
 
 - **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
-- **The marks** of the other apps, in `marks/`, go in with the rest, so the app bar and setup show each app as they do from source.
+- **The marks** of the other apps, in `app-marks/`, go in with the rest, so the app bar and setup show each app as they do from source. A mark of your own (see `marks/` under [Files](#files)) works from source only: the app is sealed, and nothing can be put into it.
 - **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
 - **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
 - **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
@@ -140,7 +140,8 @@ The existing Qt panel uses about 61 MB.
 - `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
-- `marks/`: the small mark of each app, one PNG each, used as a mask, so what counts is its shape on a transparent ground. They belong to their makers and are here only to name the apps; [CONTRIBUTING.md](../CONTRIBUTING.md#product-rules) says what they may and may not be used for.
+- `app-marks/`: the small mark of each app, one PNG each, used as a mask, so what counts is its shape on a transparent ground. They belong to their makers and are here only to name the apps; [CONTRIBUTING.md](../CONTRIBUTING.md#product-rules) says what they may and may not be used for.
+- `marks/`: yours, and not in the repository. A PNG you put there under the name ours has (`claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png`, `hermes-girl.png`) takes the place of ours for that app (`scripts/own-marks.js`). Git passes over the folder, so no upgrade writes over what you put there.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
 
 ## Tests

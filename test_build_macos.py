@@ -37,11 +37,11 @@ def referred(name):
 
 class Contents(unittest.TestCase):
     def test_tests_and_documents_stay_out_and_the_marks_and_a_new_folder_go_in(self):
-        files = ["gallery/a.howl.txt", "panel/app.py", "panel/first/index.html", "panel/icon/agent-inbox.png",
-                 "panel/icon/model.py", "panel/marks/claude.png", "panel/packaged.py", "panel/README.md",
+        files = ["gallery/a.howl.txt", "panel/app.py", "panel/app-marks/claude.png", "panel/first/index.html",
+                 "panel/icon/agent-inbox.png", "panel/icon/model.py", "panel/packaged.py", "panel/README.md",
                  "panel/requirements.txt", "panel/tests/test_window.py", "HOWL.md"]
-        self.assertEqual(build_macos.shipped(files), ["gallery/a.howl.txt", "panel/app.py", "panel/first/index.html",
-                                                      "panel/icon/agent-inbox.png", "panel/marks/claude.png", "HOWL.md"])
+        self.assertEqual(build_macos.shipped(files), ["gallery/a.howl.txt", "panel/app.py", "panel/app-marks/claude.png",
+                                                      "panel/first/index.html", "panel/icon/agent-inbox.png", "HOWL.md"])
 
     def test_every_place_the_panel_looks_for_is_given_to_the_app(self):
         files = set(checkout(self))
@@ -65,9 +65,14 @@ class Contents(unittest.TestCase):
 
     def test_the_marks_given_to_the_app_are_the_ones_the_style_sheet_names(self):
         files = checkout(self)
-        self.assertEqual({name for name in files if name.startswith("panel/marks/")},
-                         {target for target in referred("panel/styles/marks.css") if target.startswith("panel/marks/")})
+        self.assertEqual({name for name in files if name.startswith("panel/app-marks/")}, referred("panel/styles/marks.css"))
         self.assertEqual(len(referred("panel/styles/marks.css")), 6)
+
+    def test_the_folder_for_a_users_own_marks_is_never_tracked_so_an_upgrade_cannot_write_over_it(self):
+        checkout(self)
+        self.assertEqual(build_macos.tracked("panel/marks"), [])
+        ignored = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "panel/marks/claude.png"])
+        self.assertEqual(ignored.returncode, 0, "git has to pass over a picture the user puts there")
 
     def test_the_icon_is_made_from_a_picture_that_is_in_the_repository(self):
         checkout(self)
@@ -154,8 +159,10 @@ class FakeAnalysis:
 class Assembling(unittest.TestCase):
     """How the app is put together, with the packaging tool's building blocks replaced by ones that only take notes."""
 
-    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], [])):
+    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], []), files=None):
         notes = {}
+        # Made-up paths are not on the disk; `files` names the ones that count as files there.
+        there = {str(ROOT / name) for name in (tracked if files is None else files)}
 
         def block(name):
             def take(*given, **options):
@@ -163,7 +170,8 @@ class Assembling(unittest.TestCase):
                 return name
             return take
         with patch.object(build_macos, "tracked", return_value=list(tracked)), patch.object(build_macos, "strangers", return_value=strangers), \
-                patch.object(build_macos, "owners", return_value={}), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}):
+                patch.object(build_macos, "owners", return_value={}), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}), \
+                patch.object(build_macos, "is_file", side_effect=lambda path: str(path) in there):
             build_macos.assemble(analysis, block("PYZ"), block("EXE"), block("COLLECT"), block("BUNDLE"))
         return notes
 
@@ -185,6 +193,32 @@ class Assembling(unittest.TestCase):
             tracked = {"feeds.py", "panel/app.py", "panel/index.html"} - {missing}
             with self.assertRaisesRegex(SystemExit, missing):
                 self.assemble(tracked=tracked)
+
+    def test_a_module_in_a_folder_of_its_own_that_git_does_not_track_stops_the_build_too(self):
+        for lying in ("panel/helpers/tool.py", "helpers/tool.py"):
+            class WithFolder(FakeAnalysis):
+                def __init__(self, *given, **options):
+                    super().__init__(*given, **options)
+                    self.pure.append(("helpers.tool", str(ROOT / lying), "PYMODULE"))
+            with self.assertRaisesRegex(SystemExit, lying):
+                self.assemble(analysis=WithFolder)
+
+    def test_a_tracked_module_in_a_folder_of_its_own_goes_in_as_a_file_where_it_lies(self):
+        class WithFolder(FakeAnalysis):
+            def __init__(self, *given, **options):
+                super().__init__(*given, **options)
+                self.pure += [("helpers.tool", str(ROOT / "helpers" / "tool.py"), "PYMODULE"),
+                              ("inside.tool", str(ROOT / "panel" / "inside" / "tool.py"), "PYMODULE")]
+        notes = self.assemble(analysis=WithFolder, tracked=("feeds.py", "panel/app.py", "panel/index.html", "helpers/tool.py", "panel/inside/tool.py"))
+        self.assertEqual([name for name, _, _ in notes["PYZ"][0][0]], ["webview"])
+        gathered = [name for name, _, _ in notes["COLLECT"][0][2]]
+        self.assertIn("helpers/tool.py", gathered)
+        self.assertNotIn("panel/inside/tool.py", gathered, "what lies in panel/ is given to the app with the panel's files")
+
+    def test_something_tracked_that_is_no_file_stops_the_build(self):
+        # A repository inside the repository is tracked as one entry, and all that lies in it would be taken along.
+        with self.assertRaisesRegex(SystemExit, "panel/vendored"):
+            self.assemble(tracked=("feeds.py", "panel/app.py", "panel/index.html", "panel/vendored"), files=("feeds.py", "panel/app.py", "panel/index.html"))
 
     def test_a_library_too_many_or_missing_stops_the_build(self):
         for found in ((["numpy"], []), ([], ["bottle"])):
