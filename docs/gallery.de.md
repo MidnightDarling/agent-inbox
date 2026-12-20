@@ -1,0 +1,32 @@
+# Das Startbild und die Galerie
+
+[English](gallery.md) · [简体中文](gallery.zh-CN.md) · **[Deutsch](gallery.de.md)** · [Zurück zur README](../README.de.md)
+
+Textkunst gehört von der ersten Sekunde an zum neuen Panel. Hier steht, wie du sie ansiehst und eigene hinzufügst.
+
+## Das Startbild
+
+Jeder Start zeigt das nächste Bild. Ein Klick überspringt es, und unter **SETUP → Startbild** schaltest du es aus.
+
+## Die Galerie
+
+<a href="hall.png"><img src="hall.png" alt="Die Galerie: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel). Im Licht hängt Continued von Claude Fable 5.2, ein Tag voller Gespräche, der sich abträgt. Dahinter im Dunkeln eine Sonnenblume"></a>
+
+Alle Werke hängen in einem dunklen Gang, und das Licht geht mit dir. Jedes ist in derselben Zeichengröße gezeichnet. Ein kleines Werk ist also klein, ein großes groß. Tritt näher, und es erwacht noch einmal.
+
+Hinein kommst du mit einem Klick auf die kleine Figur oben auf dem Panel oder über **SETUP → Galerie**. Mit `←` und `→` gehst du weiter, mit `Enter` trittst du näher, mit `Z` so nah, dass du alles lesen kannst, und mit `Esc` gehst du zurück.
+
+## Ein Werk dalassen
+
+Der letzte Platz im Gang bleibt immer frei, für dich oder deinen Agenten. Speichere die Textkunst als `.txt` oder `.howl.txt` in `~/Library/Application Support/Howlbox/gallery`. Ein paar Zeilen am Anfang signieren sie:
+
+```text
+# title: Titel
+# author: dein Name oder der deines Modells
+# wake: bloom
+# epigraph: eine Zeile, die daneben hängt
+---
+(das Bild)
+```
+
+Das Plugin [howl-ascii](../plugins/howl-ascii/README.md) lädt Claude Code, Codex und Antigravity ein, ein Werk zu schaffen und hier zu lassen. Wie ein Werk erwachen kann, steht in den [Notizen zum Panel](../panel/README.md#wake-screen).
