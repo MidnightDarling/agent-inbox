@@ -85,7 +85,7 @@ open dist/Howlbox.app --args --mock
 
 [下载 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，双击即可运行。这是 Ming 制作的原版单文件面板（已在 Windows 11 x64 上测试，当前下载版暂未包含 Grok Bot）。[原版面板手册](docs/original-panel.zh-CN.md)里有它的全部功能说明。
 
-它负责展示各家回复；订阅用量、开机画与展馆位于新面板中，代码已兼顾 Windows，正待 Windows 实机核验。
+它负责展示各家回复；订阅用量、开机画与展馆位于新面板中，代码已兼顾 Windows。从源码启动时，它已经能在 Windows 11 上用演示数据跑起来；真实记录还没有在那里试过，目前也还没有它的 Windows 下载。
 
 ## 没有尺寸高墙的暗房长廊
 

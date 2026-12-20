@@ -85,7 +85,7 @@ It is still young. There is no menu bar icon yet, so putting the panel away ends
 
 [Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and double-click it. This is Ming’s original single-file panel (tested on Windows 11 x64; Grok Bot is not in that download yet). The [manual](docs/original-panel.md) covers everything it does.
 
-It shows replies. Subscription usage, the wake screen and the hall belong to the new panel, which is written for Windows too and is awaiting live Windows verification.
+It shows replies. Subscription usage, the wake screen and the hall belong to the new panel, which is written for Windows too. Run from source it comes up on Windows 11 with made-up data; real records have not been tried there, and there is no Windows download of it yet.
 
 ## A darkroom corridor without walls
 

@@ -24,7 +24,7 @@ Run it:
 .venv/bin/python app.py
 ```
 
-On Windows the same in PowerShell. The panel is written for Windows too, but has not been tried there yet:
+On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the wake screen and the panel both come up. Real records, usage and opening a conversation have not been tried on Windows:
 
 ```powershell
 py -3.14 -m venv .venv
@@ -216,7 +216,7 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
 - Clicks on the see-through margin around the panel and focus on launch have not been checked.
 - The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.
-- Windows has not been tried.
+- On Windows the panel has only been started from source with made-up data. Real records, usage, opening a conversation and sounds have not been tried there, and there is no Windows build of it.
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
 - A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.

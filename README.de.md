@@ -85,7 +85,7 @@ Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das We
 
 [AgentInbox.exe herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und doppelklicken. Das ist das ursprüngliche Einzeldatei-Panel von Ming (getestet unter Windows 11 x64; Grok Bot ist in diesem Download noch nicht enthalten). Im [Handbuch](docs/original-panel.de.md) steht alles, was es kann.
 
-Es zeigt die Antworten. Abo-Nutzung, Startbild und Galerie gehören zum neuen Panel, das ebenfalls für Windows geschrieben ist und dort noch auf seine Live-Prüfung wartet.
+Es zeigt die Antworten. Abo-Nutzung, Startbild und Galerie gehören zum neuen Panel, das ebenfalls für Windows geschrieben ist. Aus dem Quellcode gestartet, läuft es unter Windows 11 mit Beispieldaten; mit echten Daten ist es dort noch nicht erprobt, und einen Windows-Download davon gibt es noch nicht.
 
 ## Ein dunkler Gang ohne Größenmauern
 

@@ -26,7 +26,7 @@ def open_window(page, bridge, size, screen, over, patience, stuck=lambda: True, 
     timer = threading.Timer(patience, lambda: end() if stuck() else None)
     timer.daemon = True
     window = webview.create_window(
-        "Agent Inbox", url=page.as_uri() + "?hosted", js_api=bridge(end), width=size[0], height=size[1], screen=screen,
+        "Agent Inbox", url=page.as_uri(), js_api=bridge(end), width=size[0], height=size[1], screen=screen,
         frameless=True, transparent=True, on_top=not focus, focus=focus, easy_drag=False, resizable=False, shadow=False,
     )
 
