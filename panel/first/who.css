@@ -118,46 +118,35 @@
   overflow: visible;
 }
 
-/* ---- the way into the panel: one more line, like a line at a prompt. It is dim until something is connected. */
+/* ---- the way into the panel: a raised dark key under the names, drawn by gate.js. Until something is
+   connected it is sunk and does not answer. */
 .enter {
   display: block;
-  margin-top: 16px;
+  width: 132px;
+  height: 30px;
+  margin-top: 18px;
   padding: 0;
   border: 0;
+  border-radius: 15px;
   background: none;
-  color: rgb(var(--ink-rgb) / .2);
-  font: 400 15px/30px var(--font-mono);
-  white-space: pre;
-  text-align: left;
-  transition: color .3s ease;
+  transition: transform .12s ease;
+}
+
+.enter canvas {
+  display: block;
+  width: 132px;
+  height: 30px;
 }
 
 .enter:disabled {
   cursor: default;
 }
 
-.enter:not(:disabled) {
-  color: var(--ink);
+.enter:not(:disabled):active {
+  transform: scale(.975);
 }
 
-.enter .cur {
-  display: inline-block;
-  width: .6em;
-  height: 1.05em;
-  margin-left: .3em;
-  vertical-align: -.16em;
-  background: currentColor;
-  opacity: 0;
-}
-
-.enter:not(:disabled) .cur {
-  opacity: 1;
-}
-
-.enter:not(:disabled):hover,
-.enter:not(:disabled):focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-color: rgb(var(--ink-rgb) / .4);
-  outline: none;
+.enter:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 3px;
 }

@@ -61,11 +61,11 @@ Before the panel has ever been shown, a window of its own recites [`HOWL.md`](..
 
 Then the page opens further down. The apps that have records on this computer are named under the poem's signature, one under the other, in the name's own dot-matrix typeface, and come up from below, said the way the poem's lines were: Claude Code, ChatGPT and Antigravity first, then Grok and Hermes, then Kimi and Zcode. An app with no records here is not named. To know which apps to name, the program only asks whether each one's records are there; it opens none of them (`tests/test_first.py`).
 
-Pressing a name opens its leave, a sheet beside it. The leave says, line by line, what connecting that app reads: the replies it leaves on this computer, and its usage where it records any here. Where an app's usage has to be asked of its vendor's own tool (Antigravity), that is a line of its own, off until it is switched on, and offered only where the tool is on this computer. The key there connects the app, and that press is the leave to read it: the name strikes like a lamp and takes its app's own colour. A connected app's leave has the key that disconnects it. Under the names is one more line, like a line at a prompt, which leads into the panel once something is connected; the line at the bottom right leaves without connecting.
+Pressing a name opens its leave, a sheet beside it. The leave says, line by line, what connecting that app reads: the replies it leaves on this computer, and its usage where it records any here. Where an app's usage has to be asked of its vendor's own tool (Antigravity), that is a line of its own, off until it is switched on, and offered only where the tool is on this computer. The key there connects the app, and that press is the leave to read it: the name strikes like a lamp and takes its app's own colour. A connected app's leave has the key that disconnects it. Under the names is the key that leads into the panel, once something is connected: a small raised dark key whose label is a grid of dots. Under the pointer the dots make way and the field's characters rain through in a circle around it; a press floods the key with rain, the page's whole name is decoded letter by letter, and the panel follows. It draws only while the pointer is on it or a press is being played out. The line at the bottom right leaves without connecting.
 
 Once the poem has been said it can be scrolled back through. The page is shown once: leaving it, connected or not, is remembered in `panel.json` (`welcomed`), and from the next start on the wake screen is back. The first run takes the wake screen's place on that one start. Someone who already uses the panel sees it once too, with the apps they had connected already lit.
 
-Nothing moves once the page is at rest. In the rich setting the light on the field drifts and the cursor after the last line blinks; where the system asks for reduced motion the whole poem is simply there, with the apps under it.
+Nothing moves once the page is at rest. In the rich setting the light on the field drifts; where the system asks for reduced motion the whole poem is simply there, with the apps under it.
 
 ## Wake screen
 
@@ -136,7 +136,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.
-- `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the list of apps and `leave.js` what connecting one reads.
+- `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the list of apps, `leave.js` what connecting one reads, and `gate.js` the key that leads into the panel.
 - `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
 - `panel_wake.py`: the wake screen's window. `wake/`: its page; `score.js` decides when each character appears, `draw.js` draws it, `play.js` plays the piece.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.

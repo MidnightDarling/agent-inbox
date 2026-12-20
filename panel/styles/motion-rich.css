@@ -74,11 +74,6 @@
   to { -webkit-mask-position: 0 0, 100% 0; mask-position: 0 0, 100% 0; }
 }
 
-/* and the cursor after the line that leads into the panel blinks */
-[data-motion='rich'] .enter:not(:disabled) .cur {
-  animation: blink 1s steps(1) infinite;
-}
-
 /* ---- a band of characters crosses a reply's line, and a reply longer than its line drifts along it */
 [data-motion='rich'] .rollin {
   -webkit-mask: linear-gradient(90deg, #000, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000) -90px 0 / 72px 100% no-repeat, linear-gradient(#000 0 0);

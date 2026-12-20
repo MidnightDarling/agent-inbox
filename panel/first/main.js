@@ -4,6 +4,7 @@
 import { el, replay, say } from '../scripts/dom.js';
 import { requests } from '../wake/requests.js';
 import { field, strip } from './field.js';
+import { mountGate } from './gate.js';
 import { mountLeave } from './leave.js';
 import { arrange } from './order.js';
 import { lines, read } from './poem.js';
@@ -55,7 +56,6 @@ function lay(text, author) {
   say(part('field'), signs);
   say(part('by'), author);
   say(part('way'), text.skip);
-  say(part('enter-word'), text.enter);
 }
 
 /** The keys and the wheel that step on through the poem while it is said, and Escape that goes past it. */
@@ -132,12 +132,12 @@ async function start() {
   const parts = lines(read(given.poem));
   page.lang = given.language;
   page.dataset.motion = given.motion === 'rich' ? 'rich' : 'calm';
-  await Promise.all([document.fonts.load('15px "JetBrains Mono"'), document.fonts.load('17px "Workbench"')]);
+  await Promise.all([document.fonts.load('15px "JetBrains Mono"'), document.fonts.load('17px "Workbench"'), document.fonts.load('700 19px "Inter"')]);
   lay(text, parts.find((line) => line.kind === 'signature').text);
 
   let [phase, hold] = ['poem', HOLD];
   const ways = () => {
-    part('enter').disabled = !stage.ready();
+    gate(stage.ready());
     part('way').classList.toggle('gone', phase !== 'poem' && stage.ready());
   };
   const stage = mount(given, parts, text, host, ways);
@@ -152,7 +152,10 @@ async function start() {
   // Going past the poem: it is all there at once, and the page opens without the long hold on its last line.
   const skip = () => { hold = PAST; stage.poem.finish(); };
   part('way').onclick = () => (phase === 'poem' ? skip() : leave());
-  part('enter').onclick = leave;
+  // The key that leads in decodes the page's whole name, and then the panel follows.
+  part('enter').setAttribute('aria-label', text.enter);
+  part('enter').title = text.enter;
+  const gate = mountGate(part('enter'), { word: `${parts[0].text}${BOX}`, enter: leave, still });
   listen(stage.poem, () => phase === 'poem', skip);
   ways();
 

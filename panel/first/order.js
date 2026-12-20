@@ -2,7 +2,7 @@
 // them, and the two that are carried along at the back.
 
 export const TIERS = [['claude', 'gpt', 'ag'], ['grok', 'hermes'], ['kimi', 'zcode']];
-/** The name each app is called by on this page, as Alice wrote them down. */
+/** The name each app is called by on this page. */
 export const LABELS = { claude: 'Claude Code', gpt: 'ChatGPT', ag: 'Antigravity', grok: 'Grok', hermes: 'Hermes', kimi: 'Kimi', zcode: 'Zcode' };
 /** How an app's usage is had: from what it leaves on this computer, or by asking its vendor's own tool. */
 const ROUTES = ['here', 'asks'];

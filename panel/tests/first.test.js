@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { field, noise, strip } from '../first/field.js';
+import { TIMES, hash, locks, said } from '../first/gate.js';
 import { LABELS, TIERS, anyConnected, arrange, withApp } from '../first/order.js';
 import { PACE, arrived, next, score, whole } from '../first/pace.js';
 import { lines, read, written } from '../first/poem.js';
@@ -142,6 +143,26 @@ test('connecting an app makes a new list and leaves the old one as it was', () =
   assert.equal(anyConnected(after), true);
   assert.notEqual(after, apps);
   assert.equal(apps[1].connected, false);
+});
+
+test('the rain in the key is the same every time, and never leaves its range', () => {
+  const seen = new Set();
+  for (let a = 0; a < 24; a += 1) {
+    for (let b = 0; b < 6; b += 1) {
+      const value = hash(a, b, a * b);
+      assert.ok(value >= 0 && value < 1, String(value));
+      assert.equal(value, hash(a, b, a * b));
+      seen.add(value);
+    }
+  }
+  assert.ok(seen.size > 130, 'the numbers differ from place to place');
+});
+
+test('the word in the key is decoded letter by letter, and the panel follows only when it has been held', () => {
+  const word = 'HOWLBOX';
+  [...word].forEach((letter, index) => { if (index) assert.ok(locks(index) > locks(index - 1)); });
+  assert.equal(said(word), locks(word.length - 1) + TIMES.held);
+  assert.ok(said(word) < 2, 'going in is not kept waiting');
 });
 
 test('every language says the same things', () => {
