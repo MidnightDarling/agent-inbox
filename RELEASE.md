@@ -22,7 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 ## What every release keeps working
 
-**Both systems.** Every release is built and tested on macOS and on Windows, and a change made for one must not break the other. One machine cannot show this: on macOS the Windows-only tests of the Qt panel are skipped, so each system needs its own run. Two tests in `test_system.py` keep the platform backends in step (`test_every_backend_offers_the_same_names`, `test_windows_backend_has_no_top_level_windows_imports`); they do not replace a run on the other system.
+**Both systems.** Every release is built and tested on macOS and on Windows, and a change made for one must not break the other. One machine cannot show this: on macOS the Windows-only tests of the Qt panel are skipped, so each system needs its own run. Two tests in `tests/test_system.py` keep the platform backends in step (`test_every_backend_offers_the_same_names`, `test_windows_backend_has_no_top_level_windows_imports`); they do not replace a run on the other system.
 
 **What the user already has.** An upgrade keeps the history and the settings that are on the computer, also for someone coming from Ming's Agent Inbox. As the code stands:
 
@@ -67,7 +67,7 @@ What a machine can check is left to a machine; the written list holds what needs
 
 ### Checked by the release check
 
-**This check exists only in part.** The [macOS workflow](.github/workflows/macos.yml) starts from a version tag, stops if the tag names another version than `VERSION`, runs the four suites on macOS, and builds the disk image and its SHA-256 file with `build_macos.py`, which checks the finished app and disk image (`test_macos_app.py`). Nothing yet checks the changelog, the READMEs or the licences, and on Windows nothing starts from a tag. A person checks those points and says in the release pull request how.
+**This check exists only in part.** The [macOS workflow](.github/workflows/macos.yml) starts from a version tag, stops if the tag names another version than `VERSION`, runs the four suites on macOS, and builds the disk image and its SHA-256 file with `build_macos.py`, which checks the finished app and disk image (`tests/test_macos_app.py`). Nothing yet checks the changelog, the READMEs or the licences, and on Windows nothing starts from a tag. A person checks those points and says in the release pull request how.
 
 - `VERSION`, the changelog heading and the tag name the same version.
 - [CHANGELOG.md](CHANGELOG.md) has a section for this version with its date, an empty `Unreleased` stays on top, and the links at the bottom of the file point at the new tag.

@@ -2,7 +2,7 @@
 
 These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_DMG for the disk image:
 
-    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v test_macos_app
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
 
 HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
 
@@ -26,7 +26,7 @@ import alerts
 import build_macos
 import feeds
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 APP = Path(os.environ["HOWLBOX_APP"]).resolve() if os.environ.get("HOWLBOX_APP") else None
 DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG") else None
 KIND = os.environ.get("HOWLBOX_KIND")
