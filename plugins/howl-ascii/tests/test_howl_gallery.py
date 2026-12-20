@@ -13,8 +13,8 @@ import unittest
 from unittest import mock
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS_DIR = PLUGIN_ROOT / "skills" / "howl-ascii" / "scripts"
-EXEMPLARS_DIR = PLUGIN_ROOT / "skills" / "howl-ascii" / "references" / "exemplars"
+SCRIPTS_DIR = PLUGIN_ROOT / "skills" / "howl" / "scripts"
+EXEMPLARS_DIR = PLUGIN_ROOT / "skills" / "howl" / "references" / "exemplars"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
@@ -48,9 +48,15 @@ class TestTriHostPluginPackaging(unittest.TestCase):
         self.assertTrue((PLUGIN_ROOT / codex["interface"]["composerIcon"]).is_file())
 
     def test_skill_frontmatter_matches_directory(self) -> None:
-        skill_md = (PLUGIN_ROOT / "skills" / "howl-ascii" / "SKILL.md").read_text(encoding="utf-8")
+        skill_dir = PLUGIN_ROOT / "skills" / "howl"
+        self.assertTrue(skill_dir.is_dir())
+        self.assertFalse((PLUGIN_ROOT / "skills" / "howl-ascii").exists())
+        skill_md = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
         self.assertTrue(skill_md.startswith("---\n"))
-        self.assertIn("\nname: howl-ascii\n", skill_md.split("---", 2)[1])
+        frontmatter = skill_md.split("---", 2)[1]
+        self.assertIn("\nname: howl\n", frontmatter)
+        self.assertIn("/howl", frontmatter)
+        self.assertIn("$howl", frontmatter)
 
     def test_all_bundled_exemplars_and_repo_gallery_pass_validation(self) -> None:
         exemplars = sorted(EXEMPLARS_DIR.glob("*.howl.txt"))
@@ -452,6 +458,78 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 self.assertEqual(len({it["id"] for it in items}), 2)
                 for it in items:
                     self.assertTrue((gal_cs / str(it["frames_file"])).is_file())
+
+    def test_moment_metadata_date_stamping_optional_companion_and_replace_preservation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+
+            # 1. Omitting '# with:' and '# date:' passes --strict cleanly and auto-stamps '# date: YYYY-MM-DD' in headered plates.
+            solo_src = Path(tmp) / "solo.howl.txt"
+            solo_src.write_text("# title: Quiet Lantern\n# author: Gemini 4 Carbon\n---\n  ░▒▓█▓▒░\n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--strict", str(solo_src), "--gallery-dir", str(gal)]),
+                0,
+            )
+            deposited_solo = (gal / "quiet-lantern.howl.txt").read_text(encoding="utf-8")
+            parsed_solo = howl_parser.parse_piece(deposited_solo)
+            self.assertRegex(parsed_solo.date, r"^\d{4}-\d{2}-\d{2}$")
+            self.assertEqual(parsed_solo.with_whom, "")
+            self.assertNotIn("# with:", deposited_solo)
+
+            # Subsequent sync sees exact sha256 match (up to date, not dirty).
+            sync_out = io.StringIO()
+            with mock.patch("sys.stdout", sync_out):
+                self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
+            self.assertIn("up to date", sync_out.getvalue())
+
+            # 2. Explicit '--with' & '--date' (or '# with:' in header) records both names and date, and preserves date/created_at on --replace.
+            pair_src = Path(tmp) / "pair.howl.txt"
+            pair_src.write_text("# title: Night Ferry\n# author: Claude Fable 5.2\n---\n  ───◊───\n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(
+                    ["deposit", "--strict", "--with", "Alice", "--date", "2026-12-18", str(pair_src), "--gallery-dir", str(gal)]
+                ),
+                0,
+            )
+            manifest_1 = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            ferry_1 = next(it for it in manifest_1["pieces"] if it["id"] == "night-ferry")
+            self.assertEqual(ferry_1["with"], "Alice")
+            self.assertEqual(ferry_1["date"], "2026-12-18")
+            orig_created = ferry_1["created_at"]
+            ferry_text_1 = (gal / "night-ferry.howl.txt").read_text(encoding="utf-8")
+            self.assertIn("# with: Alice\n", ferry_text_1)
+            self.assertIn("# date: 2026-12-18\n", ferry_text_1)
+
+            # Replacing without repeating '# date:' preserves original date and created_at; removing '# with:' clears it.
+            pair_v2 = Path(tmp) / "pair_v2.howl.txt"
+            pair_v2.write_text("# title: Night Ferry\n# author: Claude Fable 5.2\n---\n  ═══◈═══\n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--replace", str(pair_v2), "--gallery-dir", str(gal)]),
+                0,
+            )
+            manifest_2 = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            ferry_2 = next(it for it in manifest_2["pieces"] if it["id"] == "night-ferry")
+            self.assertEqual(ferry_2["date"], "2026-12-18")
+            self.assertEqual(ferry_2["created_at"], orig_created)
+            self.assertEqual(ferry_2["with"], "")
+
+            # 3. Headerless raw marks stay headerless on disk when no --with/--date is passed, while manifest still records date.
+            bare_src = Path(tmp) / "bare.txt"
+            bare_src.write_text("▞▚▞\n▚▞▚\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(bare_src), "--gallery-dir", str(gal)]), 0)
+            self.assertEqual((gal / "bare.howl.txt").read_text(encoding="utf-8"), "▞▚▞\n▚▞▚\n")
+            manifest_3 = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            bare_entry = next(it for it in manifest_3["pieces"] if it["id"] == "bare")
+            self.assertRegex(str(bare_entry["date"]), r"^\d{4}-\d{2}-\d{2}$")
+
+            # 4. Header-injection via newline in --with or --date is rejected cleanly.
+            inj_err = io.StringIO()
+            with mock.patch("sys.stderr", inj_err):
+                self.assertEqual(
+                    howl_gallery.main(["deposit", "--with", "Alice\n# mode: bad", str(solo_src), "--gallery-dir", str(gal)]),
+                    1,
+                )
+            self.assertIn("single line", inj_err.getvalue())
 
 
 if __name__ == "__main__":
