@@ -21,20 +21,21 @@ SHARED_READERS = {"alerts", "desktop_feeds", "feeds", "grok", "languages", "ques
                   "usage_antigravity", "usage_codex"}
 
 
-# The shared modules in the root that work something out from where they lie, and how many lines of each do so.
+# Where the shared modules lie, those of them that work something out from where they lie, and how many lines of each do so.
 # Neither needs a file in the app: system_macos names the Qt panel's own file, and only when it is not packaged;
 # system_windows names the Windows helpers and is never loaded on a Mac.
-ROOT_KNOWN = {"system_macos": 1, "system_windows": 3}
+SHARED = PANEL.parent / "src" / "howlbox"
+KNOWN = {"system_macos": 1, "system_windows": 3}
 
 
 class Places(unittest.TestCase):
-    def test_no_shared_module_in_the_root_finds_a_file_from_where_it_lies_but_the_ones_known(self):
+    def test_no_shared_module_finds_a_file_from_where_it_lies_but_the_ones_known(self):
         found = {}
-        for path in PANEL.parent.glob("*.py"):
+        for path in SHARED.glob("*.py"):
             lines = sum("__file__" in line for line in path.read_text("utf8").splitlines())
-            if lines and not path.name.startswith(("test_", "build_")):
+            if lines:
                 found[path.stem] = lines
-        self.assertEqual(found, ROOT_KNOWN, "a shared module finds a file from where it lies: give that file to the app "
+        self.assertEqual(found, KNOWN, "a shared module finds a file from where it lies: give that file to the app "
                                             "in build_macos.py and check it there, or say here why it needs none")
 
     def test_every_place_worked_out_from_where_a_file_lies_is_listed(self):
@@ -56,7 +57,7 @@ class Places(unittest.TestCase):
     def test_the_shared_readers_are_in_use_and_each_is_told_with_its_file(self):
         modules = packaged.report()["modules"]
         self.assertEqual(SHARED_READERS - set(modules), set())
-        self.assertEqual(Path(modules["feeds"]), PANEL.parent / "feeds.py")
+        self.assertEqual(Path(modules["feeds"]), SHARED / "feeds.py")
         self.assertEqual(Path(modules["service"]), PANEL / "service.py")
 
     def test_the_gallerys_pieces_are_named(self):

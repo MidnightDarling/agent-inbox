@@ -56,8 +56,8 @@ Howlbox 还没有发布过正式版本，所以暂时没有可下载的文件。
 git clone https://github.com/MidnightDarling/agent-inbox.git
 cd agent-inbox
 python3.14 -m venv panel/.venv
-panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
-panel/.venv/bin/python -B build_macos.py
+panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
+panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
 完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-0.7.5-arm64.dmg`，两者都已自动检查过。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。

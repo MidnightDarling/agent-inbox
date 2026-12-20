@@ -56,8 +56,8 @@ Howlbox hat noch keine Version veröffentlicht, deshalb gibt es noch nichts heru
 git clone https://github.com/MidnightDarling/agent-inbox.git
 cd agent-inbox
 python3.14 -m venv panel/.venv
-panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
-panel/.venv/bin/python -B build_macos.py
+panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
+panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
 Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-0.7.5-arm64.dmg`; beide sind geprüft. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.

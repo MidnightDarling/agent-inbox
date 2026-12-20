@@ -78,7 +78,7 @@ Each app can use any of the seven sounds or **Mute**. Click **Preview** to hear 
 Tested on 64-bit Windows 11 with 64-bit CPython 3.14. Install [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher or add Python to PATH.
 
 1. Download the source ZIP and extract it to a writable folder.
-2. Double-click **Start.cmd**. On first run it creates a local `.venv` and downloads the dependencies in `requirements.txt`. Keep the folder together.
+2. Open the `scripts\windows` folder in it and double-click **Start.cmd**. On first run it creates a local `.venv` in the extracted folder and downloads the dependencies in `requirements.txt`. Keep the folder together.
 3. Leave the panel open and finish a conversation in a supported client. The panel checks local records about every 2.5 seconds. On first connection it treats up to three recent replies from the last seven days as read.
 
 To run manually in PowerShell, open the extracted folder and run
@@ -86,7 +86,7 @@ To run manually in PowerShell, open the extracted folder and run
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\pythonw.exe -B inbox.pyw
+.\.venv\Scripts\pythonw.exe -B legacy\inbox.pyw
 ```
 
 ### Source install on macOS (beta)
@@ -98,7 +98,7 @@ Tested on macOS 26 on Apple silicon with CPython 3.14. Other versions and Intel 
 ```bash
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -B inbox.pyw
+.venv/bin/python -B legacy/inbox.pyw
 ```
 
 The panel has a menu bar icon instead of a tray or Dock icon. Choose **Quit** there to stop it. Closing the Terminal window stops it too. To start it without Terminal, turn on **Start when I sign in** in **Notification settings**. It then starts at your next sign-in.
@@ -171,13 +171,13 @@ The current Windows release is unsigned. The SHA-256 file checks integrity and d
 
 ## Development
 
-Run `python -B -m unittest -v` for tests of reply detection, read sync, language switching and saved settings using sample data. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks. The new panel has [its own tests](../panel/README.md#tests).
+Run `python -B -m unittest -v` for tests of reply detection, read sync, language switching and saved settings using sample data. Run `.\scripts\windows\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks. The new panel has [its own tests](../panel/README.md#tests).
 
 To build the Windows x64 executable, install the pinned dependencies in a clean 64-bit Python environment (tested on CPython 3.14.2), then run
 
 ```powershell
 python -m pip install pyinstaller==6.22.3
-python -B build_windows.py
+python -B scripts\windows\build_windows.py
 ```
 
 The output is `dist\AgentInbox.exe`. See [third-party notices and library sources](../THIRD_PARTY.md).

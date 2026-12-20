@@ -18,7 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 - A trial build is tagged `v1.0.0-rc.1`, `v1.0.0-rc.2` and so on, and is marked as a pre-release.
 - Ming's releases of Agent Inbox keep their own numbers, `v0.1.0` to `v0.7.5` so far. Howlbox starts at `v1.0.0` and never uses a `v0` number, so a version always tells which of the two it belongs to.
-- The number is written in one place, `VERSION` in `alerts.py`; the settings window, the web panel, the Windows build and the macOS build all read it from there. It must be three plain numbers, because the Windows build turns it into the executable's file version. A trial build keeps the plain number there and carries `-rc.N` only in its tag.
+- The number is written in one place, `VERSION` in `src/howlbox/alerts.py`; the settings window, the web panel, the Windows build and the macOS build all read it from there. It must be three plain numbers, because the Windows build turns it into the executable's file version. A trial build keeps the plain number there and carries `-rc.N` only in its tag.
 
 ## What every release keeps working
 
