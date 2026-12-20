@@ -100,3 +100,17 @@ test('a switch the window could not keep goes off again on the sheet it was pres
   await sheet.acts.idle();
   assert.deepEqual(sheet.shows(), ['false', false]);
 });
+
+test('a sheet that is put away gives the focus it held back to the name it was opened from, and takes none that it did not hold', (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  const [name, elsewhere] = [document.createElement('button'), document.createElement('button')];
+  document.body.append(name, elsewhere);
+  sheet.leave.show({ id: 'ag', label: 'Antigravity', usage: 'asks', connected: true, asking: false }, 0, name);
+  assert.equal(document.activeElement, sheet.key(), 'opened, its key has the focus');
+  sheet.leave.hide();
+  assert.equal(document.activeElement, name);
+  sheet.leave.show({ id: 'ag', label: 'Antigravity', usage: 'asks', connected: true, asking: false }, 0, name);
+  elsewhere.focus();
+  sheet.leave.hide();
+  assert.equal(document.activeElement, elsewhere, 'a press somewhere else keeps the focus where it went');
+});
