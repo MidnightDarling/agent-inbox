@@ -44,6 +44,13 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 - **Stille ist Respekt.** Nimmt dir nie den Tastaturfokus weg. In der sparsamen Grundeinstellung bewegt sich auf dem Panel nichts, solange nichts geschieht.
 - **Kunst vor dem Posteingang.** Bei jedem Öffnen von Howlbox erwacht zuerst ein Werk aus reinen Schriftzeichen auf schwarzem Glas, bevor der Posteingang erscheint.
 
+<p align="center">
+  <a href="docs/screenshots/de-panel-inbox.png"><img src="docs/screenshots/de-panel-inbox.png" width="48%" alt="Der Posteingang des Panels: eine Reihe Tasten, eine für jede verbundene App, jede mit der Zahl ihrer ungelesenen Antworten; darunter die fertigen Antworten, nach Unterhaltung geordnet, die ungelesenen hell, die gelesenen gedämpft"></a>
+  <a href="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.png" width="48%" alt="Die Nutzungsansicht des Panels: je eine Karte für Claude, GPT und Antigravity, mit dem verbrauchten Anteil des Fünf-Stunden-Fensters und der Woche, dem Zeitpunkt des Zurücksetzens und dem Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></a>
+</p>
+
+<p align="center"><sub>Posteingang und Nutzung, mit Beispieldaten.</sub></p>
+
 ## Installation
 
 ### macOS

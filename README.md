@@ -44,6 +44,13 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
 - **Art before the inbox.** Each time Howlbox opens, a piece of native glyph art wakes out of black glass before the inbox appears.
 
+<p align="center">
+  <a href="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.png" width="48%" alt="The inbox view of the panel: a row of keys, one for each connected app, each with its number of unread replies; below it, the finished replies grouped by conversation, the unread ones bright and the read ones dim"></a>
+  <a href="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.png" width="48%" alt="The usage view of the panel: one card each for Claude, GPT and Antigravity, with how much of the five-hour window and of the week is spent, when each resets, and a notice that this week will run out in 13 hours"></a>
+</p>
+
+<p align="center"><sub>The inbox and the usage view, with demonstration data.</sub></p>
+
 ## Install
 
 ### macOS

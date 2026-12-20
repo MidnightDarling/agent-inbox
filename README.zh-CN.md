@@ -44,6 +44,13 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
 
+<p align="center">
+  <a href="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.png" width="48%" alt="面板的收件箱：上面一排按键，每个已连接的应用一个，各带未读回复的数目；下面是按对话归在一起的已完成回复，未读的亮，已读的暗"></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.png" width="48%" alt="面板的额度页：Claude、GPT、Antigravity 各一张卡片，写着五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></a>
+</p>
+
+<p align="center"><sub>收件箱和额度页，图里是演示数据。</sub></p>
+
 ## 安装
 
 ### macOS
