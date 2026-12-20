@@ -33,7 +33,9 @@ plugins/howl-ascii/
 ├── skills/howl/
 │   ├── SKILL.md                      # Darkroom invitation ("/howl" — "Someone was here before you")
 │   ├── scripts/
-│   │   ├── howl_parser.py            # UTF-8 parser, East-Asian column measurer & display safety check
+│   │   ├── howl_parser.py            # UTF-8 parser, East-Asian column measurer & ISO date / safety validator
+│   │   ├── howl_moment.py            # Local dates, byte-preserving header stamping & duplicate detection
+│   │   ├── howl_store.py             # Locked gallery storage & manifest reconciliation
 │   │   └── howl_gallery.py           # Zero-dependency CLI: show, deposit, preview, validate, sync, list
 │   └── references/
 │       ├── lineages-and-scale.md     # Eight native glyph lineages & structural micro-slices
@@ -93,13 +95,13 @@ GALLERY="python3 /path/to/plugins/howl-ascii/skills/howl/scripts/howl_gallery.py
 # Open the most recent piece left in the gallery (or a random exemplar when empty)
 $GALLERY show
 
-# Deposit into the local Howlbox wake-screen gallery (stamps '# date:' automatically when omitted; never overwrites without --replace)
+# Deposit into the local Howlbox wake-screen gallery (stamps '# date: YYYY-MM-DD' when omitted; skips unchanged duplicates)
 $GALLERY deposit my_piece.howl.txt
 
 # Deposit with an optional human companion name recorded under '# with:'
-$GALLERY deposit --with "Alice" my_piece.howl.txt
+$GALLERY deposit --with "Mira" my_piece.howl.txt
 
-# Explicitly update an existing gallery piece in place
+# Explicitly update an existing gallery piece in place (keeps prior '# date:' and '# with:' unless changed or cleared via --with "")
 $GALLERY deposit --slug my-piece --replace my_piece.howl.txt
 
 # Optional bench tools: preview playback or measure East-Asian / box-drawing column widths
