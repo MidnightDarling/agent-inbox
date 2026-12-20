@@ -13,6 +13,7 @@ import service  # first: it puts the modules the panel shares with the old one o
 import panel_first as first
 import panel_keeping
 import panel_prefs
+from test_service import Quiet
 
 GPT, AG = service.feeds.NAMES[service.IDS.index("gpt")], service.feeds.NAMES[service.IDS.index("ag")]
 ALL = [True] * 7
@@ -28,6 +29,8 @@ class Keeping(unittest.TestCase):
         # Asking a vendor is stood in for: every time an answer is wanted is counted, and no tool is run.
         asked = Mock(get=lambda: self.wanted.append(1) or ())
         self.enterContext(patch.object(service, "Asked", lambda reader: asked))
+        # A test must not make a sound: a reply that arrives here rings the stand-in, and no player is started.
+        self.enterContext(patch.object(service.alerts, "Player", Quiet))
 
     def saved(self, **prefs):
         (self.folder / "panel.json").write_text(json.dumps(prefs), "utf8")
@@ -317,6 +320,11 @@ class RecordsGone(Keeping):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 bridge.connect(name, on)
         self.assertFalse((self.folder / "panel.json").exists())
+
+
+class Silent(Keeping):
+    def test_a_panel_made_here_rings_a_stand_in_and_never_a_real_player(self):
+        self.assertIsInstance(self.panel()._player, Quiet)
 
 
 if __name__ == "__main__":

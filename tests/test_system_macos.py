@@ -88,7 +88,7 @@ class Folders(unittest.TestCase):
         from PySide6.QtGui import QIcon, QPixmap
         from PySide6.QtWidgets import QApplication
         app = QApplication.instance() or QApplication(["AgentInboxTest", "-platform", "offscreen"])
-        load = runpy.run_path(str(Path(__file__).with_name("inbox.pyw")))["Panel"].load_missing_icons
+        load = runpy.run_path(str(Path(__file__).resolve().parent.parent / "inbox.pyw"))["Panel"].load_missing_icons
         bundle = self.bundle(self.home / "Applications", "Claude", "com.anthropic.claudefordesktop")
         pixels = QPixmap(48, 48)
         pixels.fill(Qt.red)

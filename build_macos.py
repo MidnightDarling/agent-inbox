@@ -33,7 +33,7 @@ PICTURE = ROOT / "panel" / "icon" / "agent-inbox.png"
 PINS = ROOT / "requirements-macos-app.txt"
 WORK = ROOT / "build" / "macos"
 DIST = ROOT / "dist"
-CHECKS = "test_macos_app"
+CHECKS = "tests.test_macos_app"
 # The kinds of Mac an app can be built for, and the variable that tells the packaging tool which one.
 KINDS = ("arm64", "x86_64", "universal2")
 ARCH = "HOWLBOX_ARCH"

@@ -16,7 +16,7 @@ import system
 import system_other
 import system_windows
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 WINDOWS_ONLY = {"psutil", "pythoncom", "win32api", "win32com", "win32con", "win32gui", "win32process",
                 "win32file", "winreg", "winsound"}
 TRIED = "已尝试打开应用，请按标题查找对话"

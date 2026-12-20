@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication
 
 import grok
 import heads
-from test_grok import BOT, OTHER, GrokPanel, bot
+from tests.test_grok import BOT, OTHER, GrokPanel, bot
 
 SIDE = 64
 

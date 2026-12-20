@@ -14,7 +14,7 @@ from unittest.mock import patch
 import alerts
 import build_macos
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 # How a page, a style sheet and a script name another file.
 REFERENCES = {".html": re.compile(r'(?:src|href)="([^"]+)"'), ".css": re.compile(r"""url\(\s*["']?([^"')]+)["']?\s*\)"""),
               ".js": re.compile(r"""(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]""")}
