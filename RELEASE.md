@@ -18,7 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 - A trial build is tagged `v1.0.0-rc.1`, `v1.0.0-rc.2` and so on, and is marked as a pre-release.
 - Ming's releases of Agent Inbox keep their own numbers, `v0.1.0` to `v0.7.5` so far. Howlbox starts at `v1.0.0` and never uses a `v0` number, so a version always tells which of the two it belongs to.
-- The number is written in one place, `VERSION` in `alerts.py`; the settings window, the web panel and the Windows build all read it from there. It must be three plain numbers, because the Windows build turns it into the executable's file version. A trial build keeps the plain number there and carries `-rc.N` only in its tag.
+- The number is written in one place, `VERSION` in `alerts.py`; the settings window, the web panel, the Windows build and the macOS build all read it from there. It must be three plain numbers, because the Windows build turns it into the executable's file version. A trial build keeps the plain number there and carries `-rc.N` only in its tag.
 
 ## What every release keeps working
 
@@ -46,7 +46,7 @@ Where this is not yet true, say so in the release notes. Today: the web panel ha
 | Platform | Files | State |
 | --- | --- | --- |
 | Windows x64 | `AgentInbox.exe` and `AgentInbox.exe.sha256` | Built by the [Windows workflow](.github/workflows/windows.yml), which is started by hand and does not yet start from a tag |
-| macOS | A packaged app and its checksum file | Not built yet; packaging and a macOS workflow are planned |
+| macOS | `Howlbox-<version>-<kind of Mac>.dmg`, which holds `Howlbox.app`, and its `.sha256` | Built by `build_macos.py` on a Mac, which also checks them. No workflow builds it yet |
 
 The file names are today's; the program has not been renamed yet. Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
@@ -67,7 +67,7 @@ What a machine can check is left to a machine; the written list holds what needs
 
 ### Checked by the release check
 
-**This check does not exist yet.** Neither the script nor a workflow that starts from a tag has been written; both are planned with the macOS build. Until they exist, a person checks these too and says in the release pull request how. Until the macOS build exists, the last two cannot be done for macOS at all, so no release can go out by this list yet.
+**This check does not exist yet.** Neither the script nor a workflow that starts from a tag has been written. Until they exist, a person checks these too and says in the release pull request how. The macOS build checks its own app and disk image (`test_macos_app.py`), but only a person can start it, on their own Mac, and files built there are not attached to a release. So no release can go out by this list yet.
 
 - `VERSION`, the changelog heading and the tag name the same version.
 - [CHANGELOG.md](CHANGELOG.md) has a section for this version with its date, an empty `Unreleased` stays on top, and the links at the bottom of the file point at the new tag.
@@ -88,7 +88,7 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
   shasum -a 256 AgentInbox.exe
   ```
 
-  The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. For Windows the command is in the README under [Download verification](README.md#download-verification).
+  The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. The checksum file of the macOS disk image ends the Unix way, so there `shasum -a 256 -c Howlbox-<version>-<kind of Mac>.dmg.sha256` works. For Windows the command is in the README under [Download verification](README.md#download-verification).
 - **An upgrade keeps what was there.** Started over the data of the previous version, and over the data of Ming's Agent Inbox, it shows the same history, the same read and unread replies and the same settings.
 - **Connected apps stay connected.** After the upgrade no app has to be connected again, and no vendor is asked for usage that was not switched on before.
 - **A first start is clean.** With no data folder, the web panel starts and reads none of the apps' records until an app is ticked.

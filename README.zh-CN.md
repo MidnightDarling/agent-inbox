@@ -48,19 +48,31 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 
 ### macOS
 
-一身黑的新面板。需要 [Python 3.14](https://www.python.org/downloads/macos/)，已在搭载 Apple 芯片的 macOS 26 上测试。
+一身黑的新面板，现在是一个独立的应用：`Howlbox.app`，装在一个磁盘映像里，打开后把它拖进「应用程序」即可。应用自带它需要的一切，运行它的 Mac 不必安装 Python。已在搭载 Apple 芯片的 macOS 26 上测试。
+
+Howlbox 还没有发布过正式版本，所以暂时没有可下载的文件。在那之前，磁盘映像需要自己构建，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
 ```bash
 git clone https://github.com/MidnightDarling/agent-inbox.git
-cd agent-inbox/panel
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
+cd agent-inbox
+python3.14 -m venv panel/.venv
+panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
+panel/.venv/bin/python -B build_macos.py
 ```
 
-想先逛逛，可以在最后一行加上 `--mock`：它只显示编造的数据，不读你的任何记录。
+完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-0.7.5-arm64.dmg`，两者都已自动检查过。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
 
-它还很年轻：目前还没有独立安装包与菜单栏图标，所以收起面板即退出程序。
+**第一次打开。** 先是一幅字符作品醒来，随后面板出现在屏幕右上角，停在设置页。这时还没有接入任何应用；在你勾选之前，什么都不会被读取。
+
+**如果被 macOS 拦住。** 这个应用没有用 Apple 开发者证书签名。自己构建的那一份可以直接打开；通过网络收到的那一份，第一次打开会被拦下，提示 Apple 无法检查它，只有「完成」和「移到废纸篓」两个选项。点「完成」，打开「系统设置」，进入「隐私与安全性」，向下滚动到「安全性」，点「仍要打开」。macOS 会再确认一次，并要求输入登录密码。此后它就和别的应用一样打开。这是 Apple 自己给出的步骤：[打开来自未知开发者的 Mac App](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。只对你信得过来源的那一份这样做。
+
+想先逛逛，可以用编造的数据打开它，不读你的任何记录：
+
+```bash
+open dist/Howlbox.app --args --mock
+```
+
+它还很年轻。目前还没有菜单栏图标，所以收起面板即退出程序。其他应用的标志属于各自的厂商，没有放进应用里，所以应用栏和设置页里的应用暂时不带标志；设置页里它们的顺序是：Claude Code、GPT、Antigravity、Kimi、ZCode、Hermes、Grok。从源码运行面板的方法和全部选项，见[新面板说明](panel/README.md)。
 
 ### Windows
 

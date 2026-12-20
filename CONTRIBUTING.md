@@ -35,8 +35,8 @@ The layout is changing. The move itself is one separate piece of work (tracked b
 | Shared readers and platform layer, used by both panels | Root: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py` |
 | Ming's Qt panel and the modules only it uses | Root: `inbox.pyw`, `preferences.py`, `heads.py`, `agent_icons.py` |
 | Web panel | `panel/` |
-| Tests | 13 `test_*.py` in the root, `panel/tests/`, `plugins/howl-ascii/tests/` |
-| Build and helper scripts | Root: `build_windows.py`, `Start.cmd`, `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1` |
+| Tests | 15 `test_*.py` in the root, `panel/tests/`, `plugins/howl-ascii/tests/` |
+| Build and helper scripts | Root: `build_windows.py`, `build_macos.py` with `requirements-macos-app.txt`, `Start.cmd`, `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1` |
 | Gallery | `gallery/` |
 | Plugins | `plugins/howl-ascii/` |
 | Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
@@ -117,6 +117,7 @@ What to know about them:
 - A bug fix comes with a test that fails before the fix and passes after it. New behaviour comes with tests for its main path and its edges.
 - Python tests are `unittest` files named `test_*.py`. JavaScript tests use `node:test` and are named `*.test.js`.
 - The only workflow, [`.github/workflows/windows.yml`](.github/workflows/windows.yml), is started by hand and runs only the root suite on Windows before it builds the executable. Nothing runs the panel or plugin suites automatically, and nothing runs on macOS yet, so local runs are the check that counts.
+- `test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
 - To try a panel by hand without touching your real history, use the web panel's `--mock` or `--data=FOLDER` options ([panel/README.md](panel/README.md#options)). The Qt panel has a single-instance guard tied to the operating-system account, so quit the running one first and point its data at a temporary folder.
 - The move changes these paths. Whoever moves the tests updates this section in the same pull request.
 
