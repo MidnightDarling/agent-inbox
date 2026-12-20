@@ -1,0 +1,152 @@
+/* The apps found on this computer: a few names, one under the other, under the poem's signature, in the name's
+   own dot-matrix letters. They come up from below, said the way the poem's lines were. A name that is not
+   connected is as dim as what the poem has already said; connected, it takes its app's own colour: one decided,
+   matte colour each, with no white mixed in and no glow. */
+
+.lineup {
+  position: relative;
+  width: 72ch;
+  margin: 0 auto;
+  padding: 0 0 20px;
+  font: 400 15px/26px var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.who-name {
+  display: block;
+  height: 30px;
+  padding: 0 12px 0 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--ink-rgb) / .4);
+  font: 400 17px/30px var(--font-name);
+  font-variation-settings: 'BLED' 0, 'SCAN' -24;
+  letter-spacing: .04em;
+  /* The dot matrix is at its clearest in capitals, as in the name at the top of the page. */
+  text-transform: uppercase;
+  white-space: pre;
+  text-align: left;
+  transition: color .25s ease;
+}
+
+/* Before a name has been said it is only its shape, in the field's characters, like a line of the poem. As it
+   is said it comes up a little from below. */
+.who-name.unsaid {
+  color: rgb(var(--ink-rgb) / .12);
+  font: 400 15px/30px var(--font-mono);
+  letter-spacing: 0;
+  pointer-events: none;
+}
+
+.who-name.rising {
+  animation: name-rise .5s var(--out) backwards;
+}
+
+@keyframes name-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.who-name:not(.on):hover,
+.who-name:not(.on):focus-visible,
+.who-name.chosen:not(.on) {
+  color: var(--ink);
+}
+
+.who-name:focus-visible {
+  outline: 1px solid rgb(var(--ink-rgb) / .5);
+  outline-offset: 2px;
+}
+
+/* Connected: the name strikes like a lamp, twice, and then holds its colour. */
+.who-name.on {
+  color: var(--own, var(--ink));
+}
+
+.who-name.struck {
+  animation: power-on .5s steps(1) both;
+}
+
+
+@keyframes power-on {
+  0% { opacity: .9; }
+  10% { opacity: .1; }
+  28% { opacity: .8; }
+  38% { opacity: .2; }
+  54% { opacity: 1; }
+  66% { opacity: .55; }
+  78%, 100% { opacity: 1; }
+}
+
+.who-name[data-app='claude'] { --own: #d97757; }
+.who-name[data-app='grok'] { --own: #f2f1ee; }
+.who-name[data-app='hermes'] { --own: #3a48ff; }
+.who-name[data-app='kimi'] { --own: #3c7df2; }
+.who-name[data-app='zcode'] { --own: #8669ff; }
+
+/* GPT's own colour is white, so it is chromatic silver; Antigravity is the star's run of colours, kept restrained. */
+.who-name.on[data-app='gpt'],
+.who-name.on[data-app='ag'] {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.who-name.on[data-app='gpt'] {
+  background-image: linear-gradient(90deg, #fff, #cfcfcf 28%, #8e8e8e 50%, #f4f4f4 72%, #c4c4c4);
+}
+
+.who-name.on[data-app='ag'] {
+  background-image: linear-gradient(90deg, #19c8ff, #2b6bff 20%, #7a3cff 40%, #ff2d75 60%, #ff5a1f 80%, #ffd400);
+}
+
+/* Once the plate has opened, the leave may reach up over the poem. */
+.fold-y.open > * {
+  overflow: visible;
+}
+
+/* ---- the way into the panel: a raised dark key under the names, drawn by gate.js. Until something is
+   connected it is sunk and does not answer. */
+.enter {
+  display: block;
+  width: 112px;
+  height: 24px;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  transition: transform .12s ease;
+}
+
+.enter canvas {
+  display: block;
+  width: 112px;
+  height: 24px;
+}
+
+.enter:disabled {
+  cursor: default;
+}
+
+.enter:not(:disabled):active {
+  transform: scale(.975);
+}
+
+.enter:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 3px;
+}

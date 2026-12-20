@@ -1,0 +1,83 @@
+// A stand-in for the page, with just as much of a document as the first run's sheet uses: elements that hold
+// children, classes, attributes and listeners. Nothing is laid out or drawn.
+
+class Node {
+  constructor(tag, owner) {
+    Object.assign(this, { tagName: tag, owner, parent: null, children: [], textContent: '', hidden: false, disabled: false, offsetHeight: 0, clientHeight: 0 });
+    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), style: { setProperty() {} } });
+  }
+
+  get className() { return [...this.classes].join(' '); }
+
+  set className(value) { this.classes = new Set(String(value).split(/\s+/).filter(Boolean)); }
+
+  get classList() {
+    const classes = this.classes;
+    return {
+      contains: (name) => classes.has(name),
+      add: (name) => { classes.add(name); },
+      remove: (name) => { classes.delete(name); },
+      toggle: (name, on = !classes.has(name)) => (on ? classes.add(name) : classes.delete(name)),
+    };
+  }
+
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+
+  removeAttribute(name) { this.attributes.delete(name); }
+
+  append(...nodes) {
+    for (const node of nodes) {
+      if (node.parent) node.parent.children = node.parent.children.filter((child) => child !== node);
+      node.parent = this;
+      this.children = [...this.children, node];
+    }
+  }
+
+  replaceChildren(...nodes) {
+    for (const child of this.children) child.parent = null;
+    this.children = [];
+    this.append(...nodes);
+  }
+
+  addEventListener(type, listener) { this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]); }
+
+  /** A press, as the page would have it: a control that is disabled does not answer. */
+  click() {
+    if (!this.disabled) for (const listener of this.listeners.get('click') ?? []) listener({ target: this });
+  }
+
+  contains(node) {
+    for (let at = node; at; at = at.parent) if (at === this) return true;
+    return false;
+  }
+
+  get isConnected() { return this.owner.body.contains(this); }
+
+  focus() { this.owner.activeElement = this; }
+
+  /** The first element under this one that a selector names: steps of `tag`, `.class` or `.class[name=value]`, each under the one before. */
+  querySelector(selector) {
+    const under = (node) => node.children.flatMap((child) => [child, ...under(child)]);
+    const fits = (step) => {
+      const [, tag, name, attribute, value] = /^([\w-]+)?(?:\.([\w-]+))?(?:\[([\w-]+)=([\w-]+)\])?$/.exec(step);
+      return (node) => (!tag || node.tagName === tag) && (!name || node.classes.has(name)) && (!attribute || node.getAttribute(attribute) === value);
+    };
+    const found = selector.split(' ').reduce((within, step) => within.flatMap((node) => under(node).filter(fits(step))), [this]);
+    return found[0] ?? null;
+  }
+}
+
+/** A document to stand the sheet in: `body` is what is on the page. */
+export function page() {
+  const made = { activeElement: null };
+  made.createElement = (tag) => {
+    const node = new Node(tag, made);
+    // Markup written in the code base becomes one element; what it draws is of no matter here.
+    if (tag === 'template') Object.defineProperty(node, 'innerHTML', { set() { node.content = { firstElementChild: new Node('svg', made) }; } });
+    return node;
+  };
+  made.body = new Node('body', made);
+  return made;
+}

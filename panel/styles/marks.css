@@ -1,5 +1,6 @@
 /* The apps' marks and the small figures that stand for them beside a reply.
-   The mark images belong to their owners and are not kept in the repository: see the README. */
+   The mark images belong to their owners and are here only to name the apps: see the README. Ours are in
+   app-marks/. Where the user put one of their own into marks/, scripts/own-marks.js names it in --own-<app>. */
 @property --ga {
   syntax: '<angle>';
   inherits: false;
@@ -13,30 +14,30 @@
 }
 
 .m-claude {
-  --mask: url(../marks/claude.png);
+  --mask: var(--own-claude, url(../app-marks/claude.png));
 }
 
 .m-gpt {
-  --mask: url(../marks/gpt.png);
+  --mask: var(--own-gpt, url(../app-marks/gpt.png));
 }
 
 .m-kimi {
-  --mask: url(../marks/kimi.png);
+  --mask: var(--own-kimi, url(../app-marks/kimi.png));
   --mask-size: 92%;
 }
 
 .m-ag {
-  --mask: url(../marks/ag.png);
+  --mask: var(--own-ag, url(../app-marks/ag.png));
   --mask-size: 90%;
 }
 
 .m-zcode {
-  --mask: url(../marks/zcode.png);
+  --mask: var(--own-zcode, url(../app-marks/zcode.png));
   --mask-size: 86%;
 }
 
 .m-hermes {
-  --mask: url(../marks/hermes-girl.png);
+  --mask: var(--own-hermes, url(../app-marks/hermes-girl.png));
   --mask-size: 104%;
 }
 

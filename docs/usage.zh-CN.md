@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Claude | 5 小时、每周 | Claude 桌面版保存的用量历史，可能滞后一天以上，也没有重置时间。命令行版 Claude Code 可以通过状态栏提供更新的数字和重置时间。 | 否 |
 | GPT | 5 小时、每周 | Codex 写入本地会话日志的额度信息，以最近一次回复时为准。 | 否 |
-| Antigravity | 5 小时、每周 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具。 | 是，仅在你允许后查询，最多每十分钟一次 |
+| Antigravity | 5 小时、每周 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具。 | 是，仅在你允许后查询：面板每次启动时一次，之后最多每十分钟一次 |
 
 读取 Claude 和 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 使用的登录信息，Agent Inbox 也接触不到。Claude 和 GPT 的数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Kimi、ZCode、Hermes 和 Grok 暂不支持。
 

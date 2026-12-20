@@ -43,6 +43,45 @@ def allowing(prefs, app):
     return {**prefs, "usage_allowed": [*names, feeds.NAMES[app]] if feeds.NAMES[app] not in names else names}
 
 
+def choosing(prefs, app, on, asking):
+    """`prefs` with one app, given by its place in feeds.NAMES, connected or not, and with or without leave to ask its vendor.
+
+    Every other app and every other setting stays as `prefs` has it. Leave to ask is only ever kept with a connection.
+    """
+    mine = feeds.NAMES[app]
+    visible = [name for name, there in zip(feeds.NAMES, connected(prefs)) if (on if name == mine else there)]
+    leave = [name for name, may in zip(feeds.NAMES, allowed(prefs)) if (on and asking if name == mine else may and name in visible)]
+    return {**prefs, "visible": visible, "usage_allowed": leave}
+
+
+def written(path):
+    """What the settings' file holds, as it is written, or None where there is no file.
+
+    A file that is there and cannot be read is an error here and never counts as empty: nothing may be written
+    over settings that were not read.
+    """
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def parsed(text):
+    """The settings in what a file holds. A file that holds none, such as one that is only half written, is a ValueError."""
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("not a set of settings")
+    return data
+
+
+def settings_in(text):
+    """The settings in what a file holds. Where it holds none they are empty, as they are when the panel starts on such a file."""
+    try:
+        return parsed(text)
+    except ValueError:
+        return {}
+
+
 def page_settings(prefs):
     """Saved settings in the shape the page uses."""
     sound, tones, volume = alerts.read_options(prefs)
@@ -60,24 +99,31 @@ def page_settings(prefs):
     }
 
 
-def _tones(saved, given):
-    """The tone of each app after the page sent `given`.
+def shown(prefs):
+    """What of the settings the page shows. When it changes, whoever changed it, the page is handed a new snapshot."""
+    return page_settings(prefs), allowed(prefs)
 
-    The page keeps only the tones the user chose, and shows an app's own sound for the rest. So an app it no
-    longer names goes back to its own sound: that is how "reset sounds" arrives. A tone that makes no sense
-    leaves the saved one.
+
+def _tones(saved, given):
+    """The tone of each app after the page sent `given`, which names only the apps whose tone was changed.
+
+    None gives an app its own sound back: that is how "reset sounds" arrives. A tone that makes no sense leaves
+    the saved one.
     """
     own = dict(zip(IDS, alerts.DEFAULT_TONES))
 
     def tone(name):
-        if name not in given:
+        if name in given and given[name] is None:
             return own[name]
-        return given[name] if isinstance(given[name], str) and given[name] in alerts.TONE_NAMES else saved[name]
+        return given[name] if isinstance(given.get(name), str) and given[name] in alerts.TONE_NAMES else saved[name]
     return {name: tone(name) for name in saved}
 
 
 def merged(prefs, settings):
-    """`prefs` with the page's settings taken over. The page is not trusted: a value that makes no sense is left out."""
+    """`prefs` with what the page changed taken over. What `settings` does not name stays as it is.
+
+    The page is not trusted: a value that makes no sense is left out.
+    """
     if not isinstance(settings, dict):
         raise ValueError("not a set of settings")
     now = page_settings(prefs)

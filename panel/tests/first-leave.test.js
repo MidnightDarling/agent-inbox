@@ -1,0 +1,116 @@
+// The leave of one app, mounted on a stand-in page and joined to the decisions as the first run joins them:
+// what its vendor line shows, and what its key sends, when the window answers late.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { mountLeave } from '../first/leave.js';
+import { TEXTS } from '../first/strings.js';
+import { deciding } from '../first/who.js';
+import { page } from './standin.js';
+
+const kept = (connected, asking, saved = true) => ({ connected, asking, saved });
+const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+/** Antigravity's leave on the page, with a window whose answers the test gives one by one. */
+function sheetOf(t, app) {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const [root, within] = [document.createElement('div'), document.createElement('div')];
+  document.body.append(within);
+  within.append(root);
+  const asked = [];
+  const ask = (action) => (...values) => new Promise((answer) => { asked.push({ action, values, answer }); });
+  const state = { app: { id: 'ag', label: 'Antigravity', usage: 'asks', ...app } };
+  const open = () => leave.show(state.app, 0, null);
+  const acts = deciding({
+    host: { connect: ask('connect'), allow: ask('allow') },
+    get: () => state.app,
+    set: (id, fields) => { state.app = { ...state.app, ...fields }; },
+    choose: (id) => (id === null ? leave.hide() : open()),
+    struck: () => {},
+    refused: open,
+  });
+  const leave = mountLeave(root, within, { text: TEXTS.en, connect: acts.connect, disconnect: acts.disconnect, allow: acts.allow });
+  const line = () => root.querySelector('.ck[role=switch]');
+  const shows = () => [line().getAttribute('aria-checked'), line().disabled];
+  return { asked, acts, leave, open, line, shows, key: () => root.querySelector('.leave-foot button') };
+}
+
+test('a vendor line switched on shows it at once, and stays on when the window kept it', async (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  sheet.open();
+  assert.deepEqual(sheet.shows(), ['false', false]);
+  sheet.line().click();
+  assert.deepEqual(sheet.shows(), ['true', true]);
+  sheet.asked[0].answer(kept(true, true));
+  await sheet.acts.idle();
+  assert.deepEqual(sheet.shows(), ['true', true]);
+});
+
+test('a sheet put away and opened again while its switch is being saved shows what was kept', async (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  sheet.open();
+  sheet.line().click();
+  sheet.leave.hide();
+  sheet.open();
+  assert.deepEqual(sheet.shows(), ['false', false], 'not yet kept, the line is as the page last knew it');
+  sheet.asked[0].answer(kept(true, true));
+  await sheet.acts.idle();
+  assert.deepEqual(sheet.shows(), ['true', true], 'the same connection, and the leave still stands');
+});
+
+test('leave given to a connection that was ended since is not shown on the sheet for the next one, nor sent with it', async (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  sheet.open();
+  sheet.line().click();
+  sheet.key().click();
+  sheet.open();
+  assert.equal(sheet.key().textContent, TEXTS.en.connect);
+  sheet.asked[0].answer(kept(true, true));
+  await settled();
+  sheet.asked[1].answer(kept(false, false));
+  await sheet.acts.idle();
+  assert.deepEqual(sheet.shows(), ['false', false], 'the line is off and can still be switched');
+  sheet.key().click();
+  assert.deepEqual(sheet.asked.map((call) => [call.action, ...call.values]),
+    [['allow', 'ag'], ['connect', 'ag', false, false], ['connect', 'ag', true, false]], 'connecting again asks for no leave that was not chosen for it');
+});
+
+test('a switch pressed again on the sheet opened anew is the one whose answer counts', async (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  sheet.open();
+  sheet.line().click();
+  sheet.leave.hide();
+  sheet.open();
+  sheet.line().click();
+  sheet.asked[0].answer(kept(true, true));
+  await settled();
+  assert.deepEqual(sheet.shows(), ['true', true]);
+  sheet.asked[1].answer(kept(true, false, false));
+  await sheet.acts.idle();
+  assert.deepEqual(sheet.shows(), ['false', false], 'the newer answer says it was not kept');
+});
+
+test('a switch the window could not keep goes off again on the sheet it was pressed in', async (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  sheet.open();
+  sheet.line().click();
+  sheet.asked[0].answer(false);
+  await sheet.acts.idle();
+  assert.deepEqual(sheet.shows(), ['false', false]);
+});
+
+test('a sheet that is put away gives the focus it held back to the name it was opened from, and takes none that it did not hold', (t) => {
+  const sheet = sheetOf(t, { connected: true, asking: false });
+  const [name, elsewhere] = [document.createElement('button'), document.createElement('button')];
+  document.body.append(name, elsewhere);
+  sheet.leave.show({ id: 'ag', label: 'Antigravity', usage: 'asks', connected: true, asking: false }, 0, name);
+  assert.equal(document.activeElement, sheet.key(), 'opened, its key has the focus');
+  sheet.leave.hide();
+  assert.equal(document.activeElement, name);
+  sheet.leave.show({ id: 'ag', label: 'Antigravity', usage: 'asks', connected: true, asking: false }, 0, name);
+  elsewhere.focus();
+  sheet.leave.hide();
+  assert.equal(document.activeElement, elsewhere, 'a press somewhere else keeps the focus where it went');
+});

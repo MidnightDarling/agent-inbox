@@ -1,13 +1,14 @@
 // Where the panel starts: get the state, bring each part to life, and redraw every part
 // whenever the state changes.
 
-import { adopt, records } from './data/adopt.js';
 import { arrival, snapshot } from './data/mock.js';
-import { firstState, pendingReads } from './data/source.js';
+import { firstState } from './data/source.js';
+import { inStep } from './data/step.js';
 import { enter, mountFrame } from './frame.js';
 import { host, hosted, keepFitted, ready, watchVisibility } from './host.js';
 import { receive } from './model/inbox.js';
 import { mountNav } from './nav.js';
+import { useOwnMarks } from './own-marks.js';
 import { mountRail } from './rail.js';
 import { createStore, withSettings } from './store.js';
 import { stringsFor } from './strings.js';
@@ -17,8 +18,6 @@ import { mountUsage } from './views/usage.js';
 
 /** Seconds between two replies of the demonstration. */
 const DEMO_PACE = 9;
-/** How long, in ms, the settings rest before they are saved, so a dragged level is saved once. */
-const SAVE_REST = 250;
 
 const now = () => Date.now() / 1000;
 const options = new URLSearchParams(location.search);
@@ -38,39 +37,6 @@ function demonstrate(store) {
 // the panel is ready for it is kept, so it is not lost.
 let waiting = null;
 window.agentInbox = { receive: (raw) => { waiting = raw; } };
-
-/**
- * Keep the window's records in step with what is done on the page (replies read here, settings
- * changed), and take over the snapshots it hands over. `whole` is false while the settings
- * are still to come, because the first snapshot could not be had.
- */
-function keep(store, whole) {
-  let resting = 0;
-  let complete = whole;
-  const reads = pendingReads();
-  store.subscribe((state, before) => {
-    if (state.replies !== before.replies) {
-      const unread = new Set(before.replies.filter((reply) => reply.unread).map((reply) => reply.id));
-      for (const reply of state.replies) {
-        if (reply.unread || !unread.has(reply.id)) continue;
-        reads.add(reply.id);
-        host.read(reply.id);
-      }
-    }
-    if (complete && state.settings !== before.settings) {
-      clearTimeout(resting);
-      resting = setTimeout(() => host.save(store.get().settings), SAVE_REST);
-    }
-  });
-  const receive = (raw) => store.set((state) => {
-    // What is being done on the page (an open reply, a setting being changed) is left alone.
-    const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
-    complete = true;
-    return { ...next, replies: reads.over(next.replies) };
-  });
-  window.agentInbox = { receive };
-  if (waiting) receive(waiting);
-}
 
 async function start() {
   if (hosted()) document.documentElement.dataset.host = 'window';
@@ -93,7 +59,13 @@ async function start() {
   };
   store.subscribe(draw);
   draw(store.get(), null);
-  if (live) keep(store, whole);
+  if (live) {
+    const receive = inStep(store, host, whole);
+    window.agentInbox = { receive };
+    if (waiting) receive(waiting);
+  }
+  // Looked for once, when the panel starts. A mark of the user's own shows as soon as it is found.
+  useOwnMarks(document.documentElement.style, new URL('../marks/', import.meta.url));
   keepFitted(document.getElementById('stage'));
   let entered = false;
   watchVisibility(() => {

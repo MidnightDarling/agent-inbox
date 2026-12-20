@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-motion="calm">
+<head>
+<meta charset="utf-8">
+<title>Howlbox</title>
+<link rel="stylesheet" href="../styles/fonts.css">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/shell.css">
+<link rel="stylesheet" href="../styles/rail.css">
+<link rel="stylesheet" href="../styles/marks.css">
+<link rel="stylesheet" href="../styles/setup.css">
+<link rel="stylesheet" href="../styles/motion.css">
+<link rel="stylesheet" href="../styles/motion-rich.css">
+<link rel="stylesheet" href="first.css">
+<link rel="stylesheet" href="who.css">
+<link rel="stylesheet" href="leave.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<div class="dock">
+  <span class="perch" aria-hidden="true"><svg width="42" height="28" viewBox="0 0 12 8" shape-rendering="crispEdges">
+    <g class="pg">
+      <path class="cb" d="M2 0h8v2h2v2h-2v2H2V4H0V2h2z"/>
+      <path class="ch" d="M2 0h8v1H2z"/>
+      <path class="cl la" d="M2 6h1v2H2zM7 6h1v2H7z"/>
+      <path class="cl lb" d="M4 6h1v2H4zM9 6h1v2H9z"/>
+      <rect class="ce" x="3" y="1" width="1" height="1"/>
+      <rect class="ce" x="8" y="1" width="1" height="1"/>
+    </g>
+  </svg></span>
+  <main class="plate" id="plate">
+    <pre class="field" id="field" aria-hidden="true"></pre>
+    <header class="rail pywebview-drag-region"><div class="wm" id="mark"></div></header>
+    <section class="poem" id="poem" tabindex="-1"><article class="lines" id="lines"></article></section>
+    <section class="fold-y shut" id="unfold" inert>
+      <div>
+        <div class="lineup" id="lineup">
+          <div class="who" id="who" role="group"></div>
+          <button type="button" class="enter" id="enter" disabled></button>
+          <div class="leave" id="leave" role="dialog" hidden></div>
+        </div>
+      </div>
+    </section>
+    <footer class="caption"><span id="by"></span><button type="button" class="way" id="way"></button></footer>
+  </main>
+</div>
+</body>
+</html>

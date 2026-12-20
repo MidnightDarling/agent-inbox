@@ -48,19 +48,31 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 
 ### macOS
 
-The new panel, drawn in black. You need [Python 3.14](https://www.python.org/downloads/macos/). Tested on macOS 26 on Apple silicon.
+The new panel, drawn in black, as an app of its own: `Howlbox.app`, in a disk image that you open to drag the app onto Applications. The app carries everything it needs, so the Mac it runs on needs no Python. Tested on macOS 26 on Apple silicon.
+
+Howlbox has not published a release yet, so there is nothing to download. Until there is, build the disk image yourself. That takes git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
 
 ```bash
 git clone https://github.com/MidnightDarling/agent-inbox.git
-cd agent-inbox/panel
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
+cd agent-inbox
+python3.14 -m venv panel/.venv
+panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
+panel/.venv/bin/python -B build_macos.py
 ```
 
-To look around first, add `--mock` to the last line. It shows made-up data and reads none of yours.
+This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-0.7.5-arm64.dmg`, and checks both. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
 
-It is still young: there is no packaged installer and no menu bar icon yet, so putting the panel away ends the program.
+**The first open.** A window of its own recites [`HOWL.md`](HOWL.md), the poem that gave Howlbox its name, and then names the apps that have records on this computer, one under the other. Press a name to see what connecting it would read, and connect the ones you want; nothing is read from an app before that. A small key under the names leads into the panel, which takes its place in the top right corner of the screen. You can also leave without connecting anything: the panel then opens on its setup view, where apps are ticked. From the second open on, a piece of text art wakes first.
+
+**If macOS stops it.** The app is not signed with an Apple developer certificate. A copy you built yourself opens at once. A copy that reached you over the internet is stopped the first time, with a notice that Apple could not check it and the two choices Done and Move to Trash. Choose Done, open System Settings, go to Privacy & Security, scroll down to Security and click Open Anyway. macOS asks once more, and for your password. From then on it opens like any other app. These are Apple's own steps: [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac). Take them only for a copy that came from someone you trust.
+
+To look around first, open the app with made-up data. It reads none of yours:
+
+```bash
+open dist/Howlbox.app --args --mock
+```
+
+It is still young. There is no menu bar icon yet, so putting the panel away ends the program. Running the panel from source, and all its options, are in the [notes on the new panel](panel/README.md).
 
 ### Windows
 

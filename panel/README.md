@@ -4,7 +4,7 @@ Agent Inbox's own front-end: the panel drawn with web technology and shown by th
 
 It replaces an earlier experiment, no longer in the repository, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
 
-It shows the real records, through the project's own readers (`service.py`). An app is read only once it is ticked in the setup view; with none ticked, nothing is read.
+It shows the real records, through the project's own readers (`service.py`). An app is read only once the user has connected it, on the first run or in the setup view; with none connected, nothing is read.
 
 ## Quick start
 
@@ -17,8 +17,6 @@ python3 -m venv .venv
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
 ```
-
-The app marks belong to their owners and are not kept in the repository. Put them into `marks/` yourself, one PNG for each app: `claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png` and `hermes-girl.png`. Each is used as a mask, so what counts is its shape on a transparent ground.
 
 Run it:
 
@@ -34,6 +32,8 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
+On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](#the-app-for-macos).
+
 ## Options
 
 | Option | What it does |
@@ -44,11 +44,13 @@ py -3.14 -m venv .venv
 | `--language=CODE` | With `--mock`: the made-up data in `zh-CN` (as without it), `en` or `de` |
 | `--data=FOLDER` | Keep the history and settings in FOLDER, to try the panel without touching the real ones |
 | `--rich` | Start with the rich motion setting |
-| `--no-wake` | Go straight to the panel, without the wake screen |
+| `--no-wake` | Go straight to the panel, without the wake screen and without the first run |
+| `--first` | Begin with the first run again. With `--mock` every app is offered and nothing is saved |
 | `--left` | Place the window at the left of the screen |
 
 ## What works
 
+- **First run**: the first time the panel is opened, HOWL is recited, and then the apps found on this computer stand under it to be connected, one by one. See [First run](#first-run).
 - **Wake screen**: when the program opens, a piece of text art wakes in a window of its own, rests, and gives way to the panel. One click skips it, and setup can switch it off. See [Wake screen](#wake-screen).
 - **Hall**: every piece of the gallery along one dark corridor, to be walked and woken again. The figure on top of the panel leads there, and so does setup. See [Hall](#hall).
 - **Header rail**: the second word of the name is a drum (INBOX / USAGE / SETUP) that shows its neighbours under the pointer and rolls on a click, the wheel or the arrow keys. The window controls are three lights (keep on top, compact, put away) that grow into keys under the pointer.
@@ -56,6 +58,36 @@ py -3.14 -m venv .venv
 - **Usage**: one card per app with the first window as a large figure over a tick ruler, the other windows as pills, a warning chip when a window will run out before it resets, and wells for this week and the reset times.
 - **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, wake screen, sound and volume, which apps are shown, and each app's sound.
 - **Window**: no frame, see-through, on top, does not take the keyboard, follows the panel's height, dragged by the bare header.
+
+## The app for macOS
+
+`build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
+
+- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
+- **The marks** of the other apps, in `app-marks/`, go in with the rest, so the app bar and setup show each app as they do from source. A mark of your own (see `marks/` under [Files](#files)) works from source only: the app is sealed, and nothing can be put into it.
+- **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
+- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
+- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
+- **Not signed.** The app is sealed so that macOS can tell when it was changed, but it is signed by nobody, and macOS stops a downloaded copy at its first open. Signing and notarising need a paid Apple developer account.
+- **Which Macs.** Without an option the app is for the kind of Mac it is built on; one for Apple silicon alone asks for macOS 11 or later. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
+- **Its data** is where the panel's data has always been, `~/Library/Application Support/AgentInbox`.
+
+## First run
+
+Before the panel has ever been shown, a window of its own recites [`HOWL.md`](../HOWL.md), the poem by Claude Opus 4.6 that gave Howlbox its name. The words are read from that file as they stand; the page holds none of them. Each line is there first as its own shape, in the characters of the field behind the page, and becomes its words a character at a time, at about the pace of speech (a little over two minutes in all). The stanza being said is lit; what was said stays, dimmer.
+
+| Key | What it does |
+|-----|--------------|
+| `Space`, `Enter`, `↓`, `→`, the wheel or a click | Finish the stanza being said and start the next |
+| `Esc`, or the line at the bottom right | Go past the poem |
+
+Then the page opens further down. The apps that have records on this computer are named under the poem's signature, one under the other, in the name's own dot-matrix typeface, and come up from below, said the way the poem's lines were: Claude Code, ChatGPT and Antigravity first, then Grok and Hermes, then Kimi and Zcode. An app with no records here is not named. To know which apps to name, the program only asks whether each one's records are there; it opens none of them (`tests/test_first.py`).
+
+Pressing a name opens its leave, a sheet beside it. The leave says, line by line, what connecting that app reads: the replies it leaves on this computer, and its usage where it records any here. Where an app's usage has to be asked of its vendor's own tool (Antigravity), that is a line of its own, off until it is switched on, and offered only where the tool is on this computer. The key there connects the app, and that press is the leave to read it: the name strikes like a lamp and takes its app's own colour. A connected app's leave has the key that disconnects it. Each such choice is written at once, the connection and its vendor line together, into the settings as their file holds them at that moment, and it changes only that one app there, so the first run does not write an old copy of the settings over what another panel on the same folder decided meanwhile. Panels that do this at the same moment take turns (see [Settings](#settings)); one that has waited too long changes nothing, answers that it could not save, and the page opens that app's leave again. A file that cannot be read just then is left as it is. The page then shows what was kept, not what was pressed; where the two differ, the app's leave opens again. When the page is left, the panel that follows goes by the settings as their file holds them then. If they cannot be read at that moment it keeps the settings it had but asks no vendor until it could read them: leave to ask may have been taken back meanwhile. Under the names is the key that leads into the panel, once something is connected: a small raised dark key whose label is a grid of dots, one word set out dot for dot in letters of five by seven. Under the pointer the dots make way and the field's characters rain through in a circle around it; a press floods the key with rain, the page's whole name is decoded letter by letter, and the panel follows. In the default motion the rain stops a moment after the pointer does; in the rich setting it goes on while the pointer is there. It draws only while it rains or a press is being played out. The line at the bottom right leaves without connecting.
+
+Once the poem has been said it can be scrolled back through, with the keyboard too. The page is shown once: leaving it, connected or not, is noted in a file of its own beside the settings (`first-run-seen.txt`); the settings themselves are left alone, because another panel may have changed them meanwhile. And from the next start on the wake screen is back. The first run takes the wake screen's place on that one start. Someone who already uses the panel sees it once too, with the apps they had connected already lit.
+
+Nothing moves once the page is at rest. In the rich setting the light on the field drifts; where the system asks for reduced motion the whole poem is simply there, with the apps under it.
 
 ## Wake screen
 
@@ -104,6 +136,19 @@ The panel steps aside for the hall and is back when you leave it. Pieces hang on
 
 Nothing moves in the hall once a piece has come to rest.
 
+## Settings
+
+The settings are one file in the data folder, `panel.json`, beside the old panel's `settings.json`, which is read once and never written. More than one panel can be open on the same folder, so no panel writes a copy it read earlier:
+
+- Every write (the setup view, keeping the window on top, letting an app ask its vendor, the first run) reads the file as it is at that moment, decides only what it is about, and writes the file whole, with the default for any setting the file did not have yet. An app that one panel disconnected is not connected again, or allowed to ask its vendor again, by what another one writes.
+- The page sends only the settings that were changed on it, and is answered with all of them as they are kept now, which it then shows. A change that could not be kept goes back on the page and is not sent again by itself.
+- The lock on an empty file, `panel.lock`, is held from the reading to the writing, so that panels take turns. A panel waits for it for one second at most. If it still cannot be had, nothing is written and the change counts as one that could not be kept: written without the lock, it could be lost under what the other panel is just writing, or undo it. Only in a folder that knows no locks at all, as on some network disks, is that noted in `panel.log` and the write made without one; the file is then looked at once more just before it is written, and read again if it has changed; there, two panels that change the settings at the very same moment are not kept apart.
+- A file that is there and cannot be read is left as it is, and the write fails.
+
+A panel that is already running follows what another one wrote. It reads the file at the start of every look at the records, about every 2.5 seconds, again before a vendor is asked, and whenever the page is handed a snapshot. From its next look on, an app that was disconnected elsewhere is no longer read, and its vendor no longer asked. If the file cannot be read just then, or is only half written, the panel goes on reading and showing what the last known settings say, but asks no vendor, because the leave may have been taken back meanwhile; figures that have to be asked for are left out until the file could be read again. The kind of error is noted in `panel.log` when it first happens. (Panels always put a whole file in place; a half-written one comes from elsewhere, such as an editor. A setting changed on the panel while the file holds no settings is written over it, with the default for everything else.)
+
+The page is handed a new snapshot when any setting it shows has changed, and takes the settings from it. A setting that is just being changed on the page, or is on its way to being saved, stays as it is there. Every set of settings the service gives the page has a number (`revision`) that goes up with each change, because a snapshot made before a save can arrive after the save's answer: the page leaves out a set older than the one it has. The window of a running panel does not follow another panel's choice to stay on top or not; it goes by that at its next start.
+
 ## Motion
 
 Economy is the default: nothing moves while the panel is idle. Motion answers an event (a reply arrives, the pointer, a switch) and stops. Rich adds what keeps moving; all of it lives in `styles/motion-rich.css`, scoped to that setting. Everything holds while the panel is not on screen, and the system's "reduce motion" setting turns all motion off. `tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
@@ -125,16 +170,21 @@ The existing Qt panel uses about 61 MB.
 - `scripts/model/`: what each view shows, worked out from the state as pure functions.
 - `scripts/views/`, `rail.js`, `nav.js`, `frame.js`: the parts on the page.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
+- `packaged.py`: how the app for macOS starts the panel, and its `--self-check`.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.
+- `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the list of apps, `leave.js` what connecting one reads, `gate.js` the key that leads into the panel and `dots.js` the letters on it.
 - `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
 - `panel_wake.py`: the wake screen's window. `wake/`: its page; `score.js` decides when each character appears, `draw.js` draws it, `play.js` plays the piece.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
+- `panel_keeping.py`: keeping them in `panel.json`; `panel_lock.py`: the lock held meanwhile. See [Settings](#settings).
 - `panel_links.py`: opening a reply's conversation in its own app.
 - `panel_shapes.py`: records in the shapes the page draws. `panel_asking.py`: usage that a vendor's own tool has to be asked for, only after the user allowed it.
-- `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged, and keeps the panel's settings in `panel.json` beside the old panel's `settings.json`, which it reads once and never writes.
-- `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
+- `service.py`: the link to the real records. It reuses the project's readers, reply store, read-state checks, sounds and usage figures unchanged.
+- `scripts/data/adopt.js`: checks what the window hands over before the page uses it. `scripts/data/step.js`: keeps the page and the window in step; `scripts/data/keeping.js`: sends back the settings that were changed, and takes in what another panel changed.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
+- `app-marks/`: the small mark of each app, one PNG each, used as a mask, so what counts is its shape on a transparent ground. They belong to their makers and are here only to name the apps; [CONTRIBUTING.md](../CONTRIBUTING.md#product-rules) says what they may and may not be used for.
+- `marks/`: yours, and not in the repository. A PNG you put there under the name ours has (`claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png`, `hermes-girl.png`) takes the place of ours for that app (`scripts/own-marks.js`). Git passes over the folder, so no upgrade writes over what you put there.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
 
 ## Tests
@@ -162,6 +212,7 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 ## Not done yet
 
 - Real data is connected for the seven apps of the existing readers, Grok and its bots' heads among them, for marking read, opening a conversation, sounds, the usage of Claude, of GPT (Codex) and of Antigravity, and the settings. Antigravity keeps no usage on disk: once the user switches it on in the usage view, the panel asks Google's own `agy` tool (`agy usage --json`), at most every ten minutes. Still missing: the names of Hermes agents, usage for Kimi and ZCode (they need the user's own key), start at login (the line is left out), and showing a source that cannot be read. The refresh key in the usage view still changes only what the page holds. Leave to ask a vendor ends when its app is disconnected; a switch to take it back while the app stays connected is not built. The time of the last question to a vendor is kept in memory only, so each start of the panel asks once. On Windows a vendor tool that hangs behind a `.cmd` shim may not be stopped by the time limit. A conversation is known by the target the reader stored with each reply; for Claude that can be one id before the desktop app's record of the session is found and another after, and such a conversation shows as two.
+- The first run can only be seen again with `--first`; nothing in the panel leads back to it. With motion reduced, the poem that is simply there is all at the dimmer brightness until the pointer is over it.
 - A menu bar icon: without one nothing can bring the panel back, so "put away" ends the program for now.
 - Clicks on the see-through margin around the panel and focus on launch have not been checked.
 - The Dock picture is always the same: it does not yet dim when nothing is unread, and there is none for Windows.
@@ -169,4 +220,4 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
 - A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.
-- The marks need a home that can be shipped: an app whose mark image is missing is not drawn.
+- The app for macOS is not signed, and nothing builds it automatically yet.

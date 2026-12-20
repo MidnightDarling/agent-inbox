@@ -36,7 +36,8 @@ function reply(raw) {
   };
 }
 
-function settings(raw) {
+/** The settings the window gave, each one that makes no sense at its default. */
+export function settings(raw) {
   const given = record(raw);
   const volume = Number.isInteger(given.volume) && given.volume >= 1 && given.volume <= 100 ? given.volume : DEFAULT_VOLUME;
   return {
@@ -50,6 +51,8 @@ function settings(raw) {
     volume,
     tones: only(given.tones, (tone) => typeof tone === 'string'),
     hidden: only(given.hidden, (off) => typeof off === 'boolean'),
+    // The window numbers the settings it hands over: of two sets, the one with the higher number is the later one.
+    revision: Number.isInteger(given.revision) ? given.revision : 0,
   };
 }
 

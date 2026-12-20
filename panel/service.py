@@ -8,12 +8,9 @@ An app is read only once the user has connected it: an app that is not ticked in
 view is never read at all.
 """
 from contextlib import closing
-import json
 import logging
-import os
 from pathlib import Path
 import sys
-import tempfile
 import threading
 import time
 
@@ -34,14 +31,12 @@ from receipts import Receipts  # noqa: E402
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings  # noqa: E402
+from panel_keeping import Kept  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
 GROK = IDS.index("grok")
-# The panel's own settings. The old panel's file is read once, on the first run, and never written.
-OWN = "panel.json"
-OLD = "settings.json"
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
 # How many replies of one app are handed to the page.
@@ -68,7 +63,12 @@ def _key(value):
     return value
 
 
-class Service:
+def _on(choices):
+    """The apps, by their place in feeds.NAMES, for which a list of yes and no says yes."""
+    return {app for app, on in enumerate(choices) if on}
+
+
+class Service(Kept):
     """The records behind one panel.
 
     `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
@@ -77,11 +77,9 @@ class Service:
     """
 
     def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None):
-        self.folder = Path(folder) if folder else system.data_dir()
-        self.folder.mkdir(parents=True, exist_ok=True)
-        own = self.folder / OWN
-        self._prefs = _load(own) if own.is_file() else _load(self.folder / OLD)
-        self._lock = threading.Lock()
+        folder = Path(folder) if folder else system.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        super().__init__(folder)
         self._errors = {}
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
@@ -93,6 +91,8 @@ class Service:
         self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
+        # When the last look began that could read the settings.
+        self._looked = self.started
         self.stopped = threading.Event()
         self._player = alerts.Player(lambda text: logging.warning("%s", text))
 
@@ -100,21 +100,18 @@ class Service:
         """A connection to the reply store, for the thread that asks for it."""
         return feeds.Store(self.folder / "inbox.sqlite")
 
-    def prefs(self):
-        with self._lock:
-            return dict(self._prefs)
-
     def snapshot(self):
-        """Everything the page shows, for the connected apps only."""
-        prefs = self.prefs()
-        connected = [app for app, on in enumerate(_connected(prefs)) if on]
+        """Everything the page shows, for the connected apps only, by the settings as their file holds them now."""
+        self.follow()
+        prefs, settings = self.for_page(snapshot=True)
+        connected = _on(_connected(prefs))
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
-                    for app in connected]
+                    for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
-        may = {app for app, on in enumerate(_allowed(prefs)) if on}
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may).items() if windows}
+        may = _on(_allowed(prefs))
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -128,7 +125,7 @@ class Service:
             "defaults": {"tones": dict(zip(IDS, alerts.DEFAULT_TONES))},
             # The sounds this program can play; the page offers no others.
             "tones": list(alerts.TONE_NAMES),
-            "settings": page_settings(prefs),
+            "settings": settings,
             "pinned": prefs.get("pinned", True) is not False,
         }
 
@@ -140,17 +137,20 @@ class Service:
                 self._looks = looks
             return self._looks
 
-    def _usages(self, connected, may):
+    def _usages(self, connected):
         """The usage figures of each connected app, by the app's place in feeds.NAMES.
 
-        Figures an app leaves on this computer are read; figures a vendor has to be asked for are only asked for
-        when the user has allowed it for that app (`may`), and then no more often than the asking allows.
+        Figures an app leaves on this computer are read. A vendor is only asked when the user has allowed it for that
+        app, no more often than the asking allows, and by what the settings' file says just before: another panel may
+        have taken the leave back during this look. Where the file cannot be read, no vendor is asked.
         """
         local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
+        prefs, sure = self.follow()
+        may = connected & _on(_connected(prefs)) & _on(_allowed(prefs)) if sure else set()
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
         asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
-                 for app, asking in self._asking.items() if app in connected and app in may}
+                 for app, asking in self._asking.items() if app in may}
         return {**local, **asked}
 
     def _able(self, app):
@@ -158,19 +158,29 @@ class Service:
         tool = self._tools.get(app)
         return tool is None or tool() is not None
 
+    def usage_route(self, name):
+        """How an app's usage is had: "here" from what it leaves on this computer, "asks" through its vendor's own tool where that is here, else None."""
+        app = IDS.index(name)
+        if app in self._figures:
+            return "here"
+        return "asks" if app in self._asking and self._able(app) else None
+
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
 
+        Whether it is connected is what the settings' file says now: another panel may have disconnected it.
         Allowing an app that is allowed already changes nothing, so it cannot bring the next question forward.
         """
         if not isinstance(name, str) or name not in IDS or IDS.index(name) not in self._asking:
             raise ValueError("not an app that asks for its usage")
         app = IDS.index(name)
-        with self._lock:
-            if not _connected(self._prefs)[app] or not self._able(app):
+        able = self._able(app)
+
+        def alter(prefs):
+            if not able or not _connected(prefs)[app]:
                 raise ValueError("not an app that can be allowed now")
-            if not _allowed(self._prefs)[app]:
-                self._keep(allowing(self._prefs, app))
+            return allowing(prefs, app)
+        self.change(alter)
         return True
 
     def read(self, key):
@@ -190,27 +200,13 @@ class Service:
         return True
 
     def save(self, settings):
-        """Keep the page's settings, in the panel's own file."""
-        with self._lock:
-            self._keep(merged(self._prefs, settings))
-        return True
+        """Keep what was changed on the page, and answer the page's settings as they are kept now.
 
-    def remember(self, name, value):
-        """Keep one fact about the window, such as whether it stays on top."""
-        with self._lock:
-            self._keep({**self._prefs, name: value})
-
-    def _keep(self, prefs):
-        """Write the settings, and only then go by them: a write that fails leaves everything as it was."""
-        handle, name = tempfile.mkstemp(dir=self.folder, suffix=".json")
-        try:
-            with os.fdopen(handle, "w", encoding="utf8") as file:
-                json.dump(prefs, file, ensure_ascii=False, indent=1)
-            os.replace(name, self.folder / OWN)
-        except OSError:
-            Path(name).unlink(missing_ok=True)
-            raise
-        self._prefs = prefs
+        `settings` names only what was changed. The rest stays as the settings' file has it, which may no longer be
+        what the page shows; that is why the page is answered.
+        """
+        self.change(lambda prefs: merged(prefs, settings))
+        return self.for_page()[1]
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""
@@ -224,13 +220,18 @@ class Service:
         self._errors.pop((app, step), None)
         return result
 
-    def _reconnect(self, store, connected):
-        """An app connected while the panel runs starts afresh: what it said while it was not read does not flood in as unread."""
+    def _reconnect(self, store, connected, now, sure):
+        """An app connected while the panel runs starts afresh: what it said while it was not read does not flood in as unread.
+
+        Where another panel has begun afresh with it already, after this one's last look, its beginning counts:
+        what the app has said since then is new. A look that could not read the settings (not `sure`) does not count
+        as one, for the app may have been connected by then.
+        """
         for app in connected - (self._was if self._was is not None else connected):
             with store.c:
-                store.c.execute("delete from sync where app=?", (app,))
-            self._since[app] = time.time()
-        self._was = connected
+                store.c.execute("delete from sync where app=? and born<=?", (app, self._looked))
+            self._since[app] = now
+        self._was, self._looked = connected, now if sure else self._looked
 
     def _look(self, store, app, reader, receipts, questions, sync):
         """Look at one app's records. Returns the replies before and after when something changed, else None."""
@@ -246,18 +247,22 @@ class Service:
         return (before, after) if after is not None else None
 
     def scan(self, store, readers, receipts, questions):
-        """Look once at every connected app's records. Returns whether anything the page shows has changed."""
-        prefs = self.prefs()
+        """Look once at every connected app's records. Returns whether any reply or usage figure has changed.
+
+        The settings are read from their file first: another panel may have changed them since the last look.
+        """
+        now = time.time()
+        prefs, sure = self.follow()
         sync = prefs.get("sync_reads", True) is not False
-        connected = {app for app, on in enumerate(_connected(prefs)) if on}
-        self._reconnect(store, connected)
+        connected = _on(_connected(prefs))
+        self._reconnect(store, connected, now, sure)
         changed = False
         for app in sorted(connected):
             lists = self._look(store, app, readers[app], receipts, questions, sync)
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on})
+        figures = self._usages(connected)
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed
@@ -274,14 +279,13 @@ class Service:
         """
         store = self.store()
         sources, receipts, questions = readers(), Receipts(), Questions()
-        shown, due, failure = None, True, None
+        due, failure = True, None
         while not self.stopped.is_set():
             try:
-                now = _connected(self.prefs())
-                due = self.scan(store, sources, receipts, questions) or due or now != shown
+                due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
                 if due:
                     push(self.snapshot())
-                    shown, due = now, False
+                    due = False
                 failure = None
             except Exception as error:
                 if failure != type(error).__name__:
