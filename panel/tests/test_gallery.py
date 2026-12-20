@@ -1,7 +1,10 @@
 """Finding the gallery's pieces and reading them."""
+import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import Mock
 
@@ -43,10 +46,53 @@ class Reading(Folder):
         piece = gallery.gallery(self.own)[0]
         self.assertEqual((piece["epigraph"], piece["note"]), ("one flame", "I drew the dark first."))
 
+    def test_a_folder_that_cannot_be_listed_does_not_cost_the_others(self):
+        self.write(self.own, "a.howl.txt", text())
+        locked = Mock(is_dir=lambda: True, iterdir=Mock(side_effect=PermissionError))
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual([piece["id"] for piece in gallery.gallery(self.own, locked)], ["a"])
+
     def test_frames_and_how_long_each_is_held(self):
         self.write(self.own, "cat.howl.txt", text(body="=== FRAME 1.4s ===\nA\n=== FRAME 300ms ===\nB\n=== FRAME ===\nC"))
         self.assertEqual(gallery.gallery(self.own)[0]["frames"],
                          [{"lines": ["A"], "hold": 1400}, {"lines": ["B"], "hold": 300}, {"lines": ["C"], "hold": None}])
+
+    def test_a_piece_can_say_how_fast_its_frames_go(self):
+        body = "=== FRAME 1s ===\nA\n=== FRAME ===\nB"
+        for fps, hold in (("2", 500), ("0.5", 2000), ("fast", None), ("0", None), ("900", None), ("nan", None)):
+            self.write(self.own, "a.howl.txt", text(body=body, extra=f"# fps: {fps}\n"))
+            self.assertEqual([frame["hold"] for frame in gallery.gallery(self.own)[0]["frames"]], [1000, hold], fps)
+
+    def test_a_frame_left_blank_on_purpose_is_kept(self):
+        self.write(self.own, "blink.howl.txt", text(body="=== FRAME ===\nX\n=== FRAME ===\n   "))
+        self.assertEqual([frame["lines"] for frame in gallery.gallery(self.own)[0]["frames"]], [["X"], []])
+        self.write(self.own, "blink.howl.txt", text(body="=== FRAME ===\n  \n=== FRAME ===\n   "))
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(gallery.gallery(self.own), [])
+
+    def test_a_remark_in_the_header_is_not_part_of_the_art(self):
+        self.write(self.own, "a.howl.txt", "# name: Moon\n# drawn at night\n#\n# author: Gemini\n---\n▓\n")
+        piece = gallery.gallery(self.own)[0]
+        self.assertEqual((piece["title"], piece["author"], piece["frames"][0]["lines"]), ("Moon", "Gemini", ["▓"]))
+
+    def test_a_long_crooked_frame_mark_is_read_in_no_time(self):
+        self.write(self.own, "a.howl.txt", text(body="=== FRAME" + " " * 200_000 + "x"))
+        start = time.monotonic()
+        with self.assertLogs(level="WARNING"):
+            gallery.gallery(self.own)
+        self.assertLess(time.monotonic() - start, 1)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "only where there are named pipes")
+    def test_what_is_not_a_file_is_never_opened(self):
+        os.mkfifo(self.own / "waiting.txt")
+        self.write(self.own, "a.howl.txt", text())
+        found = []
+        threading.Thread(target=lambda: found.extend(self.ids()), daemon=True).start()
+        for _ in range(40):
+            if found:
+                break
+            time.sleep(.05)
+        self.assertEqual(found, ["a"])
 
     def test_the_page_is_told_which_characters_are_wide(self):
         self.write(self.own, "a.howl.txt", text(body="じ✨░じ"))
@@ -81,12 +127,6 @@ class Reading(Folder):
             self.assertEqual(self.ids(), ["good"])
         self.assertEqual(gallery.gallery(self.own / "missing"), [])
 
-    def test_a_folder_that_cannot_be_listed_does_not_cost_the_others(self):
-        self.write(self.own, "a.howl.txt", text())
-        locked = Mock(is_dir=lambda: True, iterdir=Mock(side_effect=PermissionError))
-        with self.assertLogs(level="WARNING"):
-            self.assertEqual([piece["id"] for piece in gallery.gallery(self.own, locked)], ["a"])
-
     def test_grand_pieces_fit(self):
         self.write(self.own, "grand.howl.txt", text(body="\n".join(["█" * 150] * 110)))
         self.assertEqual(self.ids(), ["grand"])
@@ -116,6 +156,15 @@ class Moving(Folder):
         pieces = gallery.gallery(gallery.OWN)
         self.assertEqual(len(pieces), len(list(gallery.OWN.glob("*.howl.txt"))))
         self.assertTrue(all(piece["author"] for piece in pieces))
+
+
+class Added(Folder):
+    def test_where_the_plugin_leaves_pieces_is_where_they_are_looked_for(self):
+        share = {"XDG_DATA_HOME": str(self.own)}
+        self.assertEqual(gallery.added("linux", share), self.own / "Howlbox" / "gallery")
+        (self.own / "howlbox" / "gallery").mkdir(parents=True)
+        self.assertTrue(gallery.added("linux", share).is_dir(), "the plugin's first name for the folder still counts")
+        self.assertEqual(gallery.added("linux", {"XDG_DATA_HOME": "not/whole"}), Path.home() / ".local" / "share" / "Howlbox" / "gallery")
 
 
 if __name__ == "__main__":

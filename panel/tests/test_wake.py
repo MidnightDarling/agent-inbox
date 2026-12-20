@@ -1,7 +1,10 @@
 """Choosing the piece that wakes, sizing its window, and giving way to the panel."""
+import os
 from pathlib import Path
 import sys
+import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -15,6 +18,15 @@ SCREEN = Mock(x=0, y=0, width=1440, height=900)
 
 
 class Turns(unittest.TestCase):
+    def test_the_last_piece_is_kept_in_a_file_of_its_own(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        self.assertIsNone(wake.last(folder))
+        wake.keep(folder, "mond-ü")
+        self.assertEqual(wake.last(folder), "mond-ü")
+        self.assertFalse((folder / "panel.json").exists(), "the settings belong to whoever changes them")
+
     def test_each_start_shows_the_next_piece(self):
         pieces = [{"id": name} for name in "abc"]
         self.assertEqual([wake.after(pieces, last)["id"] for last in (None, "a", "b", "c", "gone")], list("abcaa"))
@@ -84,7 +96,7 @@ class Start(unittest.TestCase):
         window = Mock(evaluate_js=Mock(return_value=600))
         window.events.loaded, window.events.closed = Event(), Event()
         webview = Mock(screens=[SCREEN], settings={}, create_window=Mock(return_value=window))
-        reading = {name: wakes.pop(name, getattr(panel_gallery, name)) for name in ("gallery", "added")}
+        reading = {name: wakes.pop(name, getattr(panel_gallery, name)) for name in ("gallery", "added", "SEARCH")}
         with patch.dict(sys.modules, webview=webview), patch.multiple(wake, **wakes), patch.multiple(panel_gallery, **reading):
             app.create(list(arguments))
             return window, webview
@@ -110,10 +122,31 @@ class Start(unittest.TestCase):
             window.events.loaded.happen()
         window.show.assert_called_once()
 
+    def test_a_gallery_that_does_not_answer_does_not_keep_the_panel_waiting(self):
+        stuck = threading.Event()
+        self.addCleanup(stuck.set)
+        start = time.monotonic()
+        with self.assertLogs(level="WARNING"):
+            window, webview = self.start(SEARCH=.05, open_window=Mock(), gallery=lambda *_: stuck.wait(5))
+        self.assertLess(time.monotonic() - start, 2)
+        with patch.dict(sys.modules, webview=webview):
+            window.events.loaded.happen()
+        window.show.assert_called_once()
+
+    def test_made_up_data_leaves_the_users_own_gallery_alone(self):
+        for named, folders in (({}, [None]), ({panel_gallery.FOLDER: "/tmp/named"}, [Path("/tmp/named")])):
+            asked = []
+            with patch.dict(os.environ, named):
+                if not named:
+                    os.environ.pop(panel_gallery.FOLDER, None)
+                self.start(open_window=Mock(), gallery=lambda own, more=None: asked.append(more) or [])
+            self.assertEqual(asked, folders)
+
     def test_whatever_goes_wrong_with_the_wake_screen_the_panel_is_shown(self):
         for wrong in (RuntimeError("no home"), StopIteration(), UnicodeEncodeError("utf8", "x", 0, 1, "x")):
             for part in ("gallery", "added", "open_window"):
-                with self.subTest(part=part, wrong=type(wrong).__name__), self.assertLogs(level="WARNING"):
+                with self.subTest(part=part, wrong=type(wrong).__name__), self.assertLogs(level="WARNING"), \
+                        patch.dict(os.environ, {panel_gallery.FOLDER: "/tmp/named"}):
                     window, webview = self.start(**{"open_window": Mock(), part: Mock(side_effect=wrong)})
                     with patch.dict(sys.modules, webview=webview):
                         window.events.loaded.happen()

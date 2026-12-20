@@ -226,11 +226,12 @@ def wake(arguments, live, then):
     if not panel_wake.wanted(prefs, arguments):
         return False
     try:
-        piece = panel_wake.after(panel_gallery.gallery(panel_gallery.OWN, panel_gallery.added()), prefs.get("wake_last"))
+        pieces = panel_gallery.search(panel_gallery.theirs(live))
+        piece = panel_wake.after(pieces, panel_wake.last(live.folder) if live else None)
         if piece is None:
             return False
         if live:
-            live.remember("wake_last", piece["id"])
+            panel_wake.keep(live.folder, piece["id"])
         panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then)
     except Exception as error:
         logging.warning("No wake screen this time: %s", type(error).__name__)
@@ -272,7 +273,7 @@ def visits(window, bridge, live):
 
         language = languages.language(live.prefs().get("language") if live else None)
         try:
-            room = panel_hall.open_window(language, webview.screens[0], aside, back)
+            room = panel_hall.open_window(language, panel_gallery.theirs(live), webview.screens[0], aside, back)
         except Exception as error:
             logging.warning("The hall could not be opened: %s", type(error).__name__)
             inside.release()

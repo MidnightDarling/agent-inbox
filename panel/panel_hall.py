@@ -1,4 +1,5 @@
 """The hall: every piece of the gallery along one dark corridor, to be walked and looked at again."""
+import logging
 import os
 from pathlib import Path
 import subprocess
@@ -24,14 +25,21 @@ def show_folder(folder, platform=sys.platform):
 class HallBridge:
     """What the hall's page may ask: for the pieces, for the panel to step aside, to see the folder for new ones, and to leave."""
 
-    def __init__(self, language, arrived, over):
+    def __init__(self, language, theirs, arrived, over):
         self._language = language
+        self._theirs = theirs
         self._arrived = arrived
         self._over = over
 
     def hall(self):
         """Everything on the walls."""
-        return {"language": self._language, "pieces": panel_gallery.gallery(panel_gallery.OWN, panel_gallery.added())}
+        try:
+            pieces = panel_gallery.search(self._theirs)
+        except Exception as error:
+            # The user's gallery does not answer. Ours hangs all the same.
+            logging.warning("Only our own pieces hang in the hall this time: %s", type(error).__name__)
+            pieces = panel_gallery.gallery(panel_gallery.OWN)
+        return {"language": self._language, "pieces": pieces}
 
     def here(self):
         """The hall can be seen, so the panel can step aside."""
@@ -47,7 +55,7 @@ class HallBridge:
         return True
 
 
-def open_window(language, screen, arrived, over):
+def open_window(language, theirs, screen, arrived, over):
     """Open the hall. `arrived` is called once it can be seen, `over` once when the visitor has left."""
     there = []
 
@@ -56,5 +64,5 @@ def open_window(language, screen, arrived, over):
         arrived()
 
     size = round(screen.width * SHARE), round(screen.height * SHARE)
-    return panel_guest.open_window(PAGE, lambda end: HallBridge(language, here, end), size, screen, over, PATIENCE,
+    return panel_guest.open_window(PAGE, lambda end: HallBridge(language, theirs, here, end), size, screen, over, PATIENCE,
                                    stuck=lambda: not there, focus=True)

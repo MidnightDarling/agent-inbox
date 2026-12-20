@@ -13,12 +13,27 @@ CELL, SHARE, PAD, TALL = .56, .92, 48, 18
 NARROWEST = 520
 # The panel is shown after this many seconds even if the wake screen never says that it is over.
 LONGEST = 45
+# The file, beside the panel's settings, that says which piece woke last.
+LAST = "wake-last.txt"
 
 
 def after(pieces, last):
     """The piece that follows `last`, so that each start shows another, or None when there is none."""
     names = [piece["id"] for piece in pieces]
     return pieces[(names.index(last) + 1) % len(pieces) if last in names else 0] if pieces else None
+
+
+def last(folder):
+    """The piece that woke last, or None."""
+    try:
+        return (folder / LAST).read_text("utf8")
+    except (OSError, UnicodeError):
+        return None
+
+
+def keep(folder, name):
+    """Remember the piece that wakes now. The settings are left alone: another panel may have changed them meanwhile."""
+    (folder / LAST).write_text(name, "utf8")
 
 
 def wanted(prefs, arguments):

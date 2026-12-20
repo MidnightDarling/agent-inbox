@@ -30,6 +30,8 @@ function describe(piece) {
 async function show(piece) {
   describe(piece);
   await Promise.all([document.fonts.load('12px "JetBrains Mono"'), document.fonts.ready]);
+  // It may have been clicked away while the typeface was loading.
+  if (over.signal.aborted) return;
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   plate.toggleAttribute('data-on', true);
   await (piece.page ? playPage(canvas, piece, over.signal, still) : play(canvas, piece, ink, { still, signal: over.signal }));

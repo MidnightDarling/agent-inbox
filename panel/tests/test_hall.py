@@ -109,12 +109,24 @@ class Visit(unittest.TestCase):
         self.assertEqual(sorted(name for name in dir(hall.HallBridge) if not name.startswith("_")), ["folder", "hall", "here", "leave"])
 
 
+class Pieces(unittest.TestCase):
+    def test_a_gallery_that_does_not_answer_leaves_our_own_pieces_on_the_walls(self):
+        with patch.object(panel_gallery, "search", side_effect=TimeoutError), self.assertLogs(level="WARNING"):
+            self.assertTrue(hall.HallBridge("en", True, None, None).hall()["pieces"])
+
+    def test_the_users_own_pieces_hang_there_only_when_they_may(self):
+        for theirs in (True, False):
+            with patch.object(panel_gallery, "search", return_value=[]) as search:
+                hall.HallBridge("en", theirs, None, None).hall()
+            search.assert_called_once_with(theirs)
+
+
 class Folder(unittest.TestCase):
     def test_the_folder_for_new_pieces_is_made_and_shown(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(hall.subprocess, "Popen") as opened:
             folder = Path(tmp) / "Howlbox" / "gallery"
             with patch.object(panel_gallery, "added", return_value=folder):
-                self.assertTrue(hall.HallBridge("en", None, None).folder())
+                self.assertTrue(hall.HallBridge("en", False, None, None).folder())
             self.assertTrue(folder.is_dir())
             self.assertEqual(opened.call_args.args[0][-1], str(folder))
 
