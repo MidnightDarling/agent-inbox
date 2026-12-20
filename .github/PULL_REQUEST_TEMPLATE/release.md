@@ -30,7 +30,7 @@ vX.Y.Z
 - [ ] **An upgrade keeps what was there**: over the previous version's data it shows the same history, read state and settings
 - [ ] **So does a move from Agent Inbox**: over the data of Ming's Agent Inbox it shows the same history, read state and settings
 - [ ] **Connected apps stay connected**: after the upgrade no app has to be connected again, and no vendor is asked for usage that was not switched on before
-- [ ] **A first start is clean**: with no data folder the web panel starts and reads nothing until an app is ticked
+- [ ] **A first start is clean**: with no data folder the web panel starts and reads none of the apps' records until an app is ticked
 - [ ] **The other system still works**: whatever was changed for one system has been tried on the other
 - [ ] **The screenshots** are of this version
 - [ ] **`PRIVACY.md`** is still true of this version

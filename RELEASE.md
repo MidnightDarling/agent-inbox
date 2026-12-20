@@ -91,7 +91,7 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
   The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. For Windows the command is in the README under [Download verification](README.md#download-verification).
 - **An upgrade keeps what was there.** Started over the data of the previous version, and over the data of Ming's Agent Inbox, it shows the same history, the same read and unread replies and the same settings.
 - **Connected apps stay connected.** After the upgrade no app has to be connected again, and no vendor is asked for usage that was not switched on before.
-- **A first start is clean.** With no data folder, the web panel starts and reads nothing until an app is ticked.
+- **A first start is clean.** With no data folder, the web panel starts and reads none of the apps' records until an app is ticked.
 - **The other system still works.** Whatever was changed for one system has been tried on the other.
 - **The documents show this version.** The screenshots are of this version, and [PRIVACY.md](PRIVACY.md) is still true of it.
 - **The changelog reads well** for someone who uses the program, and every entry that touches settings or stored data says whether older data still loads.

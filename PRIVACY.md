@@ -19,6 +19,7 @@ Howlbox reads the records that these desktop apps already keep on your computer,
 - The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
 - It reads no password, token, keychain entry or browser cookie.
 - With "mark as read when viewed in the original app" on, it also reads what each app records about which conversation you opened.
+- The web panel also reads the text art in your gallery folder, to show one piece when it starts and to hang them all in its hall. The folder is `~/Library/Application Support/Howlbox/gallery` on macOS and `%LOCALAPPDATA%\Howlbox\gallery` on Windows, or the one named by `HOWLBOX_GALLERY_DIR`. Pieces are read as plain text; a page put into that folder is never run.
 - On Windows, small helper scripts look at the other app's own window to select the conversation you clicked and to see whether a GPT question is still on screen. They never answer a question for you.
 
 ## The two panels differ
@@ -27,7 +28,7 @@ There are two panels in this repository, and they do not treat your apps the sam
 
 | | Web panel (`panel/`), the main one | Qt panel (`inbox.pyw`), Ming's original |
 | --- | --- | --- |
-| At first start | Reads nothing. With no app ticked, no record is opened | Reads all seven apps |
+| At first start | Reads none of your apps' records. With no app ticked, no record is opened | Reads all seven apps |
 | An app you untick | Is no longer read | Is hidden, with no sound and no badge, but its records are still read and kept |
 | Usage figures | Shown for the apps you ticked | Not shown |
 
@@ -55,10 +56,11 @@ Everything Howlbox keeps is in one folder:
 | `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. Read replies beyond the newest 100 of an app are dropped; unread ones are kept |
 | `panel.json`, `settings.json` | Your settings, for the web panel and the Qt panel |
 | `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |
+| `wake-last.txt` | Web panel only: the name of the piece the wake screen showed last |
 | `claude-usage.json` | Only if you set up the status line command: Claude's usage limits and when they were recorded |
 | `icons/` | Qt panel only: icons taken from the apps installed on your computer |
 
-Outside that folder, "start when I sign in" in the Qt panel adds one start-up entry for your user account, and removes it when you turn it off. The `howl-ascii` plugin keeps the text art its gallery holds in a folder of its own, named in [its README](plugins/howl-ascii/README.md).
+Outside that folder, "start when I sign in" in the Qt panel adds one start-up entry for your user account, and removes it when you turn it off. The gallery folder named above is separate: the `howl-ascii` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
 
 To start over, quit the program and delete the folder. The web panel's `--data=FOLDER` option keeps everything in a folder you name instead.
 

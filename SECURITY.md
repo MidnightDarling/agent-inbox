@@ -24,7 +24,7 @@ These are known and written down, not reports: the installers are not signed, an
 
 Use GitHub's private **Report a vulnerability** form, on the **Security** tab of this repository. Do not put the details into a public issue or pull request.
 
-If the form is not offered there, open an issue that says only that you have a security report, with no details, and wait to be asked for them in private.
+An ordinary bug, or a sentence in the documents that is not true, goes into an issue instead.
 
 Say which version or commit, which system, what you did and what happened. Use made-up records to show it: do not send your database, your transcripts or screenshots of real conversations.
 
