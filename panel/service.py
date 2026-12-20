@@ -7,7 +7,7 @@ the sounds, and the usage figures. Nothing here draws anything or uses the netwo
 An app is read only once the user has connected it: an app that is not ticked in the setup
 view is never read at all.
 """
-from contextlib import closing
+from contextlib import closing, suppress
 import json
 import logging
 import os
@@ -33,8 +33,9 @@ from receipts import Receipts  # noqa: E402
 
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
+from panel_lock import alone  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings  # noqa: E402
+from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings, settings_in, written  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
@@ -47,6 +48,8 @@ PAUSE = 2.5
 # How many replies of one app are handed to the page.
 NEWEST = 50
 LONGEST_KEY = 400
+# How often a change is begun again because another panel wrote the settings while it was at work.
+TURNS = 3
 
 
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
@@ -82,6 +85,8 @@ class Service:
         own = self.folder / OWN
         self._prefs = _load(own) if own.is_file() else _load(self.folder / OLD)
         self._lock = threading.Lock()
+        # Whether the settings could not be read again when they should have been: until they are, no vendor is asked.
+        self._unsure = False
         self._errors = {}
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
@@ -106,7 +111,7 @@ class Service:
 
     def snapshot(self):
         """Everything the page shows, for the connected apps only."""
-        prefs = self.prefs()
+        prefs, _ = self._sure()
         connected = [app for app, on in enumerate(_connected(prefs)) if on]
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
@@ -114,7 +119,7 @@ class Service:
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         may = {app for app, on in enumerate(_allowed(prefs)) if on}
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may).items() if windows}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -140,23 +145,33 @@ class Service:
                 self._looks = looks
             return self._looks
 
-    def _usages(self, connected, may):
+    def _usages(self, connected):
         """The usage figures of each connected app, by the app's place in feeds.NAMES.
 
-        Figures an app leaves on this computer are read; figures a vendor has to be asked for are only asked for
-        when the user has allowed it for that app (`may`), and then no more often than the asking allows.
+        Figures an app leaves on this computer are read. A vendor is only asked when the user has allowed it for that
+        app, no more often than the asking allows, and by what the settings say just before: the leave may have been
+        taken back, or the settings become unsure, during this look. While they are unsure no vendor is asked.
         """
         local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
+        prefs, sure = self._sure()
+        may = {app for app in connected if _connected(prefs)[app] and _allowed(prefs)[app]} if sure else set()
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
         asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
-                 for app, asking in self._asking.items() if app in connected and app in may}
+                 for app, asking in self._asking.items() if app in may}
         return {**local, **asked}
 
     def _able(self, app):
         """Whether the vendor's tool an app would ask through is on this computer."""
         tool = self._tools.get(app)
         return tool is None or tool() is not None
+
+    def usage_route(self, name):
+        """How an app's usage is had: "here" from what it leaves on this computer, "asks" through its vendor's own tool where that is here, else None."""
+        app = IDS.index(name)
+        if app in self._figures:
+            return "here"
+        return "asks" if app in self._asking and self._able(app) else None
 
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
@@ -194,6 +209,59 @@ class Service:
         with self._lock:
             self._keep(merged(self._prefs, settings))
         return True
+
+    def _held(self, text):
+        return self._prefs if text is None else settings_in(text)
+
+    def on_file(self):
+        """The settings as their file holds them now, which is what the next start goes by. A file that cannot be read is an error."""
+        with self._lock:
+            return dict(self._held(written(self.folder / OWN)))
+
+    def renew(self):
+        """Go by the settings as their file holds them now: another panel may have written them since this one read them.
+
+        A file that cannot be read is an error. The settings then stay as they were, but leave to ask a vendor may
+        have been taken back meanwhile, so no vendor is asked until the file could be read: every look tries again.
+        """
+        with self._lock:
+            try:
+                prefs = self._held(written(self.folder / OWN))
+            except OSError:
+                self._unsure = True
+                raise
+            self._prefs, self._unsure = prefs, False
+
+    def _sure(self):
+        """The settings to go by, and whether it is sure that they are still the file's.
+
+        After a renewal that failed, the file is read again first. Both are answered as of one moment, so that a
+        look never uses leave it read before the settings were sure.
+        """
+        if self._unsure:
+            with suppress(OSError):
+                self.renew()
+        with self._lock:
+            return dict(self._prefs), not self._unsure
+
+    def change(self, alter):
+        """Keep the settings as `alter` makes them from what their file holds now, and answer them.
+
+        Nothing is taken from what this panel read when it started: another panel on the same folder may have
+        written since. Other panels that change them wait until this is done (`alone`), from the reading to the
+        writing; settings written all the same while this is at work are read again, not written over, and a file
+        that cannot be read is an error and is left as it is. `alter` is called with the settings locked, so it
+        must not ask this service for anything.
+        """
+        own = self.folder / OWN
+        with self._lock, alone(self.folder):
+            for _ in range(TURNS):
+                before = written(own)
+                prefs = alter(self._held(before))
+                if written(own) == before:
+                    self._keep(prefs)
+                    return dict(prefs)
+        raise OSError("the settings were being written by another panel")
 
     def remember(self, name, value):
         """Keep one fact about the window, such as whether it stays on top."""
@@ -247,7 +315,7 @@ class Service:
 
     def scan(self, store, readers, receipts, questions):
         """Look once at every connected app's records. Returns whether anything the page shows has changed."""
-        prefs = self.prefs()
+        prefs, _ = self._sure()
         sync = prefs.get("sync_reads", True) is not False
         connected = {app for app, on in enumerate(_connected(prefs)) if on}
         self._reconnect(store, connected)
@@ -257,7 +325,7 @@ class Service:
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on})
+        figures = self._usages(connected)
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

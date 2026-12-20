@@ -65,6 +65,15 @@
   97%, 100% { transform: scaleY(1); }
 }
 
+/* ---- on the first run, the light on the field behind the poem drifts across it and back */
+[data-motion='rich'] .field {
+  animation: field-drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes field-drift {
+  to { -webkit-mask-position: 0 0, 100% 0; mask-position: 0 0, 100% 0; }
+}
+
 /* ---- a band of characters crosses a reply's line, and a reply longer than its line drifts along it */
 [data-motion='rich'] .rollin {
   -webkit-mask: linear-gradient(90deg, #000, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 70%, #000) -90px 0 / 72px 100% no-repeat, linear-gradient(#000 0 0);

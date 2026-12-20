@@ -43,6 +43,38 @@ def allowing(prefs, app):
     return {**prefs, "usage_allowed": [*names, feeds.NAMES[app]] if feeds.NAMES[app] not in names else names}
 
 
+def choosing(prefs, app, on, asking):
+    """`prefs` with one app, given by its place in feeds.NAMES, connected or not, and with or without leave to ask its vendor.
+
+    Every other app and every other setting stays as `prefs` has it. Leave to ask is only ever kept with a connection.
+    """
+    mine = feeds.NAMES[app]
+    visible = [name for name, there in zip(feeds.NAMES, connected(prefs)) if (on if name == mine else there)]
+    leave = [name for name, may in zip(feeds.NAMES, allowed(prefs)) if (on and asking if name == mine else may and name in visible)]
+    return {**prefs, "visible": visible, "usage_allowed": leave}
+
+
+def written(path):
+    """What the settings' file holds, as it is written, or None where there is no file.
+
+    A file that is there and cannot be read is an error here and never counts as empty: nothing may be written
+    over settings that were not read.
+    """
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def settings_in(text):
+    """The settings in what a file holds. Where it holds none they are empty, as they are when the panel starts on such a file."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def page_settings(prefs):
     """Saved settings in the shape the page uses."""
     sound, tones, volume = alerts.read_options(prefs)
