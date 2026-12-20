@@ -23,6 +23,15 @@ class AddressTest(unittest.TestCase):
         self.assertIsNone(app.data_folder(["--data="]))
 
 
+class RequirementsTest(unittest.TestCase):
+    def test_the_panel_installs_what_the_shared_modules_use_on_windows(self):
+        folder = app.PAGE.parent
+        pins = {line.partition("==")[0]: line.partition(";")[0].strip() for line in (folder.parent / "requirements.txt").read_text("utf8").splitlines()}
+        ours = [[part.strip() for part in line.partition(";")[::2]] for line in (folder / "requirements.txt").read_text("utf8").splitlines()]
+        for name in ("psutil", "pywin32"):
+            self.assertIn([pins[name], 'sys_platform == "win32"'], ours)
+
+
 class WindowHeightTest(unittest.TestCase):
     def test_a_sensible_height_is_rounded_and_kept(self):
         self.assertEqual(app.window_height(650.4, 900), 650)

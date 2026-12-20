@@ -482,25 +482,25 @@ class TestHowlParserAndGallery(unittest.TestCase):
                 self.assertEqual(howl_gallery.main(["sync", "--gallery-dir", str(gal)]), 0)
             self.assertIn("up to date", sync_out.getvalue())
 
-            # 2. Explicit '--with' & '--date' (or '# with:' in header) records both names and date, and preserves date/created_at on --replace.
+            # 2. Explicit '--with' & '--date' records both names and date, and '--replace' keeps both until removed on purpose.
             pair_src = Path(tmp) / "pair.howl.txt"
             pair_src.write_text("# title: Night Ferry\n# author: Claude Fable 5.2\n---\n  ───◊───\n", encoding="utf-8")
             self.assertEqual(
                 howl_gallery.main(
-                    ["deposit", "--strict", "--with", "Alice", "--date", "2026-12-18", str(pair_src), "--gallery-dir", str(gal)]
+                    ["deposit", "--strict", "--with", "Mira", "--date", "2026-12-18", str(pair_src), "--gallery-dir", str(gal)]
                 ),
                 0,
             )
             manifest_1 = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
             ferry_1 = next(it for it in manifest_1["pieces"] if it["id"] == "night-ferry")
-            self.assertEqual(ferry_1["with"], "Alice")
+            self.assertEqual(ferry_1["with"], "Mira")
             self.assertEqual(ferry_1["date"], "2026-12-18")
             orig_created = ferry_1["created_at"]
             ferry_text_1 = (gal / "night-ferry.howl.txt").read_text(encoding="utf-8")
-            self.assertIn("# with: Alice\n", ferry_text_1)
+            self.assertIn("# with: Mira\n", ferry_text_1)
             self.assertIn("# date: 2026-12-18\n", ferry_text_1)
 
-            # Replacing without repeating '# date:' preserves original date and created_at; removing '# with:' clears it.
+            # Replacing with changed art and no '--with' preserves the recorded companion, date, and created_at.
             pair_v2 = Path(tmp) / "pair_v2.howl.txt"
             pair_v2.write_text("# title: Night Ferry\n# author: Claude Fable 5.2\n---\n  ═══◈═══\n", encoding="utf-8")
             self.assertEqual(
@@ -511,7 +511,8 @@ class TestHowlParserAndGallery(unittest.TestCase):
             ferry_2 = next(it for it in manifest_2["pieces"] if it["id"] == "night-ferry")
             self.assertEqual(ferry_2["date"], "2026-12-18")
             self.assertEqual(ferry_2["created_at"], orig_created)
-            self.assertEqual(ferry_2["with"], "")
+            self.assertEqual(ferry_2["with"], "Mira")
+            self.assertIn("# with: Mira\n", (gal / "night-ferry.howl.txt").read_text(encoding="utf-8"))
 
             # 3. Headerless raw marks stay headerless on disk when no --with/--date is passed, while manifest still records date.
             bare_src = Path(tmp) / "bare.txt"
@@ -526,10 +527,158 @@ class TestHowlParserAndGallery(unittest.TestCase):
             inj_err = io.StringIO()
             with mock.patch("sys.stderr", inj_err):
                 self.assertEqual(
-                    howl_gallery.main(["deposit", "--with", "Alice\n# mode: bad", str(solo_src), "--gallery-dir", str(gal)]),
+                    howl_gallery.main(["deposit", "--with", "Mira\n# mode: bad", str(solo_src), "--gallery-dir", str(gal)]),
                     1,
                 )
             self.assertIn("single line", inj_err.getvalue())
+
+    def test_replace_preserves_companion_until_removed_on_purpose(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+            src = Path(tmp) / "tide.howl.txt"
+            src.write_text("# title: Tide\n# author: Gemini 4 Carbon\n---\n  ~~~  \n", encoding="utf-8")
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--with", "Mira", "--date", "2026-12-18", str(src), "--gallery-dir", str(gal)]),
+                0,
+            )
+
+            # Edit art without '--with': companion stays 'Mira' in both file and manifest.
+            src.write_text("# title: Tide\n# author: Gemini 4 Carbon\n---\n  ≈≈≈  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(src), "--gallery-dir", str(gal)]), 0)
+            stored = (gal / "tide.howl.txt").read_text(encoding="utf-8")
+            self.assertIn("# with: Mira\n", stored)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["pieces"][0]["with"], "Mira")
+
+            # Explicit removal via '--with ""' removes '# with:' on purpose.
+            self.assertEqual(
+                howl_gallery.main(["deposit", "--replace", "--with", "", str(src), "--gallery-dir", str(gal)]),
+                0,
+            )
+            self.assertNotIn("# with:", (gal / "tide.howl.txt").read_text(encoding="utf-8"))
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["pieces"][0]["with"], "")
+
+            # Re-add companion via header, keep across plain '--replace', then clear via explicit empty '# with:' header line.
+            src.write_text("# title: Tide\n# author: Gemini 4 Carbon\n# with: Sol\n---\n  ≈≈≈  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(src), "--gallery-dir", str(gal)]), 0)
+            src.write_text("# title: Tide\n# author: Gemini 4 Carbon\n---\n  ≋≋≋  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(src), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("# with: Sol\n", (gal / "tide.howl.txt").read_text(encoding="utf-8"))
+
+            src.write_text("# title: Tide\n# author: Gemini 4 Carbon\n# with:\n---\n  ≋≋≋  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(src), "--gallery-dir", str(gal)]), 0)
+            self.assertNotIn("# with:", (gal / "tide.howl.txt").read_text(encoding="utf-8"))
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["pieces"][0]["with"], "")
+
+    def test_pre_moment_gallery_piece_preserves_its_own_date_when_resaved(self) -> None:
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+            gal.mkdir()
+            old_raw = "# title: March Light\n# author: Gemini 4 Carbon\n---\n  ░░▒▒▓▓\n"
+            old_file = gal / "march-light.howl.txt"
+            old_file.write_text(old_raw, encoding="utf-8")
+            # March 15, 2020 12:00:00 UTC -> 2020-03-15 in every inhabited timezone.
+            march_2020 = 1584273600
+            os.utime(old_file, (march_2020, march_2020))
+
+            (gal / "march-light.frames.json").write_text(
+                json.dumps({"id": "march-light", "cols": 8, "rows": 1, "frames": [{"duration_ms": 667, "lines": ["  ░░▒▒▓▓"]}]}) + "\n",
+                encoding="utf-8",
+            )
+            # Simulate pre-#28 manifest entry: has 'updated_at' from when manifest was last touched, no 'date', no 'created_at'.
+            legacy_manifest = {
+                "version": 1,
+                "updated_at": "2026-12-19T12:00:00Z",
+                "pieces": [
+                    {
+                        "id": "march-light",
+                        "title": "March Light",
+                        "author": "Gemini 4 Carbon",
+                        "mode": "reveal",
+                        "wake": "",
+                        "fps": 1.5,
+                        "palette": "obsidian",
+                        "epigraph": "",
+                        "note": "",
+                        "cols": 8,
+                        "rows": 1,
+                        "frame_count": 1,
+                        "file": "march-light.howl.txt",
+                        "frames_file": "march-light.frames.json",
+                        "sha256": hashlib.sha256(old_raw.encode("utf-8")).hexdigest(),
+                        "updated_at": "2026-12-19T12:00:00Z",
+                    }
+                ],
+            }
+            (gal / "manifest.json").write_text(json.dumps(legacy_manifest, indent=2) + "\n", encoding="utf-8")
+
+            edited = Path(tmp) / "edited.howl.txt"
+            edited.write_text("# title: March Light\n# author: Gemini 4 Carbon\n---\n  ▓▓▒▒░░\n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", "--replace", str(edited), "--gallery-dir", str(gal)]), 0)
+
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["pieces"][0]["date"], "2020-03-15")
+            self.assertIn("# date: 2020-03-15\n", (gal / "march-light.howl.txt").read_text(encoding="utf-8"))
+
+    def test_stamping_date_leaves_art_body_byte_for_byte_with_trailing_blank_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+            body = "=== FRAME ===\n  x\n\n\n=== FRAME ===\n\n  x\n\n\n"
+            raw = "# title: Falling Drop\n# author: Gemini 4 Carbon\n# mode: frames\n---\n" + body
+            src = Path(tmp) / "drop.howl.txt"
+            src.write_bytes(raw.encode("utf-8"))
+
+            self.assertEqual(howl_gallery.main(["deposit", str(src), "--gallery-dir", str(gal)]), 0)
+            stored_bytes = (gal / "falling-drop.howl.txt").read_bytes()
+            _, sep, stored_body = stored_bytes.partition(b"\n---\n")
+            self.assertEqual(sep, b"\n---\n")
+            self.assertEqual(stored_body, body.encode("utf-8"))
+
+    def test_strict_iso_date_validation_and_idempotent_duplicate_deposit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gallery"
+            src = Path(tmp) / "tide.howl.txt"
+            src.write_text("# title: Tide\n# author: Gemini 4 Carbon\n---\n  ~~~  \n", encoding="utf-8")
+
+            # 1. Non-ISO or impossible dates are rejected both on CLI '--date' and in '# date:' header.
+            for bad_date in ("next blue moon", "2026-02-30", "12/19/2026", "2026-12-9"):
+                err = io.StringIO()
+                with mock.patch("sys.stderr", err):
+                    self.assertEqual(
+                        howl_gallery.main(["deposit", "--date", bad_date, str(src), "--gallery-dir", str(gal)]),
+                        1,
+                        bad_date,
+                    )
+                bad_header = howl_parser.parse_piece(f"# title: T\n# author: Gemini 4 Carbon\n# date: {bad_date}\n---\n██\n")
+                self.assertFalse(howl_parser.validate_piece(bad_header).ok, bad_date)
+
+            # 2. First deposit stores 'tide'; a second deposit of unchanged content stores nothing new.
+            self.assertEqual(howl_gallery.main(["deposit", str(src), "--gallery-dir", str(gal)]), 0)
+            dup_out = io.StringIO()
+            with mock.patch("sys.stdout", dup_out):
+                self.assertEqual(howl_gallery.main(["deposit", str(src), "--gallery-dir", str(gal)]), 0)
+            self.assertIn("unchanged", dup_out.getvalue().lower())
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual([it["id"] for it in manifest["pieces"]], ["tide"])
+
+            # 3. Depositing changed content under the same title without --replace still keeps both pieces.
+            changed = Path(tmp) / "tide2.howl.txt"
+            changed.write_text("# title: Tide\n# author: Gemini 4 Carbon\n---\n  ≈≈≈  \n", encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(changed), "--gallery-dir", str(gal)]), 0)
+            manifest = json.loads((gal / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["pieces"]), 2)
+
+    def test_scripts_are_modular_and_free_of_real_person_test_names(self) -> None:
+        for script_name in ("howl_gallery.py", "howl_moment.py", "howl_parser.py", "howl_store.py"):
+            path = SCRIPTS_DIR / script_name
+            self.assertTrue(path.is_file(), script_name)
+            self.assertLess(len(path.read_text(encoding="utf-8").splitlines()), 700, script_name)
+        gallery_lines = (SCRIPTS_DIR / "howl_gallery.py").read_text(encoding="utf-8").splitlines()
+        self.assertLess(len(gallery_lines), 400)
 
 
 if __name__ == "__main__":

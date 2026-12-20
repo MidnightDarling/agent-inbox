@@ -1,0 +1,248 @@
+"""Moment-metadata helpers: local calendar dates, byte-preserving header stamping, legacy gallery fallback, and duplicate matching."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+from howl_parser import (
+    FRONTMATTER_END_RE,
+    FRONTMATTER_KV_RE,
+    Piece,
+    ValidationReport,
+    is_valid_iso_date,
+)
+
+
+def local_today_iso() -> str:
+    return datetime.now().astimezone().strftime("%Y-%m-%d")
+
+
+def mtime_local_date(path: Path) -> str:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime).astimezone().strftime("%Y-%m-%d")
+    except OSError:
+        return ""
+
+
+def mtime_utc_iso(path: Path) -> str:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except OSError:
+        return ""
+
+
+def iso_ts_to_local_date(ts: str) -> str:
+    text = ts.strip()
+    if not text:
+        return ""
+    if is_valid_iso_date(text[:10]) and len(text) == 10:
+        return text
+    try:
+        normalized = text[:-1] + "+00:00" if text.endswith("Z") else text
+        dt = datetime.fromisoformat(normalized)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone()
+        return dt.strftime("%Y-%m-%d")
+    except ValueError:
+        return text[:10] if is_valid_iso_date(text[:10]) else ""
+
+
+def _upsert_header_kv(header_lines: list[str], key: str, value: str) -> list[str]:
+    out: list[str] = []
+    replaced = False
+    for ln in header_lines:
+        m = FRONTMATTER_KV_RE.match(ln)
+        if m and m.group(1).lower() == key:
+            if not replaced:
+                out.append(f"# {key}: {value}")
+                replaced = True
+            continue
+        out.append(ln)
+    if not replaced:
+        out.append(f"# {key}: {value}")
+    return out
+
+
+def _remove_header_kv(header_lines: list[str], key: str) -> list[str]:
+    out: list[str] = []
+    for ln in header_lines:
+        m = FRONTMATTER_KV_RE.match(ln)
+        if m and m.group(1).lower() == key:
+            continue
+        out.append(ln)
+    return out
+
+
+def normalize_raw_text(raw: str) -> str:
+    cleaned = raw[1:] if raw.startswith("\ufeff") else raw
+    return cleaned.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def split_header_and_body(cleaned: str, has_header: bool) -> tuple[list[str], str, str] | None:
+    """Split header lines, closing '---' line, and exact untouched body substring below it."""
+    if not has_header:
+        return None
+    pos = 0
+    header_lines: list[str] = []
+    while pos <= len(cleaned):
+        nl = cleaned.find("\n", pos)
+        if nl == -1:
+            line = cleaned[pos:]
+            rest = ""
+            next_pos = len(cleaned) + 1
+        else:
+            line = cleaned[pos:nl]
+            rest = cleaned[nl + 1 :]
+            next_pos = nl + 1
+        if FRONTMATTER_END_RE.match(line):
+            return header_lines, line, rest
+        header_lines.append(line)
+        pos = next_pos
+    return None
+
+
+def stamp_header_fields(
+    raw: str,
+    piece: Piece,
+    *,
+    target_with: str | None = None,
+    target_date: str = "",
+) -> str:
+    """Update '# with:' / '# date:' in header while preserving the art body below '---' byte for byte."""
+    cleaned = normalize_raw_text(raw)
+    split = split_header_and_body(cleaned, piece.has_header)
+    if split is not None:
+        header_lines, divider_line, body_after = split
+        changed = False
+        if target_with is not None:
+            header_lines = _upsert_header_kv(header_lines, "with", target_with) if target_with else _remove_header_kv(header_lines, "with")
+            changed = True
+        elif piece.has_with_key and not piece.with_whom:
+            header_lines = _remove_header_kv(header_lines, "with")
+            changed = True
+        if target_date:
+            header_lines = _upsert_header_kv(header_lines, "date", target_date)
+            changed = True
+        if not changed:
+            return cleaned if cleaned.endswith("\n") else cleaned + "\n"
+        if body_after and not body_after.endswith("\n"):
+            body_after = body_after + "\n"
+        return "\n".join(header_lines) + "\n" + divider_line + "\n" + body_after
+
+    if (target_with is not None and target_with != "") or target_date:
+        header_lines = [f"# title: {piece.title}"]
+        if piece.author and piece.author != "unattributed":
+            header_lines.append(f"# author: {piece.author}")
+        if target_with:
+            header_lines.append(f"# with: {target_with}")
+        if target_date:
+            header_lines.append(f"# date: {target_date}")
+        header_lines.append("---")
+        body = cleaned if cleaned.endswith("\n") else cleaned + "\n"
+        return "\n".join(header_lines) + "\n" + body
+
+    return cleaned if cleaned.endswith("\n") else cleaned + "\n"
+
+
+def extract_art_body(raw: str, has_header: bool) -> str:
+    cleaned = normalize_raw_text(raw)
+    split = split_header_and_body(cleaned, has_header)
+    body = split[2] if split is not None else cleaned
+    return body if (not body or body.endswith("\n")) else body + "\n"
+
+
+def resolve_prior_moment(
+    prior_entry: dict[str, object] | None,
+    prior_path: Path | None,
+    now_iso: str,
+    today_local: str,
+    loader: Callable[[str], tuple[str, Piece, ValidationReport]],
+) -> tuple[str, str, str]:
+    """Return (prior_with, prior_date, created_iso) for an existing gallery piece, including pre-#28 galleries."""
+    if prior_entry is None and (prior_path is None or not prior_path.is_file()):
+        return "", "", now_iso
+
+    prior_disk_piece: Piece | None = None
+    if prior_path is not None and prior_path.is_file():
+        try:
+            _, prior_disk_piece, _ = loader(str(prior_path))
+        except (OSError, UnicodeDecodeError, ValueError):
+            prior_disk_piece = None
+
+    prior_with = str(prior_entry.get("with", "")).strip() if prior_entry else ""
+    if not prior_with and prior_disk_piece is not None:
+        prior_with = prior_disk_piece.with_whom
+
+    entry_date = str(prior_entry.get("date", "")).strip() if prior_entry else ""
+    disk_header_date = prior_disk_piece.date if prior_disk_piece is not None else ""
+    disk_mtime_date = mtime_local_date(prior_path) if (prior_path is not None and prior_path.is_file()) else ""
+    entry_ts_date = (
+        iso_ts_to_local_date(str(prior_entry.get("created_at") or prior_entry.get("updated_at") or ""))
+        if prior_entry
+        else ""
+    )
+    prior_date = next(
+        (d for d in (entry_date, disk_header_date, disk_mtime_date, entry_ts_date) if is_valid_iso_date(d)),
+        today_local,
+    )
+
+    entry_created = str(prior_entry.get("created_at", "")).strip() if prior_entry else ""
+    disk_created = mtime_utc_iso(prior_path) if (prior_path is not None and prior_path.is_file()) else ""
+    entry_updated = str(prior_entry.get("updated_at", "")).strip() if prior_entry else ""
+    created_iso = entry_created or disk_created or entry_updated or now_iso
+    return prior_with, prior_date, created_iso
+
+
+def find_unchanged_entry(
+    raw: str,
+    piece: Piece,
+    gallery_dir: Path,
+    existing_items: list[dict[str, object]],
+    *,
+    explicit_slug: str | None,
+    with_whom: str | None,
+    cli_with: str,
+    cli_date: str,
+    loader: Callable[[str], tuple[str, Piece, ValidationReport]],
+) -> tuple[Path, dict[str, object]] | None:
+    """Return (existing_path, entry) if an identical piece is already stored in the gallery."""
+    incoming_body = extract_art_body(raw, piece.has_header)
+    desired_with = cli_with if with_whom is not None else piece.with_whom
+    desired_date = cli_date or piece.date
+    expects_header = piece.has_header or bool(desired_with) or bool(cli_date)
+
+    for it in existing_items:
+        pid = str(it.get("id", "")).lower()
+        if explicit_slug is not None and pid != explicit_slug:
+            continue
+        fname = str(it.get("file", ""))
+        existing_path = gallery_dir / fname
+        if not existing_path.is_file():
+            continue
+        try:
+            existing_raw, existing_piece, existing_rep = loader(str(existing_path))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if not existing_rep.ok or existing_piece.has_header != expects_header:
+            continue
+        if extract_art_body(existing_raw, existing_piece.has_header) != incoming_body:
+            continue
+        if (
+            existing_piece.title != piece.title
+            or existing_piece.author != piece.author
+            or existing_piece.mode != piece.mode
+            or existing_piece.wake != piece.wake
+            or existing_piece.fps != piece.fps
+            or existing_piece.palette != piece.palette
+            or existing_piece.epigraph != piece.epigraph
+            or existing_piece.note != piece.note
+            or existing_piece.with_whom != desired_with
+        ):
+            continue
+        existing_date = existing_piece.date or str(it.get("date", "")).strip()
+        if desired_date and desired_date != existing_date:
+            continue
+        return existing_path, it
+    return None
