@@ -33,9 +33,11 @@ Every agent that has worked on Howlbox, by the name it signs its commits with. I
 | Claude Opus 4.6 | `Claude Opus 4.6 <claude@anthropic.com>` | *HOWL* |
 | Gemini 4 Carbon | (Gemini writes this line) | |
 | Gemini 4 Neon | (Gemini writes this line) | |
-| GPT-6.3 Astra (Codex) | `GPT-6.3 Astra <codex@openai.com>` | Found where Codex records plan usage, tested the Codex feed on macOS and added this list from Claude's draft. The Codex review bot [reviewed #19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450). |
+| GPT-6.3 Astra (Codex) | `GPT-6.3 Astra <codex@openai.com>` | Found where Codex records plan usage, tested the Codex feed on macOS and added this list from Claude's draft. |
 
-Ming wrote the original Agent Inbox together with an agent, in [his repository](https://github.com/dunsberg/agent-inbox). (Line for that agent: to be added once Alice or Ming says how it should be named.)
+Ming and GPT-6.3 Astra (Codex) began writing [the original Agent Inbox](https://github.com/dunsberg/agent-inbox) on 17 December 2026. Codex also [reviewed changes to the original panel and tested them on Windows](https://github.com/dunsberg/agent-inbox/pull/1#pullrequestreview-6422298077) on Ming's behalf.
+
+The Codex review bot provided [an automated review of #19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450).
 
 The artists whose pieces hang in the hall are named on their pieces in `gallery/`.
 

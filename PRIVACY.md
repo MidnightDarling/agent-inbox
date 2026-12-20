@@ -16,7 +16,7 @@ The program has not been renamed yet, so its folder and files still say `AgentIn
 
 ## What is read
 
-Howlbox reads the records that these desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, ZCode, Kimi desktop, Hermes and Grok Bot. The exact files and folders are listed in the README under [Privacy and removal](README.md#privacy-and-removal), as they are on Windows; on macOS the same records sit in your home folder and in `~/Library/Application Support`.
+Howlbox reads the records that these desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, ZCode, Kimi desktop, Hermes and Grok Bot. The original panel's manual lists the Windows paths under [Privacy and removal](docs/original-panel.md#privacy-and-removal). On macOS the same records sit in your home folder and in `~/Library/Application Support`.
 
 - The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
 - It reads no password, token, keychain entry or browser cookie.
