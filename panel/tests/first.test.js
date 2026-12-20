@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { field, noise, strip } from '../first/field.js';
-import { anyConnected, arrange, withApp } from '../first/order.js';
+import { LABELS, TIERS, anyConnected, arrange, withApp } from '../first/order.js';
 import { PACE, arrived, next, score, whole } from '../first/pace.js';
 import { lines, read, written } from '../first/poem.js';
 import { TEXTS } from '../first/strings.js';
@@ -118,10 +118,16 @@ test('the apps stand in their order: the everyday three, then two, then the two 
 });
 
 test('an app the window did not offer is not there, and nothing the window says is taken on trust', () => {
-  assert.deepEqual(arrange([{ id: 'hermes', name: 'Hermes', connected: true }]), [{ id: 'hermes', name: 'Hermes', connected: true, usage: null, asking: false, tier: 1 }]);
+  assert.deepEqual(arrange([{ id: 'hermes', name: 'Hermes', connected: true }]), [{ id: 'hermes', name: 'Hermes', label: 'Hermes', connected: true, usage: null, asking: false, tier: 1 }]);
   assert.deepEqual(arrange([{ id: 'other' }, null, 'claude', { id: 'gpt', name: 3, connected: 'yes', usage: 'elsewhere', asking: true }]),
-    [{ id: 'gpt', name: 'gpt', connected: false, usage: null, asking: false, tier: 0 }]);
+    [{ id: 'gpt', name: 'gpt', label: 'ChatGPT', connected: false, usage: null, asking: false, tier: 0 }]);
   assert.deepEqual(arrange(null), []);
+});
+
+test('every app is called by the name it has on this page, whatever the window calls it', () => {
+  assert.deepEqual(Object.keys(LABELS).sort(), TIERS.flat().sort());
+  const names = arrange(TIERS.flat().map((id) => ({ id, name: 'something else' }))).map((app) => app.label);
+  assert.deepEqual(names, ['Claude Code', 'ChatGPT', 'Antigravity', 'Grok', 'Hermes', 'Kimi', 'Zcode']);
 });
 
 test('only an app whose usage has to be asked for can be asking', () => {

@@ -1,13 +1,15 @@
-/* The apps found on this computer: a few names, one under the other, in the poem's own column and in the
-   name's typeface. They come the way the poem's lines did. A name that is not connected is dim; connected, it
-   takes its app's own colour: one decided, matte colour each, with no white mixed in and no glow. */
+/* The apps found on this computer: a few names, one under the other, under the poem's signature, in the name's
+   own dot-matrix letters. They come up from below, said the way the poem's lines were. A name that is not
+   connected is as dim as what the poem has already said; connected, it takes its app's own colour: one decided,
+   matte colour each, with no white mixed in and no glow. */
 
 .lineup {
   position: relative;
   width: 72ch;
   margin: 0 auto;
-  padding: 4px 0 20px;
+  padding: 0 0 20px;
   font: 400 15px/26px var(--font-mono);
+  font-variant-ligatures: none;
 }
 
 .who {
@@ -16,32 +18,46 @@
   align-items: flex-start;
 }
 
-/* The next group of the order stands a little further off. */
-.who .lead {
-  margin-top: 10px;
-}
-
 .who-name {
   display: block;
   height: 30px;
-  padding: 0 10px 0 0;
+  padding: 0 12px 0 0;
   border: 0;
   background: none;
-  color: rgb(var(--ink-rgb) / .34);
+  color: rgb(var(--ink-rgb) / .4);
   font: 400 17px/30px var(--font-name);
   font-variation-settings: 'BLED' 0, 'SCAN' -24;
   letter-spacing: .04em;
+  /* The dot matrix is at its clearest in capitals, as in the name at the top of the page. */
+  text-transform: uppercase;
   white-space: pre;
   text-align: left;
   transition: color .25s ease;
 }
 
-/* Before a name has been said it is only its shape, in the field's characters, like a line of the poem. */
+/* Before a name has been said it is only its shape, in the field's characters, like a line of the poem. As it
+   is said it comes up a little from below. */
 .who-name.unsaid {
   color: rgb(var(--ink-rgb) / .12);
   font: 400 15px/30px var(--font-mono);
   letter-spacing: 0;
   pointer-events: none;
+}
+
+.who-name.rising {
+  animation: name-rise .5s var(--out) backwards;
+}
+
+@keyframes name-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .who-name:not(.on):hover,
@@ -63,6 +79,7 @@
 .who-name.struck {
   animation: power-on .5s steps(1) both;
 }
+
 
 @keyframes power-on {
   0% { opacity: .9; }

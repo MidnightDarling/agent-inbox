@@ -62,6 +62,7 @@
   font: 400 17px/1 var(--font-name);
   font-variation-settings: 'BLED' 0, 'SCAN' -24;
   letter-spacing: .04em;
+  text-transform: uppercase;
   color: var(--ink);
 }
 

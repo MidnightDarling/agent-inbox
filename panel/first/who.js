@@ -1,4 +1,4 @@
-// The apps to connect: their names, one under the other, said the way the poem's lines were. Pressing a name
+// The apps to connect: their names, one under the other, in the name's own dot-matrix letters, said the way the poem's lines were. Pressing a name
 // opens its leave; connecting there lights the name in its app's own colour. That is the leave to read it,
 // and disconnecting dims it again.
 
@@ -11,17 +11,16 @@ const FIRST = 700;
 const BETWEEN = 170;
 const SAYING = 260;
 
-const shown = (app) => app.name.toUpperCase();
 
-function key(app, index, apps, press) {
-  const lead = index > 0 && apps[index - 1].tier !== app.tier;
-  const node = el('button', { type: 'button', class: `who-name unsaid${lead ? ' lead' : ''}`, 'data-app': app.id, text: noise(shown(app), 300 + index), on: { click: () => press(app.id) } });
+function key(app, index, press) {
+  const node = el('button', { type: 'button', class: 'who-name unsaid', 'data-app': app.id, text: noise(app.label, 300 + index), on: { click: () => press(app.id) } });
   return node;
 }
 
 /** Say a name: its shape in the field's characters becomes its letters, from the left. With `still` it is simply there. */
 function speak(node, name, still) {
   const begun = performance.now();
+  if (!still) node.classList.add('rising');
   const step = (now) => {
     const count = still ? name.length : Math.floor((now - begun) / SAYING * name.length);
     if (count >= name.length) {
@@ -70,7 +69,7 @@ function deciding({ host, set, choose, struck }) {
 export function mountWho(root, given, { text, host, changed, lit, chose, still }) {
   let [apps, chosen] = [given, null];
   const press = (id) => choose(chosen === id ? null : id);
-  const keys = apps.map((app, index) => key(app, index, apps, press));
+  const keys = apps.map((app, index) => key(app, index, press));
   const at = (id) => apps.findIndex((app) => app.id === id);
   const draw = () => apps.forEach((app, index) => {
     keys[index].classList.toggle('on', app.connected);
@@ -98,7 +97,7 @@ export function mountWho(root, given, { text, host, changed, lit, chose, still }
   return {
     ...deciding({ host, set, choose, struck }),
     /** The names are said, one after another. */
-    arrive: () => apps.forEach((app, index) => setTimeout(() => speak(keys[index], shown(app), still), still ? 0 : FIRST + index * BETWEEN)),
+    arrive: () => apps.forEach((app, index) => setTimeout(() => speak(keys[index], app.label, still), still ? 0 : FIRST + index * BETWEEN)),
     any: () => anyConnected(apps),
     choose,
     holds: (node) => root.contains(node),

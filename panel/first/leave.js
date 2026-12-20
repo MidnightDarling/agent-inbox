@@ -52,7 +52,7 @@ export function mountLeave(root, within, { text, connect, disconnect, allow }) {
       const key = app.connected
         ? el('button', { type: 'button', class: 'tl', text: text.disconnect, on: { click: () => disconnect(app.id) } })
         : el('button', { type: 'button', class: 'leave-go', text: text.connect, on: { click: () => connect(app.id, made.asking()) } });
-      say(name, app.name.toUpperCase());
+      say(name, app.label);
       body.replaceChildren(...made.rows);
       foot.replaceChildren(key);
       root.hidden = false;
