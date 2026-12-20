@@ -61,6 +61,7 @@ Everything Howlbox keeps is in one folder:
 | `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |
 | `wake-last.txt` | Web panel only: the name of the piece the wake screen showed last |
 | `first-run-seen.txt` | Web panel only: a note that its first run was seen |
+| `panel.lock` | Web panel only: an empty file. A first run holds a lock on it while it changes the settings, so that another first run on the same folder waits |
 | `claude-usage.json` | Only if you set up the status line command: Claude's usage limits and when they were recorded |
 | `icons/` | Qt panel only: icons taken from the apps installed on your computer |
 

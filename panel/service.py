@@ -7,7 +7,7 @@ the sounds, and the usage figures. Nothing here draws anything or uses the netwo
 An app is read only once the user has connected it: an app that is not ticked in the setup
 view is never read at all.
 """
-from contextlib import closing
+from contextlib import closing, suppress
 import json
 import logging
 import os
@@ -33,6 +33,7 @@ from receipts import Receipts  # noqa: E402
 
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
+from panel_lock import alone  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, load as _load, merged, page_settings, settings_in, written  # noqa: E402
 
@@ -84,6 +85,8 @@ class Service:
         own = self.folder / OWN
         self._prefs = _load(own) if own.is_file() else _load(self.folder / OLD)
         self._lock = threading.Lock()
+        # Whether the settings could not be read again when they should have been: until they are, no vendor is asked.
+        self._unsure = False
         self._errors = {}
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
@@ -108,7 +111,7 @@ class Service:
 
     def snapshot(self):
         """Everything the page shows, for the connected apps only."""
-        prefs = self.prefs()
+        prefs, sure = self._sure()
         connected = [app for app, on in enumerate(_connected(prefs)) if on]
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
@@ -116,7 +119,7 @@ class Service:
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         may = {app for app, on in enumerate(_allowed(prefs)) if on}
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may).items() if windows}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may if sure else set()).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -213,21 +216,42 @@ class Service:
             return dict(self._held(written(self.folder / OWN)))
 
     def renew(self):
-        """Go by the settings as their file holds them now: another panel may have written them since this one read them."""
-        prefs = self.on_file()
+        """Go by the settings as their file holds them now: another panel may have written them since this one read them.
+
+        A file that cannot be read is an error. The settings then stay as they were, but leave to ask a vendor may
+        have been taken back meanwhile, so no vendor is asked until the file could be read: every look tries again.
+        """
         with self._lock:
-            self._prefs = prefs
+            try:
+                prefs = self._held(written(self.folder / OWN))
+            except OSError:
+                self._unsure = True
+                raise
+            self._prefs, self._unsure = prefs, False
+
+    def _sure(self):
+        """The settings to go by, and whether it is sure that they are still the file's.
+
+        After a renewal that failed, the file is read again first. Both are answered as of one moment, so that a
+        look never uses leave it read before the settings were sure.
+        """
+        if self._unsure:
+            with suppress(OSError):
+                self.renew()
+        with self._lock:
+            return dict(self._prefs), not self._unsure
 
     def change(self, alter):
         """Keep the settings as `alter` makes them from what their file holds now, and answer them.
 
         Nothing is taken from what this panel read when it started: another panel on the same folder may have
-        written since. Settings written while this is at work are read again, not written over, and a file that
-        cannot be read is an error and is left as it is. `alter` is called with the settings locked, so it must
-        not ask this service for anything.
+        written since. Other panels that change them wait until this is done (`alone`), from the reading to the
+        writing; settings written all the same while this is at work are read again, not written over, and a file
+        that cannot be read is an error and is left as it is. `alter` is called with the settings locked, so it
+        must not ask this service for anything.
         """
         own = self.folder / OWN
-        with self._lock:
+        with self._lock, alone(self.folder):
             for _ in range(TURNS):
                 before = written(own)
                 prefs = alter(self._held(before))
@@ -288,7 +312,7 @@ class Service:
 
     def scan(self, store, readers, receipts, questions):
         """Look once at every connected app's records. Returns whether anything the page shows has changed."""
-        prefs = self.prefs()
+        prefs, sure = self._sure()
         sync = prefs.get("sync_reads", True) is not False
         connected = {app for app, on in enumerate(_connected(prefs)) if on}
         self._reconnect(store, connected)
@@ -298,7 +322,7 @@ class Service:
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on})
+        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on} if sure else set())
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed
