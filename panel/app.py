@@ -13,6 +13,7 @@ Before the panel, a piece from the gallery wakes in a window of its own (`panel_
 import json
 import logging
 import math
+import os
 from pathlib import Path
 import sys
 import threading
@@ -196,11 +197,13 @@ def wake(arguments, live, then):
     if not panel_wake.wanted(prefs, arguments):
         return False
     try:
-        piece = panel_wake.after(panel_wake.gallery(panel_wake.OWN, panel_wake.added()), prefs.get("wake_last"))
+        # With made-up data nothing of the user's is shown, unless they name a gallery for it.
+        theirs = live is not None or bool(os.environ.get(panel_wake.FOLDER))
+        piece = panel_wake.choose(theirs, panel_wake.last(live.folder) if live else None)
         if piece is None:
             return False
         if live:
-            live.remember("wake_last", piece["id"])
+            panel_wake.keep(live.folder, piece["id"])
         panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then)
     except Exception as error:
         logging.warning("No wake screen this time: %s", type(error).__name__)

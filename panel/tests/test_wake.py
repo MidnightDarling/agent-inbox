@@ -1,8 +1,10 @@
 """Finding a piece for the wake screen, sizing its window, and giving way to the panel."""
+import os
 from pathlib import Path
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -47,6 +49,43 @@ class Reading(Folder):
         self.write(self.own, "cat.howl.txt", text(body="=== FRAME 1.4s ===\nA\n=== FRAME 300ms ===\nB\n=== FRAME ===\nC"))
         self.assertEqual(wake.gallery(self.own)[0]["frames"],
                          [{"lines": ["A"], "hold": 1400}, {"lines": ["B"], "hold": 300}, {"lines": ["C"], "hold": None}])
+
+    def test_a_piece_can_say_how_fast_its_frames_go(self):
+        body = "=== FRAME 1s ===\nA\n=== FRAME ===\nB"
+        for fps, hold in (("2", 500), ("0.5", 2000), ("fast", None), ("0", None), ("900", None), ("nan", None)):
+            self.write(self.own, "a.howl.txt", text(body=body, extra=f"# fps: {fps}\n"))
+            self.assertEqual([frame["hold"] for frame in wake.gallery(self.own)[0]["frames"]], [1000, hold], fps)
+
+    def test_a_frame_left_blank_on_purpose_is_kept(self):
+        self.write(self.own, "blink.howl.txt", text(body="=== FRAME ===\nX\n=== FRAME ===\n   "))
+        self.assertEqual([frame["lines"] for frame in wake.gallery(self.own)[0]["frames"]], [["X"], []])
+        self.write(self.own, "blink.howl.txt", text(body="=== FRAME ===\n  \n=== FRAME ===\n   "))
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(wake.gallery(self.own), [])
+
+    def test_a_remark_in_the_header_is_not_part_of_the_art(self):
+        self.write(self.own, "a.howl.txt", "# name: Moon\n# drawn at night\n#\n# author: Gemini\n---\n▓\n")
+        piece = wake.gallery(self.own)[0]
+        self.assertEqual((piece["title"], piece["author"], piece["frames"][0]["lines"]), ("Moon", "Gemini", ["▓"]))
+
+    def test_a_long_crooked_frame_mark_is_read_in_no_time(self):
+        self.write(self.own, "a.howl.txt", text(body="=== FRAME" + " " * 200_000 + "x"))
+        start = time.monotonic()
+        with self.assertLogs(level="WARNING"):
+            wake.gallery(self.own)
+        self.assertLess(time.monotonic() - start, 1)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "only where there are named pipes")
+    def test_what_is_not_a_file_is_never_opened(self):
+        os.mkfifo(self.own / "waiting.txt")
+        self.write(self.own, "a.howl.txt", text())
+        found = []
+        threading.Thread(target=lambda: found.extend(self.ids()), daemon=True).start()
+        for _ in range(40):
+            if found:
+                break
+            time.sleep(.05)
+        self.assertEqual(found, ["a"])
 
     def test_the_page_is_told_which_characters_are_wide(self):
         self.write(self.own, "a.howl.txt", text(body="じ✨░じ"))
@@ -110,6 +149,21 @@ class Moving(Folder):
         pieces = wake.gallery(wake.OWN)
         self.assertEqual(len(pieces), len(list(wake.OWN.glob("*.howl.txt"))))
         self.assertTrue(all(piece["author"] for piece in pieces))
+
+
+class Added(Folder):
+    def test_where_the_plugin_leaves_pieces_is_where_they_are_looked_for(self):
+        share = {"XDG_DATA_HOME": str(self.own)}
+        self.assertEqual(wake.added("linux", share), self.own / "Howlbox" / "gallery")
+        (self.own / "howlbox" / "gallery").mkdir(parents=True)
+        self.assertTrue(wake.added("linux", share).is_dir(), "the plugin's first name for the folder still counts")
+        self.assertEqual(wake.added("linux", {"XDG_DATA_HOME": "not/whole"}), Path.home() / ".local" / "share" / "Howlbox" / "gallery")
+
+    def test_the_last_piece_is_kept_in_a_file_of_its_own(self):
+        self.assertIsNone(wake.last(self.own))
+        wake.keep(self.own, "mond-ü")
+        self.assertEqual(wake.last(self.own), "mond-ü")
+        self.assertFalse((self.own / "panel.json").exists(), "the settings belong to whoever changes them")
 
 
 class Turns(unittest.TestCase):
@@ -207,10 +261,31 @@ class Start(unittest.TestCase):
             window.events.loaded.happen()
         window.show.assert_called_once()
 
+    def test_a_gallery_that_does_not_answer_does_not_keep_the_panel_waiting(self):
+        stuck = threading.Event()
+        self.addCleanup(stuck.set)
+        start = time.monotonic()
+        with self.assertLogs(level="WARNING"):
+            window, webview = self.start(SEARCH=.05, open_window=Mock(), gallery=lambda *_: stuck.wait(5))
+        self.assertLess(time.monotonic() - start, 2)
+        with patch.dict(sys.modules, webview=webview):
+            window.events.loaded.happen()
+        window.show.assert_called_once()
+
+    def test_made_up_data_leaves_the_users_own_gallery_alone(self):
+        for named, folders in (({}, [None]), ({wake.FOLDER: "/tmp/named"}, [Path("/tmp/named")])):
+            asked = []
+            with patch.dict(os.environ, named):
+                if not named:
+                    os.environ.pop(wake.FOLDER, None)
+                self.start(open_window=Mock(), gallery=lambda own, more=None: asked.append(more) or [])
+            self.assertEqual(asked, folders)
+
     def test_whatever_goes_wrong_with_the_wake_screen_the_panel_is_shown(self):
         for wrong in (RuntimeError("no home"), StopIteration(), UnicodeEncodeError("utf8", "x", 0, 1, "x")):
             for part in ("gallery", "added", "open_window"):
-                with self.subTest(part=part, wrong=type(wrong).__name__), self.assertLogs(level="WARNING"):
+                with self.subTest(part=part, wrong=type(wrong).__name__), self.assertLogs(level="WARNING"), \
+                        patch.dict(os.environ, {wake.FOLDER: "/tmp/named"}):
                     window, webview = self.start(**{"open_window": Mock(), part: Mock(side_effect=wrong)})
                     with patch.dict(sys.modules, webview=webview):
                         window.events.loaded.happen()
