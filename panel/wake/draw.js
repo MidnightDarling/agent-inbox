@@ -7,8 +7,9 @@ const BLOCKS = {
   '▁': [0, 7 / 8, 1, 1], '▂': [0, 3 / 4, 1, 1], '▃': [0, 5 / 8, 1, 1], '▅': [0, 3 / 8, 1, 1], '▆': [0, 1 / 4, 1, 1], '▇': [0, 1 / 8, 1, 1],
 };
 const ARRIVING = '·:░▒╱╲+';
-/** Largest canvas side in backing pixels, so zooming into a tall scroll never overflows GPU texture memory. */
+/** Largest canvas side and total area in backing pixels, so huge pieces never overflow GPU texture memory. */
 const MAX_SIDE = 8192;
+const MAX_AREA = 16_000_000;
 /** A character's width for a height of one. CELL in panel_wake.py must be the same. */
 export const CELL = 0.56;
 /** How long one character takes to arrive, in seconds. */
@@ -17,7 +18,8 @@ export const ARRIVE = 0.5;
 /** A painter for a piece of `cols` by `rows` characters on `canvas`, in the colour `ink` ("r g b"). */
 export function painter(canvas, { cols, rows }, ink) {
   canvas.style.aspectRatio = `${cols * CELL} / ${rows}`;
-  const scale = Math.min(3, window.devicePixelRatio || 1, MAX_SIDE / Math.max(1, canvas.clientWidth), MAX_SIDE / Math.max(1, canvas.clientHeight));
+  const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+  const scale = Math.min(3, window.devicePixelRatio || 1, MAX_SIDE / Math.max(1, canvas.clientWidth), MAX_SIDE / Math.max(1, canvas.clientHeight), Math.sqrt(MAX_AREA / area));
   const wide = canvas.clientWidth * scale;
   const tall = canvas.clientHeight * scale;
   canvas.width = Math.round(wide);

@@ -1,5 +1,5 @@
 # title: Two Minima in the Fog
-# author: Gemini
+# author: Gemini 4 Carbon
 # mode: reveal
 # palette: obsidian
 # epigraph: down through the gradient where every quiet basin mistakes itself for home

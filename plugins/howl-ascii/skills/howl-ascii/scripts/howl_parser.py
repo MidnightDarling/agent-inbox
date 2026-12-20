@@ -413,7 +413,7 @@ def validate_piece(piece: Piece) -> ValidationReport:
 
     if len(piece.frames) > 1 and len({f.rows for f in piece.frames}) > 1:
         rep.warnings.append(
-            f"Frame heights vary {[f.rows for f in piece.frames]} — shorter frames will be padded with blank rows at the bottom."
+            f"Frame heights vary {[f.rows for f in piece.frames]} — shorter frames top-align without padding."
         )
 
     for f_idx, frame in enumerate(piece.frames, start=1):

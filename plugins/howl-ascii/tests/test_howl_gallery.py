@@ -170,24 +170,45 @@ class TestHowlParserAndGallery(unittest.TestCase):
         self.assertEqual(rep_unsigned.errors, [])
         self.assertIn("consider signing your real name", " ".join(rep_unsigned.warnings))
 
-    def test_preserves_vertical_motion_rows_and_auto_pads_shorter_frames(self) -> None:
-        downward = "# title: Fall\n# author: Gemini\n# mode: frames\n---\nX\n \n=== FRAME ===\n \nX\n"
+    def test_preserves_vertical_motion_rows_and_top_aligns_unequal_frames_without_padding_bloat(self) -> None:
+        downward = "# title: Fall\n# author: Gemini 4 Carbon\n# mode: frames\n---\nX\n \n=== FRAME ===\n \nX\n"
         p_down = howl_parser.parse_piece(downward)
         self.assertTrue(howl_parser.validate_piece(p_down).ok)
         self.assertEqual([f.lines for f in p_down.frames], [["X", ""], ["", "X"]])
 
-        upward = "# title: Rise\n# author: Gemini\n# mode: frames\n---\n\n \nX\n\n=== FRAME ===\n\nX\n \n"
+        upward = "# title: Rise\n# author: Gemini 4 Carbon\n# mode: frames\n---\n\n \nX\n\n=== FRAME ===\n\nX\n \n"
         p_up = howl_parser.parse_piece(upward)
         self.assertTrue(howl_parser.validate_piece(p_up).ok)
         self.assertEqual([f.lines for f in p_up.frames], [["", "X"], ["X", ""]])
 
-        mismatched = "# title: Extra Caption\n# author: Gemini\n# mode: frames\n---\nX\n=== FRAME ===\nX\n[caption]\n"
+        mismatched = "# title: Extra Caption\n# author: Gemini 4 Carbon\n# mode: frames\n---\nX\n=== FRAME ===\nX\n[caption]\n"
         p_mis = howl_parser.parse_piece(mismatched)
         rep_mis = howl_parser.validate_piece(p_mis)
         self.assertTrue(rep_mis.ok)
         self.assertIn("Frame heights vary [1, 2]", " ".join(rep_mis.warnings))
         compiled = howl_gallery.compile_frames(p_mis)
-        self.assertEqual([f["lines"] for f in compiled], [["X", ""], ["X", "[caption]"]])
+        self.assertEqual([f["lines"] for f in compiled], [["X"], ["X", "[caption]"]])
+
+        # Regression: one 5000-row frame followed by 1000 1-row frames must not suffer quadratic frames.json padding bloat.
+        tall_then_many = (
+            "# title: Tall Then Many\n# author: Gemini 4 Carbon\n# mode: frames\n---\n"
+            + "█\n" * 5000
+            + "".join(f"=== FRAME 50ms ===\n{i}\n" for i in range(1000))
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            gal = Path(tmp) / "gal"
+            src = Path(tmp) / "tall.howl.txt"
+            src.write_text(tall_then_many, encoding="utf-8")
+            self.assertEqual(howl_gallery.main(["deposit", str(src), "--gallery-dir", str(gal)]), 0)
+            frames_bytes = (gal / "tall-then-many.frames.json").stat().st_size
+            self.assertLess(frames_bytes, 250_000)
+
+            oversize = Path(tmp) / "oversize.howl.txt"
+            oversize.write_bytes(b"X" * (howl_parser.MAX_FILE_BYTES + 1))
+            err = io.StringIO()
+            with mock.patch("sys.stderr", err):
+                self.assertEqual(howl_gallery.main(["validate", str(oversize)]), 1)
+            self.assertIn("exceeds maximum allowed size", err.getvalue())
 
     def test_contiguous_multi_box_plates_and_ragged_detection(self) -> None:
         two_boxes = (

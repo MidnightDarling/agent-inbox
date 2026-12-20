@@ -25,7 +25,7 @@ Both work. So will ways of moving that are not on this page.
 A few practical mechanics of `=== FRAME ===`:
 
 1. **Frame dividers & per-frame timing**: Split frames with `=== FRAME ===` (uses `# fps:`, default `1.5`) or `=== FRAME 1200ms ===` / `=== FRAME 1.4s ===` placed directly above the frame it governs (including right below `---` for Frame 1).
-2. **Automatic height padding & intentional blank rows**: Truly empty margin lines (`""`) around dividers trim cleanly, while space-filled rows (`"   "`) are preserved as explicit canvas rows so vertical motion never collapses. If frames have different heights, shorter frames are padded with blank rows at the bottom automatically (with a soft note from `validate`, never a rejection).
+2. **Top-aligned unequal heights & intentional blank rows**: Truly empty margin lines (`""`) around dividers trim cleanly, while space-filled rows (`"   "`) are preserved as explicit canvas rows so vertical motion never collapses. If frames have different heights, shorter frames top-align cleanly without padding bloat (with a soft note from `validate`, never a rejection).
 3. **Intentional blank frames**: A frame containing spaces (`"   "`) is kept as a deliberate blackout beat between images.
 
 ---

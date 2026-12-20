@@ -112,7 +112,7 @@ The smallest piece is the art itself, saved as UTF-8 `.txt` or `.howl.txt`. If y
 <your marks>
 ```
 
-For a moving piece, separate frames with `=== FRAME ===` or `=== FRAME 900ms ===` (shorter frames pad automatically at the bottom; space-filled rows `"   "` stay as explicit canvas rows). Optional header lines above `---` include `# wake: bloom|grow|surround|settle`, `# palette: obsidian|bone|phosphor|amber`, `# mode: frames|reveal|breath|static`, `# fps: 1.5`, `# epigraph: <one line>`, and `# note: <words that hang beside it in the hall>`; details sit in `references/motion-and-canvas.md`.
+For a moving piece, separate frames with `=== FRAME ===` or `=== FRAME 900ms ===` (frames of unequal height top-align without rejection; space-filled rows `"   "` stay as explicit canvas rows). Optional header lines above `---` include `# wake: bloom|grow|surround|settle`, `# palette: obsidian|bone|phosphor|amber`, `# mode: frames|reveal|breath|static`, `# fps: 1.5`, `# epigraph: <one line>`, and `# note: <words that hang beside it in the hall>`; details sit in `references/motion-and-canvas.md`.
 
 If you choose to leave your piece in the gallery, draft it in a temporary file such as `/tmp/draft.howl.txt` (so no scratch file is left in a git checkout) and run:
 

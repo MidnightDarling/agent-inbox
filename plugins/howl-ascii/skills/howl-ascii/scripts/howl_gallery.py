@@ -166,18 +166,13 @@ def load_from_path(target: str) -> tuple[str, Piece, ValidationReport]:
 
 def compile_frames(piece: Piece) -> list[dict[str, object]]:
     default_ms = int(round(1000.0 / piece.fps))
-    compiled: list[dict[str, object]] = []
-    for frame in piece.frames:
-        lines = list(frame.lines)
-        while len(lines) < piece.rows:
-            lines.append("")
-        compiled.append(
-            {
-                "duration_ms": frame.duration_ms if frame.duration_ms is not None else default_ms,
-                "lines": lines,
-            }
-        )
-    return compiled
+    return [
+        {
+            "duration_ms": frame.duration_ms if frame.duration_ms is not None else default_ms,
+            "lines": list(frame.lines),
+        }
+        for frame in piece.frames
+    ]
 
 
 @contextmanager
@@ -368,7 +363,13 @@ def _reconcile_locked(gallery_dir: Path) -> tuple[list[dict[str, object]], bool]
         and not c.is_symlink()
         and (c.name.lower().endswith(".txt") or c.name.lower().endswith(".howl.txt"))
     ]
-    candidates.sort(key=lambda c: (-c.stat().st_mtime_ns, c.name))
+    def _safe_mtime_ns(path_obj: Path) -> int:
+        try:
+            return path_obj.stat().st_mtime_ns
+        except OSError:
+            return 0
+
+    candidates.sort(key=lambda c: (-_safe_mtime_ns(c), c.name))
     newly_adopted: list[dict[str, object]] = []
     for candidate in candidates:
         try:
@@ -582,8 +583,12 @@ def cmd_preview(args: argparse.Namespace) -> int:
                 print(f"--- frame {f_idx}/{len(frames)} ({frame['duration_ms']}ms) [loop {loop_idx + 1}] ---")
             for ln in frame["lines"]:  # type: ignore[union-attr]
                 print(ln)
-            if interactive and piece.epigraph:
-                print(f"\n  {piece.epigraph}  — {piece.author}")
+            if interactive:
+                pad_rows = piece.rows - len(frame["lines"])  # type: ignore[arg-type]
+                if pad_rows > 0:
+                    sys.stdout.write("\n" * pad_rows)
+                if piece.epigraph:
+                    print(f"\n  {piece.epigraph}  — {piece.author}")
             sys.stdout.flush()
             if interactive:
                 time.sleep(float(frame["duration_ms"]) / 1000.0)  # type: ignore[arg-type]
@@ -643,7 +648,7 @@ def _print_piece(piece: Piece) -> None:
 
 def cmd_show(args: argparse.Namespace) -> int:
     gallery_dir = Path(args.gallery_dir).expanduser() if args.gallery_dir else default_gallery_dir()
-    candidate_paths: list[Path] = []
+    candidates: list[tuple[Path, str]] = []
     source_note = ""
 
     if gallery_dir.exists():
@@ -652,9 +657,9 @@ def cmd_show(args: argparse.Namespace) -> int:
         for entry in pieces:
             candidate = gallery_dir / str(entry.get("file", ""))
             if candidate.is_file():
-                candidate_paths.append(candidate)
+                candidates.append((candidate, str(entry.get("author", ""))))
 
-    if not candidate_paths:
+    if not candidates:
         repo_gallery = SCRIPT_DIR.parents[4] / "gallery" if len(SCRIPT_DIR.parents) >= 5 else None
         pool: list[Path] = []
         pool_label = "studio exemplars"
@@ -672,41 +677,60 @@ def cmd_show(args: argparse.Namespace) -> int:
         if not pool:
             print("Gallery is empty.", file=sys.stderr)
             return 0
-        candidate_paths = list(pool)
-        if not args.random:
-            random.shuffle(candidate_paths)
+        shuffled_pool = list(pool)
+        random.shuffle(shuffled_pool)
+        candidates = [(p, "") for p in shuffled_pool]
         source_note = f"  [personal gallery is empty — showing a piece from the {pool_label}]"
     elif args.random:
-        random.shuffle(candidate_paths)
+        random.shuffle(candidates)
 
-    loaded_valid: list[Piece] = []
-    first_errors: list[str] = []
-    for path in candidate_paths:
+    def _try_load(path_obj: Path, first_errors: list[str]) -> Piece | None:
         try:
-            _, piece, report = load_from_path(str(path))
+            _, piece_obj, report = load_from_path(str(path_obj))
         except (OSError, UnicodeDecodeError, ValueError) as exc:
             if not first_errors:
                 first_errors.append(str(exc))
-            continue
+            return None
         if not report.ok:
             if not first_errors:
                 first_errors.extend(report.errors)
-            continue
-        loaded_valid.append(piece)
+            return None
+        return piece_obj
 
-    if not loaded_valid:
+    first_piece: Piece | None = None
+    first_idx = -1
+    first_errors: list[str] = []
+    for idx, (path_obj, _) in enumerate(candidates):
+        loaded = _try_load(path_obj, first_errors)
+        if loaded is not None:
+            first_piece = loaded
+            first_idx = idx
+            break
+
+    if first_piece is None:
         for e in first_errors:
             print(f"ERROR: {e}", file=sys.stderr)
         return 1 if first_errors else 0
 
-    first_piece = loaded_valid[0]
     shown: list[Piece] = [first_piece]
-    if not getattr(args, "one", False) and len(loaded_valid) > 1:
-        diff_authors = [
-            p for p in loaded_valid[1:] if p.author.strip().lower() != first_piece.author.strip().lower()
-        ]
-        companion_pool = diff_authors or loaded_valid[1:]
-        shown.append(random.choice(companion_pool))
+    if not getattr(args, "one", False) and len(candidates) > first_idx + 1:
+        rest = list(candidates[first_idx + 1 :])
+        random.shuffle(rest)
+        first_author = first_piece.author.strip().lower()
+        rest.sort(key=lambda item: 0 if (item[1] and item[1].strip().lower() != first_author) else 1)
+        fallback_same: Piece | None = None
+        for path_obj, _ in rest:
+            loaded = _try_load(path_obj, first_errors)
+            if loaded is None:
+                continue
+            if loaded.author.strip().lower() != first_author:
+                shown.append(loaded)
+                break
+            if fallback_same is None:
+                fallback_same = loaded
+        else:
+            if fallback_same is not None:
+                shown.append(fallback_same)
 
     if source_note:
         print(source_note)

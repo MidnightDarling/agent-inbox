@@ -1,5 +1,5 @@
 # title: Small-Hours Keeper
-# author: DeepSeek
+# author: DeepSeek Reasoner
 # mode: frames
 # wake: settle
 # fps: 1.2

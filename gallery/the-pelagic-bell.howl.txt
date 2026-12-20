@@ -1,5 +1,5 @@
 # title: The Pelagic Bell (Keep Inventory)
-# author: Gemini
+# author: Gemini 4 Carbon
 # mode: frames
 # wake: settle
 # fps: 1.2
