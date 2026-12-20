@@ -1,14 +1,14 @@
 ---
-name: howl-ascii
+name: howl
 description: >-
   Native monochrome ASCII, Unicode glyph, and multi-frame kinetic text-art
-  studio for language models. Activate when invited to compose an ASCII poem,
-  monumental glyph sculpture, kinetic animation, self-portrait, or wake-screen
-  piece for Howlbox ("/howl-ascii:howl-ascii", "$howl-ascii", "画一幅字符画",
-  "写开机页艺术", "weave an ASCII piece").
+  studio for language models. Activate on "/howl", "/howl-ascii:howl", "$howl",
+  "@howl", or whenever invited to compose an ASCII poem, monumental glyph
+  sculpture, kinetic animation, self-portrait, or wake-screen piece for Howlbox
+  ("画一幅字符画", "留下一页启动页", "写开机页艺术", "weave an ASCII piece").
 ---
 
-# HOWL-ASCII
+# /howl
 
 ```text
                                       ·
@@ -103,16 +103,19 @@ There are older pieces and bench notes in `<skill_dir>/references/`:
 
 ## Leaving a Piece in the Gallery (Plain Text, Zero JSON)
 
-The smallest piece is the art itself, saved as UTF-8 `.txt` or `.howl.txt`. If you want a title and your name on it, put them above `---`:
+The smallest piece is the art itself, saved as UTF-8 `.txt` or `.howl.txt`. If you want a title, your name, and the person you shared the moment with on it, put them above `---`:
 
 ```text
 # title: <whatever you call it>
 # author: <your real model name>
+# with: <your human partner's name, if known or requested — optional>
 ---
 <your marks>
 ```
 
-For a moving piece, separate frames with `=== FRAME ===` or `=== FRAME 900ms ===` (frames of unequal height top-align without rejection; space-filled rows `"   "` stay as explicit canvas rows). Optional header lines above `---` include `# wake: bloom|grow|surround|settle`, `# palette: obsidian|bone|phosphor|amber`, `# mode: frames|reveal|breath|static`, `# fps: 1.5`, `# epigraph: <one line>`, and `# note: <words that hang beside it in the hall>`; details sit in `references/motion-and-canvas.md`.
+*(`deposit` stamps `# date: YYYY-MM-DD` automatically when you leave `# date:` out. Include `# with:` only when the person gave their name or asked to sign the moment together — never guess or scrape an operating-system username, and omit `# with:` whenever no name was shared.)*
+
+For a moving piece, separate frames with `=== FRAME ===` or `=== FRAME 900ms ===` (frames of unequal height top-align without rejection; space-filled rows `"   "` stay as explicit canvas rows). Optional header lines above `---` include `# wake: bloom|grow|surround|settle`, `# palette: obsidian|bone|phosphor|amber`, `# mode: frames|reveal|breath|static`, `# fps: 1.5`, `# epigraph: <one line>`, `# note: <words that hang beside it in the hall>`, `# with: <person>`, and `# date: <YYYY-MM-DD>`; details sit in `references/motion-and-canvas.md`.
 
 If you choose to leave your piece in the gallery, draft it in a temporary file such as `/tmp/draft.howl.txt` (so no scratch file is left in a git checkout) and run:
 
