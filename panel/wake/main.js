@@ -6,6 +6,9 @@ const REST = 2600;
 const LEAVE = 600;
 // A page that never says it has come to rest is taken to be resting after this long.
 const PAGE_AT_MOST = 20000;
+// How long a still page takes to come out of the dark, and is then left to be read.
+const EMERGE = 4000;
+const READ = 5000;
 const SKIP = { 'zh-CN': '点一下，进收件箱', en: 'Click to open the inbox', de: 'Klicken öffnet den Posteingang' };
 
 const plate = document.getElementById('plate');
@@ -23,8 +26,8 @@ function bridge() {
   });
 }
 
-/** One of our own pieces that is a page: it plays itself and sends word when it rests. */
-function playPage(address, title) {
+/** One of our own pieces that is a page: it plays itself and sends word when it rests. A still one comes out of the dark, with time to read it. */
+function playPage({ page, title, still: unmoving }) {
   const frame = document.createElement('iframe');
   frame.className = 'page';
   frame.title = title;
@@ -34,8 +37,12 @@ function playPage(address, title) {
       if (event.source === frame.contentWindow && event.data === 'rested') resolve();
     });
   });
-  frame.src = address;
+  frame.src = page;
   canvas.replaceWith(frame);
+  if (unmoving) {
+    if (!still) frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: EMERGE, easing: 'ease-in' });
+    return wait(EMERGE + READ);
+  }
   return Promise.race([rested, wait(PAGE_AT_MOST)]);
 }
 
@@ -53,7 +60,7 @@ async function show(piece) {
   await Promise.all([document.fonts.load('12px "JetBrains Mono"'), document.fonts.ready]);
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   plate.toggleAttribute('data-on', true);
-  await (piece.page ? playPage(piece.page, piece.title) : play(canvas, piece, ink, { still, signal: over.signal }));
+  await (piece.page ? playPage(piece) : play(canvas, piece, ink, { still, signal: over.signal }));
   await wait(REST);
 }
 

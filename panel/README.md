@@ -75,7 +75,7 @@ Any text art works as it is. A few lines above it sign the piece and say how it 
 
 Words in a piece are always written last, in reading order. `mode: static` shows the piece at once, `mode: breath` lets it breathe twice after waking, and a piece with several `=== FRAME 400ms ===` parts moves for about seven seconds. Palettes: `bone`, `obsidian`, `phosphor`, `amber`. A piece can be up to 240 columns by 160 rows and is scaled to the screen.
 
-Pieces from the gallery folder are only ever read as text, never run. One of our own pieces may have a page beside it (`.html`, same name) that plays instead and sends `rested` to the window that shows it when it has finished.
+Pieces from the gallery folder are only ever read as text, never run. One of our own pieces may have a page beside it (`.html`, same name) that plays instead and sends `rested` to the window that shows it when it has finished. A page without a script is still: it comes out of the dark and is left to be read.
 
 ## Motion
 

@@ -110,7 +110,7 @@ def _read(path, name):
     return {"id": name, "title": facts.get("title") or re.sub(r"[-_]+", " ", name), "author": facts.get("author", ""),
             "mode": facts.get("mode", "").lower(), "palette": facts.get("palette", "").lower(),
             "wake": facts.get("wake", "").lower(), "frames": frames, "cols": cols, "rows": rows,
-            "wide": "".join(sorted(sign for sign in set(text) if _width(sign) == 2)), "page": None}
+            "wide": "".join(sorted(sign for sign in set(text) if _width(sign) == 2)), "page": None, "still": False}
 
 
 def gallery(own, more=None):
@@ -130,7 +130,8 @@ def gallery(own, more=None):
                 continue
             page = path.with_name(name + ".html")
             if folder == own and page.is_file():
-                piece["page"] = page.as_uri()
+                # A page without a script does not move, and cannot say that it has come to rest.
+                piece["page"], piece["still"] = page.as_uri(), b"<script" not in page.read_bytes().lower()
             while piece["id"] in pieces:
                 piece["id"] += "+"
             pieces[piece["id"]] = piece

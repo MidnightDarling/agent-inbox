@@ -92,6 +92,13 @@ class Moving(Folder):
         page = self.write(self.own, "sun.html", "<p>")
         self.assertEqual(wake.gallery(self.own, self.added)[0]["page"], page.as_uri())
 
+    def test_a_page_that_cannot_say_that_it_rests_is_known_to_be_still(self):
+        for name, page in (("moves", "<p><script>go()</script>"), ("still", "<p>")):
+            self.write(self.own, name + ".howl.txt", text())
+            self.write(self.own, name + ".html", page)
+        self.write(self.own, "text.howl.txt", text())
+        self.assertEqual({piece["id"]: piece["still"] for piece in wake.gallery(self.own)}, {"moves": False, "still": True, "text": False})
+
     def test_a_page_someone_added_is_never_run(self):
         self.write(self.added, "sun.howl.txt", text())
         self.write(self.added, "sun.html", "<script>")
