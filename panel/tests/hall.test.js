@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CELL } from '../wake/draw.js';
-import { heights, hung, near, neighbour, signed, signers } from '../hall/model.js';
+import { heights, hung, near, neighbour, settled, signed, signers } from '../hall/model.js';
 import { TEXTS } from '../hall/strings.js';
 
 const piece = (cols, rows, author = 'Claude') => ({ cols, rows, author });
@@ -22,6 +22,24 @@ test('the pieces make room for the label that needs most of it', () => {
   assert.equal(hung(pieces, 700, [100, 75]), 500 / 93, 'a deep label under the tallest piece');
   assert.equal(hung(pieces, 700, [75, 200]), 300 / 60, 'a deeper one still under a smaller piece');
   assert.equal(hung([piece(61, 8)], 700, [75]), 9, 'a small piece with room to spare stays as it was');
+});
+
+test('a piece made smaller is measured again, until its label no longer grows', () => {
+  const pieces = [piece(90, 100)];
+  const asked = [];
+  // Narrower than six px a line, the names under this piece no longer fit on one line; narrower than 5.5, nor on two.
+  const depths = (line) => { asked.push(line); return [line >= 6 ? 75 : line >= 5.5 ? 97 : 113]; };
+  const line = settled(pieces, 730, 75, depths);
+  assert.equal(line, (730 - 2 * 113) / 100);
+  assert.deepEqual(asked, [5.8, 5.36, 5.04], 'the last measure was taken at the size that is kept');
+  assert.ok(line * 100 + 2 * depths(line)[0] <= 730, 'the piece and its label fit');
+});
+
+test('labels that never come to rest are not measured for ever, and the pieces never grow again', () => {
+  let asked = 0;
+  const line = settled([piece(90, 100)], 730, 75, () => { asked += 1; return [asked % 2 ? 200 : 75]; });
+  assert.ok(asked <= 8);
+  assert.equal(line, (730 - 2 * 200) / 100);
 });
 
 test('one vast piece does not shrink the others out of sight', () => {

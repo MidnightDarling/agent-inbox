@@ -3,7 +3,7 @@
 import { el, mark } from '../scripts/dom.js';
 import { CELL, painter } from '../wake/draw.js';
 import { cellsOf } from '../wake/score.js';
-import { heights, hung, neighbour, signed, signers } from './model.js';
+import { heights, neighbour, settled, signed, signers } from './model.js';
 
 /** How deep a piece's label is taken to reach under it before it can be measured, in px. */
 const LABEL = 75;
@@ -33,11 +33,7 @@ const endOf = (text, openFolder) => el('div', { class: 'open' }, el('p', { class
 /** Fills the corridor and its ruler. `stepUp(index)` is called for the piece the visitor goes up to. */
 export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFolder }) {
   const hanging = pieces.map((piece, index) => hang(piece, text, () => stepUp(index)));
-  const size = (labels) => {
-    const line = hung(pieces, corridor.clientHeight, labels);
-    hanging.forEach((piece) => piece.size(line));
-  };
-  size(pieces.map(() => LABEL));
+  const size = (line) => hanging.forEach((piece) => piece.size(line));
   const nodes = hanging.map((piece) => piece.node);
   let at = -1;
   // Where the visitor is being taken. On the way there, the pieces that pass do not take the light.
@@ -63,7 +59,10 @@ export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFo
     pieces.length > 0 && el('p', { class: 'count', text: text.count(pieces.length, signers(pieces)) })), ...nodes, endOf(text, openFolder));
   ruler.append(...marks);
   // A label is as deep as its words need. Where one needs more than was taken, the pieces make room for it.
-  size(hanging.map((piece) => Math.max(LABEL, piece.label())));
+  size(settled(pieces, corridor.clientHeight, LABEL, (line) => {
+    size(line);
+    return hanging.map((piece) => Math.max(LABEL, piece.label()));
+  }));
   mark(corridor, 'aria-label', text.corridor);
   mark(ruler, 'aria-label', text.corridor);
 

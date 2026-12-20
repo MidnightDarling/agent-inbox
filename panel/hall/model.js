@@ -18,6 +18,25 @@ const tallest = (pieces) => pieces.reduce((most, piece) => Math.max(most, piece.
 export const hung = (pieces, height, labels = []) => (
   Math.max(WALL.least, Math.min(WALL.most, ...pieces.map((piece, at) => (height - 2 * (labels[at] ?? 0)) / Math.max(1, piece.rows)))));
 
+/** How often the labels are measured again at most. */
+const TRIES = 8;
+
+/**
+ * The height of a line at which every piece fits into `height` with its label under it. A piece made smaller is
+ * narrower too, and its label may then take one more line: `depths(line)` hangs the pieces at `line` and says how
+ * deep each label reaches, and it is asked until the line stays. Before anything is measured a label counts as `first` deep.
+ */
+export function settled(pieces, height, first, depths) {
+  let line = hung(pieces, height, pieces.map(() => first));
+  for (let left = TRIES; left > 0; left -= 1) {
+    // Never larger again: two sizes that each undo the other's line break would otherwise take turns.
+    const next = Math.min(line, hung(pieces, height, depths(line)));
+    if (next === line) break;
+    line = next;
+  }
+  return line;
+}
+
 /** The height of a line for one piece seen up close in `room`. */
 export const near = ({ cols, rows }, room) => Math.min(CLOSE, room.height / rows, room.width / (cols * CELL));
 
