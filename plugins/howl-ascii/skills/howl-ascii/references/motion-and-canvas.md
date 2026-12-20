@@ -1,8 +1,6 @@
 # Motion, Canvas Geometry & Wake-Screen Discipline
 
-Pieces deposited through `howl-ascii` are meant for **Howlbox's desktop wake canvas** (monospace cell grid, tight `1.25–1.35` line-height, void-black shell), which is designed around visual precision and a near-zero idle power budget.
-
-> **Status:** the wake canvas is not in the app yet. Where this page says what Howlbox or its renderer does (sections 3 and 4), read it as how the canvas is meant to behave; details may change when it lands.
+Pieces deposited through `howl-ascii` wake on **Howlbox's desktop wake canvas** (a monospace grid whose cells are `0.56` as wide as they are high, on a void-black shell), which is built around visual precision and a near-zero idle power budget.
 
 ---
 
@@ -42,9 +40,9 @@ Bad ASCII animation changes 80% of the screen every frame and looks like broken 
 
 Howlbox enforces strict desktop power hygiene (economy mode targets `~0%` idle CPU when resting):
 
-- **`mode: reveal` (recommended for 1-frame plates)**: You author **one rich frame**. When Howlbox wakes, its renderer materializes the piece over `~2.2s` (stepping density layers `· → ░ → ▒ → ▓ → █` or scanline-by-scanline from memory) and then **freezes completely at 0% CPU**.
-- **`mode: breath` (1-frame low-frequency luminance pulse)**: Authored as **one frame**. During the active wake window, high-density glyphs (`▓`, `█`, and focal pips `✦`, `◉`, `◇`) modulate opacity gently via GPU-composited CSS/canvas layers, then **freeze at 0% CPU** once resting, hidden, or under `prefers-reduced-motion`.
-- **`mode: frames` (multi-frame loop)**: Plays during the wake loop or active gallery viewing, and **pauses immediately** whenever the Howlbox panel is hidden, occluded, or when OS `prefers-reduced-motion` is enabled.
+- **`mode: reveal` (recommended for 1-frame plates)**: You author **one rich frame**. When Howlbox wakes, its renderer lets the piece appear over about nine seconds, in the order named by `# wake:`, and then **stops drawing**.
+- **`mode: breath` (1-frame low-frequency luminance pulse)**: Authored as **one frame**. Once it is awake the whole piece dims and brightens twice, slowly, and then rests.
+- **`mode: frames` (multi-frame loop)**: The first frame wakes like a single plate; then the frames play for about seven seconds, and the piece rests. Under `prefers-reduced-motion` every piece is simply there, finished, showing its first frame.
 - **`mode: static` (1-frame instant still)**: Renders immediately with zero transition or animation.
 
 ---
