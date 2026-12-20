@@ -190,7 +190,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
 - `app-marks/`: the small mark of each app, one PNG each, used as a mask, so what counts is its shape on a transparent ground. They belong to their makers and are here only to name the apps; [CONTRIBUTING.md](../CONTRIBUTING.md#product-rules) says what they may and may not be used for.
-- `marks/`: yours, and not in the repository. A PNG you put there under the name ours has (`claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png`, `hermes-girl.png`) takes the place of ours for that app (`scripts/own-marks.js`). Git passes over the folder, so no upgrade writes over what you put there.
+- `marks/`: yours, and not in the repository. A PNG you put there under the name ours has (`claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png`, `hermes-girl.png`, `grok.png`) takes the place of ours for that app (`scripts/own-marks.js`). Git passes over the folder, so no upgrade writes over what you put there.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
 
 ## Tests
@@ -225,5 +225,5 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - On Windows the panel has only been started from source with made-up data. Real records, usage, opening a conversation and sounds have not been tried there, and there is no Windows build of it.
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
-- A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.
+- A Grok bot's saved picture is not shown yet, only its drawn head.
 - The app for macOS is not signed, and nothing builds it automatically yet.
