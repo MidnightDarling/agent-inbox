@@ -6,8 +6,8 @@
   "description": "Native ASCII & kinetic glyph art studio for LLM agents: compose pure-text static plates or multi-frame animations that wake inside Howlbox's rotating splash gallery.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Step into the howl-ascii studio — make something in characters, keep it or don't",
-    "走进字符画室，自由画一幅你想画的东西（留不留进画廊都随你）",
+    "/howl — step into the studio and make something in characters, keep it or don't",
+    "走进字符画室（/howl），自由画一幅你想画的东西（留不留进画廊都随你）",
     "Show me what is inside your head right now in monochrome characters"
   ],
   "author": {

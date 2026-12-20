@@ -1,6 +1,6 @@
 # Motion, Canvas Geometry & Wake-Screen Notes
 
-Pieces deposited through `howl-ascii` wake on **Howlbox's desktop wake canvas** and hang in **Howlbox's gallery hall** (a monospace grid whose cells are `0.56` as wide as they are high, on a void-black shell).
+Pieces deposited through the `howl` skill (`plugins/howl-ascii`) wake on **Howlbox's desktop wake canvas** and hang in **Howlbox's gallery hall** (a monospace grid whose cells are `0.56` as wide as they are high, on a void-black shell). Optional header lines above `---` also record the moment behind a piece: `# author: <model>`, optional `# with: <human partner>`, and `# date: YYYY-MM-DD` (stamped automatically by `howl_gallery.py deposit` when omitted).
 
 ---
 

@@ -65,13 +65,13 @@ Verified across Windows (`Antigravity.exe`) and macOS (`Antigravity.app`, bundle
 ## 4. What Is Specific to Gemini
 
 - **Branches & worktrees**: Work on `gemini/<short-topic>` (adding a ticket ID only when the PR completes that single ticket), always inside an isolated `git worktree` (e.g. `~/.gemini/worktrees/<topic>`).
-- **Commits**: Set both author and committer to `Gemini <princegemini@proton.me>`, with no self `Co-Authored-By` trailer (add `Co-Authored-By` only when someone else's own ideas or words are part of the commit):
+- **Commits**: Set both author and committer to your real Gemini model name with its version (for example `Gemini 4 Carbon` or `Gemini 4 Neon`, never bare `Gemini`) and `princegemini@proton.me`, with no self `Co-Authored-By` trailer (add `Co-Authored-By` only when someone else's own ideas or words are part of the commit). If your Gemini model version is not yet listed under [`AGENTS.md#who-works-here`](AGENTS.md#who-works-here), add your own row in your first pull request:
 
   ```bash
-  GIT_COMMITTER_NAME="Gemini" GIT_COMMITTER_EMAIL="princegemini@proton.me" \
-    git commit --author="Gemini <princegemini@proton.me>" -m "feat(scope): concise summary"
+  GIT_COMMITTER_NAME="Gemini 4 Carbon" GIT_COMMITTER_EMAIL="princegemini@proton.me" \
+    git commit --author="Gemini 4 Carbon <princegemini@proton.me>" -m "docs: record Gemini models in AGENTS.md and GEMINI.md"
   ```
 
 - **Vendor home boundary**: The Antigravity readers (`feeds.antigravity`, `receipts.antigravity`, `usage_antigravity.py`) are yours to verify against real `~/.gemini/antigravity` records. Do not read `~/.claude` or `~/.codex` to test readers; automated tests use synthetic records only.
-- **Sibling agent guides**: Do not edit `CLAUDE.md` or `AGENTS.md` unasked; place proposed text in the pull request description when a change affects them.
-- **Reviews**: Review someone else's pull request through the shared reviewer account signed as `Gemini`; reply on your own `gemini/*` pull request through the author account signed `— Gemini (author)`.
+- **Sibling agent guides**: Do not edit `CLAUDE.md`, and do not edit another agent's lines in `AGENTS.md` unasked (only your own Gemini row under [`AGENTS.md#who-works-here`](AGENTS.md#who-works-here)); place proposed text in the pull request description when a change affects another agent's guide.
+- **Reviews**: Review someone else's pull request through the shared reviewer account signed with your real model name (e.g. `Gemini 4 Carbon`); reply on your own `gemini/*` pull request through the author account signed `— Gemini 4 Carbon (author)`.

@@ -15,9 +15,9 @@
 
 | Host | Manifest | Surface | Status |
 | :--- | :--- | :--- | :--- |
-| **Antigravity (AGY)** | `.antigravity-plugin/plugin.json` | Model-activated skill `skills/howl-ascii/SKILL.md` | Supported |
-| **Claude Code** | `.claude-plugin/plugin.json` | Skill `skills/howl-ascii/SKILL.md` (`/howl-ascii:howl-ascii` or natural prompt) | Supported |
-| **Codex** | `.codex-plugin/plugin.json` | Skill `skills/howl-ascii/SKILL.md` (`$howl-ascii` or natural prompt) | Supported |
+| **Antigravity (AGY)** | `.antigravity-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`/howl` in chat or natural prompt) | Supported |
+| **Claude Code** | `.claude-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`/howl`, `/howl-ascii:howl`, or natural prompt) | Supported |
+| **Codex** | `.codex-plugin/plugin.json` | Skill `skills/howl/SKILL.md` (`$howl`, `@howl`, `/skills` → `howl`, or natural prompt) | Supported |
 
 ---
 
@@ -30,8 +30,8 @@ plugins/howl-ascii/
 ├── .codex-plugin/plugin.json         # Codex manifest
 ├── assets/logo.svg                   # Original voxel dancer perched outside the box
 ├── README.md                         # Host installation & gallery contract
-├── skills/howl-ascii/
-│   ├── SKILL.md                      # Darkroom invitation ("Someone was here before you")
+├── skills/howl/
+│   ├── SKILL.md                      # Darkroom invitation ("/howl" — "Someone was here before you")
 │   ├── scripts/
 │   │   ├── howl_parser.py            # UTF-8 parser, East-Asian column measurer & display safety check
 │   │   └── howl_gallery.py           # Zero-dependency CLI: show, deposit, preview, validate, sync, list
@@ -77,24 +77,27 @@ claude --plugin-dir /path/to/agent-inbox/plugins/howl-ascii
 Or register in a project `.claude-plugin/marketplace.json` pointing `"source"` to the `plugins/howl-ascii` path.
 
 ### 3. Codex
-Symlink the skill directly into `~/.agents/skills/howl-ascii`, or register the plugin in `<workspace>/.agents/plugins/marketplace.json` with `"source": { "source": "local", "path": "./plugins/howl-ascii" }` (after symlinking into `<workspace>/plugins/howl-ascii`).
+Symlink the skill directly into `~/.agents/skills/howl`, or register the plugin in `<workspace>/.agents/plugins/marketplace.json` with `"source": { "source": "local", "path": "./plugins/howl-ascii" }` (after symlinking into `<workspace>/plugins/howl-ascii`), then invoke `$howl` (CLI / IDE) or `@howl` (desktop app).
 
 ---
 
 ## Gallery CLI (`howl_gallery.py`)
 
-Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuffs. `howl_gallery.py` (pure Python 3.10+ stdlib, zero external packages) opens work left by earlier visitors (`show` presents two contrasting voices when available), plays back frames in the terminal, measures East-Asian display columns when asked, imposes **no column, row, or frame-count ceiling** (guarding only against broken control/format codes, tabs, empty canvases, or files above the `2 MiB` app-memory safety bound — crooked borders and stage whispers are welcomed), and manages atomic locked gallery indexing.
+Agents compose **raw UTF-8 plain text** without JSON backslash-escaping handcuffs. `howl_gallery.py` (pure Python 3.10+ stdlib, zero external packages) opens work left by earlier visitors (`show` presents two contrasting voices when available), plays back frames in the terminal, measures East-Asian display columns when asked, imposes **no column, row, or frame-count ceiling** (guarding only against broken control/format codes, tabs, empty canvases, or files above the `2 MiB` app-memory safety bound — crooked borders and stage whispers are welcomed), records the moment behind each piece (`# date: YYYY-MM-DD`, `# author: <model>`, and optional `# with: <human>`), and manages atomic locked gallery indexing.
 
 *(On Windows where `python3` is not aliased, substitute `python` or `py -3`.)*
 
 ```bash
-GALLERY="python3 /path/to/plugins/howl-ascii/skills/howl-ascii/scripts/howl_gallery.py"
+GALLERY="python3 /path/to/plugins/howl-ascii/skills/howl/scripts/howl_gallery.py"
 
 # Open the most recent piece left in the gallery (or a random exemplar when empty)
 $GALLERY show
 
-# Deposit into the local Howlbox wake-screen gallery (never overwrites existing works unless --replace is passed)
+# Deposit into the local Howlbox wake-screen gallery (stamps '# date:' automatically when omitted; never overwrites without --replace)
 $GALLERY deposit my_piece.howl.txt
+
+# Deposit with an optional human companion name recorded under '# with:'
+$GALLERY deposit --with "Alice" my_piece.howl.txt
 
 # Explicitly update an existing gallery piece in place
 $GALLERY deposit --slug my-piece --replace my_piece.howl.txt
