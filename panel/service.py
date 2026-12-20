@@ -14,8 +14,8 @@ import sys
 import threading
 import time
 
-# The shared modules live beside the panel's folder.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# The modules shared with the Qt panel live in src/howlbox, beside the panel's folder.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox"))
 
 import alerts  # noqa: E402
 import feeds  # noqa: E402
