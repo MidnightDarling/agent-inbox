@@ -2,7 +2,11 @@ import io
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -260,6 +264,42 @@ class TestStatusLineEntry(unittest.TestCase):
         with patch("usage.os.replace", side_effect=PermissionError("in use")), self.assertLogs("root", level="WARNING"):
             self.assertEqual(self.enter({"rate_limits": limits}), (0, ""))
         self.assertEqual(usage.claude_status(self.path), ())
+
+
+class TestTheCommandTheManualGives(unittest.TestCase):
+    """The status line command is typed into Claude Code's settings, outside this repository, from the manual.
+
+    Nothing in the repository holds it, so nothing else notices when the file it names is moved. These read the
+    command out of each manual and run it as it is typed there: from another folder, with a home of its own.
+    """
+
+    ROOT = Path(__file__).resolve().parent.parent
+    MANUALS = ("docs/usage.md", "docs/usage.de.md", "docs/usage.zh-CN.md")
+    NAMED = re.compile(r"-B '/path/to/agent-inbox/([^']+)'")
+
+    def named(self, manual):
+        return self.NAMED.findall((self.ROOT / manual).read_text("utf8"))
+
+    def test_every_manual_names_one_file_and_it_is_there(self):
+        for manual in self.MANUALS:
+            with self.subTest(manual=manual):
+                names = self.named(manual)
+                self.assertEqual(len(names), 1)
+                self.assertTrue((self.ROOT / names[0]).is_file(), names[0])
+
+    def test_run_from_another_folder_the_command_records_what_it_is_handed(self):
+        entry = self.ROOT / self.named(self.MANUALS[0])[0]
+        resets = int(time.time()) + HOUR
+        handed = json.dumps({"rate_limits": {"five_hour": {"used_percentage": 76, "resets_at": resets}}}).encode("utf8")
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as elsewhere:
+            # A home of its own, by every name a system gives it, so that the record lands nowhere real.
+            own = {**os.environ, "HOME": home, "USERPROFILE": home, "APPDATA": home, "LOCALAPPDATA": home}
+            done = subprocess.run([sys.executable, "-B", str(entry)], input=handed, cwd=elsewhere, env=own, capture_output=True)
+            self.assertEqual((done.returncode, done.stdout, done.stderr), (0, b"", b""))
+            written = list(Path(home).rglob("claude-usage.json"))
+            self.assertEqual(len(written), 1)
+            self.assertEqual([(window.kind, window.used, window.resets_at) for window in usage.claude_status(written[0])],
+                             [("five_hour", 76.0, float(resets))])
 
 
 if __name__ == "__main__":
