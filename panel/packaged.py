@@ -11,8 +11,10 @@ fingerprint, never what a reply says. That folder is only read. The build checks
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import shutil
+import stat
 import sys
 import tempfile
 
@@ -68,9 +70,21 @@ def window(platform=sys.platform):
     return parts
 
 
+def there(path):
+    """Whether a file lies at `path`.
+
+    Not being allowed to look is not the same as nothing being there: it is raised, as PermissionError, so that
+    records which cannot be read are never told of as records that are not there.
+    """
+    try:
+        return stat.S_ISREG(os.stat(path).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def present(folder):
     """The history and what lies beside it, as far as each is there."""
-    return [name for name in (HISTORY, *(HISTORY + ending for ending in BESIDE)) if (Path(folder) / name).is_file()]
+    return [name for name in (HISTORY, *(HISTORY + ending for ending in BESIDE)) if there(Path(folder) / name)]
 
 
 def same(folder, aside, names):
@@ -117,7 +131,7 @@ def shown(folder):
     with tempfile.TemporaryDirectory() as aside:
         history(folder, aside)
         for name in (panel_keeping.OWN, panel_keeping.OLD):
-            if (Path(folder) / name).is_file():
+            if there(Path(folder) / name):
                 shutil.copyfile(Path(folder) / name, Path(aside) / name)
         snapshot = service.Service(aside, figures={}, roster=tuple, asking={}).snapshot()
     replies, unread = {}, {}
@@ -159,6 +173,10 @@ def check(arguments):
     except Unsettled:
         print(f"The history in {named} was being written each time it was looked at. Try again in a moment.", file=sys.stderr)
         return 3
+    except PermissionError as error:
+        # Said in so many words: figures of nothing would read as if the records were gone.
+        print(f"{error.filename or named} could not be read: this account may not look at it. Nothing is told of {named}.", file=sys.stderr)
+        return 4
     print(json.dumps(told, ensure_ascii=False, indent=1))
     return 0
 

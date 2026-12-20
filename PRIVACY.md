@@ -72,6 +72,8 @@ On macOS the web panel is drawn by the system's own web engine, which makes two 
 
 To start over, quit the program and delete the folder. The web panel's `--data=FOLDER` option keeps everything in a folder you name instead.
 
+The app for macOS can check itself (`--self-check`; its build uses that). Shown a data folder, it copies the history, what the database keeps beside it while it is being written, and the two settings files into a temporary folder, looks at the copies and removes them again. It writes nothing into the folder you named, and it tells figures only, never what a reply says.
+
 ## What this does not do
 
 This is your own data on your own computer, and Howlbox treats it that way.
