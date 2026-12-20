@@ -23,13 +23,20 @@ class AddressTest(unittest.TestCase):
         # On Windows the window is handed its address through .NET, which takes whatever follows a `?` in the
         # address of a file for part of the file's name, and then finds no such file: the window shows an error
         # page where the panel should be. What a page is told therefore follows a `#`, which names no file anywhere.
-        self.assertNotIn("?", app.address(list(app.OPTIONS)))
+        self.assertNotIn("?", app.address([*app.OPTIONS, "--language=de"]))
 
     def test_a_window_that_stands_in_for_the_panel_gets_the_plain_address_of_its_page(self):
         webview = Mock(create_window=Mock(return_value=MagicMock()))
         with patch.dict(sys.modules, webview=webview), patch.object(panel_guest.threading, "Timer"):
             panel_guest.open_window(app.PAGE, lambda end: None, (10, 10), None, lambda: None, 60)
         self.assertEqual(webview.create_window.call_args.kwargs["url"], app.PAGE.as_uri())
+
+    def test_the_made_up_data_can_be_asked_for_in_a_language_the_panel_speaks(self):
+        self.assertEqual(app.address(["--mock", "--language=de"]), app.PAGE.as_uri() + "#hosted&mock&lang=de")
+        self.assertEqual(app.address(["--mock", "--language=zh-CN"]), app.PAGE.as_uri() + "#hosted&mock&lang=zh-CN")
+        for unknown in ("--language=fr", "--language=", "--language=en&demo", "--language"):
+            self.assertEqual(app.address(["--mock", unknown]), app.PAGE.as_uri() + "#hosted&mock", unknown)
+        self.assertEqual(app.address(["--language=en", "--language=de"]), app.PAGE.as_uri() + "#hosted&lang=de")
 
     def test_a_folder_can_be_named_for_trying_the_panel_out(self):
         self.assertEqual(app.data_folder(["--rich", "--data=/tmp/a", "--data=/tmp/b"]), "/tmp/b")

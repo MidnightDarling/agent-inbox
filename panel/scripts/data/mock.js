@@ -1,11 +1,14 @@
 // Made-up data in the shape the window hands over when the panel shows the real records. Times are set relative to the moment the panel opens, so the mock never looks stale.
+// Its words are in `mock-words.js`, once for each language; here is what the languages share.
 
 import { initialUi } from '../store.js';
+import { FIRST, WORDS } from './mock-words.js';
 
 const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
+// The five apps we use ourselves. Kimi and ZCode can still be read, but are not shown off.
 const APPS = [
   { id: 'claude', name: 'Claude Code' },
   { id: 'gpt', name: 'GPT' },
@@ -14,104 +17,104 @@ const APPS = [
   { id: 'grok', name: 'Grok' },
 ];
 
-const scout = { name: 'scout', route: 'Codex · 订阅', inverse: false };
-const muse = { name: 'muse', route: 'OpenRouter · API', inverse: true };
-// Two made-up Grok bots: one with a chosen look, one that gets its look from its id.
-const reader = { id: 'demo-bot-a', name: '读书搭子', shape: 'cloud', color: 'violet' };
-const planner = { id: 'demo-bot-b', name: '行程管家' };
+// Two made-up Hermes agents, and two made-up Grok bots: one with a chosen look, one that gets its look from its id.
+const AGENTS = { scout: { name: 'scout', inverse: false }, muse: { name: 'muse', inverse: true } };
+const BOTS = { reader: { id: 'demo-bot-a', shape: 'cloud', color: 'violet' }, planner: { id: 'demo-bot-b' } };
 
-/** [id, app, seconds ago, unread, title, first words, extras] */
+/** [id, app, seconds ago, unread, extras]. A step is [sign, how long it took]; what it did is among the words. */
 const REPLIES = [
-  ['c1', 'claude', 20, true, '平台层重构', '两条分支已经接到最新提交上，63 个测试通过。', {
-    full: '两条分支已经接到最新提交上，63 个测试通过。Windows 上还没有跑过，等对方确认。',
-    steps: [['$', '跑了全部测试', '41s'], ['<', '读了 system_macos.py', '0.9s']],
-    thread: 'demo-platform',
-  }],
+  ['c1', 'claude', 20, true, { steps: [['$', '41s'], ['<', '0.9s']], thread: 'demo-platform' }],
   // Two more replies of the same conversation, to show how a conversation keeps its replies together.
-  ['c1b', 'claude', 9 * MINUTE, true, '平台层重构', '托盘图标换成了菜单栏图标，深色和浅色下都看得清。', { thread: 'demo-platform' }],
-  ['c1c', 'claude', 50 * MINUTE, false, '平台层重构', '先把和窗口无关的部分拆出来了，一共七个模块。', { thread: 'demo-platform' }],
-  ['c2', 'claude', 4 * MINUTE, false, '引导界面效果图', '标志改成由字符组成，点亮时逐行打印成实心。', {
-    full: '标志改成由字符组成，点亮时逐行打印成实心。连接时字符会向外荡开一圈，应用的名字在按钮上一格一格解码出来。',
-    steps: [['<', '读了引导页画板', '0.8s'], ['$', '渲染了 6 张定格截图', '12s']],
-  }],
-  ['c3', 'claude', HOUR + 5 * MINUTE, false, '额度调研', 'Claude 的额度在本机就能读到，另外两家还在核实。', {}],
-  ['g1', 'gpt', 2 * MINUTE, true, '审查合并请求', '没有发现阻塞问题，有两处建议。', {
-    full: '没有发现阻塞问题，有两处建议：一处测试在 Windows 上会因为路径分隔符失败，一处注释和代码对不上。',
-    steps: [['?', '搜了改动涉及的调用处', '1.0s']],
-  }],
-  ['g2', 'gpt', 3 * HOUR, false, '构建脚本', '打包步骤整理成了一条命令。', {}],
-  ['a1', 'ag', 26 * MINUTE, true, '表结构检查', '六张表都对得上，没有缺列。', {}],
-  ['a2', 'ag', 26 * HOUR, false, '接口草图', '画了三种方案，推荐第二种。', {}],
-  ['h1', 'hermes', 8 * MINUTE, true, '每日简报', '今天有三条值得看的更新。', { agent: scout }],
-  ['h2', 'hermes', HOUR + 2 * MINUTE, false, '文案初稿', '写了两个版本，第二个更短。', { agent: muse }],
+  ['c1b', 'claude', 9 * MINUTE, true, { thread: 'demo-platform' }],
+  ['c1c', 'claude', 50 * MINUTE, false, { thread: 'demo-platform' }],
+  ['c2', 'claude', 4 * MINUTE, false, { steps: [['<', '0.8s'], ['$', '12s']] }],
+  ['c3', 'claude', HOUR + 5 * MINUTE, false, {}],
+  ['g1', 'gpt', 2 * MINUTE, true, { steps: [['?', '1.0s']] }],
+  ['g2', 'gpt', 3 * HOUR, false, {}],
+  ['a1', 'ag', 26 * MINUTE, true, {}],
+  ['a2', 'ag', 26 * HOUR, false, {}],
+  ['h1', 'hermes', 8 * MINUTE, true, { agent: 'scout' }],
+  ['h2', 'hermes', HOUR + 2 * MINUTE, false, { agent: 'muse' }],
   // A reply from one of Grok's bots is titled with the bot's name, as in the existing panel.
-  ['x1', 'grok', 6 * MINUTE, true, reader.name, '第三章读完了，摘了五句想留着的话。', { bot: reader }],
-  ['x2', 'grok', 2 * HOUR, false, planner.name, '周六上午的车还有票，要不要先订上？', { bot: planner }],
+  ['x1', 'grok', 6 * MINUTE, true, { bot: 'reader' }],
+  ['x2', 'grok', 2 * HOUR, false, { bot: 'planner' }],
 ];
 
-/** Replies that arrive one by one in the demonstration: [app, title, first words, agent, bot]. */
+/** Replies that arrive one by one in the demonstration: [app, agent, bot]. */
 const ARRIVALS = [
-  ['gpt', '接口文档', '补全了三个缺失的示例。'],
-  ['hermes', '标题备选', '给了五个标题，标出了最顺口的一个。', muse],
-  ['claude', '主面板效果图', '折叠有了过渡，点击有了反馈。'],
-  ['ag', '迁移脚本', '先在副本上跑了一遍，没有报错。'],
-  ['hermes', '晚间简报', '两条新闻，一条提醒。', scout],
-  ['grok', planner.name, '订好了，周六 9:12 发车，靠窗。', null, planner],
+  ['gpt'],
+  ['hermes', 'muse'],
+  ['claude'],
+  ['ag'],
+  ['hermes', 'scout'],
+  ['grok', null, 'planner'],
 ];
 
 // One window of an allowance: percent used and how long it has run. A window that is not an
-// app's own five-hour or weekly one carries its own label.
+// app's own five-hour or weekly one carries its own label, named here by its key among the words.
 const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR, label });
 const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
 
 const USAGE = {
   claude: { windows: [five(62, 228), week(38, 4.6)], week: [48, 71, 30, 85, 62] },
   gpt: { windows: [five(41, 140), week(73, 1.5)], week: [20, 35, 66, 58, 41] },
-  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, '第三方 5 小时'), week(20, 3.2, '第三方 本周')], week: [12, 40, 22, 31, 27] },
+  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], week: [12, 40, 22, 31, 27] },
 };
 
-const reply = (now, [id, app, age, unread, title, body, extras]) => ({
-  id,
-  app,
-  thread: extras.thread ?? null,
-  at: now - age,
-  unread,
-  title,
-  body,
-  full: extras.full ?? null,
-  steps: (extras.steps ?? []).map(([sign, label, time]) => ({ sign, label, time })),
-  agent: extras.agent ?? null,
-  bot: extras.bot ?? null,
-});
+/** The words for `language`, or the first ones written when the panel does not speak it. */
+const wordsFor = (language) => WORDS[language] ?? WORDS[FIRST];
+const spoken = (language) => (WORDS[language] ? language : FIRST);
 
-const usage = (now, entry) => ({
-  windows: entry.windows.map(({ run, label, ...window }) => ({ ...window, ...(label ? { label } : {}), resetsAt: now + window.span - run })),
+const agentOf = (words, key) => (key ? { ...AGENTS[key], route: words.routes[key] } : null);
+const botOf = (words, key) => (key ? { ...BOTS[key], name: words.bots[key] } : null);
+
+const reply = (now, words, [id, app, age, unread, extras], [title, body, full = null, did = []]) => {
+  const bot = botOf(words, extras.bot);
+  return {
+    id,
+    app,
+    thread: extras.thread ?? null,
+    at: now - age,
+    unread,
+    title: title ?? bot.name,
+    body,
+    full,
+    steps: (extras.steps ?? []).map(([sign, time], index) => ({ sign, label: did[index], time })),
+    agent: agentOf(words, extras.agent),
+    bot,
+  };
+};
+
+const usage = (now, words, entry) => ({
+  windows: entry.windows.map(({ run, label, ...window }) => ({ ...window, ...(label ? { label: words.windows[label] } : {}), resetsAt: now + window.span - run })),
   week: { values: entry.week, today: 4 },
   onRequest: entry.onRequest === true,
   updatedAt: entry.age === undefined ? null : now - entry.age,
 });
 
-/** The whole state the panel starts from. `now` is in seconds. */
-export function snapshot(now) {
+/** The whole state the panel starts from, in `language`. `now` is in seconds. */
+export function snapshot(now, language) {
+  const words = wordsFor(language);
   return {
     version: '0.7.5',
     apps: APPS,
-    replies: REPLIES.map((row) => reply(now, row)),
+    replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
     usage: {
-      ...Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, entry)])),
-      hermes: { agents: [{ name: scout.name, route: scout.route }, { name: muse.name, route: muse.route }] },
+      ...Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, words, entry)])),
+      hermes: { agents: Object.keys(AGENTS).map((key) => ({ name: AGENTS[key].name, route: words.routes[key] })) },
     },
     usageAllowed: { claude: true, gpt: true, ag: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
-    settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, wake: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    settings: { language: spoken(language), motion: 'calm', startup: true, sync: true, wake: true, sound: true, volume: 55, tones: {}, hidden: {} },
     ui: initialUi(),
   };
 }
 
-/** The reply that arrives at step `index` of the demonstration, or null when it is over. */
-export function arrival(index, now) {
+/** The reply that arrives at step `index` of the demonstration, in `language`, or null when it is over. */
+export function arrival(index, now, language) {
   const row = ARRIVALS[index];
   if (!row) return null;
-  const [app, title, body, agent, bot] = row;
-  return reply(now, [`demo-${index}`, app, 0, true, title, body, { agent, bot }]);
+  const [app, agent, bot] = row;
+  const words = wordsFor(language);
+  return reply(now, words, [`demo-${index}`, app, 0, true, { agent, bot }], words.arrivals[index]);
 }
