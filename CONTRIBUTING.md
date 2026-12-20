@@ -131,6 +131,16 @@ What to know about them:
 
 ## Pull requests and review
 
+### The burden of justification
+
+Whoever proposes a change must explain why it is worth making. First understand what people use the feature for and how commonplace that use is. Picture someone using it on an ordinary day. What could go wrong for them if things stay as they are? What would they lose if the author followed your advice?
+
+If you find a problem, look for a way to solve it while keeping what people rely on. If you cannot explain why a change is needed, leave things as they are.
+
+*A review comment is itself a proposal, and it too must stand up to review.*
+
+### Opening and reviewing a pull request
+
 - Open pull requests against `main` of this fork, one topic each. A pull request that builds on an unmerged one names that branch as its base and says so.
 - The description follows the [pull request template](.github/pull_request_template.md): what the change is, which checks were run with their results, and what was not checked. Keep it a draft until the checks pass.
 - Documents change in the same pull request as the code they describe.
