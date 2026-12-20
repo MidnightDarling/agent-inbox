@@ -48,19 +48,31 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 
 ### macOS
 
-Das neue Panel, ganz in Schwarz. Du brauchst [Python 3.14](https://www.python.org/downloads/macos/). Getestet unter macOS 26 auf Apple Silicon.
+Das neue Panel, ganz in Schwarz, als eigene App: `Howlbox.app` in einem Disk-Image, das du öffnest, um die App auf „Programme“ zu ziehen. Die App bringt alles mit, was sie braucht; auf dem Mac, auf dem sie läuft, muss kein Python installiert sein. Getestet unter macOS 26 auf Apple Silicon.
+
+Howlbox hat noch keine Version veröffentlicht, deshalb gibt es noch nichts herunterzuladen. Bis dahin baust du das Disk-Image selbst. Dafür brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
 ```bash
 git clone https://github.com/MidnightDarling/agent-inbox.git
-cd agent-inbox/panel
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
+cd agent-inbox
+python3.14 -m venv panel/.venv
+panel/.venv/bin/python -m pip install -r requirements-macos-app.txt
+panel/.venv/bin/python -B build_macos.py
 ```
 
-Wenn du dich erst umsehen möchtest, hänge `--mock` an die letzte Zeile an. Dann siehst du erfundene Daten, und deine eigenen werden nicht gelesen.
+Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-0.7.5-arm64.dmg`; beide sind geprüft. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.
 
-Es ist noch jung: Ein Installationspaket und ein Symbol in der Menüleiste fehlen noch, daher beendet das Weglegen des Panels derzeit das Programm.
+**Das erste Öffnen.** Ein Werk aus Schriftzeichen erwacht, dann nimmt das Panel seinen Platz in der oberen rechten Ecke des Bildschirms ein, in der Ansicht „Setup“. Noch ist keine App verbunden, und nichts wird gelesen, bevor du eine ankreuzt.
+
+**Wenn macOS es aufhält.** Die App ist nicht mit einem Entwicklerzertifikat von Apple signiert. Eine Kopie, die du selbst gebaut hast, öffnet sich sofort. Eine Kopie, die dich über das Internet erreicht hat, wird beim ersten Mal aufgehalten: mit dem Hinweis, dass Apple sie nicht prüfen konnte, und den beiden Möglichkeiten „Fertig“ und „In den Papierkorb bewegen“. Wähle „Fertig“, öffne die Systemeinstellungen, geh zu „Datenschutz & Sicherheit“, scrolle nach unten zu „Sicherheit“ und klicke auf „Dennoch öffnen“. macOS fragt noch einmal nach, auch nach deinem Passwort. Danach öffnet sie sich wie jede andere App. Das sind Apples eigene Schritte: [Öffnen einer Mac-App eines unbekannten Entwicklungsteams](https://support.apple.com/de-de/guide/mac-help/mh40616/mac). Geh sie nur für eine Kopie, deren Herkunft du vertraust.
+
+Wenn du dich erst umsehen möchtest, öffne die App mit erfundenen Daten. Deine eigenen werden dabei nicht gelesen:
+
+```bash
+open dist/Howlbox.app --args --mock
+```
+
+Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das Weglegen des Panels derzeit das Programm. Wie das Panel aus dem Quelltext läuft und welche Optionen es hat, steht in den [Notizen zum neuen Panel](panel/README.md).
 
 ### Windows
 

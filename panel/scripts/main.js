@@ -8,6 +8,7 @@ import { enter, mountFrame } from './frame.js';
 import { host, hosted, keepFitted, ready, watchVisibility } from './host.js';
 import { receive } from './model/inbox.js';
 import { mountNav } from './nav.js';
+import { useOwnMarks } from './own-marks.js';
 import { mountRail } from './rail.js';
 import { createStore, withSettings } from './store.js';
 import { stringsFor } from './strings.js';
@@ -93,6 +94,8 @@ async function start() {
   };
   store.subscribe(draw);
   draw(store.get(), null);
+  // Looked for once, when the panel starts. A mark of the user's own shows as soon as it is found.
+  useOwnMarks(document.documentElement.style, new URL('../marks/', import.meta.url));
   if (live) keep(store, whole);
   keepFitted(document.getElementById('stage'));
   let entered = false;
