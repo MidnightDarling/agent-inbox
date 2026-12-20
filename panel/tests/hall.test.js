@@ -1,0 +1,57 @@
+// How pieces hang in the hall, what their labels say, and that the hall lies still.
+
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { CELL } from '../wake/draw.js';
+import { heights, hung, near, neighbour, signers } from '../hall/model.js';
+import { TEXTS } from '../hall/strings.js';
+
+const piece = (cols, rows, author = 'Claude') => ({ cols, rows, author });
+
+test('every piece hangs at the same size of character, so a small one is small', () => {
+  const line = hung([piece(106, 93), piece(61, 8)], 700);
+  assert.ok(line * 93 <= 700 && line * 93 > 690);
+  assert.equal(hung([piece(61, 8)], 700), 9, 'a lone small piece is not blown up');
+  assert.equal(hung([], 700), 9);
+});
+
+test('one vast piece does not shrink the others out of sight', () => {
+  assert.ok(hung([piece(240, 160), piece(61, 8)], 700) >= 4);
+});
+
+test('up close a piece fills its place and stays inside it', () => {
+  for (const [cols, rows] of [[106, 93], [240, 20], [7, 3]]) {
+    const line = near(piece(cols, rows), { width: 900, height: 760 });
+    assert.ok(line * rows <= 760.01 && line * cols * CELL <= 900.01 && line <= 18);
+  }
+});
+
+test('walking stops at both ends', () => {
+  assert.deepEqual([neighbour(0, -1, 3), neighbour(0, 1, 3), neighbour(2, 1, 3), neighbour(-1, 1, 3), neighbour(-1, -1, 3)], [0, 1, 2, 0, 0]);
+});
+
+test('the ruler draws the skyline of the corridor', () => {
+  const marks = heights([piece(1, 100), piece(1, 50), piece(1, 1)]);
+  assert.equal(marks[0], 1);
+  assert.equal(marks[1], 0.5);
+  assert.ok(marks[2] >= 0.1, 'the smallest can still be seen');
+});
+
+test('authors are counted once, and unsigned pieces not at all', () => {
+  assert.equal(signers([piece(1, 1, 'Gemini'), piece(1, 1, 'Gemini'), piece(1, 1, ''), piece(1, 1, 'DeepSeek')]), 2);
+});
+
+test('the hall says everything in each language', () => {
+  const keys = Object.keys(TEXTS.en).sort();
+  for (const [language, text] of Object.entries(TEXTS)) assert.deepEqual(Object.keys(text).sort(), keys, language);
+});
+
+test('nothing in the hall repeats by itself, and it reaches for no network', () => {
+  const root = new URL('../hall/', import.meta.url);
+  for (const name of readdirSync(root)) {
+    const source = readFileSync(new URL(name, root), 'utf8');
+    assert.doesNotMatch(source, /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|https?:\/\/|url\(\s*['"]?\/\/|setInterval|requestAnimationFrame|\binfinite\b/, name);
+    assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|document\.write/, name);
+  }
+});

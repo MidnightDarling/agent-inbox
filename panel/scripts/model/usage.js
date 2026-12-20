@@ -1,0 +1,165 @@
+// What the usage view shows, worked out from the state. A card's figures come from the first
+// window an app reports; the other windows become pills. Nothing here touches the page.
+
+import { ALL, shownApps } from './inbox.js';
+import { clock, countdown, span } from './time.js';
+
+/** Width of a card's ruler, in px: the panel less the card's margins and padding. */
+export const TRACK = 344;
+/** One tick and the gap after it, in px. */
+const STEP = 5;
+/** How many ticks fit on the ruler. */
+export const TICKS = Math.floor((TRACK + 3) / STEP);
+/** Ticks left clear after the head, where the app's figure stands. */
+const CLEAR = 5;
+/** Height of the dot column for one day, in dots. */
+const DOTS = 6;
+/**
+ * A recorded figure older than this, in seconds, is no longer shown as if it were live. A vendor
+ * is asked every ten minutes and takes a moment to answer, so the limit sits a little above that.
+ */
+const FRESH = 720;
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/** A usage figure from outside, as a whole percentage between 0 and 100. */
+export const percent = (used) => (Number.isFinite(used) ? clamp(Math.round(used), 0, 100) : 0);
+
+/** How much of a window's time has run, from 0 to 1, or null when its reset time is not known. */
+export function elapsedShare(window, now) {
+  if (!Number.isFinite(window.resetsAt) || !(window.span > 0)) return null;
+  return clamp((window.span - (window.resetsAt - now)) / window.span, 0, 1);
+}
+
+/** Where the parts of the ruler go, in px from its left end. `marker` is null without a known reset time. */
+export function ruler(used, share) {
+  const head = Math.min(TICKS - CLEAR, Math.round((TICKS * used) / 100));
+  return {
+    fill: Math.max(0, head * STEP - 3),
+    head: head * STEP,
+    rest: (head + CLEAR) * STEP,
+    marker: share === null ? null : Math.min(TICKS - 1, Math.round(TICKS * share)) * STEP + 1,
+  };
+}
+
+/**
+ * The window that will run out first at the rate it has been used so far, with the hours
+ * left, or null when every window will last until it resets. Each window needs `used`,
+ * `share` and `span`.
+ */
+export function pace(windows) {
+  const running = windows
+    .filter((window) => window.share !== null && window.share > 0 && window.used / 100 > window.share)
+    .map((window) => {
+      const hoursRun = (window.share * window.span) / 3600;
+      return { window, hoursLeft: (100 - window.used) / (window.used / hoursRun) };
+    })
+    .sort((a, b) => a.hoursLeft - b.hoursLeft);
+  return running[0] ?? null;
+}
+
+/**
+ * Which card an app gets: `agents` for a container app, `quota` for an app allowed to show
+ * its figures, `ask` for one that has figures but is not allowed yet, null for none.
+ */
+export function kindOf(entry, allowed) {
+  if (!entry) return null;
+  if (Array.isArray(entry.agents)) return entry.agents.length ? 'agents' : null;
+  const figures = Array.isArray(entry.windows) && entry.windows.length > 0;
+  // An app whose vendor has to be asked offers the switch before there are any figures.
+  if (!allowed) return figures || entry.askable === true ? 'ask' : null;
+  return figures ? 'quota' : null;
+}
+
+/** Whether an app has something to show in the usage view without asking first. */
+export function hasUsage(state, id) {
+  const kind = kindOf(state.usage[id], state.usageAllowed[id] === true);
+  return kind === 'quota' || kind === 'agents';
+}
+
+function days(week, words) {
+  const values = Array.isArray(week.values) ? week.values : [];
+  return words.dayNames.map((label, at) => {
+    const value = percent(values[at]);
+    return { label, dots: value ? Math.max(1, Math.round((DOTS * value) / 100)) : 0, today: at === week.today };
+  });
+}
+
+function updated(entry, now, words) {
+  if (!Number.isFinite(entry.updatedAt)) return '';
+  const age = now - entry.updatedAt;
+  return age < 60 ? words.updatedNow : words.updatedAgo(span(age / 3600, words));
+}
+
+/** The one warning a card may carry: a window that is used up, else the one that will run out before it resets. */
+function warning(windows, words) {
+  const spent = windows.find((window) => window.used >= 100);
+  if (spent) return words.usedUp(spent.label);
+  const soonest = pace(windows);
+  return soonest ? words.runsOut(soonest.window.label, span(soonest.hoursLeft, words)) : '';
+}
+
+/** What a window is called: its own label, the name of its kind, or failing both its length. */
+function nameOf(window, words) {
+  if (typeof window.label === 'string' && window.label) return window.label;
+  const length = Object.hasOwn(words.windows, window.kind) ? words.windows[window.kind]
+    : window.span > 0 ? span(window.span / 3600, words) : String(window.kind);
+  // An app with more than one allowance says which one a window belongs to.
+  if (window.group === 'third_party') return words.thirdParty(length);
+  return typeof window.group === 'string' && window.group ? `${window.group} ${length}` : length;
+}
+
+/**
+ * The quiet line at the top of a card: when the first window resets, or, for a figure that
+ * is not live (it has no reset time, or was recorded a while ago), how old it is.
+ */
+function note(entry, first, now, words) {
+  const old = Number.isFinite(entry.updatedAt) && now - entry.updatedAt > FRESH;
+  return first.share === null || old ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
+}
+
+/** Everything a quota card shows, ready to draw. */
+export function quota(entry, now, words, language) {
+  const windows = entry.windows.map((window) => ({
+    ...window,
+    used: percent(window.used),
+    label: nameOf(window, words),
+    share: elapsedShare(window, now),
+  }));
+  const [first, ...others] = windows;
+  return {
+    percent: first.used,
+    label: first.label,
+    chip: warning(windows, words),
+    reset: note(entry, first, now, words),
+    ruler: ruler(first.used, first.share),
+    barLabel: words.used(first.label, first.used),
+    others: others.map((window) => ({ label: window.label, percent: window.used, aria: words.used(window.label, window.used) })),
+    pills: others.length * 19 + 2,
+    days: entry.week ? days(entry.week, words) : null,
+    resets: windows.map((window) => ({
+      label: window.label,
+      clock: window.share === null ? '—' : clock(window.resetsAt, now, language),
+      degrees: window.share === null ? 0 : Math.round(360 * window.share),
+    })),
+    onRequest: entry.onRequest === true,
+    updated: updated(entry, now, words),
+  };
+}
+
+/** One card per shown app that has one. With every app on screen, apps that would have to ask first are left out. */
+export function cards(state, now, words) {
+  const { app: chosen, openUsage } = state.ui;
+  return shownApps(state)
+    .map((app) => {
+      const entry = state.usage[app.id];
+      const kind = kindOf(entry, state.usageAllowed[app.id] === true);
+      const single = chosen === app.id;
+      const base = { app, kind, shown: chosen === ALL ? kind !== 'ask' : single };
+      if (kind === 'agents') return { ...base, agents: entry.agents };
+      if (kind !== 'quota') return base;
+      const open = single || (chosen === ALL && openUsage === app.id);
+      return { ...base, hero: single, open, ...quota(entry, now, words, state.settings.language) };
+    })
+    .filter((card) => card.kind !== null);
+}

@@ -1,0 +1,259 @@
+/* The header is the control rail: it gets no container of its own. */
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 12px 0 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .5);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wm {
+  font: 400 17px/1 var(--font-name);
+  font-variation-settings: 'BLED' 0, 'SCAN' -24;
+  letter-spacing: .04em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* The cursor after the name is cut into one segment per view. The lit segment says which view
+   is showing, so the cursor also tells that there are three and where you are. */
+.caret {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  width: 7px;
+  height: 13px;
+}
+
+.caret i {
+  flex: 1;
+  background: rgb(var(--ink-rgb) / .2);
+  transition: background .3s ease, box-shadow .3s ease;
+}
+
+.caret i.on {
+  background: var(--ink);
+  box-shadow: 0 0 8px rgba(255, 255, 255, .4);
+}
+
+/* The second word of the name is a drum. At rest it is one line of text and nothing else. Under
+   the pointer, and for a few seconds when the panel appears or the pointer comes onto it, its
+   window opens to show the neighbouring words above and below; then it is one line again. Open,
+   it fades out at its top and bottom edges and keeps clear of the panel's rim and of the line
+   under the header. */
+.drum {
+  position: relative;
+  display: inline-block;
+  height: 17px;
+  vertical-align: top;
+  cursor: ns-resize;
+}
+
+.dsize {
+  visibility: hidden;
+}
+
+.dwin {
+  --fade: 0px;
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 0;
+  height: 17px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  transition: top .36s var(--roll), height .36s var(--roll);
+}
+
+/* `shown` opens it for a few seconds as a hint; `held` holds it open without a pointer, for
+   looking at it in a snapshot. */
+.drum:hover .dwin,
+.drum:focus-within .dwin,
+.drum.shown .dwin,
+.drum.held .dwin {
+  --fade: 4px;
+  top: -14px;
+  height: 45px;
+}
+
+.dstrip {
+  position: absolute;
+  inset: 0;
+}
+
+/* When the panel comes on screen the drum rolls one line into place, like a counter settling. */
+.drum.settle .dstrip {
+  animation: drum-settle .9s cubic-bezier(.2, 1.25, .3, 1) .55s both;
+}
+
+/* The pointer has come onto the panel: the open drum gives a small turn, up and back, to say
+   that it can be turned. Nothing is added to the header for this; the drum itself says it. */
+.drum.hint .dstrip {
+  animation: drum-hint 1.05s cubic-bezier(.3, 1.2, .4, 1) .12s;
+}
+
+@keyframes drum-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  34% {
+    transform: translateY(-7px);
+  }
+
+  68% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes drum-settle {
+  from {
+    transform: translateY(-28px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.dw {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  height: 17px;
+  margin-top: -8.5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-variation-settings: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transform-origin: 0 50%;
+  transition: transform .44s cubic-bezier(.3, 1.25, .4, 1), opacity .3s ease;
+}
+
+/* The neighbours are smaller than the word that shows and sit close to it. While the drum is
+   one line they are not drawn at all; they fade in as it opens. */
+.dw.above {
+  transform: translateY(-14px) scale(.78);
+  opacity: 0;
+}
+
+.dw.below {
+  transform: translateY(14px) scale(.78);
+  opacity: 0;
+}
+
+.drum:hover .dw.above,
+.drum:hover .dw.below,
+.drum:focus-within .dw.above,
+.drum:focus-within .dw.below,
+.drum.shown .dw.above,
+.drum.shown .dw.below,
+.drum.held .dw.above,
+.drum.held .dw.below {
+  opacity: .45;
+}
+
+/* A word that would cross the whole window goes round the back of the drum: it fades in at its new line. */
+.dw.round {
+  transition: opacity .3s ease;
+  animation: drum-round .3s ease;
+}
+
+@keyframes drum-round {
+  from {
+    opacity: 0;
+  }
+}
+
+.drum .dw:hover {
+  opacity: 1;
+}
+
+.dw:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The window controls: three small lights, the one that is on lit white. Under the pointer they grow into keys. */
+.lights {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 5px;
+}
+
+.light {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(var(--ink-rgb) / .2);
+  color: rgb(var(--ink-rgb) / .55);
+  transition: width .32s cubic-bezier(.3, 1.3, .4, 1), height .32s cubic-bezier(.3, 1.3, .4, 1), background .25s ease, color .2s ease, box-shadow .25s ease, transform .12s ease;
+}
+
+.light.on {
+  background: var(--ink);
+}
+
+.light svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  opacity: 0;
+  transform: scale(.4);
+  transition: opacity .2s ease, transform .3s cubic-bezier(.3, 1.3, .4, 1);
+}
+
+.lights:hover .light,
+.lights:focus-within .light,
+.lights.held .light {
+  width: 24px;
+  height: 24px;
+  background: var(--dark-key);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 -1px 0 rgba(0, 0, 0, .6), 0 0 0 1px rgba(0, 0, 0, .55);
+}
+
+.lights:hover .light.on,
+.lights:focus-within .light.on,
+.lights.held .light.on {
+  background: var(--white-key);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, .16);
+  color: var(--night);
+}
+
+.lights:hover .light svg,
+.lights:focus-within .light svg,
+.lights.held .light svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lights .light:hover:not(.on) {
+  color: var(--ink);
+}
+
+.light:active {
+  transform: scale(.9);
+}

@@ -13,3 +13,5 @@ settings.json
 build/
 dist/
 icons/
+# An earlier experiment with the web panel, kept on the computer it was made on.
+webshell/

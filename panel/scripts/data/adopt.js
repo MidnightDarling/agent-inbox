@@ -1,0 +1,83 @@
+// Taking over what the window hands the page. The window reads it from the apps' records, so
+// nothing about it is taken on trust: what is not well-formed is left out or given a default.
+
+import { initialUi } from '../store.js';
+import { DEFAULT_LANGUAGE } from '../strings.js';
+
+const MOTIONS = ['calm', 'rich'];
+const DEFAULT_VOLUME = 55;
+
+const text = (value) => (typeof value === 'string' ? value : '');
+const list = (value) => (Array.isArray(value) ? value : []);
+const record = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {});
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+/** The entries of a record whose values pass `fits`. */
+const only = (value, fits) => Object.fromEntries(Object.entries(record(value)).filter(([, entry]) => fits(entry)));
+
+const step = (raw) => ({ sign: text(raw.sign), label: text(raw.label), time: text(raw.time) });
+const agent = (raw) => (isRecord(raw) && typeof raw.name === 'string' ? { name: raw.name, route: text(raw.route), inverse: raw.inverse === true } : null);
+
+function reply(raw) {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.app !== 'string' || !Number.isFinite(raw.at)) return null;
+  return {
+    id: raw.id,
+    app: raw.app,
+    // The conversation the reply belongs to, or null when it names none.
+    thread: typeof raw.thread === 'string' && raw.thread !== '' ? raw.thread : null,
+    at: raw.at,
+    unread: raw.unread === true,
+    title: text(raw.title),
+    body: text(raw.body),
+    full: typeof raw.full === 'string' ? raw.full : null,
+    steps: list(raw.steps).filter(isRecord).map(step),
+    agent: agent(raw.agent),
+    bot: isRecord(raw.bot) ? raw.bot : null,
+    question: raw.question === true,
+  };
+}
+
+function settings(raw) {
+  const given = record(raw);
+  const volume = Number.isInteger(given.volume) && given.volume >= 1 && given.volume <= 100 ? given.volume : DEFAULT_VOLUME;
+  return {
+    language: typeof given.language === 'string' ? given.language : DEFAULT_LANGUAGE,
+    motion: MOTIONS.includes(given.motion) ? given.motion : MOTIONS[0],
+    // null means the window cannot do it yet, and the setup view leaves the line out.
+    startup: typeof given.startup === 'boolean' ? given.startup : null,
+    sync: typeof given.sync === 'boolean' ? given.sync : true,
+    wake: typeof given.wake === 'boolean' ? given.wake : true,
+    sound: typeof given.sound === 'boolean' ? given.sound : true,
+    volume,
+    tones: only(given.tones, (tone) => typeof tone === 'string'),
+    hidden: only(given.hidden, (off) => typeof off === 'boolean'),
+  };
+}
+
+/** The part of a snapshot that changes while the panel runs: the apps, their replies and their usage. */
+export function records(raw) {
+  const given = record(raw);
+  return {
+    apps: list(given.apps).filter((app) => isRecord(app) && typeof app.id === 'string').map((app) => ({ id: app.id, name: text(app.name) || app.id })),
+    replies: list(given.replies).map(reply).filter(Boolean),
+    usage: only(given.usage, isRecord),
+    usageAllowed: only(given.usageAllowed, (allowed) => allowed === true),
+  };
+}
+
+/** The whole state the panel starts from, made from the window's first snapshot. */
+export function adopt(raw) {
+  const given = record(raw);
+  const taken = settings(given.settings);
+  const live = records(given);
+  const connected = live.apps.some((app) => taken.hidden[app.id] === false);
+  return {
+    ...live,
+    version: text(given.version) || '0',
+    defaults: { tones: only(record(given.defaults).tones, (tone) => typeof tone === 'string') },
+    // The sounds the window can play, or null when it did not say: the page then offers all it knows.
+    sounds: Array.isArray(given.tones) ? given.tones.filter((tone) => typeof tone === 'string') : null,
+    settings: taken,
+    // With nothing connected there is nothing to show yet: the panel opens where apps are connected.
+    ui: { ...initialUi(), pinned: given.pinned !== false, view: connected ? 'inbox' : 'setup' },
+  };
+}

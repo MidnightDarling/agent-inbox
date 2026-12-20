@@ -1,0 +1,27 @@
+/* The panel's three typefaces travel with it in fonts/: nothing is fetched from the network.
+   Each is one variable file, licensed under the SIL Open Font License (see the OFL files there). */
+@font-face {
+  font-family: 'Workbench';
+  src: url(../fonts/Workbench.ttf) format('truetype');
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url(../fonts/Inter.ttf) format('truetype');
+  font-weight: 100 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url(../fonts/JetBrainsMono.ttf) format('truetype');
+  font-weight: 100 800;
+  font-display: block;
+}
+
+/* The design was drawn with Inter's text cut at every size, so large figures keep that cut too. */
+body {
+  font-optical-sizing: none;
+}
