@@ -268,6 +268,30 @@ class Unsure(Keeping):
         self.assertEqual(self.wanted, [], "leave read before the settings were sure is not used after they are")
         self.assertEqual(mine.prefs()["usage_allowed"], [])
 
+    def test_a_look_under_way_when_the_leave_was_taken_back_asks_by_what_holds_just_before_asking(self):
+        self.saved(visible=[AG], usage_allowed=[AG])
+        mine, other = self.panel(), self.panel()
+
+        def reader(since):
+            # While this look reads the replies, the other panel takes the leave back and this one leaves its first run unable to read that.
+            other.save({"hidden": {"ag": True}})
+            with self.unreadable(), self.assertLogs(level="WARNING"):
+                self.bridge(mine).done()
+            return ()
+        mine.scan(mine.store(), [reader] * 7, None, None)
+        self.assertEqual(self.wanted, [], "leave read when the look began is not what the vendor is asked by")
+
+    def test_a_look_under_way_asks_no_vendor_once_the_settings_read_anew_took_the_leave_away(self):
+        self.saved(visible=[AG], usage_allowed=[AG])
+        mine, other = self.panel(), self.panel()
+
+        def reader(since):
+            other.save({"hidden": {"ag": True}})
+            self.bridge(mine).done()
+            return ()
+        mine.scan(mine.store(), [reader] * 7, None, None)
+        self.assertEqual(self.wanted, [])
+
     def test_the_watch_asks_no_vendor_either(self):
         self.saved(visible=[AG], usage_allowed=[AG])
         mine = self.panel()

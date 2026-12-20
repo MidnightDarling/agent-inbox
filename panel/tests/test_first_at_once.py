@@ -114,6 +114,12 @@ class AtOnce(Keeping):
             with panel_lock.alone(self.folder), self.assertLogs(level="WARNING"):
                 self.assertFalse(self.bridge(self.panel()).connect("gpt", True)["saved"])
 
+    def test_a_lock_that_could_not_be_had_for_want_of_room_is_not_done_without(self):
+        # The system has no lock to give just now: that says nothing about the folder, so nothing is written unlocked.
+        with patch.object(panel_lock, "_take", side_effect=OSError(errno.ENOLCK, "no locks available")), self.assertLogs(level="WARNING"):
+            self.assertEqual(self.mine.connect("ag", False), {"connected": True, "asking": True, "saved": False})
+        self.assertEqual(self.after_a_restart(), ([AG], [AG], 1))
+
     def test_a_folder_that_knows_no_locks_is_changed_without_one_and_that_is_written_down(self):
         with patch.object(panel_lock, "_take", side_effect=OSError(errno.ENOTSUP, "no locks here")), self.assertLogs(level="WARNING"):
             self.assertEqual(self.mine.connect("ag", False), DISCONNECTED)
