@@ -259,12 +259,20 @@ def wake(arguments, live, then):
         return False
     try:
         pieces = panel_gallery.search(panel_gallery.theirs(live))
-        piece = panel_wake.after(pieces, panel_wake.last(live.folder) if live else None)
+        folder = live.folder if live else None
+        piece = panel_wake.choose(pieces, folder)
         if piece is None:
             return False
-        if live:
-            panel_wake.keep(live.folder, piece["id"])
-        panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then)
+
+        def woke():
+            # Called when the page asks for its piece. A window that was made but never drew has shown nothing.
+            try:
+                panel_wake.record(folder, piece)
+            except Exception as error:
+                # The page is drawing by now: a note that cannot be written must not cost it its piece.
+                logging.warning("Which piece woke could not be written down: %s", type(error).__name__)
+
+        panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then, woke)
     except Exception as error:
         logging.warning("No wake screen this time: %s", type(error).__name__)
         return False

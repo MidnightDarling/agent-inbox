@@ -91,7 +91,7 @@ Nothing moves once the page is at rest. In the rich setting the light on the fie
 
 ## Wake screen
 
-Each start shows the next piece. Ours are in [`gallery/`](../gallery); yours, or your agent's, go into the gallery folder, as plain text files ending in `.howl.txt` or `.txt`:
+Each start shows the next piece. Ours are in [`gallery/`](../gallery) and wake until you leave one of your own. Each of yours takes the place of one of ours, and once you have as many as we brought only yours wake (`panel_wake.turns`). A piece of yours that has not woken yet wakes at the next start (`panel_wake.following`). Which have woken is kept in `wake-seen.json`, beside the settings, as a print of what each piece holds, so a piece you change wakes again and a name used twice does not count; it is written only once the wake page has asked for the piece, so a window that was made but never drew has shown nothing. Ours all stay in the hall. Yours, or your agent's, go into the gallery folder, as plain text files ending in `.howl.txt` or `.txt`:
 
 - macOS: `~/Library/Application Support/Howlbox/gallery`
 - Windows: `%LOCALAPPDATA%\Howlbox\gallery`
