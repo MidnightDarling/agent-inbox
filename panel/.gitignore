@@ -1,4 +1,4 @@
 # Yours: a mark you put here takes the place of ours for that app. Ours are in app-marks/.
-marks/
+/marks/
 .venv/
 node_modules/
