@@ -6,19 +6,23 @@ where one of its files lies still holds. This is the only module that knows it r
 
 `--self-check` opens no window and reads no app's records. It prints where the panel found its parts and, with
 `--data=FOLDER`, a summary of what it would show from the history and settings kept there: figures and a
-fingerprint, never what a reply says. The build checks the finished app with it.
+fingerprint, never what a reply says. That folder is only read. The build checks the finished app with it.
 """
 import hashlib
 import importlib
 import json
 from pathlib import Path
+import shutil
 import sys
+import tempfile
 
 CHECK = "--self-check"
 # Every place the panel works out from where one of its own files lies: the module, and its name for the place.
 PLACES = (("app", "PAGE"), ("panel_wake", "PAGE"), ("panel_hall", "PAGE"), ("panel_dock", "ICON"), ("panel_gallery", "OWN"))
 # The modules that put the folder of the shared readers on the search path, again from where they lie.
 SHARED = ("app", "service")
+# The file the panel keeps its history in, as `Service.store` names it.
+HISTORY = "inbox.sqlite"
 # What draws the window, on every system and on a Mac.
 WINDOW = {"": ("webview",), "darwin": ("webview.platforms.cocoa",)}
 
@@ -57,11 +61,17 @@ def window(platform=sys.platform):
 def shown(folder):
     """What the panel would show from the history and settings in `folder`, as figures and a fingerprint.
 
-    No app's records are read for it: usage and Grok's bots are left out, so only the folder itself is opened.
+    No app's records are read for it: usage and Grok's bots are left out. The folder is not opened as the panel
+    opens it, which would make a history where there is none: the panel's own files are copied aside and looked
+    at there, so that nothing in the folder can change.
     """
-    from service import Service
+    import service
 
-    snapshot = Service(folder, figures={}, roster=tuple, asking={}).snapshot()
+    with tempfile.TemporaryDirectory() as aside:
+        for name in (HISTORY, service.OWN, service.OLD):
+            if (Path(folder) / name).is_file():
+                shutil.copy2(Path(folder) / name, Path(aside) / name)
+        snapshot = service.Service(aside, figures={}, roster=tuple, asking={}).snapshot()
     replies, unread = {}, {}
     for reply in snapshot["replies"]:
         replies[reply["app"]] = replies.get(reply["app"], 0) + 1

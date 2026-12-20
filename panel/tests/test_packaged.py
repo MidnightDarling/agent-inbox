@@ -36,10 +36,11 @@ class Places(unittest.TestCase):
         self.assertEqual({name for name, place in report["places"].items() if not place["there"]}, set())
         self.assertEqual(len(report["places"]), len(packaged.PLACES))
 
-    def test_the_shared_readers_and_the_panels_own_modules_are_all_in_use(self):
+    def test_the_shared_readers_are_in_use_and_each_is_told_with_its_file(self):
         modules = packaged.report()["modules"]
-        own = {path.stem for path in PANEL.glob("*.py")} - {"packaged"}
-        self.assertEqual((SHARED_READERS | own) - set(modules), set())
+        self.assertEqual(SHARED_READERS - set(modules), set())
+        self.assertEqual(Path(modules["feeds"]), PANEL.parent / "feeds.py")
+        self.assertEqual(Path(modules["service"]), PANEL / "service.py")
 
     def test_the_gallerys_pieces_are_named(self):
         pieces = packaged.report()["pieces"]
@@ -109,6 +110,28 @@ class Shown(unittest.TestCase):
         packaged.shown(self.folder)
         self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
 
+    def test_a_folder_with_no_history_is_shown_as_empty_and_gets_none(self):
+        shown = packaged.shown(self.folder)
+        self.assertEqual((shown["connected"], shown["replies"]), ([], {}))
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_the_history_is_looked_for_under_the_name_the_panel_gives_it(self):
+        store = service.Service(self.folder, figures={}, asking={}).store()
+        store.c.close()
+        self.assertEqual([path.name for path in self.folder.iterdir()], [packaged.HISTORY])
+
+    def test_only_the_panels_own_three_files_are_looked_at(self):
+        (self.folder / "state_5.sqlite").write_bytes(b"another program's records")
+        seen = []
+        with patch.object(packaged.shutil, "copy2", side_effect=lambda source, target: seen.append(Path(source).name)):
+            packaged.shown(self.folder)
+        self.assertEqual(seen, [])
+        self.connect("Kimi")
+        self.note(4, "kimi-1", True)
+        with patch.object(packaged.shutil, "copy2", wraps=packaged.shutil.copy2) as copied:
+            packaged.shown(self.folder)
+        self.assertEqual(sorted(Path(call.args[0]).name for call in copied.call_args_list), ["inbox.sqlite", "settings.json"])
+
 
 class Starting(unittest.TestCase):
     def setUp(self):
@@ -129,7 +152,9 @@ class Starting(unittest.TestCase):
         self.assertEqual(code, 7)
 
     def test_nothing_is_written_beside_the_modules_once_it_has_started(self):
-        with patch.object(app, "main", return_value=0):
+        # The suites are run with -B, which says the same; without it this test could not fail.
+        sys.dont_write_bytecode = False
+        with patch.object(app, "main", side_effect=lambda arguments: self.assertTrue(sys.dont_write_bytecode) or 0):
             self.run_main()
         self.assertTrue(sys.dont_write_bytecode)
 
@@ -146,6 +171,7 @@ class Starting(unittest.TestCase):
             _, named, _ = self.run_main(packaged.CHECK, f"--data={folder}")
         self.assertIsNone(json.loads(bare)["shown"])
         self.assertEqual(json.loads(named)["shown"]["connected"], [])
+        self.assertEqual(list(folder.iterdir()), [])
 
     def test_a_data_folder_that_is_not_there_is_refused_and_not_made(self):
         missing = Path(self.enterContext(tempfile.TemporaryDirectory())) / "not-here"
