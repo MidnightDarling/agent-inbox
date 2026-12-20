@@ -122,20 +122,20 @@
    connected it is sunk and does not answer. */
 .enter {
   display: block;
-  width: 180px;
-  height: 40px;
-  margin-top: 20px;
+  width: 112px;
+  height: 24px;
+  margin-top: 16px;
   padding: 0;
   border: 0;
-  border-radius: 20px;
+  border-radius: 12px;
   background: none;
   transition: transform .12s ease;
 }
 
 .enter canvas {
   display: block;
-  width: 180px;
-  height: 40px;
+  width: 112px;
+  height: 24px;
 }
 
 .enter:disabled {
