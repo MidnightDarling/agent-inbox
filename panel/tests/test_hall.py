@@ -123,12 +123,23 @@ class Pieces(unittest.TestCase):
 
 class Folder(unittest.TestCase):
     def test_the_folder_for_new_pieces_is_made_and_shown(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(hall.subprocess, "Popen") as opened:
-            folder = Path(tmp) / "Howlbox" / "gallery"
-            with patch.object(panel_gallery, "added", return_value=folder):
-                self.assertTrue(hall.HallBridge("en", False, None, None).folder())
-            self.assertTrue(folder.is_dir())
-            self.assertEqual(opened.call_args.args[0][-1], str(folder))
+        for platform in ("darwin", "win32", "linux"):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(hall.subprocess, "Popen") as run, patch.object(hall.os, "startfile", create=True) as start:
+                folder = Path(tmp) / "Howlbox" / "gallery"
+                hall.show_folder(folder, platform)
+                self.assertTrue(folder.is_dir())
+                if platform == "win32":
+                    start.assert_called_once_with(folder)
+                    run.assert_not_called()
+                else:
+                    self.assertEqual(run.call_args.args[0][-1], str(folder))
+                    start.assert_not_called()
+
+    def test_the_page_can_ask_for_the_folder(self):
+        with patch.object(hall, "show_folder") as shown, patch.object(panel_gallery, "added", return_value=Path("gallery")):
+            self.assertTrue(hall.HallBridge("en", False, None, None).folder())
+        shown.assert_called_once_with(Path("gallery"))
 
 
 if __name__ == "__main__":

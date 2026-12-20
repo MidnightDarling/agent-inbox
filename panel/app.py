@@ -184,7 +184,7 @@ def create(arguments):
         from service import Service
         live = Service(data_folder(arguments))
         # What goes wrong while reading is written beside the panel's history. Only kinds of error are written, never what a record says.
-        logging.basicConfig(filename=live.folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s")
+        logging.basicConfig(filename=live.folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s", encoding="utf8")
     bridge = Bridge(live)
     pinned = live.prefs().get("pinned", True) is not False if live else True
     window = webview.create_window(
