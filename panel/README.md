@@ -24,7 +24,7 @@ Run it:
 .venv/bin/python app.py
 ```
 
-On Windows the same in PowerShell. The panel is written for Windows too. It has been started there once, on Windows 11: it installed and its self-check passed, but the window showed an error page where the panel should be. What was changed to put that right has not been tried on Windows yet:
+On Windows the same in PowerShell. The panel is written for Windows too, and has been started there from source, on Windows 11, with made-up data: the wake screen and the panel both come up. Five of its Python tests do not pass there yet, each because a file is still open when its throwaway folder is cleared. Real records, usage and opening a conversation have not been tried on Windows:
 
 ```powershell
 py -3.14 -m venv .venv
