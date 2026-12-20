@@ -95,7 +95,7 @@ class Service(Kept):
 
     def snapshot(self):
         """Everything the page shows, for the connected apps only."""
-        prefs, sure = self._sure()
+        prefs, _ = self._sure()
         connected = [app for app, on in enumerate(_connected(prefs)) if on]
         with closing(self.store().c) as connection:
             rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
@@ -103,7 +103,7 @@ class Service(Kept):
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         may = {app for app, on in enumerate(_allowed(prefs)) if on}
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected, may if sure else set()).items() if windows}
+        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
         entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
                         if app in connected and app not in may and self._able(app)})
@@ -129,17 +129,20 @@ class Service(Kept):
                 self._looks = looks
             return self._looks
 
-    def _usages(self, connected, may):
+    def _usages(self, connected):
         """The usage figures of each connected app, by the app's place in feeds.NAMES.
 
-        Figures an app leaves on this computer are read; figures a vendor has to be asked for are only asked for
-        when the user has allowed it for that app (`may`), and then no more often than the asking allows.
+        Figures an app leaves on this computer are read. A vendor is only asked when the user has allowed it for that
+        app, no more often than the asking allows, and by what the settings say just before: the leave may have been
+        taken back, or the settings become unsure, during this look. While they are unsure no vendor is asked.
         """
         local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
+        prefs, sure = self._sure()
+        may = {app for app in connected if _connected(prefs)[app] and _allowed(prefs)[app]} if sure else set()
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
         asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
-                 for app, asking in self._asking.items() if app in connected and app in may}
+                 for app, asking in self._asking.items() if app in may}
         return {**local, **asked}
 
     def _able(self, app):
@@ -231,7 +234,7 @@ class Service(Kept):
 
     def scan(self, store, readers, receipts, questions):
         """Look once at every connected app's records. Returns whether anything the page shows has changed."""
-        prefs, sure = self._sure()
+        prefs, _ = self._sure()
         sync = prefs.get("sync_reads", True) is not False
         connected = {app for app, on in enumerate(_connected(prefs)) if on}
         self._reconnect(store, connected)
@@ -241,7 +244,7 @@ class Service(Kept):
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-        figures = self._usages(connected, {app for app, on in enumerate(_allowed(prefs)) if on} if sure else set())
+        figures = self._usages(connected)
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

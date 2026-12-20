@@ -290,6 +290,17 @@ test('when asking is switched on for an app that turned out not to be connected,
   assert.deepEqual([state.app.connected, state.app.asking, state.refused], [false, false, ['ag']]);
 });
 
+test('an answer to a switch that a newer decision has overtaken answers nothing', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: true, asking: false });
+  const may = acts.allow('ag');
+  acts.disconnect('ag');
+  asked[0].answer(kept(true, true));
+  assert.equal(await may, null, 'neither kept nor refused: it is no longer the question');
+  asked[1].answer(kept(false, false));
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking], [false, false]);
+});
+
 test('a switch the window could not keep leaves the app connected, and its line off', async () => {
   const { asked, acts, state } = leaveOf({ id: 'ag', connected: true, asking: false });
   const may = acts.allow('ag');

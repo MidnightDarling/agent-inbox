@@ -29,7 +29,8 @@ function paint(check, state) {
 /**
  * The lines for one app: its replies, and its usage where it has any. Answers the lines, whether asking is chosen,
  * and `settle(on)`, which shows the vendor line as the window keeps it. `answered(id, kept)` is called when the
- * window answered a switch whose sheet is no longer the one on the page.
+ * window answered a switch whose sheet is no longer the one on the page. `allow(id)` answers null when a newer
+ * decision for the app overtook the switch: such an answer changes nothing here, on this sheet or on a later one.
  */
 function lines(app, text, allow, answered) {
   let state = asksLine(app);
@@ -45,6 +46,8 @@ function lines(app, text, allow, answered) {
       paint(check, state);
       if (!state.settled) return;
       const kept = await allow(app.id);
+      // Leave given to a connection that has ended since must not show, or be sent, with the next one.
+      if (kept === null) return;
       if (!kept) {
         state = { on: false, settled: false };
         paint(check, state);
@@ -63,7 +66,7 @@ function lines(app, text, allow, answered) {
 
 /**
  * Bring the leave to the page. `connect(id, asking)`, `disconnect(id)` and `allow(id)` carry out what the
- * user decides there; `allow` answers whether the window kept it. `show(app, y, from)` opens it beside a name that stands `y` px down the list, and keeps it
+ * user decides there; `allow` answers whether the window kept it, or null for a switch that was overtaken. `show(app, y, from)` opens it beside a name that stands `y` px down the list, and keeps it
  * inside `within`, the part of the page the list stands in; `hide()` puts it away, and the focus it held goes
  * back to `from`, the name it was opened from.
  */

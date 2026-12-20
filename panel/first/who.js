@@ -109,7 +109,8 @@ export function deciding({ host, get, set, choose, struck, refused }) {
   const allow = async (id) => {
     const newest = begin(id);
     const now = heard(id, await host.allow(id));
-    if (!newest()) return now.asking;
+    // Overtaken by a newer decision, such as a disconnect: this answer is about a leave that is no longer the question.
+    if (!newest()) return null;
     // The line is drawn by the leave it stands in. Only an app that turned out not to be connected is shown anew.
     const moved = get(id).connected !== now.connected;
     set(id, now);
@@ -120,7 +121,7 @@ export function deciding({ host, get, set, choose, struck, refused }) {
     /** Connect an app, and let it ask its vendor too when `asking` was switched on. */
     connect: (id, asking) => track(connect(id, asking)),
     disconnect: (id) => track(disconnect(id)),
-    /** Let a connected app ask its vendor. Answers whether the window kept it. */
+    /** Let a connected app ask its vendor. Answers whether the window kept it, or null when a newer decision overtook the question. */
     allow: (id) => track(allow(id)),
     /** Resolves once every decision, and whatever followed from it, has been answered. */
     idle,

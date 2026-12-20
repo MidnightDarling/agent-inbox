@@ -18,8 +18,8 @@ import tempfile
 
 CHECK = "--self-check"
 # Every place the panel works out from where one of its own files lies: the module, and its name for the place.
-PLACES = (("app", "PAGE"), ("panel_first", "PAGE"), ("panel_first", "POEM"), ("panel_wake", "PAGE"),
-          ("panel_hall", "PAGE"), ("panel_dock", "ICON"), ("panel_gallery", "OWN"))
+PLACES = (("app", "PAGE"), ("panel_first", "PAGE"), ("panel_first", "POEM"), ("panel_wake", "PAGE"), ("panel_hall", "PAGE"),
+          ("panel_dock", "ICON"), ("panel_gallery", "OWN"))
 # The modules that put the folder of the shared readers on the search path, again from where they lie.
 SHARED = ("app", "service")
 # The file the panel keeps its history in, as `Service.store` names it.

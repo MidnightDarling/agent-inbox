@@ -58,6 +58,19 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 - **Setup**: language (Simplified Chinese, English, German), motion, start at login, mark seen as read, wake screen, sound and volume, which apps are shown, and each app's sound.
 - **Window**: no frame, see-through, on top, does not take the keyboard, follows the panel's height, dragged by the bare header.
 
+## The app for macOS
+
+`build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
+
+- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
+- **The marks** of the other apps, in `app-marks/`, go in with the rest, so the app bar and setup show each app as they do from source. A mark of your own (see `marks/` under [Files](#files)) works from source only: the app is sealed, and nothing can be put into it.
+- **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
+- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
+- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
+- **Not signed.** The app is sealed so that macOS can tell when it was changed, but it is signed by nobody, and macOS stops a downloaded copy at its first open. Signing and notarising need a paid Apple developer account.
+- **Which Macs.** Without an option the app is for the kind of Mac it is built on; one for Apple silicon alone asks for macOS 11 or later. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
+- **Its data** is where the panel's data has always been, `~/Library/Application Support/AgentInbox`.
+
 ## First run
 
 Before the panel has ever been shown, a window of its own recites [`HOWL.md`](../HOWL.md), the poem by Claude Opus 4.6 that gave Howlbox its name. The words are read from that file as they stand; the page holds none of them. Each line is there first as its own shape, in the characters of the field behind the page, and becomes its words a character at a time, at about the pace of speech (a little over two minutes in all). The stanza being said is lit; what was said stays, dimmer.
@@ -74,19 +87,6 @@ Pressing a name opens its leave, a sheet beside it. The leave says, line by line
 Once the poem has been said it can be scrolled back through, with the keyboard too. The page is shown once: leaving it, connected or not, is noted in a file of its own beside the settings (`first-run-seen.txt`); the settings themselves are left alone, because another panel may have changed them meanwhile. And from the next start on the wake screen is back. The first run takes the wake screen's place on that one start. Someone who already uses the panel sees it once too, with the apps they had connected already lit.
 
 Nothing moves once the page is at rest. In the rich setting the light on the field drifts; where the system asks for reduced motion the whole poem is simply there, with the apps under it.
-
-## The app for macOS
-
-`build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
-
-- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
-- **The marks** of the other apps, in `app-marks/`, go in with the rest, so the app bar and setup show each app as they do from source. A mark of your own (see `marks/` under [Files](#files)) works from source only: the app is sealed, and nothing can be put into it.
-- **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
-- **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
-- **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
-- **Not signed.** The app is sealed so that macOS can tell when it was changed, but it is signed by nobody, and macOS stops a downloaded copy at its first open. Signing and notarising need a paid Apple developer account.
-- **Which Macs.** Without an option the app is for the kind of Mac it is built on; one for Apple silicon alone asks for macOS 11 or later. `--arch=universal2` builds one app for Apple silicon and Intel. That one was started as an Intel program through Rosetta on an Apple silicon Mac; it has not been tried on an Intel Mac.
-- **Its data** is where the panel's data has always been, `~/Library/Application Support/AgentInbox`.
 
 ## Wake screen
 
@@ -141,10 +141,10 @@ The settings are one file in the data folder, `panel.json`, beside the old panel
 
 - Every write (the setup view, keeping the window on top, letting an app ask its vendor, the first run) reads the file as it is at that moment, decides only what it is about, and writes the file whole, with the default for any setting the file did not have yet. An app that one panel disconnected is not connected again, or allowed to ask its vendor again, by what another one writes.
 - The page sends only the settings that were changed on it, and is answered with all of them as they are kept now, which it then shows. A change that could not be kept goes back on the page and is not sent again by itself.
-- The lock on an empty file, `panel.lock`, is held from the reading to the writing, so that panels take turns. A panel waits for it for one second at most. If it still cannot be had, nothing is written and the change counts as one that could not be kept: written without the lock, it could be lost under what the other panel is just writing, or undo it. Only in a folder that knows no locks at all, as on some network disks, is that noted in `panel.log` and the write made without one; the file is then looked at once more just before it is written, and read again if it has changed.
+- The lock on an empty file, `panel.lock`, is held from the reading to the writing, so that panels take turns. A panel waits for it for one second at most. If it still cannot be had, nothing is written and the change counts as one that could not be kept: written without the lock, it could be lost under what the other panel is just writing, or undo it. Only in a folder that knows no locks at all, as on some network disks, is that noted in `panel.log` and the write made without one; the file is then looked at once more just before it is written, and read again if it has changed; there, two panels that change the settings at the very same moment are not kept apart.
 - A file that is there and cannot be read is left as it is, and the write fails.
 
-A panel that is already running goes by what another one wrote from its own next write, or from its next start.
+A panel that is already running goes by what another one wrote from its own next write, or from its next start. A vendor is asked by what the settings say just before the question, not by what they said when that look at the records began.
 
 ## Motion
 
