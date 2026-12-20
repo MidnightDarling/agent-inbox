@@ -64,7 +64,7 @@ Until the move lands, put a new file beside its neighbours as they are today: a 
 └── licenses/        third-party license texts
 ```
 
-`COLOPHON.md`, `AGENTS.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
+`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
 
 The rules behind the tree:
 
