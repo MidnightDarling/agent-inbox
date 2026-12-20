@@ -44,8 +44,6 @@ ALONE = ("HOWL.md",)
 # Files in those folders that the running panel never opens.
 LEFT_OUT = ("panel/tests/", "panel/README.md", "panel/package.json", "panel/requirements.txt", "panel/.gitignore",
             "panel/icon/model.py", "panel/packaged.py")
-# The app marks are other people's. They are not in the repository, and they stay out of the app as well.
-MARKS = "panel/marks/"
 # The libraries that end up in the app, with the packaging tool, whose bootloader starts it. THIRD_PARTY.md names
 # each of them, and the build stops if the app would hold another library, or lack one of these.
 BUNDLED = ("pywebview", "bottle", "proxy_tools", "typing_extensions", "pyobjc-core", "pyobjc-framework-Cocoa",
@@ -74,7 +72,7 @@ def tracked(*paths):
 
 def shipped(files):
     """Those of `files` that go into the app."""
-    return [name for name in files if not name.startswith((*LEFT_OUT, MARKS))]
+    return [name for name in files if not name.startswith(LEFT_OUT)]
 
 
 def pins(text):

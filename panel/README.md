@@ -18,8 +18,6 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-The app marks belong to their owners and are not kept in the repository. Put them into `marks/` yourself, one PNG for each app: `claude.png`, `gpt.png`, `kimi.png`, `ag.png`, `zcode.png` and `hermes-girl.png`. Each is used as a mask, so what counts is its shape on a transparent ground.
-
 Run it:
 
 ```bash
@@ -54,8 +52,8 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 
 `build_macos.py`, in the repository's root, builds `Howlbox.app` and a disk image that holds it beside a link to the Applications folder. Both land in `dist/`. The commands are in the [README](../README.md#macos). The app carries Python and the libraries of `requirements-macos-app.txt`, so the Mac it runs on needs neither.
 
-- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README, the Blender model and the marks stay out.
-- **What is not in it.** The marks of the other apps. They are not in the repository, and a file put into `panel/marks/` on the building computer is not taken either. Without them an app shows without its mark in the app bar and in setup.
+- **What is in it.** The files of `panel/` and `gallery/` that git tracks, as they are in the working folder, and the shared readers from the root beside them, as source. A tracked file that was changed and not committed goes in as it is, and the build says so. The panel therefore runs in the app as it runs from source: `packaged.py` finds the folder and starts `app.py`, and every path a module works out from where it lies still holds. Tests, this README and the Blender model stay out.
+- **The marks** of the other apps, in `marks/`, go in with the rest, so the app bar and setup show each app as they do from source.
 - **Options** are passed after `--args`, for example `open -a Howlbox --args --mock`.
 - **The checks.** The build ends by running `test_macos_app.py` against the finished app and its disk image: every place the panel looks for is inside the app, the files are the tracked ones as they lie here and no others, no library is needed from outside, the app runs from the disk image, which cannot be written, and made-up history and settings of an earlier version load exactly as they do from source. `panel/.venv/bin/python -B build_macos.py --check` runs them again, with the same `--arch` if the build had one.
 - **`--self-check`** is an option of the app, not of `app.py`, and is what those checks ask the app with: `dist/Howlbox.app/Contents/MacOS/Howlbox --self-check`. It opens no window and reads no app's records. With `--data=FOLDER` it adds a summary of what the panel would show from that folder, in figures and a fingerprint, never what a reply says; the folder is only read, and nothing is made in it.
@@ -142,6 +140,7 @@ The existing Qt panel uses about 61 MB.
 - `scripts/data/adopt.js`: checks what the window hands over before the page uses it.
 - `scripts/strings.js`: every word the panel says, in each language.
 - `scripts/data/mock.js`: the made-up data, in the shape of the real data.
+- `marks/`: the small mark of each app, one PNG each, used as a mask, so what counts is its shape on a transparent ground. They belong to their makers and are here only to name the apps; [CONTRIBUTING.md](../CONTRIBUTING.md#product-rules) says what they may and may not be used for.
 - `fonts/`: Workbench, Inter and JetBrains Mono as variable fonts, each under the SIL Open Font License (`OFL-*.txt`), from [the Google Fonts repository](https://github.com/google/fonts).
 
 ## Tests
@@ -176,5 +175,4 @@ The figure is our own and must stay so: Clawd belongs to Anthropic, and its trad
 - The states and menus boards of the canvas (waiting, connecting, read errors, permission requests, context menus) are not built.
 - With the compact panel in the setup view, the explanations under the window keys run past the window's lower edge.
 - A Grok bot's saved picture is not shown yet, only its drawn head. Grok's tab in the app bar is a head of our own drawing, in place of a mark.
-- The marks need a home that can be shipped: an app whose mark image is missing is not drawn. In the app for macOS they are always missing, so the rows of setup show a tick box and a sound and no sign of which app they stand for.
 - The app for macOS is not signed, and nothing builds it automatically yet.

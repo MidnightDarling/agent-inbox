@@ -72,7 +72,7 @@ panel/.venv/bin/python -B build_macos.py
 open dist/Howlbox.app --args --mock
 ```
 
-它还很年轻。目前还没有菜单栏图标，所以收起面板即退出程序。其他应用的标志属于各自的厂商，没有放进应用里，所以应用栏和设置页里的应用暂时不带标志；设置页里它们的顺序是：Claude Code、GPT、Antigravity、Kimi、ZCode、Hermes、Grok。从源码运行面板的方法和全部选项，见[新面板说明](panel/README.md)。
+它还很年轻。目前还没有菜单栏图标，所以收起面板即退出程序。从源码运行面板的方法和全部选项，见[新面板说明](panel/README.md)。
 
 ### Windows
 

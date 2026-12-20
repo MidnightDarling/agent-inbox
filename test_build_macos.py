@@ -36,12 +36,12 @@ def referred(name):
 
 
 class Contents(unittest.TestCase):
-    def test_tests_documents_and_the_marks_stay_out_and_a_new_folder_goes_in(self):
+    def test_tests_and_documents_stay_out_and_the_marks_and_a_new_folder_go_in(self):
         files = ["gallery/a.howl.txt", "panel/app.py", "panel/first/index.html", "panel/icon/agent-inbox.png",
                  "panel/icon/model.py", "panel/marks/claude.png", "panel/packaged.py", "panel/README.md",
                  "panel/requirements.txt", "panel/tests/test_window.py", "HOWL.md"]
         self.assertEqual(build_macos.shipped(files), ["gallery/a.howl.txt", "panel/app.py", "panel/first/index.html",
-                                                      "panel/icon/agent-inbox.png", "HOWL.md"])
+                                                      "panel/icon/agent-inbox.png", "panel/marks/claude.png", "HOWL.md"])
 
     def test_every_place_the_panel_looks_for_is_given_to_the_app(self):
         files = set(checkout(self))
@@ -57,16 +57,17 @@ class Contents(unittest.TestCase):
             else:
                 self.assertIn(lying, files, name)
 
-    def test_what_a_page_refers_to_is_given_to_the_app_except_the_marks(self):
+    def test_everything_a_page_refers_to_is_given_to_the_app(self):
         files = checkout(self)
-        absent = {target for name in files for target in referred(name)} - set(files)
-        self.assertTrue(absent, "the style sheet of the marks names the marks")
-        self.assertEqual({target for target in absent if not target.startswith(build_macos.MARKS)}, set())
+        named = {target for name in files for target in referred(name)}
+        self.assertGreater(len(named), 40, "the pages name their style sheets, scripts and typefaces")
+        self.assertEqual(named - set(files), set())
 
-    def test_no_file_of_another_apps_mark_is_tracked_or_given_to_the_app(self):
+    def test_the_marks_given_to_the_app_are_the_ones_the_style_sheet_names(self):
         files = checkout(self)
-        self.assertEqual([name for name in files if "/marks/" in name], [])
-        self.assertEqual(build_macos.tracked(build_macos.MARKS.rstrip("/")), [])
+        self.assertEqual({name for name in files if name.startswith("panel/marks/")},
+                         {target for target in referred("panel/styles/marks.css") if target.startswith("panel/marks/")})
+        self.assertEqual(len(referred("panel/styles/marks.css")), 6)
 
     def test_the_icon_is_made_from_a_picture_that_is_in_the_repository(self):
         checkout(self)

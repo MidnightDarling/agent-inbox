@@ -72,7 +72,7 @@ Wenn du dich erst umsehen möchtest, öffne die App mit erfundenen Daten. Deine 
 open dist/Howlbox.app --args --mock
 ```
 
-Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das Weglegen des Panels derzeit das Programm. Die Zeichen der anderen Apps gehören ihren Herstellern und sind nicht in der App enthalten; in der App-Leiste und im Setup erscheint eine App deshalb ohne ihr Zeichen. Im Setup stehen sie in dieser Reihenfolge: Claude Code, GPT, Antigravity, Kimi, ZCode, Hermes, Grok. Wie das Panel aus dem Quelltext läuft und welche Optionen es hat, steht in den [Notizen zum neuen Panel](panel/README.md).
+Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das Weglegen des Panels derzeit das Programm. Wie das Panel aus dem Quelltext läuft und welche Optionen es hat, steht in den [Notizen zum neuen Panel](panel/README.md).
 
 ### Windows
 

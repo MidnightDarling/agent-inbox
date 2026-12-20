@@ -72,7 +72,7 @@ To look around first, open the app with made-up data. It reads none of yours:
 open dist/Howlbox.app --args --mock
 ```
 
-It is still young. There is no menu bar icon yet, so putting the panel away ends the program. The other apps' marks belong to their makers and are not in the app, so in the app bar and in setup an app shows without its mark; setup lists them in this order: Claude Code, GPT, Antigravity, Kimi, ZCode, Hermes, Grok. Running the panel from source, and all its options, are in the [notes on the new panel](panel/README.md).
+It is still young. There is no menu bar icon yet, so putting the panel away ends the program. Running the panel from source, and all its options, are in the [notes on the new panel](panel/README.md).
 
 ### Windows
 

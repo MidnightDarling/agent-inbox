@@ -28,4 +28,4 @@ Microsoft runtime components retain their respective licensing terms.
 - The panel's typefaces, Workbench, Inter and JetBrains Mono, are under the SIL Open Font License; the texts are beside them in `panel/fonts/` and in the app.
 - The pieces in `gallery/` are in the app. Each carries its author's name.
 
-No recordings and no marks of other apps are distributed. The app's icon is our own figure.
+No recordings are distributed. The app's icon is our own figure. The small marks of the other apps in `panel/marks/` (Claude, ChatGPT, Antigravity, Kimi, ZCode and Hermes) are in the app only to name those apps beside their replies; they belong to their makers, who neither made nor endorse Howlbox.

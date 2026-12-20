@@ -115,8 +115,11 @@ class InsideTheApp(unittest.TestCase):
         oldest = plistlib.loads((APP / "Contents" / "Info.plist").read_bytes())["LSMinimumSystemVersion"]
         self.assertEqual(oldest == "11.0", KIND == "arm64")
 
-    def test_no_mark_of_another_app_is_in_the_app(self):
-        self.assertEqual([str(path) for path in APP.rglob("marks")], [])
+    def test_the_marks_the_style_sheet_names_are_in_the_app(self):
+        sheet = (self.resources / "panel" / "styles" / "marks.css").read_text("utf8")
+        named = set(re.findall(r"url\(\.\./marks/([\w-]+\.png)\)", sheet))
+        self.assertEqual(len(named), 6)
+        self.assertEqual({path.name for path in (self.resources / "panel" / "marks").iterdir()}, named)
 
     def test_the_app_says_who_it_is(self):
         about = plistlib.loads((APP / "Contents" / "Info.plist").read_bytes())

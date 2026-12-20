@@ -1,4 +1,2 @@
-# The app marks belong to their owners and are not kept in the repository; see README.md.
-marks/
 .venv/
 node_modules/
