@@ -7,11 +7,12 @@ import { test } from 'node:test';
 
 import { LETTER, span, spell } from '../first/dots.js';
 import { field, noise, strip } from '../first/field.js';
-import { KEY, SPELLS, TIMES, hash, locks, said } from '../first/gate.js';
+import { KEY, LINGER, SPELLS, TIMES, hash, lively, locks, said } from '../first/gate.js';
 import { LABELS, TIERS, anyConnected, arrange, asksLine, pressed, withApp } from '../first/order.js';
 import { PACE, arrived, next, score, whole } from '../first/pace.js';
 import { lines, read, written } from '../first/poem.js';
 import { TEXTS } from '../first/strings.js';
+import { deciding } from '../first/who.js';
 
 const root = new URL('../', import.meta.url);
 const HOWL = readFileSync(new URL('../HOWL.md', root), 'utf8');
@@ -149,6 +150,99 @@ test('before an app is connected the vendor line is a choice that can be taken b
   const on = pressed(asksLine({ asking: false }), false);
   assert.deepEqual(on, { on: true, settled: false });
   assert.deepEqual(pressed(on, false), { on: false, settled: false });
+});
+
+/** The decisions of one app's leave, with a window whose answers the test gives one by one. */
+function leaveOf(app) {
+  const asked = [];
+  const ask = (action) => (...values) => new Promise((answer) => { asked.push({ action, values, answer }); });
+  const state = { app, refused: [] };
+  const acts = deciding({
+    host: { connect: ask('connect'), allow: ask('allow') },
+    get: () => state.app,
+    set: (id, fields) => { state.app = { ...state.app, ...fields }; },
+    choose: () => {},
+    struck: () => {},
+    refused: (id) => { state.refused = [...state.refused, id]; },
+  });
+  return { asked, acts, state };
+}
+const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+test('the choice to ask a vendor travels with the connection it was made for, in one request', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
+  acts.connect('ag', true);
+  assert.deepEqual([state.app.connected, state.app.asking], [true, true], 'what was chosen is shown at once');
+  acts.disconnect('ag');
+  acts.connect('ag', false);
+  assert.deepEqual(asked.map((call) => [call.action, ...call.values]), [['connect', 'ag', true, true], ['connect', 'ag', false, false], ['connect', 'ag', true, false]]);
+  asked[0].answer({ asking: true });
+  await settled();
+  assert.deepEqual([state.app.connected, state.app.asking], [true, false], 'an answer for an earlier connection is not shown on the newer one');
+  asked[1].answer({ asking: false });
+  asked[2].answer({ asking: false });
+  await acts.idle();
+  assert.deepEqual(asked.filter((call) => call.action === 'allow'), [], 'nothing is allowed after the fact');
+  assert.deepEqual([state.app.connected, state.app.asking], [true, false]);
+});
+
+test('a connection the window could not keep is taken back, the vendor line with it', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
+  acts.connect('ag', true);
+  asked[0].answer(false);
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [false, false, []]);
+});
+
+test('an earlier request that failed does not undo a newer decision', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
+  acts.connect('ag', false);
+  acts.disconnect('ag');
+  acts.connect('ag', false);
+  asked[0].answer(false);
+  await settled();
+  assert.equal(state.app.connected, true);
+  asked[1].answer({ asking: false });
+  asked[2].answer({ asking: false });
+  await acts.idle();
+  assert.equal(state.app.connected, true);
+});
+
+test('a disconnect the window could not keep puts back everything it took away', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: true, asking: true });
+  acts.disconnect('ag');
+  assert.deepEqual([state.app.connected, state.app.asking], [false, false]);
+  asked[0].answer(false);
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking], [true, true]);
+});
+
+test('when the vendor choice was not kept, the app stays connected and the user is told', async () => {
+  const { asked, acts, state } = leaveOf({ id: 'ag', connected: false, asking: false });
+  acts.connect('ag', true);
+  asked[0].answer({ asking: false });
+  await acts.idle();
+  assert.deepEqual([state.app.connected, state.app.asking, state.refused], [true, false, ['ag']]);
+});
+
+test('the page is idle only when every request, and what follows it, has been answered', async () => {
+  const { asked, acts } = leaveOf({ id: 'ag', connected: false, asking: false });
+  let idle = false;
+  acts.connect('ag', false);
+  acts.idle().then(() => { idle = true; });
+  await settled();
+  assert.equal(idle, false);
+  asked[0].answer({ asking: false });
+  await settled();
+  assert.equal(idle, true);
+});
+
+test('in the default motion the rain under the pointer stops soon after the pointer does', () => {
+  assert.equal(lively(false, 0), true);
+  assert.equal(lively(false, LINGER - .01), true);
+  assert.equal(lively(false, LINGER + .01), false);
+  assert.equal(lively(true, 600), true, 'only the rich setting keeps it raining');
+  assert.ok(LINGER <= 2);
 });
 
 test('connecting an app makes a new list and leaves the old one as it was', () => {

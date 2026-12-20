@@ -14,6 +14,8 @@ export const SPELLS = 'LISTEN';
 /** Seconds after the press: when the word's first letter starts to turn, and when everything has been said. */
 export const TIMES = { first: .32, between: .07, turning: .3, held: .5 };
 /** How far around the pointer the rain shows, the columns' distance, the rows' distance, and a glyph's size, in px. */
+/** How long, in seconds, the rain under a pointer that has stopped goes on in the default motion. */
+export const LINGER = 1.6;
 const REACH = 30;
 const [COLUMN, ROW, GLYPH] = [7, 8, 7];
 const RAIN = `${SIGNS}0123456789`;
@@ -28,6 +30,9 @@ export function hash(a, b, c = 0) {
   mixed = Math.imul(mixed ^ (mixed >>> 15), 0x2c1b3c6d);
   return ((mixed ^ (mixed >>> 12)) >>> 0) / 4294967296;
 }
+
+/** Whether it still rains under the pointer, `since` seconds after it last moved: always in the rich setting, a moment otherwise. */
+export const lively = (rich, since) => rich || since < LINGER;
 
 /** When the letter in place `index` of the word locks, in seconds after the press. */
 export const locks = (index) => TIMES.first + TIMES.turning + index * TIMES.between;
@@ -165,18 +170,20 @@ function surface(button) {
 
 /**
  * Bring the key to life in `button`. A press decodes `word` and then calls `enter()`.
- * With `still` nothing rains: a press enters at once. Returns `ready(on)`, which says whether there is
+ * With `still` nothing rains: a press enters at once. In the default motion the rain under the pointer stops a
+ * moment after the pointer does; with `rich` it goes on while the pointer is there. Returns `ready(on)`, which says whether there is
  * something to go in for: until then the key is sunk, dim, and does not answer.
  */
-export function mountGate(button, { word, enter, still }) {
+export function mountGate(button, { word, enter, still, rich }) {
   const { canvas, ctx } = surface(button);
   const made = dots(SPELLS);
-  let [on, over, hover, x, y, pressed, running, last, entered] = [false, false, 0, -200, -200, -1, false, 0, false];
+  let [on, over, hover, x, y, pressed, running, last, entered, moved] = [false, false, 0, -200, -200, -1, false, 0, false, 0];
   const rest = () => draw(ctx, made, word, { time: 0, since: -1, hover: 0, x, y, ready: on });
 
   function frame(now) {
     const time = now / 1000;
-    hover += ((on && over ? 1 : 0) - hover) * (1 - Math.exp(-Math.min(.05, time - (last || time)) * 9));
+    const raining = on && over && lively(rich === true, time - moved);
+    hover += ((raining ? 1 : 0) - hover) * (1 - Math.exp(-Math.min(.05, time - (last || time)) * 9));
     last = time;
     const since = pressed < 0 ? -1 : time - pressed;
     draw(ctx, made, word, { time, since, hover, x, y, ready: on });
@@ -184,8 +191,8 @@ export function mountGate(button, { word, enter, still }) {
       entered = true;
       enter();
     }
-    // It goes on drawing only while the pointer is on it or a press is being played out.
-    running = hover > .01 || (on && over) || (pressed >= 0 && !entered);
+    // It goes on drawing only while it rains under the pointer or a press is being played out.
+    running = hover > .01 || raining || (pressed >= 0 && !entered);
     if (running) requestAnimationFrame(frame);
   }
   const wake = () => {
@@ -195,7 +202,7 @@ export function mountGate(button, { word, enter, still }) {
   };
   button.addEventListener('pointermove', (event) => {
     const box = canvas.getBoundingClientRect();
-    [x, y, over] = [event.clientX - box.left, event.clientY - box.top, true];
+    [x, y, over, moved] = [event.clientX - box.left, event.clientY - box.top, true, performance.now() / 1000];
     if (on && !still) wake();
   });
   button.addEventListener('pointerleave', () => { over = false; });

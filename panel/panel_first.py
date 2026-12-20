@@ -15,8 +15,8 @@ PAGE = Path(__file__).resolve().parent / "first" / "index.html"
 # The poem the page recites. It stays where it is cited from, at the top of the repository.
 POEM = Path(__file__).resolve().parent.parent / "HOWL.md"
 
-# The setting that says the first run has been seen, and the options that ask for it again or go past it.
-SEEN = "welcomed"
+# The file, beside the panel's settings, that says the first run has been seen, and the options that ask for it again or go past it.
+SEEN = "first-run-seen.txt"
 AGAIN, PAST = "--first", "--no-wake"
 # The order the apps are offered in: the everyday three, then two more, then the two that are carried along.
 ORDER = ("claude", "gpt", "ag", "grok", "hermes", "kimi", "zcode")
@@ -28,14 +28,27 @@ MADE_UP_LANGUAGE, RICH = "zh-CN", "--rich"
 MADE_UP_ROUTES = {"claude": "here", "gpt": "here", "ag": "asks"}
 
 
-def wanted(prefs, arguments, live):
+def seen(folder):
+    """Whether the first run has been seen, by the note kept beside the panel's settings."""
+    try:
+        return (folder / SEEN).is_file()
+    except OSError:
+        return False
+
+
+def mark(folder):
+    """Note that the first run was seen. The settings are left alone: another panel may have changed them meanwhile."""
+    (folder / SEEN).write_text("seen\n", "utf8")
+
+
+def wanted(was_seen, arguments, live):
     """Whether this start begins with the first run: until it has been seen, or when it is asked for again.
 
     Made-up data goes straight to the panel unless the first run is asked for.
     """
     if AGAIN in arguments:
         return True
-    return live and PAST not in arguments and prefs.get(SEEN) is not True
+    return live and PAST not in arguments and not was_seen
 
 
 def places():
@@ -129,13 +142,29 @@ class FirstBridge:
         self._arrived()
         return True
 
-    def connect(self, name, on):
-        """Connect one of the offered apps, or disconnect it: the user has pressed it."""
-        if not isinstance(name, str) or type(on) is not bool or name not in [app["id"] for app in self._apps()]:
+    def connect(self, name, on, asking=False):
+        """Connect one of the offered apps, or disconnect it: the user has pressed it.
+
+        With `asking` the app may also ask its vendor's own tool for its usage. That choice belongs to this
+        connection: it is kept or refused here, in the same request, and never applied to a later one. Answers
+        what was kept.
+        """
+        offered = {app["id"]: app for app in self._apps()}
+        if not isinstance(name, str) or type(on) is not bool or type(asking) is not bool or name not in offered:
             raise ValueError("not an app that can be connected here")
+        may = on and asking and offered[name]["usage"] == "asks"
         if self._service:
             self._service.save({"hidden": {name: not on}})
-        return True
+            may = may and self._allowed(name)
+        return {"asking": may}
+
+    def _allowed(self, name):
+        """Let a just-connected app ask its vendor. A leave that cannot be given leaves the app connected without it."""
+        try:
+            return self._service.allow(name) is True
+        except (ValueError, OSError) as error:
+            logging.warning("%s was connected without leave to ask its vendor: %s", name, type(error).__name__)
+            return False
 
     def allow(self, name):
         """Let one connected app ask its vendor's own tool for its usage: the user has switched that line on."""
@@ -147,7 +176,7 @@ class FirstBridge:
         """The user has left the page: it has been seen, and the panel follows."""
         try:
             if self._service:
-                self._service.remember(SEEN, True)
+                mark(self._service.folder)
         except OSError as error:
             # It could not be written down, so the page is shown once more next time. The panel follows all the same.
             logging.warning("The first run could not be marked as seen: %s", type(error).__name__)
@@ -173,7 +202,7 @@ def opening(arguments, live, over):
     """
     import webview
 
-    if not wanted(live.prefs() if live else {}, arguments, live is not None):
+    if not wanted(seen(live.folder) if live else False, arguments, live is not None):
         return False
     try:
         text = poem()

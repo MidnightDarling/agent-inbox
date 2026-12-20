@@ -35,37 +35,68 @@ function speak(node, name, still) {
 }
 
 /**
- * What the user can decide in an app's leave. Each is shown at once and then asked of the window (`host`);
- * what the window could not keep goes back to what is true.
+ * What the user can decide in an app's leave. Each decision is shown at once and then asked of the window
+ * (`host`). Every app's decisions are numbered: when the window answers, the answer is shown only if no newer
+ * decision has been made for that app meanwhile, so an old answer never writes over a newer choice. The choice to
+ * ask a vendor goes in the same request as the connection it was made for.
  */
-function deciding({ host, set, choose, struck }) {
+export function deciding({ host, get, set, choose, struck, refused }) {
+  const turns = new Map();
+  const open = new Set();
+  /** Take the next number for an app. Answers the function that says whether it is still the newest. */
+  const begin = (id) => {
+    const mine = (turns.get(id) ?? 0) + 1;
+    turns.set(id, mine);
+    return () => turns.get(id) === mine;
+  };
+  const track = (work) => {
+    open.add(work);
+    const closed = () => open.delete(work);
+    work.then(closed, closed);
+    return work;
+  };
+  const connect = async (id, asking) => {
+    const newest = begin(id);
+    choose(null);
+    // Shown at once as it was chosen, the vendor line too; what the window did not keep is taken back below.
+    set(id, { connected: true, asking });
+    struck(id);
+    const kept = await host.connect(id, true, asking);
+    if (!newest()) return;
+    if (kept === false) { set(id, { connected: false, asking: false }); return; }
+    const may = kept?.asking === true;
+    set(id, { asking: may });
+    // The app is connected, but the vendor line was not kept: its leave opens again, with that line off.
+    if (asking && !may) refused(id);
+  };
+  const disconnect = async (id) => {
+    const [newest, before] = [begin(id), get(id)];
+    choose(null);
+    set(id, { connected: false, asking: false });
+    if ((await host.connect(id, false, false)) === false && newest()) set(id, { connected: before.connected, asking: before.asking });
+  };
+  const allow = async (id) => {
+    const newest = begin(id);
+    const kept = (await host.allow(id)) !== false;
+    if (newest()) set(id, { asking: kept });
+    return kept;
+  };
   return {
     /** Connect an app, and let it ask its vendor too when `asking` was switched on. */
-    async connect(id, asking) {
-      choose(null);
-      set(id, { connected: true });
-      struck(id);
-      if ((await host.connect(id, true)) === false) return set(id, { connected: false });
-      if (asking) set(id, { asking: (await host.allow(id)) !== false });
-      return undefined;
-    },
-    async disconnect(id) {
-      choose(null);
-      set(id, { connected: false, asking: false });
-      if ((await host.connect(id, false)) === false) set(id, { connected: true });
-    },
+    connect: (id, asking) => track(connect(id, asking)),
+    disconnect: (id) => track(disconnect(id)),
     /** Let a connected app ask its vendor. Answers whether the window kept it. */
-    async allow(id) {
-      const kept = (await host.allow(id)) !== false;
-      set(id, { asking: kept });
-      return kept;
+    allow: (id) => track(allow(id)),
+    /** Resolves once every decision, and whatever followed from it, has been answered. */
+    async idle() {
+      while (open.size) await Promise.allSettled([...open]);
     },
   };
 }
 
 /**
- * Bring the names to the page. `host` asks the window: `connect(id, on)` and `allow(id)` answer false when it
- * could not. `changed()` is called after every change, `lit(id)` when an app was connected, and `chose(app, y)`
+ * Bring the names to the page. `host` asks the window: `connect(id, on, asking)` and `allow(id)` answer false
+ * when it could not. `changed()` is called after every change, `lit(id)` when an app was connected, and `chose(app, y)`
  * when a name was pressed (it stands `y` px down the list) or, with null, when none is chosen.
  */
 export function mountWho(root, given, { text, host, changed, lit, chose, still }) {
@@ -97,7 +128,7 @@ export function mountWho(root, given, { text, host, changed, lit, chose, still }
   root.append(...keys);
   draw();
   return {
-    ...deciding({ host, set, choose, struck }),
+    ...deciding({ host, set, choose, struck, get: (id) => apps[at(id)], refused: (id) => choose(id) }),
     /** The names are said, one after another. */
     arrive: () => apps.forEach((app, index) => setTimeout(() => speak(keys[index], app.label, still), still ? 0 : FIRST + index * BETWEEN)),
     any: () => anyConnected(apps),

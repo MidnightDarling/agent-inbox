@@ -32,30 +32,35 @@ class Folder(unittest.TestCase):
 
 class Wanted(unittest.TestCase):
     def test_a_panel_that_was_never_opened_starts_with_the_first_run(self):
-        self.assertTrue(first.wanted({}, [], live=True))
+        self.assertTrue(first.wanted(False, [], live=True))
 
     def test_once_seen_it_is_not_shown_again(self):
-        self.assertFalse(first.wanted({"welcomed": True}, [], live=True))
-
-    def test_only_a_plain_yes_counts_as_seen(self):
-        for value in ("yes", 1, None, False):
-            self.assertTrue(first.wanted({"welcomed": value}, [], live=True), value)
+        self.assertFalse(first.wanted(True, [], live=True))
 
     def test_it_can_be_asked_for_again(self):
-        self.assertTrue(first.wanted({"welcomed": True}, ["--first"], live=True))
-        self.assertTrue(first.wanted({}, ["--mock", "--first"], live=False))
+        self.assertTrue(first.wanted(True, ["--first"], live=True))
+        self.assertTrue(first.wanted(False, ["--mock", "--first"], live=False))
 
     def test_made_up_data_goes_straight_to_the_panel(self):
-        self.assertFalse(first.wanted({}, ["--mock"], live=False))
+        self.assertFalse(first.wanted(False, ["--mock"], live=False))
 
     def test_going_straight_to_the_panel_skips_it(self):
-        self.assertFalse(first.wanted({}, ["--no-wake"], live=True))
+        self.assertFalse(first.wanted(False, ["--no-wake"], live=True))
 
-    def test_switching_the_wake_screen_off_does_not_switch_the_first_run_off(self):
-        self.assertTrue(first.wanted({"wake": False}, [], live=True))
 
-    def test_apps_connected_before_do_not_make_it_seen(self):
-        self.assertTrue(first.wanted({"visible": ["Claude Code"]}, [], live=True))
+class Seen(Folder):
+    def test_that_it_was_seen_is_kept_in_a_file_of_its_own(self):
+        self.assertFalse(first.seen(self.folder))
+        first.mark(self.folder)
+        self.assertTrue(first.seen(self.folder))
+        self.assertFalse((self.folder / "panel.json").exists(), "the settings belong to whoever changes them")
+
+    def test_settings_do_not_make_it_seen(self):
+        self.service(visible=["Claude Code"], wake=False, welcomed=True)
+        self.assertFalse(first.seen(self.folder))
+
+    def test_a_folder_that_cannot_be_looked_at_counts_as_not_seen(self):
+        self.assertFalse(first.seen(Mock(__truediv__=Mock(return_value=Mock(is_file=Mock(side_effect=PermissionError()))))))
 
 
 class Found(unittest.TestCase):
@@ -182,6 +187,24 @@ class Bridge(Folder):
         self.assertTrue(bridge.allow("ag"))
         self.assertEqual(live.prefs()["usage_allowed"], ["Antigravity"])
 
+    def test_the_choice_to_ask_a_vendor_is_kept_with_the_connection_it_was_made_for(self):
+        live = self.asking()
+        bridge = self.bridge(live)
+        self.assertEqual(bridge.connect("ag", True, True), {"asking": True})
+        self.assertEqual(live.prefs()["usage_allowed"], ["Antigravity"])
+        self.assertEqual(bridge.connect("ag", False), {"asking": False})
+        self.assertEqual(bridge.connect("ag", True), {"asking": False})
+        self.assertEqual(live.prefs()["usage_allowed"], [], "a new connection made with the line off may not ask")
+
+    def test_the_choice_to_ask_is_ignored_where_there_is_nothing_to_ask(self):
+        live = self.asking(tool=lambda: None)
+        bridge = self.bridge(live)
+        self.assertEqual(bridge.connect("ag", True, True), {"asking": False})
+        self.assertEqual(bridge.connect("claude", True, True), {"asking": False})
+        self.assertEqual(live.prefs().get("usage_allowed"), [])
+        with self.assertRaises(ValueError):
+            bridge.connect("claude", True, "yes")
+
     def test_only_an_app_whose_usage_has_to_be_asked_for_can_be_allowed(self):
         bridge = self.bridge(self.asking())
         bridge.connect("claude", True)
@@ -199,17 +222,26 @@ class Bridge(Folder):
     def test_leaving_the_page_marks_it_seen_and_gives_way_once(self):
         live, over = self.service(), []
         bridge = self.bridge(live, over=lambda: over.append(1))
-        self.assertTrue(first.wanted(live.prefs(), [], live=True))
+        self.assertFalse(first.seen(self.folder))
         bridge.done()
         bridge.done()
         self.assertEqual(over, [1])
-        again = service.Service(self.folder, figures={}, roster=list, asking={})
-        self.assertFalse(first.wanted(again.prefs(), [], live=True))
+        self.assertTrue(first.seen(self.folder))
+
+    def test_leaving_the_page_leaves_the_settings_to_whoever_changed_them_last(self):
+        # Another panel on the same folder disconnects an app after this one read the settings.
+        self.service(visible=["Claude Code", "Antigravity"], usage_allowed=["Antigravity"])
+        mine = service.Service(self.folder, figures={}, roster=list, asking={})
+        other = service.Service(self.folder, figures={}, roster=list, asking={})
+        other.save({"hidden": {"ag": True}})
+        saved = (self.folder / "panel.json").read_text("utf8")
+        self.bridge(mine).done()
+        self.assertEqual((self.folder / "panel.json").read_text("utf8"), saved, "what the other panel decided is not written over")
 
     def test_the_panel_follows_even_when_it_cannot_be_written_down_that_the_page_was_seen(self):
         live, over = self.service(), []
         bridge = self.bridge(live, over=lambda: over.append(1))
-        with patch.object(live, "remember", side_effect=OSError("full")), self.assertLogs(level="WARNING"):
+        with patch.object(first, "mark", side_effect=OSError("full")), self.assertLogs(level="WARNING"):
             self.assertTrue(bridge.done())
         self.assertEqual(over, [1])
 
@@ -221,11 +253,10 @@ class Bridge(Folder):
                     first.poem()
 
     def test_a_page_that_never_got_as_far_as_leaving_is_shown_again(self):
-        live = self.service()
-        bridge = self.bridge(live)
+        bridge = self.bridge(self.service())
         bridge.first()
         bridge.connect("claude", True)
-        self.assertTrue(first.wanted(service.Service(self.folder, figures={}, asking={}).prefs(), [], live=True))
+        self.assertFalse(first.seen(self.folder))
 
     def test_with_made_up_data_the_page_speaks_as_the_made_up_panel_does(self):
         given = first.FirstBridge(None, "", lambda: ALL, lambda: None, lambda: None, motion="rich").first()
@@ -289,7 +320,7 @@ class Start(Folder):
         self.assertFalse((self.folder / panel_wake.LAST).exists(), "no piece has had its turn")
 
     def test_from_the_second_start_on_the_wake_screen_is_back(self):
-        self.service(welcomed=True)
+        first.mark(self.folder)
         window, over = self.opened(f"--data={self.folder}")
         self.assertEqual(over, [])
         self.wake.assert_called_once()
@@ -317,14 +348,29 @@ class Start(Folder):
             window.events.loaded.happen()
         window.show.assert_called_once()
 
-    def test_a_page_that_cannot_be_loaded_again_is_shown_as_it_is(self):
+    def failing_reload(self, window):
+        window.evaluate_js.side_effect = lambda script: (_ for _ in ()).throw(RuntimeError("gone")) if "reload" in script else 600
+
+    def test_a_page_that_cannot_be_asked_to_load_again_is_loaded_by_its_address(self):
         window, over = self.opened(f"--data={self.folder}")
         with patch.dict(sys.modules, webview=self.webview):
             window.events.loaded.happen()
-            measure = window.evaluate_js.side_effect = lambda script: (_ for _ in ()).throw(RuntimeError("gone")) if "reload" in script else 600
+            self.failing_reload(window)
             with self.assertLogs(level="WARNING"):
                 over[0][1]()
-            self.assertIsNotNone(measure)
+            window.load_url.assert_called_once()
+            window.show.assert_not_called()
+            window.events.loaded.happen()
+        window.show.assert_called_once()
+
+    def test_a_page_that_cannot_be_loaded_again_at_all_is_shown_as_it_is(self):
+        window, over = self.opened(f"--data={self.folder}")
+        with patch.dict(sys.modules, webview=self.webview):
+            window.events.loaded.happen()
+            self.failing_reload(window)
+            window.load_url.side_effect = RuntimeError("gone")
+            with self.assertLogs(level="WARNING"):
+                over[0][1]()
         window.show.assert_called_once()
 
     def test_with_made_up_data_the_panel_follows_at_once(self):

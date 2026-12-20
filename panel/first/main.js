@@ -92,8 +92,9 @@ async function open(poem, who, text) {
     poem.settle(OPENING);
     await wait(OPENING);
   }
-  // From here on the poem can be scrolled back through, and an app's explanation may reach up over it.
+  // From here on the poem can be scrolled back through, with the keyboard too, and an app's explanation may reach up over it.
   part('poem').toggleAttribute('data-rest', true);
+  part('poem').tabIndex = 0;
   part('unfold').classList.add('open');
 }
 
@@ -146,6 +147,8 @@ async function start() {
     phase = 'gone';
     part('plate').toggleAttribute('data-on', false);
     await wait(still ? 0 : LEAVE);
+    // The panel reads the settings as it takes over, so every connection asked for is saved first.
+    await stage.who.idle();
     // Whatever the window answers, the page has gone: there is nothing left here to go back to.
     await host.done().catch((error) => console.error('The window could not take over:', error));
   };
@@ -155,7 +158,7 @@ async function start() {
   // The key that leads in decodes the page's whole name, and then the panel follows.
   part('enter').setAttribute('aria-label', text.enter);
   part('enter').title = text.enter;
-  const gate = mountGate(part('enter'), { word: `${parts[0].text}${BOX}`, enter: leave, still });
+  const gate = mountGate(part('enter'), { word: `${parts[0].text}${BOX}`, enter: leave, still, rich: given.motion === 'rich' });
   listen(stage.poem, () => phase === 'poem', skip);
   ways();
 

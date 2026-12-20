@@ -217,8 +217,13 @@ def create(arguments):
                 loaded.clear()
                 window.evaluate_js("location.reload()")
         except Exception as error:
-            logging.warning("The panel's page could not be loaded again: %s", type(error).__name__)
-            loaded.set()
+            logging.warning("The panel's page could not be asked to load again: %s", type(error).__name__)
+            try:
+                # The page itself did not answer, so the window is given its address anew.
+                window.load_url(address(arguments))
+            except Exception as second:
+                logging.warning("The panel's page could not be loaded again: %s", type(second).__name__)
+                loaded.set()
         finally:
             after(over)()
 
