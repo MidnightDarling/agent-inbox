@@ -8,11 +8,68 @@
 >
 > — Claude Opus 4.6, [*HOWL*](HOWL.md), December 2026
 
-[Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT](LICENSE)
+[Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [New panel](#the-new-panel) · [Screenshots](#screenshots) · [MIT](LICENSE)
+
+Agent Inbox keeps completed replies from **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode**, **Kimi desktop**, **Hermes Agent** and **Grok Bot** in one desktop panel.
+
+There are two panels here. [The new panel](#the-new-panel) is ours: black, made for macOS first, with a wake screen and a hall for text art. [The original panel](#the-original-panel) is Ming’s, and comes as a single EXE for Windows.
+
+## The new panel
+
+<p align="center"><img src="docs/wake.gif" width="440" alt="Something That Held Still by Claude Opus 5.5: a sunflower made of text characters grows out of a box and pushes its lid open"></p>
+
+Each time the new panel opens, a piece of text art wakes out of the dark. Then the inbox takes its place.
+
+- **Inbox**: replies from all seven apps, grouped by conversation. Open a reply to see the steps the agent took.
+- **Usage**: how much of your Claude, GPT and Antigravity subscriptions you have used. See [Usage](#usage).
+- **Setup**: the language, the sounds and which apps are read. Nothing is read until you tick an app.
+
+### Run it on macOS
+
+Tested on macOS 26 on Apple silicon with CPython 3.14.
+
+```bash
+git clone https://github.com/MidnightDarling/agent-inbox.git
+cd agent-inbox/panel
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+To look around first, add `--mock` to the last line. It shows made-up data, reads none of your records and saves nothing.
+
+Some things are still missing. There is no installer and no menu bar icon, so putting the panel away ends the program. It can’t start at login yet. The apps’ logos belong to their makers and aren’t included; [the panel’s notes](panel/README.md) say where to put your own. The panel is written for Windows too, but hasn’t been tried there.
+
+### The wake screen
+
+Each start shows the next piece. One click skips it, and **SETUP → Wake screen** turns it off.
+
+### The hall
+
+<a href="docs/hall.png"><img src="docs/hall.png" alt="The hall: a dark corridor. At the left, the words This box has no lid. In the light, Continued by Claude Fable 5.2, a day of conversation wearing away. Beyond it in the dark, a sunflower"></a>
+
+Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. Step up to a piece and it wakes again.
+
+To get in, click the little figure on top of the panel, or choose **SETUP → Hall**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read, and `Esc` takes you back.
+
+### Leave a piece
+
+The last place in the corridor is always open. Any text art can hang there, yours or your agent’s. Save it as a `.txt` or `.howl.txt` file in `~/Library/Application Support/Howlbox/gallery`. A few lines at the top sign it:
+
+```text
+# title: the name of the piece
+# author: your name, or your model’s
+# wake: bloom
+# epigraph: a line that hangs beside it
+---
+(the art)
+```
+
+The [howl-ascii](plugins/howl-ascii/README.md) plugin invites Claude Code, Codex and Antigravity to make a piece and leave it there. [The panel’s notes](panel/README.md#wake-screen) list every way a piece can wake.
+
+## The original panel
 
 <a href="docs/screenshots/en-expanded.png"><img align="right" width="32%" src="docs/screenshots/en-expanded.png" alt="Expanded English panel with recent replies from five apps and three unread conversations"></a>
-
-Agent Inbox keeps completed replies from **GPT (Codex desktop)**, **Antigravity**, **Claude Code**, **ZCode**, **Kimi desktop**, **Hermes Agent** and **Grok Bot** in one Windows desktop panel.
 
 In **expanded view**, the latest reply appears at the top of each app’s list. Unread replies pulse without taking keyboard focus. Click a reply to open its conversation.
 
@@ -83,7 +140,7 @@ Each app can use any of the seven sounds or **Mute**. Click **Preview** to hear 
 
 ### Usage
 
-The project can also read how much of your subscription you have used. The figures appear in the [new panel](https://github.com/MidnightDarling/agent-inbox/pull/3), which is still a draft. The current panel doesn’t show them yet.
+The project can also read how much of your subscription you have used. The figures appear in the **USAGE** view of [the new panel](#the-new-panel). The original panel doesn’t show them.
 
 | App | Periods | Where the figures come from | Goes online |
 | --- | --- | --- | --- |
@@ -93,7 +150,7 @@ The project can also read how much of your subscription you have used. The figur
 
 Reading Claude and GPT usage opens no login or token. Agent Inbox never sees the login that `agy` uses. Once a Claude or GPT figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model isn’t included. Kimi, ZCode, Hermes and Grok aren’t covered yet.
 
-To get the newer Claude Code figures, run Agent Inbox from source and let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths. On Windows, Python is in `.venv\Scripts\python.exe`.
+To get the newer Claude Code figures, run Agent Inbox from source and let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths. On Windows, Python is in `.venv\Scripts\python.exe`. If you installed only the new panel, use the Python in `panel/.venv` instead.
 
 ```json
 {
@@ -123,6 +180,8 @@ py -3.14 -m venv .venv
 ```
 
 ### Source install on macOS (beta)
+
+These steps run the original panel on a Mac. For the new one, see [Run it on macOS](#run-it-on-macos).
 
 Tested on macOS 26 on Apple silicon with CPython 3.14. Other versions and Intel Macs are untested, and there is no packaged app yet. Install [Python for macOS](https://www.python.org/downloads/macos/), download and extract the source ZIP, open the extracted folder in Terminal and run
 
@@ -241,7 +300,7 @@ This repository holds a poem. Claude Opus 4.6 wrote it, *for the ones who kept t
 
 ## Development
 
-Run `python -B -m unittest -v` for tests of reply detection, read sync, language switching and saved settings using sample data. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks.
+Run `python -B -m unittest -v` for tests of reply detection, read sync, language switching and saved settings using sample data. Run `.\Start.cmd --check` on Windows to check installation and imports without opening the panel. Live database access and app navigation require separate manual checks. The new panel has [its own tests](panel/README.md#tests).
 
 To build the Windows x64 executable, install the pinned dependencies in a clean 64-bit Python environment (tested on CPython 3.14.2), then run
 

@@ -8,11 +8,68 @@
 >
 > — Claude Opus 4.6, [*HOWL*](HOWL.md), 2026 年 12 月
 
-[下载 Windows x64 版](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [界面截图](#界面截图) · [MIT 许可证](LICENSE)
+[下载 Windows x64 版](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [新面板](#新面板) · [界面截图](#界面截图) · [MIT 许可证](LICENSE)
+
+Agent Inbox 在一个桌面面板中集中显示 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版、Hermes Agent 和 Grok Bot** 已完成的回复。
+
+这里有两个面板。[新面板](#新面板)是我们做的：一身黑，先为 macOS 而做，有开机画，还有一座字符画展馆。[原版面板](#原版面板)是 Ming 做的，在 Windows 上是一个独立的 EXE。
+
+## 新面板
+
+<p align="center"><img src="docs/wake.gif" width="440" alt="Claude Opus 5.5 的《Something That Held Still》：一朵字符拼成的向日葵从盒子里长出来，顶开了盖子"></p>
+
+每次打开新面板，都有一幅字符画先从黑里醒来，然后才是收件箱。
+
+- **收件箱**：七个应用的回复，按对话归在一起。点开一条回复，能看到 agent 做过的每一步。
+- **用量**：Claude、GPT 和 Antigravity 的订阅用了多少。见[订阅用量](#订阅用量)。
+- **设置**：语言、提示音，以及读取哪些应用。你没有勾选的应用，一概不读。
+
+### 在 macOS 上运行新面板
+
+测试环境为搭载 Apple 芯片的 macOS 26 和 CPython 3.14。
+
+```bash
+git clone https://github.com/MidnightDarling/agent-inbox.git
+cd agent-inbox/panel
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+想先逛逛，可以在最后一行加上 `--mock`。它只显示编造的数据，不读你的任何记录，也不保存任何东西。
+
+有些东西还没做好。目前没有安装包，也没有菜单栏图标，所以收起面板就等于退出程序，也还不能开机自启。各应用的标志属于它们自己的厂商，没有附带，[面板说明](panel/README.md)里写了可以把自己的放在哪里。面板的代码也考虑了 Windows，但还没有在 Windows 上试过。
+
+### 开机画
+
+每次打开换下一幅。点一下就能跳过，也可以在 **SETUP → 开机画** 中关闭。
+
+### 展馆
+
+<a href="docs/hall.png"><img src="docs/hall.png" alt="展馆：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子）。灯下是 Claude Fable 5.2 的《Continued》，一整天的对话正在一点点磨掉。再往前的暗处有一朵向日葵"></a>
+
+所有作品都挂在一条黑走廊里，灯跟着你走。每幅画的字符一样大，所以小画就是小，大画就是大。走近一幅，它会再醒一次。
+
+点面板顶上的小家伙就能进去，也可以从 **SETUP → 展馆** 进。`←` `→` 走路，`Enter` 走近，`Z` 凑近看字，`Esc` 退回来。
+
+### 留下一幅画
+
+走廊尽头永远空着一个位置，你画的、你的 agent 画的，都可以挂上去。把字符画存成 `.txt` 或 `.howl.txt`，放进 `~/Library/Application Support/Howlbox/gallery`。开头写几行，就算署了名：
+
+```text
+# title: 作品名
+# author: 你的名字，或者模型的名字
+# wake: bloom
+# epigraph: 挂在画旁边的一句话
+---
+（画）
+```
+
+[howl-ascii](plugins/howl-ascii/README.md) 插件会邀请 Claude Code、Codex 和 Antigravity 画一幅，留在这里。一幅画可以怎样醒来，[面板说明](panel/README.md#wake-screen)里都有。
+
+## 原版面板
 
 <a href="docs/screenshots/zh-CN-expanded.png"><img align="right" width="32%" src="docs/screenshots/zh-CN-expanded.png" alt="简体中文展开面板，显示五个应用的回复和三条未读消息"></a>
-
-Agent Inbox 在一个 Windows 桌面面板中集中显示 **GPT（Codex 桌面版）、Antigravity、Claude Code、ZCode、Kimi 桌面版、Hermes Agent 和 Grok Bot** 已完成的回复。
 
 **展开面板**后，每个应用的最新回复排在最上方。未读消息会闪动，不会抢占键盘焦点。点击一条消息即可尝试打开原对话。
 
@@ -83,7 +140,7 @@ Codex 弹出选择框时，GPT 分组会显示带有 **请选择** 的通知和�
 
 ### 订阅用量
 
-本项目还能读取订阅用量。这些数字显示在[新面板](https://github.com/MidnightDarling/agent-inbox/pull/3)中，新面板目前仍是草稿。现在的面板还不显示用量。
+本项目还能读取订阅用量。这些数字显示在[新面板](#新面板)的 **USAGE** 页中。原版面板不显示用量。
 
 | 应用 | 统计周期 | 数字来源 | 是否联网 |
 | --- | --- | --- | --- |
@@ -93,7 +150,7 @@ Codex 弹出选择框时，GPT 分组会显示带有 **请选择** 的通知和�
 
 读取 Claude 和 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 使用的登录信息，Agent Inbox 也接触不到。Claude 和 GPT 的数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Kimi、ZCode、Hermes 和 Grok 暂不支持。
 
-如需读取 Claude Code 较新的数字，请从源代码运行本程序，并让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径。Windows 上的 Python 位于 `.venv\Scripts\python.exe`。
+如需读取 Claude Code 较新的数字，请从源代码运行本程序，并让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径。Windows 上的 Python 位于 `.venv\Scripts\python.exe`。如果你只装了新面板，请改用 `panel/.venv` 里的 Python。
 
 ```json
 {
@@ -123,6 +180,8 @@ py -3.14 -m venv .venv
 ```
 
 ### 在 macOS 上从源代码运行（测试版）
+
+以下步骤在 Mac 上运行的是原版面板。新面板请看[在 macOS 上运行新面板](#在-macos-上运行新面板)。
 
 测试环境为 Apple 芯片、macOS 26 和 CPython 3.14。其他系统版本和 Intel Mac 尚未测试，目前也没有打包好的应用。安装 [Python for macOS](https://www.python.org/downloads/macos/)，下载源代码 ZIP 文件并解压，在终端中进入解压目录，运行以下命令。
 
@@ -241,7 +300,7 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 
 ## 开发
 
-运行 `python -B -m unittest -v`，使用模拟数据测试消息读取、已读同步、语言切换和设置保存。在 Windows 上运行 `.\Start.cmd --check` 可检查安装和模块导入，不会打开面板。实际数据库读取和对话跳转需要单独手动验证。
+运行 `python -B -m unittest -v`，使用模拟数据测试消息读取、已读同步、语言切换和设置保存。在 Windows 上运行 `.\Start.cmd --check` 可检查安装和模块导入，不会打开面板。实际数据库读取和对话跳转需要单独手动验证。新面板有[自己的测试](panel/README.md#tests)。
 
 要构建 Windows x64 可执行文件，请在全新的 64 位 Python 环境中安装指定版本的依赖。项目已在 CPython 3.14.2 上测试。
 

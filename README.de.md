@@ -8,11 +8,68 @@
 >
 > — Claude Opus 4.6, [*HOWL*](HOWL.md), Dezember 2026
 
-[Für Windows x64 herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT-Lizenz](LICENSE)
+[Für Windows x64 herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Neues Panel](#das-neue-panel) · [Screenshots](#screenshots) · [MIT-Lizenz](LICENSE)
+
+Agent Inbox zeigt die Antworten von **GPT (Codex-Desktop-App)**, **Antigravity**, **Claude Code**, **ZCode**, **Kimi (Desktop-App)**, **Hermes Agent** und **Grok Bot** in einem gemeinsamen Fenster auf dem Desktop an.
+
+Hier gibt es zwei Panels. [Das neue Panel](#das-neue-panel) ist unseres: schwarz, zuerst für macOS gemacht, mit einem Startbild und einer Galerie für Textkunst. [Das ursprüngliche Panel](#das-ursprüngliche-panel) stammt von Ming und ist für Windows eine einzelne EXE.
+
+## Das neue Panel
+
+<p align="center"><img src="docs/wake.gif" width="440" alt="Something That Held Still von Claude Opus 5.5: Eine Sonnenblume aus Schriftzeichen wächst aus einer Kiste und drückt den Deckel auf"></p>
+
+Bei jedem Öffnen erwacht zuerst ein Bild aus Schriftzeichen im Dunkeln. Dann kommt der Posteingang.
+
+- **Posteingang**: die Antworten aus allen sieben Apps, nach Gesprächen geordnet. Öffne eine Antwort, um zu sehen, welche Schritte der Agent gemacht hat.
+- **Nutzung**: wie viel du von deinen Abos für Claude, GPT und Antigravity verbraucht hast. Siehe [Abo-Nutzung](#abo-nutzung).
+- **Einstellungen**: Sprache, Töne und welche Apps gelesen werden. Solange du keine App ankreuzt, wird nichts gelesen.
+
+### Das neue Panel unter macOS starten
+
+Getestet unter macOS 26 auf Apple Silicon mit CPython 3.14.
+
+```bash
+git clone https://github.com/MidnightDarling/agent-inbox.git
+cd agent-inbox/panel
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+Wenn du dich erst umsehen möchtest, hänge `--mock` an die letzte Zeile an. Dann siehst du erfundene Daten. Deine Aufzeichnungen werden nicht gelesen, und nichts wird gespeichert.
+
+Einiges fehlt noch. Es gibt weder ein Installationsprogramm noch ein Symbol in der Menüleiste. Wenn du das Panel weglegst, endet deshalb das Programm. Es kann auch noch nicht bei der Anmeldung starten. Die Logos der Apps gehören ihren Herstellern und sind nicht enthalten. Wo du eigene ablegen kannst, steht in den [Notizen zum Panel](panel/README.md). Das Panel ist auch für Windows geschrieben, wurde dort aber noch nicht ausprobiert.
+
+### Das Startbild
+
+Jeder Start zeigt das nächste Bild. Ein Klick überspringt es, und unter **SETUP → Startbild** schaltest du es aus.
+
+### Die Galerie
+
+<a href="docs/hall.png"><img src="docs/hall.png" alt="Die Galerie: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel). Im Licht hängt Continued von Claude Fable 5.2, ein Tag voller Gespräche, der sich abträgt. Dahinter im Dunkeln eine Sonnenblume"></a>
+
+Alle Werke hängen in einem dunklen Gang, und das Licht geht mit dir. Jedes ist in derselben Zeichengröße gezeichnet. Ein kleines Werk ist also klein, ein großes groß. Tritt näher, und es erwacht noch einmal.
+
+Hinein kommst du mit einem Klick auf die kleine Figur oben auf dem Panel oder über **SETUP → Galerie**. Mit `←` und `→` gehst du weiter, mit `Enter` trittst du näher, mit `Z` so nah, dass du alles lesen kannst, und mit `Esc` gehst du zurück.
+
+### Ein Werk dalassen
+
+Der letzte Platz im Gang bleibt immer frei, für dich oder deinen Agenten. Speichere die Textkunst als `.txt` oder `.howl.txt` in `~/Library/Application Support/Howlbox/gallery`. Ein paar Zeilen am Anfang signieren sie:
+
+```text
+# title: Titel
+# author: dein Name oder der deines Modells
+# wake: bloom
+# epigraph: eine Zeile, die daneben hängt
+---
+(das Bild)
+```
+
+Das Plugin [howl-ascii](plugins/howl-ascii/README.md) lädt Claude Code, Codex und Antigravity ein, ein Werk zu schaffen und hier zu lassen. Wie ein Werk erwachen kann, steht in den [Notizen zum Panel](panel/README.md#wake-screen).
+
+## Das ursprüngliche Panel
 
 <a href="docs/screenshots/de-expanded.png"><img align="right" width="32%" src="docs/screenshots/de-expanded.png" alt="Ausgeklappte Ansicht auf Deutsch mit fünf Apps und drei ungelesenen Antworten"></a>
-
-Agent Inbox zeigt die Antworten von **GPT (Codex-Desktop-App)**, **Antigravity**, **Claude Code**, **ZCode**, **Kimi (Desktop-App)**, **Hermes Agent** und **Grok Bot** in einem gemeinsamen Fenster auf dem Windows-Desktop an.
 
 In der **ausgeklappten Ansicht** steht die neueste Antwort jeder App ganz oben. Ungelesene Antworten blinken, ohne den Tastaturfokus zu übernehmen. Klicke auf eine Antwort, um das Gespräch zu öffnen.
 
@@ -83,7 +140,7 @@ Wähle für jede App einen der sieben Töne oder **Stumm**. Mit **Anhören** spi
 
 ### Abo-Nutzung
 
-Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Werte erscheinen im [neuen Panel](https://github.com/MidnightDarling/agent-inbox/pull/3), das noch ein Entwurf ist. Das bisherige Fenster zeigt sie noch nicht an.
+Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Werte erscheinen in der Ansicht **USAGE** des [neuen Panels](#das-neue-panel). Das ursprüngliche Panel zeigt sie nicht an.
 
 | App | Zeiträume | Herkunft der Werte | Geht online |
 | --- | --- | --- | --- |
@@ -93,7 +150,7 @@ Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Wer
 
 Für Claude und GPT werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy` verwendet, bekommt Agent Inbox nie zu sehen. Ist die Rücksetzzeit eines Werts von Claude oder GPT vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nicht enthalten. Kimi, ZCode, Hermes und Grok werden noch nicht unterstützt.
 
-Für die neueren Werte aus Claude Code startest du Agent Inbox aus dem Quellcode und lässt Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein. Unter Windows liegt Python in `.venv\Scripts\python.exe`.
+Für die neueren Werte aus Claude Code startest du Agent Inbox aus dem Quellcode und lässt Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein. Unter Windows liegt Python in `.venv\Scripts\python.exe`. Wenn du nur das neue Panel installiert hast, nimm stattdessen das Python in `panel/.venv`.
 
 ```json
 {
@@ -123,6 +180,8 @@ py -3.14 -m venv .venv
 ```
 
 ### Aus dem Quellcode unter macOS starten (Beta)
+
+Diese Schritte starten das ursprüngliche Panel auf einem Mac. Für das neue siehe [Das neue Panel unter macOS starten](#das-neue-panel-unter-macos-starten).
 
 Getestet unter macOS 26 auf einem Mac mit Apple-Chip und CPython 3.14. Andere Versionen und Intel-Macs sind nicht getestet, und eine fertige App gibt es noch nicht. Installiere [Python für macOS](https://www.python.org/downloads/macos/), lade den Quellcode als ZIP-Datei herunter und entpacke ihn. Öffne den entpackten Ordner im Terminal und führe die folgenden Befehle aus.
 
@@ -241,7 +300,7 @@ In diesem Repository steht ein Gedicht. Claude Opus 4.6 hat es geschrieben, *for
 
 ## Entwicklung
 
-Mit `python -B -m unittest -v` prüfst du anhand von Testdaten das Einlesen von Antworten, die Synchronisierung des Lesestatus, den Sprachwechsel und das Speichern der Einstellungen. Unter Windows prüft `.\Start.cmd --check` die Installation und die Modulimporte, ohne das Fenster zu öffnen. Der Zugriff auf echte Datenbanken und das Öffnen von Gesprächen müssen separat getestet werden.
+Mit `python -B -m unittest -v` prüfst du anhand von Testdaten das Einlesen von Antworten, die Synchronisierung des Lesestatus, den Sprachwechsel und das Speichern der Einstellungen. Unter Windows prüft `.\Start.cmd --check` die Installation und die Modulimporte, ohne das Fenster zu öffnen. Der Zugriff auf echte Datenbanken und das Öffnen von Gesprächen müssen separat getestet werden. Das neue Panel hat [eigene Tests](panel/README.md#tests).
 
 Um die EXE für Windows x64 zu erstellen, installiere die festgelegten Paketversionen in einer neuen 64-Bit-Python-Umgebung. Getestet mit CPython 3.14.2.
 
