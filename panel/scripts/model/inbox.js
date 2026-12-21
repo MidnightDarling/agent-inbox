@@ -7,6 +7,13 @@ export const ALL = 'all';
 export const PEEK = 2;
 /** How many of a conversation's newest replies a chosen app shows, read or not. */
 export const SAID = 3;
+const DAY = 86400;
+/** With every app on screen only conversations that spoke this lately are shown, in seconds. */
+const LATELY = DAY;
+/** How far back a chosen app's conversations go: the choices the setup view offers, in days. */
+export const RANGES = { '1d': 1, '3d': 3, '7d': 7, '30d': 30, all: Infinity };
+/** The range until the user picks another. */
+export const USUAL_RANGE = '7d';
 
 /** The apps the user has not unticked in the setup view, in their fixed order. */
 export const shownApps = (state) => state.apps.filter((app) => !state.settings.hidden[app.id]);
@@ -60,21 +67,25 @@ function talkRows(talk, least, openReply, appName) {
 }
 
 /**
- * One group per shown app that has replies. Its rows are those of its conversations, one
- * conversation after the other. A chosen app shows all its conversations, and of each its
- * newest SAID replies; with every app on screen each shows its newest few, and of each only
- * the newest reply. What is unread or open is shown either way.
+ * One group per shown app that has replies, the app that spoke last first. Its rows are those of
+ * its conversations, one conversation after the other. A chosen app shows its conversations of the
+ * range picked in the setup view, and of each its newest SAID replies; with every app on screen
+ * each shows its newest few of the last day, and of each only the newest reply. A conversation
+ * with something unread or open in it is never too old. `now` is in seconds.
  */
-export function groups(state) {
+export function groups(state, now) {
   const { app: chosen, openReply } = state.ui;
-  const least = chosen === ALL ? 1 : SAID;
+  const every = chosen === ALL;
+  const since = now - (every ? LATELY : RANGES[state.settings.recent] * DAY);
+  const current = (talk) => talk[0].at >= since || talk.some((reply) => reply.unread || reply.id === openReply);
   return shownApps(state)
     .map((app) => {
-      const mine = conversations(state.replies.filter((reply) => reply.app === app.id));
-      const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).flatMap((talk) => talkRows(talk, least, openReply, app.name));
-      return { app, rows, shown: chosen === ALL || chosen === app.id };
+      const mine = conversations(state.replies.filter((reply) => reply.app === app.id)).filter(current);
+      const rows = (every ? mine.slice(0, PEEK) : mine).flatMap((talk) => talkRows(talk, every ? 1 : SAID, openReply, app.name));
+      return { app, rows, at: mine[0]?.[0].at, shown: every || chosen === app.id };
     })
-    .filter((group) => group.rows.length > 0);
+    .filter((group) => group.rows.length > 0)
+    .sort(newestFirst);
 }
 
 const unread = (state, id) => state.replies.filter((reply) => reply.unread && reply.app === id).length;

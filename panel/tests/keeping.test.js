@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { applied, changes, settingsKeeper } from '../scripts/data/keeping.js';
 
-const given = { language: 'de', motion: 'calm', startup: null, sync: true, wake: true, perch: true, sound: true, volume: 55,
+const given = { language: 'de', motion: 'calm', recent: '7d', startup: null, sync: true, wake: true, perch: true, sound: true, volume: 55,
   tones: { claude: 'strings', ag: 'water' }, hidden: { claude: false, ag: false } };
 
 /** A page showing `given`, and a window that keeps `file`, which another panel may change meanwhile. */
@@ -32,6 +32,7 @@ test('only what differs is named', () => {
 
 test('the figure on top sent away is named as a change and sent to be kept', async () => {
   assert.deepEqual(changes(given, { ...given, perch: false }), { perch: false });
+  assert.deepEqual(changes(given, { ...given, recent: 'all' }), { recent: 'all' });
   const world = page();
   world.change({ perch: false });
   await world.keep();

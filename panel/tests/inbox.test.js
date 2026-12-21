@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL, PEEK, SAID, drumSlot, groups, leaveFor, receive, setHidden, tabs, tally, toggleReply } from '../scripts/model/inbox.js';
+import { ALL, PEEK, SAID, drumSlot, groups as groupsAt, leaveFor, receive, setHidden, tabs, tally, toggleReply } from '../scripts/model/inbox.js';
 import { NOW, state } from './helpers.js';
 
+/** The groups as they stand at the moment the made-up state is from. */
+const groups = (from) => groupsAt(from, NOW);
 /** The replies among a group's rows, without the title lines of their conversations. */
 const replies = (group) => group.rows.filter((row) => row.kind === 'reply');
 
@@ -12,6 +14,48 @@ test('with every app on screen each app shows only its newest replies', () => {
   assert.deepEqual(replies(claude).map((row) => row.id), ['c1', 'c2']);
   assert.equal(replies(claude).length, PEEK);
   assert.deepEqual(replies(gpt).map((row) => row.id), ['g1']);
+});
+
+test('the app that spoke last comes first, whichever app is chosen; the app bar keeps its order', () => {
+  const said = { id: 'h1', app: 'hermes', at: NOW, unread: true, title: 'new', body: '', full: null, steps: [], agent: null };
+  const order = (from) => groups(from).map((group) => group.app.id);
+  const before = state();
+  assert.deepEqual(order(before), ['claude', 'gpt']);
+  const after = receive(before, said);
+  assert.deepEqual(order(after), ['hermes', 'claude', 'gpt']);
+  assert.deepEqual(order({ ...after, ui: { ...after.ui, app: 'gpt' } }), ['hermes', 'claude', 'gpt']);
+  assert.deepEqual(tabs(after, () => true).map((tab) => tab.id), [ALL, 'claude', 'gpt', 'hermes']);
+  assert.deepEqual(before.apps.map((app) => app.id), ['claude', 'gpt', 'hermes'], 'the earlier state is untouched');
+});
+
+const aged = (id, days, more = {}) => ({ id, app: 'claude', at: NOW - days * 86400, unread: false, title: id, body: '', full: null, steps: [], agent: null, ...more });
+const shownIn = (from) => groups(from).flatMap((group) => replies(group).map((row) => row.id));
+
+test('a chosen app goes back as far as the range picked, and all of it is all there is', () => {
+  const said = [aged('now', 0.1), aged('two', 2), aged('six', 6), aged('twenty', 20), aged('hundred', 100)];
+  const back = (recent) => shownIn(state({ replies: said, settings: { recent }, ui: { app: 'claude' } }));
+  assert.deepEqual(back('1d'), ['now']);
+  assert.deepEqual(back('3d'), ['now', 'two']);
+  assert.deepEqual(back('7d'), ['now', 'two', 'six']);
+  assert.deepEqual(back('30d'), ['now', 'two', 'six', 'twenty']);
+  assert.deepEqual(back('all'), ['now', 'two', 'six', 'twenty', 'hundred']);
+});
+
+test('with every app on screen only the last day is shown, whatever the range', () => {
+  const said = [aged('hour', 1 / 24), aged('day', 1), aged('older', 1.01), aged('g', 1.5, { app: 'gpt' })];
+  for (const recent of ['1d', 'all']) assert.deepEqual(shownIn(state({ replies: said, settings: { recent } })), ['hour', 'day'], recent);
+});
+
+test('what is unread or open is never too old, and does not make the list of every app longer', () => {
+  const said = [aged('old', 9), aged('missed', 40, { unread: true }), aged('missed too', 50, { unread: true }), aged('and this', 60, { unread: true })];
+  assert.deepEqual(shownIn(state({ replies: said, ui: { app: 'claude' } })), ['missed', 'missed too', 'and this']);
+  assert.deepEqual(shownIn(state({ replies: said, ui: { app: 'claude', openReply: 'old' } })), ['old', 'missed', 'missed too', 'and this']);
+  assert.deepEqual(shownIn(state({ replies: said })), ['missed', 'missed too']);
+});
+
+test('apps that spoke at the same moment stand in their fixed order', () => {
+  const same = state();
+  assert.deepEqual(groups({ ...same, replies: [...same.replies].reverse().map((reply) => ({ ...reply, at: NOW })) }).map((group) => group.app.id), ['claude', 'gpt']);
 });
 
 test('an app with no replies gets no group', () => {

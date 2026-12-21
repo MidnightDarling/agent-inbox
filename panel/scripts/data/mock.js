@@ -114,7 +114,7 @@ export function snapshot(now, language) {
     },
     usageAllowed: { claude: true, gpt: true, ag: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
-    settings: { language: spoken(language), motion: 'calm', startup: true, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: {}, hidden: {} },
     ui: initialUi(),
   };
 }

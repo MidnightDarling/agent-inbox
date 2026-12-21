@@ -94,6 +94,26 @@ def antigravity(since):
                 turn=user_time if user>=0 else str(step)
                 yield Note(1,'a:'+tid+':'+turn,tid,clean(title,96),body,ts)
 
+def started_by_another(sid):
+    """Whether this Claude was started by another conversation, to do something for it. It is then no conversation of
+    the user's: it has no title and nowhere to go back to, and the conversation that started it tells what came of it."""
+    for path in CLAUDE.glob('*/'+sid+'.jsonl'):
+        with path.open('rb') as f:
+            for line in f:
+                if b'"entrypoint"' not in line: continue
+                try: return json.loads(line).get('entrypointInherited') is True
+                except (ValueError,AttributeError): continue
+    return False
+
+def not_conversations(targets):
+    """Those of the Claude conversations in the store that are none: earlier versions took them in."""
+    found=set()
+    for sid in targets:
+        try:
+            if re.fullmatch(UUID,sid) and started_by_another(sid): found.add(sid)
+        except OSError: continue
+    return found
+
 class Claude:
     def __init__(self):
         self.meta={}
@@ -130,6 +150,7 @@ class Claude:
                     except ValueError: continue
                     msg=d.get('message') or {}
                     if d.get('type')!='assistant' or d.get('isSidechain') or msg.get('stop_reason')!='end_turn': continue
+                    if d.get('entrypointInherited') is True: continue
                     body=clean(' '.join(a['text'] for a in msg.get('content',[]) if a.get('type')=='text'))
                     if not body or not d.get('timestamp'): continue
                     at=stamp(d['timestamp'])
@@ -143,9 +164,14 @@ class Claude:
             link,title=self.meta.get(sid,(sid,''))
             yield Note(2,key,link,title or folder,body,at)
             del self.pending[key]
+    # The store asks this once, with the conversations it holds, and forgets those named in the answer.
+    scan.unwanted=not_conversations
 
 class Store:
     def __init__(self,path):
+        # For how many seconds a read reply is held even when its app has a hundred newer ones; None is for good.
+        self.hold=0
+        self.sifted=set()
         self.c=sqlite3.connect(path,timeout=4)
         self.c.execute("""create table if not exists notes
             (app integer,k text primary key,target text,title text,body text,at real,unread integer)""")
@@ -157,6 +183,12 @@ class Store:
     def read(self,app,key=None):
         with self.c:
             self.c.execute("update notes set unread=0 where app=? and (? is null or k=?)",(app,key,key))
+    def sift(self,app,unwanted):
+        """The conversations held for an app that its reader no longer wants. Asked once for each app."""
+        if unwanted is None or app in self.sifted: return ()
+        found=unwanted([t for t, in self.c.execute("select distinct target from notes where app=?",(app,))])
+        self.sifted.add(app)
+        return found
     def collect(self,app,reader,start):
         now=time.time()
         row=self.c.execute("select last,born from sync where app=?",(app,)).fetchone()
@@ -170,14 +202,17 @@ class Store:
         if not row:
             entries=[n for n in entries if n.at>=born]+[n for n in entries if n.at<born][:3]
         changed=False
+        unwanted=self.sift(app,getattr(reader,'unwanted',None))
         with self.c:
+            for target in unwanted:
+                changed|=self.c.execute("delete from notes where app=? and target=?",(app,target)).rowcount>0
             for n in entries:
                 cur=self.c.execute("insert or ignore into notes values(?,?,?,?,?,?,?)",
                   (app,n.key,n.target,n.title,n.body,n.at,int(n.at>=born)))
                 changed|=cur.rowcount>0
-            if changed:
+            if changed and self.hold is not None:
                 self.c.execute("""delete from notes where app=? and unread=0 and k not in
-                    (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-120))
+                    (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-max(120,self.hold)))
             if not row or now-row[0]>45 or changed:
                 self.c.execute("insert or replace into sync values(?,?,?)",(app,now,born))
             if held is not None:

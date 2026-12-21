@@ -4,7 +4,7 @@
 import { arrange, el, flag, mark, picture, say } from '../dom.js';
 import { flatMark } from '../figures.js';
 import { host } from '../host.js';
-import { setHidden } from '../model/inbox.js';
+import { RANGES, setHidden } from '../model/inbox.js';
 import { tonesChanged } from '../model/tones.js';
 import { withSettings, withUi } from '../store.js';
 import { LANGUAGES } from '../strings.js';
@@ -26,6 +26,10 @@ function general(store) {
   const language = segment(LANGUAGES.map((entry) => entry.code), (code) => set(store, { language: code }));
   const motionLabel = explained();
   const motion = segment(MOTIONS, (value) => set(store, { motion: value }));
+  const recentLabel = explained();
+  const recent = segment(Object.keys(RANGES), (value) => set(store, { recent: value }));
+  // Five short words: each needs less room than the two or three of the lines above.
+  recent.node.classList.add('many');
   const switches = ['startup', 'sync', 'wake', 'perch'].map((name) => {
     const label = explained();
     const control = toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] })));
@@ -33,13 +37,15 @@ function general(store) {
   });
   const hallLabel = explained();
   const hall = el('button', { type: 'button', class: 'tl', on: { click: () => host.hall() } });
-  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), ...switches.map((entry) => entry.node), line(hallLabel.node, hall));
+  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), line(recentLabel.node, recent.node), ...switches.map((entry) => entry.node), line(hallLabel.node, hall));
   const update = ({ settings }, text) => {
     say(cap, text.general);
     say(languageLabel, text.language);
     language.update(settings.language, LANGUAGE_NAMES, text.language);
     motionLabel.update(text.motion, text.motionTip);
     motion.update(settings.motion, text.motions, text.motion);
+    recentLabel.update(text.recent, text.recentTip);
+    recent.update(settings.recent, text.ranges, text.recent);
     hallLabel.update(text.hall, text.hallTip);
     say(hall, text.hallGo);
     switches.forEach(({ name, label, control, node: row }) => {
