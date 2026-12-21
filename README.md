@@ -57,9 +57,10 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 
 The new panel, drawn in black, as an app of its own: `Howlbox.app`, in a disk image that you open to drag the app onto Applications. The app carries everything it needs, so the Mac it runs on needs no Python. Tested on macOS 26 on Apple silicon.
 
-Download [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). With both in the same folder, check the download before you open it:
+Download [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
 
 ```bash
+cd ~/Downloads
 shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
 ```
 
