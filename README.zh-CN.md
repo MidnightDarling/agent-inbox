@@ -50,7 +50,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 
 <p align="center">
   <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每一条都从一带字符里展开自己的一行，再逐字打出来，所属应用按键上的数字随之加一"></picture></a>
-  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></picture></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude 和 GPT 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
 <p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
