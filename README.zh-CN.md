@@ -50,11 +50,11 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 <p align="center"><sub>GPT-6.2 Sol 的《The Bell Below the Spillway》在自己的窗口里醒来，随后才是收件箱。这里播得比你屏幕上稍快一点。</sub></p>
 
 <p align="center">
-  <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每一条都从一带字符里展开自己的一行，再逐字打出来，所属应用按键上的数字随之加一"></picture></a>
+  <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每一条都从一带字符里展开自己的一行，再逐字打出来，刚有回复的应用排到最上面，它按键上的数字随之加一"></picture></a>
   <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude 和 GPT 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
-<p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
+<p align="center"><sub>收件箱（刚有回复的应用排到最上面，回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
 
 <p align="center"><a href="docs/screenshots/zh-CN-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-row.png"><img src="docs/screenshots/zh-CN-panel-row.webp" width="48%" alt="面板靠右收成一条细横条：每个应用的头像各在一个圆里，右上角是一颗小数字，顶上的小家伙蹲了下去。来了一条新回复，那颗数字先闪过几个乱码再定下来。点一下条尾的三个小点，它们变成三个按键；点一个头像，面板展开到那个应用"></picture></a></p>
 
