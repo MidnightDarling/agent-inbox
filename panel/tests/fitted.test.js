@@ -33,6 +33,8 @@ function world(t) {
   t.mock.method(host, 'fit', async (height, width, panel) => {
     made.asked.push([height, width]);
     made.panels.push(panel);
+    // `answers` holds what the window says to the next requests, where it is not simply yes.
+    if (made.answers?.length) return made.answers.shift();
     const wait = made.slow;
     made.slow = null;
     // A slow request may reach the window before its answer reaches the page: `early` says so.
@@ -197,6 +199,39 @@ test('the window is told how wide the panel itself is, also when nothing else ab
   await page.settle();
   assert.deepEqual(page.asked, [[700, 472], [700, 472]]);
   assert.deepEqual(page.panels, [392, 300]);
+});
+
+test('a window that will not change its width just now is asked again until it does', async (t) => {
+  // It refuses while the pointer's button is down, and that may be a button the page knows nothing of.
+  const page = world(t);
+  page.answers = [false, false];
+  keepFitted(page.stage, page.panel);
+  page.resized();
+  await page.settle();
+  assert.equal(page.asked.length, 1);
+  t.mock.timers.tick(249);
+  await page.settle();
+  assert.equal(page.asked.length, 1, 'not before a moment has passed');
+  t.mock.timers.tick(1);
+  await page.settle();
+  assert.equal(page.asked.length, 2, 'asked again, refused again');
+  t.mock.timers.tick(250);
+  await page.settle();
+  assert.deepEqual(page.asked, [[700, 472], [700, 472], [700, 472]]);
+  t.mock.timers.tick(2000);
+  await page.settle();
+  assert.equal(page.asked.length, 3, 'once it has given the size, it is left alone');
+});
+
+test('a page with no window to ask does not keep asking', async (t) => {
+  const page = world(t);
+  page.answers = [null];
+  keepFitted(page.stage, page.panel);
+  page.resized();
+  await page.settle();
+  t.mock.timers.tick(5000);
+  await page.settle();
+  assert.equal(page.asked.length, 2, 'once when it changed size, once when it came to rest');
 });
 
 test('the full panel asks for nothing new when it rests', async (t) => {

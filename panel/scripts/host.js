@@ -71,6 +71,12 @@ const REST = 600;
  * on its way to the window.
  */
 const DWELL = 150;
+/**
+ * How long, in ms, until the window is asked again for a size it would not give. It gives no new
+ * width while the pointer's button is down, since that would make a window that is being dragged
+ * jump, and it says so; it is asked again until the button has been let go.
+ */
+const AGAIN = 250;
 
 /**
  * The size the window is to have, in px: as tall as the stage and, while `wide`, as wide as it.
@@ -92,8 +98,8 @@ export function windowSize(stage, panel, margin, wide) {
  * that open beside the window keys. While the panel is held by the pointer the window keeps the
  * width it had when the pointer took hold: it is dragged by where the pointer was then, counted
  * from the window's left edge, and a window that changed its width meanwhile would jump under the
- * pointer. A widening that was already on its way to the window cannot be called back; it is
- * undone as soon as it has arrived.
+ * pointer. A widening that was already on its way to the window cannot be called back: the window
+ * itself refuses it while the pointer's button is down, and is asked again afterwards.
  */
 export function keepFitted(stage, panel) {
   let sent = null;
@@ -106,9 +112,14 @@ export function keepFitted(stage, panel) {
   let grip = null;
   let resting = 0;
   let dwelling = 0;
+  let asking = 0;
   const wanted = () => {
     const size = windowSize(stage.getBoundingClientRect(), panel.getBoundingClientRect(), parseFloat(getComputedStyle(stage).paddingLeft) || 0, wide || held);
     return grip === null ? size : { ...size, width: grip };
+  };
+  const again = () => {
+    clearTimeout(asking);
+    asking = setTimeout(() => push(), AGAIN);
   };
   const push = async () => {
     if (busy) return;
@@ -118,7 +129,11 @@ export function keepFitted(stage, panel) {
       for (;;) {
         const size = wanted();
         const same = sent && size.height === sent.height && size.width === sent.width && size.panel === sent.panel;
-        if (same || !(await host.fit(size.height, size.width, size.panel))) break;
+        if (same) break;
+        const given = await host.fit(size.height, size.width, size.panel);
+        // false: the window is not in place yet, or will not change its width just now. null: there is no window.
+        if (given === false) again();
+        if (!given) break;
         sent = size;
       }
     } finally {

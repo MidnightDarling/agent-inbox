@@ -112,6 +112,21 @@ def right_edge(home, panel, screens):
     return home if on is None else max(home, on.x + panel + MARGIN)
 
 
+def pressed(platform):
+    """Whether the pointer's main button is down at this moment. Only asked on macOS, where the window's width changes.
+
+    A window is dragged by where the pointer took hold of it, counted from the window's left edge. A width that
+    changed meanwhile would move that edge and make the window jump under the pointer. The page holds its own
+    requests back while it is held, but one sent just before can still be on its way here: this is where it is known
+    for certain whether the button is down when the width would change.
+    """
+    if platform != "darwin":
+        return False
+    import AppKit
+
+    return bool(AppKit.NSEvent.pressedMouseButtons() & 1)
+
+
 def screens():
     """The screens, as the window library knows them."""
     import webview
@@ -168,9 +183,11 @@ class Bridge:
         self._tallest = tallest
 
     def fit(self, height, width=None, panel=None):
-        """Make the window as tall as the panel has become and as wide as it needs. Answers False until the window is in place.
+        """Make the window as tall as the panel has become and as wide as it needs.
 
         `panel` is how wide the panel itself is: on macOS a panel with no room to grow to its left is kept on its screen.
+        Answers False until the window is in place, and while the pointer's button is down and the window's left edge
+        would have to move: then only the height is given, and the page asks again.
         """
         if self._window is None:
             return False
@@ -180,6 +197,11 @@ class Bridge:
                 # On Windows a new size would also bring the panel back on screen.
                 self._asked = size
             elif size != self._size:
+                sideways = self._size is not None and size[::2] != self._size[::2]
+                if sideways and pressed(sys.platform):
+                    if size[1] != self._size[1]:
+                        self._resize((self._size[0], size[1], self._size[2]))
+                    return False
                 self._resize(size)
         return True
 
