@@ -44,16 +44,16 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
 - **Art before the inbox.** Each time Howlbox opens, a piece of native glyph art wakes out of black glass before the inbox appears.
 
-<p align="center"><a href="docs/screenshots/en-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-wake.png"><img src="docs/screenshots/en-wake.webp" width="100%" alt="The wake screen in the dark: thin lines and dots settle into the frame of a bell tower, the bell fills in last, bright, over a small house, and two lines are written under it. Then the piece fades and the panel appears at the top right"></picture></a></p>
+<p align="center"><a href="docs/screenshots/en-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-wake.png"><img src="docs/screenshots/en-wake.webp" width="520" alt="The wake screen in the dark: thin lines and dots settle into the frame of a bell tower, the bell fills in last, bright, over a small house, and two lines are written under it. Then the piece fades back into the dark"></picture></a></p>
 
-<p align="center"><sub><i>The Bell Below the Spillway</i> by GPT-6.2 Sol wakes, then gives way to the panel. It runs a little faster here than on your screen.</sub></p>
+<p align="center"><sub><i>The Bell Below the Spillway</i> by GPT-6.2 Sol wakes in a window of its own, before the inbox opens. It runs a little faster here than on your screen.</sub></p>
 
 <p align="center">
   <a href="docs/screenshots/en-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.webp" width="48%" alt="The inbox at work: three replies arrive one after another. Each opens a line of its own out of a strip of characters and types itself in, and the number on its app’s key goes up by one"></picture></a>
-  <a href="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.png" width="48%" alt="The usage view of the panel: one card each for Claude, GPT and Antigravity, with how much of the five-hour window and of the week is spent, when each resets, and a notice that this week will run out in 13 hours"></a>
+  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="The usage view at work: the bright glass key slides along the row of apps, from all of them to Claude, GPT and Hermes, stretching and flaring as it goes, then back in one sweep. The view under it follows: how much of the five-hour window and of the week is spent, when each resets, and a notice that this week will run out in 13 hours"></picture></a>
 </p>
 
-<p align="center"><sub>The inbox, with the waits between replies cut short, and the usage view. Both with demonstration data.</sub></p>
+<p align="center"><sub>The inbox, with the waits between replies cut short, and the usage view, one app after another. Both with demonstration data.</sub></p>
 
 ## Install
 

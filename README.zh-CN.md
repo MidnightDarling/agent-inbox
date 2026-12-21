@@ -44,16 +44,16 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
 
-<p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="100%" alt="黑屏幕上的开机画：细线和点先落成一座钟架，最后钟亮起来，下面是一座小房子，底下再写出两行字。随后作品淡去，面板出现在右上角"></picture></a></p>
+<p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="520" alt="黑屏幕上的开机画：细线和点先落成一座钟架，最后钟亮起来，下面是一座小房子，底下再写出两行字。随后作品淡回黑暗里"></picture></a></p>
 
-<p align="center"><sub>GPT-6.2 Sol 的《The Bell Below the Spillway》醒来，然后让位给面板。这里播得比你屏幕上稍快一点。</sub></p>
+<p align="center"><sub>GPT-6.2 Sol 的《The Bell Below the Spillway》在自己的窗口里醒来，随后才是收件箱。这里播得比你屏幕上稍快一点。</sub></p>
 
 <p align="center">
   <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每一条都从一带字符里展开自己的一行，再逐字打出来，所属应用按键上的数字随之加一"></picture></a>
-  <a href="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.png" width="48%" alt="面板的额度页：Claude、GPT、Antigravity 各一张卡片，写着五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
-<p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页，图里都是演示数据。</sub></p>
+<p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
 
 ## 安装
 
