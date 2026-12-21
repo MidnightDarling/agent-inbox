@@ -36,6 +36,8 @@ export const host = {
   hall: () => ask('hall'),
   /** Let one app ask its vendor for its usage: the user has switched it on. */
   allow: (app) => ask('allow', app),
+  /** Ask one allowed app's vendor for fresh usage figures now. */
+  refresh: (app) => ask('refresh', app),
 };
 
 /** How long, in ms, the page waits for the window's requests before it goes on without them. */

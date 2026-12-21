@@ -42,13 +42,31 @@ export function mountUsage(root, store, now) {
     text: () => words,
     // The switch is the permission: the window is told, and from then on asks that app's vendor for its usage.
     allow: async (id) => {
-      const set = (on) => store.set((state) => ({ ...state, usageAllowed: { ...state.usageAllowed, [id]: on } }));
-      set(true);
+      const before = store.get();
+      const hadAllowed = before.usageAllowed[id] === true;
+      const previousEntry = before.usage[id];
+      store.set((state) => ({
+        ...state,
+        usageAllowed: { ...state.usageAllowed, [id]: true },
+        usage: state.usage[id]
+          ? { ...state.usage, [id]: { ...state.usage[id], askable: false, onRequest: state.usage[id].windows?.length > 0 } }
+          : state.usage,
+      }));
       // If the window could not take it, the switch comes back.
-      if ((await host.allow(id)) === false) set(false);
+      if ((await host.allow(id)) === false) {
+        store.set((state) => ({
+          ...state,
+          usageAllowed: { ...state.usageAllowed, [id]: hadAllowed },
+          usage: previousEntry ? { ...state.usage, [id]: previousEntry } : state.usage,
+        }));
+      }
     },
-    // Refreshing still only changes what the page holds.
-    refresh: (id) => store.set((state) => ({ ...state, usage: { ...state.usage, [id]: { ...state.usage[id], updatedAt: now() } } })),
+    // Ask the window to refresh from the vendor's tool; without a live window, update the made-up timestamp on the page.
+    refresh: async (id) => {
+      if ((await host.refresh(id)) === null) {
+        store.set((state) => ({ ...state, usage: { ...state.usage, [id]: { ...state.usage[id], updatedAt: now() } } }));
+      }
+    },
   };
   return (state, text) => {
     words = text;

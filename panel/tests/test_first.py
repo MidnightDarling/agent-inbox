@@ -205,6 +205,9 @@ class Bridge(Folder):
         self.assertEqual((routes["claude"], routes["ag"], routes["gpt"]), ("here", "asks", None))
         missing = {app["id"]: app["usage"] for app in self.bridge(self.asking(tool=lambda: None)).first()["apps"]}
         self.assertIsNone(missing["ag"], "where the vendor's tool is not on this computer there is nothing to switch on")
+        both = service.Service(self.folder, figures={0: lambda: ()}, roster=list, asking={0: lambda: ()}, tools={0: lambda: "/codex"})
+        self.assertEqual({app["id"]: app["usage"] for app in self.bridge(both).first()["apps"]}["gpt"], "both")
+        self.assertEqual(self.bridge(both).connect("gpt", True, True), {"connected": True, "asking": True, "saved": True})
 
     def test_asking_a_vendor_is_a_line_of_its_own_and_only_for_a_connected_app(self):
         live = self.asking()

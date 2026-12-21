@@ -26,7 +26,7 @@ function drawPills(holder, others) {
     const [name, bar, figureText] = holder.children[at].children;
     say(name, window.label);
     mark(bar, 'aria-label', window.aria);
-    bar.firstElementChild.style.width = `${window.percent}%`;
+    bar.firstElementChild.style.width = `${window.fill ?? window.percent}%`;
     say(figureText, `${window.percent}%`);
   });
 }
@@ -99,6 +99,10 @@ export function quotaCard(appId, env) {
   const resetTitle = el('div', { class: 'wt' });
   const resetList = el('div', { class: 'wl' }, resetTitle);
   const wells = el('div', { class: 'wells' }, el('div', { class: 'wl days' }, weekTitle, dayRow), resetList);
+  const liveWords = el('span');
+  const liveSwitch = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
+  const liveAsk = el('div', { class: 'uask uask-live' }, liveWords, liveSwitch);
+  const drawer = el('div', {}, wells, liveAsk);
   const update = (card, text) => {
     // One chosen app's card is always open and does not fold, so it claims no such state.
     if (card.hero) button.removeAttribute('aria-expanded');
@@ -118,9 +122,13 @@ export function quotaCard(appId, env) {
     say(weekTitle, text.thisWeek);
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
-    wells.inert = !card.open;
+    liveAsk.hidden = !card.canAsk;
+    const tool = text.tools?.[card.app.id];
+    say(liveWords, text.askOnline(tool));
+    mark(liveSwitch, 'aria-label', text.askOnlineOf(card.app.name, tool));
+    drawer.inert = !card.open;
   };
-  return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, wells)], update };
+  return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, drawer)], update };
 }
 
 /** The inside of a container app's card: which provider each of its agents goes through. */
@@ -146,8 +154,9 @@ export function askCard(appId, env) {
   const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const node = el('div', { class: 'uask' }, el('span', { class: 'gslot' }, face.node), words, flip);
   const update = (card, text) => {
-    say(words, text.showUsage);
-    mark(flip, 'aria-label', text.showUsageOf(card.app.name));
+    const tool = text.tools?.[card.app.id];
+    say(words, text.askOnline(tool));
+    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, tool));
   };
   return { nodes: [node], update };
 }

@@ -506,6 +506,7 @@ class Asking(Folder):
         snapshot = subject.snapshot()
         self.assertEqual(snapshot["usage"]["ag"]["windows"],
                          [{"kind": "five_hour", "used": 10.0, "span": 18000, "resetsAt": None, "group": "third_party"}])
+        self.assertIs(snapshot["usage"]["ag"]["onRequest"], True)
         self.assertIs(snapshot["usageAllowed"]["ag"], True)
         self.assertEqual(asked, [1], "one look after another does not ask again")
         again = service.Service(self.folder, figures={}, roster=list, asking={1: lambda: self.WINDOWS})
@@ -565,6 +566,72 @@ class Asking(Folder):
         there = service.Service(self.folder, figures={}, roster=list, asking={1: lambda: self.WINDOWS}, tools={1: lambda: "tool"})
         self.assertEqual(there.snapshot()["usage"], {"ag": {"windows": [], "askable": True}})
 
+    def test_a_hybrid_app_shows_local_figures_with_an_opt_in_and_prefers_whichever_reading_is_fresher_once_allowed(self):
+        now = time.time()
+        older_local = (service.usage.Window("five_hour", 20.0, now - 300, now + 3600, 18000),)
+        fresher_asked = (service.usage.Window("five_hour", 35.0, now - 10, now + 3600, 18000),)
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["GPT"]}), "utf8")
+        subject = service.Service(self.folder, figures={0: lambda: older_local}, roster=list,
+                                  asking={0: lambda: fresher_asked}, tools={0: lambda: "/codex"})
+        before = subject.snapshot()
+        self.assertEqual(before["usage"]["gpt"]["windows"][0]["used"], 20.0)
+        self.assertIs(before["usage"]["gpt"]["onRequest"], False)
+        self.assertIs(before["usage"]["gpt"].get("askable"), True)
+        self.assertIs(before["usageAllowed"]["gpt"], True)
+        subject.allow("gpt")
+        for _ in range(200):
+            after = subject.snapshot()
+            if after["usage"]["gpt"]["windows"][0]["used"] == 35.0:
+                break
+            time.sleep(0.01)
+        self.assertEqual(after["usage"]["gpt"]["windows"][0]["used"], 35.0)
+        self.assertIs(after["usage"]["gpt"]["onRequest"], True)
+        self.assertNotIn("askable", after["usage"]["gpt"])
+
+    def test_refresh_and_a_fresh_reply_ask_the_vendor_ahead_of_schedule(self):
+        calls, clock = [], [100.0]
+        now = time.time()
+        windows = lambda: calls.append(1) or (service.usage.Window("five_hour", float(len(calls)), now, None, 18000),)
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["Antigravity"], "usage_allowed": ["Antigravity"]}), "utf8")
+        subject = service.Service(self.folder, figures={}, roster=list, asking={1: windows}, tools={1: lambda: "/agy"})
+        subject._asking[1] = service.Asked(windows, every=300, soonest=15, clock=lambda: clock[0])
+        self.settle(subject)
+        self.assertEqual(len(calls), 1)
+        self.assertFalse(subject.refresh("ag"), "too soon after the first question")
+        clock[0] = 120.0
+        self.assertTrue(subject.refresh("ag"))
+        for _ in range(200):
+            if len(calls) == 2 and not subject._asking[1]._asking:
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(calls), 2)
+        clock[0] = 140.0
+        readers = tuple((lambda since: iter([Note(1, "a:new", "target", "title", "body", time.time() + 1)])) if i == 1 else (lambda since: ())
+                        for i in range(len(service.IDS)))
+        subject.scan(self.store(subject), readers, None, None)
+        for _ in range(200):
+            if len(calls) == 3 and not subject._asking[1]._asking:
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(calls), 3)
+        # Even when read-receipt sync immediately marks a newly finished reply read, usage still refreshes.
+        clock[0] = 160.0
+
+        class MarksRead:
+            def sync(self, current_store, app):
+                with current_store.c:
+                    current_store.c.execute("update notes set unread=0 where app=?", (app,))
+                return True
+
+        readers = tuple((lambda since: iter([Note(1, "a:viewed", "target", "title", "body", time.time() + 2)])) if i == 1 else (lambda since: ())
+                        for i in range(len(service.IDS)))
+        subject.scan(self.store(subject), readers, MarksRead(), None)
+        for _ in range(200):
+            if len(calls) == 4 and not subject._asking[1]._asking:
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(calls), 4)
+
 
 class AskedTest(unittest.TestCase):
     def wait(self, asked, want):
@@ -608,11 +675,26 @@ class AskedTest(unittest.TestCase):
         self.assertEqual(asked.get(), ("first",))
         self.assertEqual(len(calls), 2)
 
+    def test_refresh_asks_ahead_of_schedule_but_waits_for_the_short_cooldown(self):
+        clock, calls = [0.0], []
+        asked = service.Asked(lambda: calls.append(1) or (len(calls),), every=300, soonest=15, clock=lambda: clock[0])
+        asked.get()
+        self.wait(asked, (1,))
+        clock[0] = 10.0
+        self.assertFalse(asked.refresh())
+        clock[0] = 15.0
+        self.assertTrue(asked.refresh())
+        self.wait(asked, (2,))
+
 
 class Usage(unittest.TestCase):
     def test_a_window_with_a_length_of_its_own_keeps_it(self):
-        windows = [service.usage.Window("window", 5.0, 1000.0, None, 2592000)]
-        self.assertEqual(service.usage_entry(windows)["windows"], [{"kind": "window", "used": 5.0, "span": 2592000, "resetsAt": None, "group": None}])
+        windows = [service.usage.Window("window", 5.0, 1000.0, None, 2592000),
+                   service.usage.Window("spend_limit", 105.0, 1000.0, 5000.0, None)]
+        self.assertEqual(service.usage_entry(windows)["windows"], [
+            {"kind": "window", "used": 5.0, "span": 2592000, "resetsAt": None, "group": None},
+            {"kind": "spend_limit", "used": 105.0, "span": None, "resetsAt": 5000.0, "group": None},
+        ])
 
     def test_claudes_windows_take_the_shape_the_page_draws(self):
         windows = [service.usage.Window("five_hour", 62.0, 1000.0, 5000.0), service.usage.Window("seven_day", 38.0, 900.0)]

@@ -32,6 +32,12 @@ class Node {
 
   removeAttribute(name) { this.attributes.delete(name); }
 
+  get parentElement() { return this.parent; }
+
+  get firstElementChild() { return this.children[0] ?? null; }
+
+  get lastElementChild() { return this.children.at(-1) ?? null; }
+
   append(...nodes) {
     for (const node of nodes) {
       if (node.parent) node.parent.children = node.parent.children.filter((child) => child !== node);
@@ -97,6 +103,7 @@ export function page() {
   };
   // An SVG element is an element like any other here.
   made.createElementNS = (space, tag) => new Node(tag, made);
+  made.createTextNode = (data = '') => Object.assign(new Node('#text', made), { data: String(data) });
   made.body = new Node('body', made);
   return made;
 }

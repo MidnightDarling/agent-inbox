@@ -99,12 +99,34 @@ class TestClaudeStatus(unittest.TestCase):
 
     def test_recorded_limits_are_read_back_with_their_reset_times(self):
         text = self.payload(five_hour={"used_percentage": 62.4, "resets_at": NOW + HOUR},
-                            seven_day={"used_percentage": 38, "resets_at": NOW + 3 * DAY})
+                            seven_day={"used_percentage": 38, "resets_at": NOW + 3 * DAY},
+                            spend_limit={"used_percentage": 15.5, "resets_at": NOW + 20 * DAY, "period": "monthly"})
         self.assertTrue(usage.record_status(text, self.path, NOW))
         self.assertEqual(usage.claude_status(self.path), (
             usage.Window("five_hour", 62.4, NOW, NOW + HOUR),
             usage.Window("seven_day", 38.0, NOW, NOW + 3 * DAY),
+            usage.Window("spend_month", 15.5, NOW, NOW + 20 * DAY, 31 * DAY),
         ))
+
+    def test_spend_limits_keep_their_period_accept_overage_above_100_and_never_guess_a_span_when_period_is_absent(self):
+        # Consecutive daily spend updates: 92% then 105% overage must overwrite 92%, not leave it behind.
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 92, "resets_at": NOW + HOUR, "period": "daily"}), self.path, NOW))
+        self.assertEqual(usage.claude(NOW, history=self.folder / "none.json", status=self.path),
+                         (usage.Window("spend_day", 92.0, NOW, NOW + HOUR, DAY),))
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 105, "resets_at": NOW + HOUR, "period": "daily"}), self.path, NOW + 10))
+        self.assertEqual(usage.claude(NOW + 10, history=self.folder / "none.json", status=self.path),
+                         (usage.Window("spend_day", 105.0, NOW + 10, NOW + HOUR, DAY),))
+        # Weekly period gets a weekly span; omitted period keeps span=None instead of guessing 31 days.
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 40, "resets_at": NOW + 2 * DAY, "period": "weekly"}), self.path, NOW + 20))
+        self.assertEqual(usage.claude_status(self.path),
+                         (usage.Window("spend_week", 40.0, NOW + 20, NOW + 2 * DAY, 7 * DAY),))
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 112.4, "resets_at": NOW + HOUR}), self.path, NOW + 30))
+        self.assertEqual(usage.claude(NOW + 30, history=self.folder / "none.json", status=self.path),
+                         (usage.Window("spend_limit", 112.4, NOW + 30, NOW + HOUR, None),))
 
     def test_only_the_limit_figures_are_kept_on_disk(self):
         usage.record_status(self.payload(five_hour={"used_percentage": 1, "resets_at": NOW + HOUR}), self.path, NOW)
@@ -240,13 +262,13 @@ class TestStatusLineEntry(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "claude-usage.json"
 
-    def enter(self, payload, console="utf-8"):
+    def enter(self, payload, console="utf-8", argv=()):
         """Run the entry with this input piped in as UTF-8, on a console that uses the given encoding."""
         piped = io.TextIOWrapper(io.BytesIO(json.dumps(payload, ensure_ascii=False).encode("utf-8")), encoding=console)
         printed = io.StringIO()
         with patch.object(usage, "STATUS", self.path), patch("sys.stdin", piped), \
                 patch("sys.stdout", printed), patch("usage.time.time", return_value=NOW):
-            code = usage.main()
+            code = usage.main(argv)
         return code, printed.getvalue()
 
     def test_the_entry_records_standard_input_and_prints_nothing(self):
@@ -264,6 +286,23 @@ class TestStatusLineEntry(unittest.TestCase):
         with patch("usage.os.replace", side_effect=PermissionError("in use")), self.assertLogs("root", level="WARNING"):
             self.assertEqual(self.enter({"rate_limits": limits}), (0, ""))
         self.assertEqual(usage.claude_status(self.path), ())
+
+    def test_an_existing_status_line_command_receives_the_same_input_without_a_shell(self):
+        payload = {"model": {"display_name": "Fable"}, "rate_limits": {"five_hour": {"used_percentage": 24, "resets_at": NOW + HOUR}}}
+        calls = []
+
+        def fake_run(arguments, **options):
+            calls.append((arguments, options))
+            return subprocess.CompletedProcess(arguments, 7)
+
+        with patch("usage.subprocess.run", side_effect=fake_run):
+            code, printed = self.enter(payload, argv=["--", "/usr/local/bin/my-status", "--color"])
+        self.assertEqual((code, printed), (7, ""))
+        self.assertEqual(usage.claude_status(self.path), (usage.Window("five_hour", 24.0, NOW, NOW + HOUR),))
+        (arguments, options), = calls
+        self.assertEqual(arguments, ["/usr/local/bin/my-status", "--color"])
+        self.assertNotIn("shell", options)
+        self.assertEqual(json.loads(options["input"].decode("utf-8")), payload)
 
 
 class TestTheCommandTheManualGives(unittest.TestCase):

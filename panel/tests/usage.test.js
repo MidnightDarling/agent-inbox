@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { TICKS, cards, elapsedShare, hasUsage, kindOf, pace, percent, quota, ruler } from '../scripts/model/usage.js';
 import { stringsFor } from '../scripts/strings.js';
+import { askCard, quotaCard } from '../scripts/views/usage-card.js';
 import { NOW, state } from './helpers.js';
+import { page } from './standin.js';
 
 const zh = stringsFor('zh-CN');
 
@@ -140,4 +142,84 @@ test('a window of another allowance of the same app says which one', () => {
   assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '本周', '第三方 5 小时', '第三方 本周', 'Imagen 本周']);
   // 89 % used with six of seven days gone: at that rate the last 11 % lasts under a day.
   assert.equal(card.chip, '第三方 本周 18 小时后用完');
+});
+
+test('a hybrid card with local figures offers the live-usage switch until live asking is on', () => {
+  const localOnly = quota({ windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: NOW + 60 }], askable: true, onRequest: false }, NOW, zh, 'zh-CN');
+  assert.equal(localOnly.canAsk, true);
+  assert.equal(localOnly.onRequest, false);
+  const live = quota({ windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: NOW + 60 }], onRequest: true }, NOW, zh, 'zh-CN');
+  assert.equal(live.canAsk, false);
+  assert.equal(live.onRequest, true);
+});
+
+test('gateway spend limits keep their period, draw a full bar past 100%, warn of overage, and omit span when period is unknown', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const env = { store: { set: () => {} }, refresh: () => {}, allow: () => {} };
+  const mounted = quotaCard('claude', env);
+  const root = document.createElement('div');
+  root.append(...mounted.nodes);
+
+  // Step 1: 92% of a daily spend limit resetting in 1 hour.
+  const first = quota({ windows: [{ kind: 'spend_day', used: 92, span: 86400, resetsAt: NOW + 3600 }], updatedAt: NOW }, NOW, zh, 'zh-CN');
+  mounted.update({ app: { id: 'claude', name: 'Claude Code' }, open: true, hero: true, ...first }, zh);
+  assert.equal(first.label, '每日限额');
+  assert.equal(first.percent, 92);
+  assert.equal(first.chip, '');
+  assert.equal(root.querySelector('.ubtn').getAttribute('aria-label'), 'Claude Code 的用量, 每日限额已用 92%, 1 小时 00 分后重置');
+
+  // Step 2: consecutive update reaches 105% overage on the same daily spend limit.
+  const second = quota({ windows: [{ kind: 'spend_day', used: 105, span: 86400, resetsAt: NOW + 3600 }], updatedAt: NOW + 10 }, NOW + 10, zh, 'zh-CN');
+  mounted.update({ app: { id: 'claude', name: 'Claude Code' }, open: true, hero: true, ...second }, zh);
+  assert.equal(second.label, '每日限额');
+  assert.equal(second.percent, 105);
+  assert.equal(second.chip, '每日限额已超额');
+  assert.deepEqual(second.ruler.fill, ruler(100, second.ruler.marker).fill, 'the ruler fills to 100% without overflowing');
+  assert.equal(root.querySelector('.ubtn').getAttribute('aria-label'), 'Claude Code 的用量, 每日限额已用 105%, 每日限额已超额');
+
+  // Omitted period uses neutral label and no guessed span/marker, and secondary pills cap bar width at 100%.
+  const unperioded = quota({
+    windows: [
+      { kind: 'five_hour', used: 20, span: 18000, resetsAt: NOW + 3600 },
+      { kind: 'spend_limit', used: 112, span: null, resetsAt: NOW + 3600 },
+    ],
+    updatedAt: NOW,
+  }, NOW, zh, 'zh-CN');
+  mounted.update({ app: { id: 'claude', name: 'Claude Code' }, open: true, hero: true, ...unperioded }, zh);
+  assert.equal(unperioded.others[0].label, '花费上限');
+  assert.equal(unperioded.others[0].percent, 112);
+  assert.equal(unperioded.others[0].fill, 100);
+  assert.equal(unperioded.chip, '花费上限已超额');
+  assert.equal(unperioded.resets[1].degrees, 0);
+  assert.equal(root.querySelector('.pl i').style.width, '100%');
+});
+
+test('both vendor switches tell the user before pressing that querying goes online via the vendor tool', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const env = { store: { set: () => {} }, refresh: () => {}, allow: () => {} };
+
+  const ask = askCard('gpt', env);
+  const askRoot = document.createElement('div');
+  askRoot.append(...ask.nodes);
+  for (const [code, visible, aria] of [
+    ['zh-CN', '通过 Codex 联网查询用量', '通过 Codex 联网查询 GPT 的用量'],
+    ['en', 'Query usage online via Codex', 'Query GPT usage online via Codex'],
+    ['de', 'Nutzung online über Codex abfragen', 'Nutzung von GPT online über Codex abfragen'],
+  ]) {
+    const words = stringsFor(code);
+    ask.update({ app: { id: 'gpt', name: 'GPT' } }, words);
+    assert.equal(askRoot.querySelector('.uask').children[1].textContent, visible);
+    assert.equal(askRoot.querySelector('.usw').getAttribute('aria-label'), aria);
+  }
+
+  const hybrid = quotaCard('gpt', env);
+  const hybridRoot = document.createElement('div');
+  hybridRoot.append(...hybrid.nodes);
+  const model = quota({ windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: NOW + 60 }], askable: true, onRequest: false }, NOW, zh, 'zh-CN');
+  hybrid.update({ app: { id: 'gpt', name: 'GPT' }, open: true, hero: true, ...model }, zh);
+  assert.equal(hybridRoot.querySelector('.uask-live').hidden, false);
+  assert.equal(hybridRoot.querySelector('.uask-live').children[0].textContent, '通过 Codex 联网查询用量');
+  assert.equal(hybridRoot.querySelector('.uask-live .usw').getAttribute('aria-label'), '通过 Codex 联网查询 GPT 的用量');
 });
