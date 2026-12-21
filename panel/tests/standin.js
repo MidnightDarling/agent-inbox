@@ -4,7 +4,8 @@
 class Node {
   constructor(tag, owner) {
     Object.assign(this, { tagName: tag, owner, parent: null, children: [], textContent: '', hidden: false, disabled: false, offsetHeight: 0, clientHeight: 0 });
-    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), style: { setProperty() {} } });
+    const properties = new Map();
+    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), style: { properties, setProperty: (name, value) => { properties.set(name, value); } } });
   }
 
   get className() { return [...this.classes].join(' '); }
@@ -21,9 +22,13 @@ class Node {
     };
   }
 
-  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  // As on the page, the class attribute and the classes are one and the same.
+  setAttribute(name, value) {
+    if (name === 'class') this.className = value;
+    else this.attributes.set(name, String(value));
+  }
 
-  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  getAttribute(name) { return name === 'class' ? this.className : this.attributes.get(name) ?? null; }
 
   removeAttribute(name) { this.attributes.delete(name); }
 
@@ -33,6 +38,18 @@ class Node {
       node.parent = this;
       this.children = [...this.children, node];
     }
+  }
+
+  prepend(...nodes) {
+    const kept = this.children.filter((child) => !nodes.includes(child));
+    this.children = [];
+    this.append(...nodes);
+    this.children = [...this.children, ...kept];
+  }
+
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
+    this.parent = null;
   }
 
   replaceChildren(...nodes) {
@@ -78,6 +95,8 @@ export function page() {
     if (tag === 'template') Object.defineProperty(node, 'innerHTML', { set() { node.content = { firstElementChild: new Node('svg', made) }; } });
     return node;
   };
+  // An SVG element is an element like any other here.
+  made.createElementNS = (space, tag) => new Node(tag, made);
   made.body = new Node('body', made);
   return made;
 }

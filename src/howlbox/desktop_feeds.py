@@ -1,8 +1,10 @@
 """Local reply events from ZCode desktop, Hermes and Kimi desktop's agent sessions."""
 from collections import Counter
 import json
+import logging
 from pathlib import Path
 import re
+import sqlite3
 
 from feeds import db, clean, Note, UUID
 import system
@@ -16,10 +18,66 @@ K_ROOT = DAIMON / "runtime/kimi-code/home/sessions"
 
 HERMES_DB = system.hermes_data() / "state.db"
 HERMES_ID = r"[A-Za-z0-9_][A-Za-z0-9_-]{0,159}"
+# The name of one of Hermes's agents, a profile: the folder it keeps beside the default one. Nothing else is
+# taken for a profile, so a name can never lead out of that folder.
+HERMES_PROFILE = r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
 
 
-def hermes(since):
-    with db(HERMES_DB) as c:
+# SQLite's codes for a record another program holds for a moment: busy and locked.
+PASSING = (5, 6)
+# The broken records already written down, so each is said once and not at every look.
+_told = set()
+
+
+def passing(error):
+    """Whether a record failed only because another program held it for a moment."""
+    code = getattr(error, "sqlite_errorcode", None)
+    return code is not None and code & 0xFF in PASSING
+
+
+def hermes_broken(profile, error):
+    """Say once that an agent's record cannot be read, so that it is not passed over without a word."""
+    if (profile, type(error).__name__) not in _told:
+        _told.add((profile, type(error).__name__))
+        logging.warning("Hermes, the record of agent %s cannot be read and is passed over: %s", profile, type(error).__name__)
+
+
+def hermes_profiles():
+    """The folder of each of Hermes's own agents, by name. The default agent keeps its record in the top folder."""
+    folder = HERMES_DB.parent / "profiles"
+    try:
+        found = sorted(folder.iterdir())
+    except OSError:
+        return {}
+    return {path.name: path for path in found if re.fullmatch(HERMES_PROFILE, path.name) and (path / "state.db").is_file()}
+
+
+def hermes_profile(target):
+    """The agent a Hermes conversation belongs to, or None for the default agent and for anything not well-formed.
+
+    The default agent's conversations are named by their session alone, as they always were; another agent's
+    conversation is `profile/session`.
+    """
+    profile, _, sid = target.rpartition("/")
+    if profile and re.fullmatch(HERMES_PROFILE, profile) and re.fullmatch(HERMES_ID, sid):
+        return profile
+    return None
+
+
+def hermes_record(target, profiles=None):
+    """Where a Hermes conversation is kept, and its session there, or None when the target names nothing.
+
+    `profiles` is the list of agents when it was already looked at.
+    """
+    profile = hermes_profile(target)
+    if profile:
+        folder = (hermes_profiles() if profiles is None else profiles).get(profile)
+        return (folder / "state.db", target.rpartition("/")[2]) if folder else None
+    return (HERMES_DB, target) if re.fullmatch(HERMES_ID, target) else None
+
+
+def hermes_replies(path, since, profile=None):
+    with db(path) as c:
         rows = c.execute("""
             SELECT m.id,m.session_id,s.title,m.content,m.timestamp
             FROM messages m JOIN sessions s ON s.id=m.session_id
@@ -32,8 +90,33 @@ def hermes(since):
             if not isinstance(sid, str) or not re.fullmatch(HERMES_ID, sid):
                 continue
             body = clean(text) if isinstance(text, str) else ""
-            if body:
+            if not body:
+                continue
+            if profile:
+                yield Note(5, f"h:{profile}:{sid}:{mid}", f"{profile}/{sid}", clean(title, 96), body, at)
+            else:
                 yield Note(5, f"h:{sid}:{mid}", sid, clean(title, 96), body, at)
+
+
+def hermes(since):
+    """The replies of every agent in Hermes: the default one first, then each profile.
+
+    A record held by Hermes for a moment fails the whole look, as it always did, so that it is looked at again
+    from the same moment instead of losing what was said meanwhile. The default agent's record fails it whatever
+    the reason, as before. A profile's record that is broken for good (empty, damaged, or from an older Hermes
+    without the columns read here) is passed over, and said once, so that it cannot silence the other agents.
+    """
+    yield from hermes_replies(HERMES_DB, since)
+    for profile, folder in hermes_profiles().items():
+        try:
+            # Read whole before handing on: a record that fails halfway gives nothing rather than half.
+            found = list(hermes_replies(folder / "state.db", since, profile))
+        except sqlite3.Error as error:
+            if passing(error):
+                raise
+            hermes_broken(profile, error)
+            continue
+        yield from found
 
 
 def zcode(since):

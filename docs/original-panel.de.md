@@ -136,7 +136,7 @@ Agent Inbox liest lokale Anwendungsdaten. Es benötigt weder API-Schlüssel noch
 | Claude Code | Eine Textantwort mit `end_turn` im Projektprotokoll | Desktop-Sitzungen öffnen sich über einen Claude-Link. Für reine Terminalsitzungen kannst du per Rechtsklick den Befehl zum Fortsetzen kopieren und im ursprünglichen Projektordner ausführen. |
 | ZCode | Die letzte Textantwort einer abgeschlossenen interaktiven Desktop-Sitzung in der lokalen CLI-Datenbank | Öffnet ZCode und sucht in der Seitenleiste nach einem eindeutigen Titel. |
 | Kimi | Eine abgeschlossene Antwort des Hauptagenten in einer lokal erfassten Kimi-Code-Sitzung der Desktop-App | Öffnet Kimi und sucht in der Seitenleiste nach einem eindeutigen Titel. Browser-Chats und die eigenständige Kimi CLI werden nicht unterstützt. |
-| Hermes | Abgeschlossene Antworten in lokalen Desktop-Sitzungen. Der Lesestatus folgt der gespeicherten Lesezeit, sofern verfügbar. | Öffnet die Sitzung über `hermes://open/`. |
+| Hermes | Abgeschlossene Antworten in lokalen Desktop-Sitzungen, vom Standard-Agenten und von jedem weiteren Agenten (Profil). Der Lesestatus folgt der gespeicherten Lesezeit, sofern verfügbar. | Öffnet eine Sitzung des Standard-Agenten über `hermes://open/`; bei einem anderen Agenten holt ein Klick nur die App nach vorn. |
 | Grok | Eine neue Nachricht eines Bots in der Desktop-App Grok Bot, mit Namen und Kopf des Bots. Mehrere Nachrichten innerhalb einer Prüfung erscheinen als die neueste. In Grok stummgeschaltete oder ausgeblendete Bots melden sich nicht. Gelesen wird nur das in Grok Bot angemeldete Konto. Nach einem Kontowechsel bleiben frühere Nachrichten im Verlauf. Der Lesestatus folgt der letzten Ansicht des Bots. | Öffnet den Bot über `grokbot://app/v1/agent`. Grok CLI, grok.com und der Cursor-Editor gehören nicht dazu. Bisher nur unter macOS getestet. |
 
 Agent Inbox speichert Symbole unter %LOCALAPPDATA%\AgentInbox\icons. Ersetze die entsprechende Datei (GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico, Grok.ico) und starte Agent Inbox neu. Fehlende Symbole werden nach Möglichkeit aus installierten Apps ausgelesen.
@@ -153,7 +153,7 @@ Agent Inbox liest Daten an folgenden lokalen Speicherorten.
 - `~\.gemini\antigravity`
 - `~\.claude\projects`
 - `%APPDATA%\Claude\claude-code-sessions`
-- `%LOCALAPPDATA%\hermes\state.db`
+- `%LOCALAPPDATA%\hermes\state.db` und `state.db` in jedem Ordner unter `%LOCALAPPDATA%\hermes\profiles`
 - `%APPDATA%\Grok Bot\sand-client-persistence`
 - `%APPDATA%\Grok Bot\roster-avatars`
 - `~\.zcode\cli\db`

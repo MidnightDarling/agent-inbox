@@ -136,7 +136,7 @@ The panel reads local application records. It does not require API keys or acces
 | Claude Code | An assistant text record with `end_turn` in a project transcript | Desktop sessions use a Claude link. For terminal-only sessions, right-click and copy the resume command, then run it in the original project. |
 | ZCode | Final text from a completed, interactive desktop session in the local CLI database | Opens ZCode and tries to select a unique matching sidebar title. |
 | Kimi | A completed main-agent turn in Kimi desktop’s locally indexed Kimi Code sessions | Opens Kimi and tries to select a unique matching sidebar title. Browser chats and the separate Kimi CLI are outside this integration. |
-| Hermes | Completed replies in local desktop sessions. Read sync uses the saved view time when available. | Opens the session via `hermes://open/`. |
+| Hermes | Completed replies in local desktop sessions, of the default agent and of each further agent (profile). Read sync uses the saved view time when available. | Opens a session of the default agent via `hermes://open/`; for another agent it only brings the app forward. |
 | Grok | A new message from a bot in Grok Bot desktop, titled with the bot’s name and shown with its head. Several messages within one scan appear as the latest one. Bots you muted or hid in Grok stay silent. Only the account signed in to Grok Bot is read. After you switch accounts, earlier messages stay in the history. Read sync uses the bot’s last view time. | Opens the bot via `grokbot://app/v1/agent`. The Grok CLI, grok.com and the Cursor editor are outside this integration. Tested on macOS only. |
 
 Agent Inbox saves icons in `%LOCALAPPDATA%\AgentInbox\icons`. To change one, replace the matching file (GPT.ico, Antigravity.ico, Claude.ico, ZCode.ico, Kimi.ico, Hermes.ico, Grok.ico) and restart. Missing icons are extracted from installed apps when available.
@@ -153,7 +153,7 @@ The panel reads the following local paths.
 - `~\.gemini\antigravity`
 - `~\.claude\projects`
 - `%APPDATA%\Claude\claude-code-sessions`
-- `%LOCALAPPDATA%\hermes\state.db`
+- `%LOCALAPPDATA%\hermes\state.db`, and `state.db` in each folder under `%LOCALAPPDATA%\hermes\profiles`
 - `%APPDATA%\Grok Bot\sand-client-persistence`
 - `%APPDATA%\Grok Bot\roster-avatars`
 - `~\.zcode\cli\db`

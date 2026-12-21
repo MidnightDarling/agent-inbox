@@ -47,10 +47,27 @@ test('replies that are not well-formed are left out, and the rest are tidied', (
   ] });
   assert.deepEqual(replies.map((item) => item.id), ['c:1', 'c:3', 'h:1']);
   assert.deepEqual(replies[1], { id: 'c:3', app: 'claude', thread: null, at: 5, unread: false, title: '', body: '', full: null, steps: [{ sign: '$', label: 'ran', time: '' }], agent: null, bot: null, question: false });
-  assert.deepEqual(replies[2].agent, { name: 'scout', route: 'Codex', inverse: false });
+  assert.deepEqual(replies[2].agent, { name: 'scout', route: 'Codex', inverse: false, face: null });
   // A reply that names no conversation, or names it with nothing, belongs to none.
   assert.equal(replies[2].thread, null);
   assert.equal(records({ replies: [{ ...reply, thread: '' }] }).replies[0].thread, null);
+});
+
+test("an agent of Hermes is given its own face, and only a face that can be trusted", () => {
+  const picture = 'data:image/png;base64,iVBORw0KGgo=';
+  const faces = {
+    scout: { color: '#7A3EC8', picture },
+    muse: { color: 'red; background: url(x)', picture: 'javascript:alert(1)' },
+    sage: { color: '#2c9e6a', picture: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    odd: 'not a face',
+  };
+  const agentNamed = (face) => ({ id: `h:${face}`, app: 'hermes', at: 1, agent: { name: face, face } });
+  const { replies } = records({ faces, replies: ['scout', 'muse', 'sage', 'odd', 'gone'].map(agentNamed) });
+  assert.deepEqual(replies.map((item) => item.agent.face), [
+    { color: '#7a3ec8', picture }, null, { color: '#2c9e6a', picture: null }, null, null,
+  ]);
+  // A face is looked up by name, not by anything a record could make up, such as a name that is a property of every object.
+  assert.equal(records({ faces, replies: [agentNamed('constructor')] }).replies[0].agent.face, null);
 });
 
 test('settings that make no sense fall back one by one', () => {

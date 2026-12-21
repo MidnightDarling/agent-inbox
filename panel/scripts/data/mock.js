@@ -18,7 +18,8 @@ const APPS = [
 ];
 
 // Two made-up Hermes agents, and two made-up Grok bots: one with a chosen look, one that gets its look from its id.
-const AGENTS = { scout: { name: 'scout', inverse: false }, muse: { name: 'muse', inverse: true } };
+// scout has a face of its own, as an agent of Hermes drawn as a shape; muse has none, and keeps its initial.
+const AGENTS = { scout: { name: 'scout', inverse: false, face: { color: '#14b3a2', picture: null } }, muse: { name: 'muse', inverse: true, face: null } };
 const BOTS = { reader: { id: 'demo-bot-a', shape: 'cloud', color: 'violet' }, planner: { id: 'demo-bot-b' } };
 
 /** [id, app, seconds ago, unread, extras]. A step is [sign, how long it took]; what it did is among the words. */

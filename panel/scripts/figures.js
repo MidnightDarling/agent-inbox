@@ -1,6 +1,6 @@
 // The small figure that stands for each app beside a reply: Clawd for Claude, a blue ball for
-// Kimi, the four-point star for Antigravity, the head of the bot that spoke for Grok, and the
-// app's own mark for the rest.
+// Kimi, the four-point star for Antigravity, the head of the bot that spoke for Grok, the face of
+// the agent that spoke for Hermes, and the app's own mark for the rest.
 
 import { el, picture } from './dom.js';
 import { headOf } from './model/heads.js';
@@ -41,11 +41,29 @@ function head(bot) {
 }
 
 /**
- * An app's figure, or the head of `bot` when the reply came from one of Grok's bots.
- * `light(on)` makes it bright or sinks it into the panel.
+ * The face of one of Hermes's agents: the picture it was given in Hermes, or else a ball in its
+ * color. The picture is our own circle around the user's image; the ball is our own drawing.
  */
-export function figure(id, bot = null) {
-  const node = bot && typeof bot === 'object' ? head(bot) : (OWN[id] ?? (() => glyph(id)))();
+function agentFace({ color, picture: image }) {
+  if (image) {
+    const node = el('span', { class: 'face' }, el('img', { src: image, alt: '', draggable: 'false' }));
+    if (color) node.style.setProperty('--tint', color);
+    return node;
+  }
+  const node = shape('svg', { class: 'head ball', viewBox: '-1 -1 2 2', width: 17, height: 17 });
+  node.style.setProperty('--tint', color);
+  node.append(shape('circle', { class: 'hs', r: 0.86 }), shape('ellipse', { class: 'hl', cx: -0.28, cy: -0.36, rx: 0.3, ry: 0.18 }));
+  return node;
+}
+
+/**
+ * An app's figure, the head of `bot` when the reply came from one of Grok's bots, or the face of
+ * the agent that said it when Hermes gave that agent one. `light(on)` makes it bright or sinks it
+ * into the panel.
+ */
+export function figure(id, bot = null, face = null) {
+  const made = bot && typeof bot === 'object' ? () => head(bot) : face?.picture || face?.color ? () => agentFace(face) : (OWN[id] ?? (() => glyph(id)));
+  const node = made();
   node.setAttribute('aria-hidden', 'true');
   return { node, light: (on) => node.classList.toggle('off', !on) };
 }

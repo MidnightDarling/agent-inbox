@@ -15,9 +15,27 @@ const isRecord = (value) => value !== null && typeof value === 'object' && !Arra
 const only = (value, fits) => Object.fromEntries(Object.entries(record(value)).filter(([, entry]) => fits(entry)));
 
 const step = (raw) => ({ sign: text(raw.sign), label: text(raw.label), time: text(raw.time) });
-const agent = (raw) => (isRecord(raw) && typeof raw.name === 'string' ? { name: raw.name, route: text(raw.route), inverse: raw.inverse === true } : null);
 
-function reply(raw) {
+const COLOR = /^#[0-9a-f]{6}$/i;
+// Only a picture carried inside its own address, of a kind that cannot hold a script.
+const PICTURE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+
+/** An agent's face: its color and its picture, each one null unless it is plainly what it says it is. */
+function face(raw) {
+  if (!isRecord(raw)) return null;
+  const color = typeof raw.color === 'string' && COLOR.test(raw.color) ? raw.color.toLowerCase() : null;
+  const picture = typeof raw.picture === 'string' && PICTURE.test(raw.picture) ? raw.picture : null;
+  return color || picture ? { color, picture } : null;
+}
+
+/** Which agent of a container app said a reply. Its face is found among `faces` by the name the reply gives. */
+function agent(raw, faces) {
+  if (!isRecord(raw) || typeof raw.name !== 'string') return null;
+  const named = typeof raw.face === 'string' && Object.hasOwn(faces, raw.face) ? faces[raw.face] : null;
+  return { name: raw.name, route: text(raw.route), inverse: raw.inverse === true, face: named };
+}
+
+function reply(raw, faces) {
   if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.app !== 'string' || !Number.isFinite(raw.at)) return null;
   return {
     id: raw.id,
@@ -30,7 +48,7 @@ function reply(raw) {
     body: text(raw.body),
     full: typeof raw.full === 'string' ? raw.full : null,
     steps: list(raw.steps).filter(isRecord).map(step),
-    agent: agent(raw.agent),
+    agent: agent(raw.agent, faces),
     bot: isRecord(raw.bot) ? raw.bot : null,
     question: raw.question === true,
   };
@@ -59,9 +77,11 @@ export function settings(raw) {
 /** The part of a snapshot that changes while the panel runs: the apps, their replies and their usage. */
 export function records(raw) {
   const given = record(raw);
+  // The faces of the agents that spoke come once, beside the replies: a picture is too large to repeat with each one.
+  const faces = Object.fromEntries(Object.entries(record(given.faces)).map(([name, raw]) => [name, face(raw)]).filter(([, found]) => found));
   return {
     apps: list(given.apps).filter((app) => isRecord(app) && typeof app.id === 'string').map((app) => ({ id: app.id, name: text(app.name) || app.id })),
-    replies: list(given.replies).map(reply).filter(Boolean),
+    replies: list(given.replies).map((raw) => reply(raw, faces)).filter(Boolean),
     usage: only(given.usage, isRecord),
     usageAllowed: only(given.usageAllowed, (allowed) => allowed === true),
   };
