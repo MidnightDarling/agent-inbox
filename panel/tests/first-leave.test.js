@@ -114,3 +114,12 @@ test('a sheet that is put away gives the focus it held back to the name it was o
   sheet.leave.hide();
   assert.equal(document.activeElement, elsewhere, 'a press somewhere else keeps the focus where it went');
 });
+
+test('an app with both local records and a vendor tool shows both lines and lets the vendor line be switched', async (t) => {
+  const sheet = sheetOf(t, { id: 'gpt', label: 'ChatGPT', usage: 'both', connected: false, asking: false });
+  sheet.open();
+  assert.equal(document.body.querySelector('.leave-lines').children.length, 3);
+  assert.deepEqual(sheet.shows(), ['false', false]);
+  sheet.line().click();
+  assert.deepEqual(sheet.shows(), ['true', false]);
+});

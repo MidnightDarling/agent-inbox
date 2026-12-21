@@ -70,11 +70,12 @@ class WindowHeightTest(unittest.TestCase):
 class BridgeTest(unittest.TestCase):
     def test_only_these_requests_can_be_made_from_the_page(self):
         public = sorted(name for name in dir(app.Bridge) if not name.startswith("_"))
-        self.assertEqual(public, ["allow", "fit", "hall", "open", "pin", "put_away", "quit", "read", "save", "snapshot"])
+        self.assertEqual(public, ["allow", "fit", "hall", "open", "pin", "put_away", "quit", "read", "refresh", "save", "snapshot"])
 
     def test_without_real_records_the_page_is_told_to_use_made_up_data(self):
         bridge = app.Bridge()
-        self.assertEqual((bridge.snapshot(), bridge.read("c:x"), bridge.open("c:x"), bridge.save({})), (None, None, None, None))
+        self.assertEqual((bridge.snapshot(), bridge.read("c:x"), bridge.open("c:x"), bridge.refresh("ag"), bridge.save({})),
+                         (None, None, None, None, None))
 
     def test_a_pin_that_cannot_be_kept_leaves_the_window_as_it_was(self):
         kept = Mock()

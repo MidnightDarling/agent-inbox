@@ -99,6 +99,10 @@ export function quotaCard(appId, env) {
   const resetTitle = el('div', { class: 'wt' });
   const resetList = el('div', { class: 'wl' }, resetTitle);
   const wells = el('div', { class: 'wells' }, el('div', { class: 'wl days' }, weekTitle, dayRow), resetList);
+  const liveWords = el('span');
+  const liveSwitch = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
+  const liveAsk = el('div', { class: 'uask uask-live' }, liveWords, liveSwitch);
+  const drawer = el('div', {}, wells, liveAsk);
   const update = (card, text) => {
     // One chosen app's card is always open and does not fold, so it claims no such state.
     if (card.hero) button.removeAttribute('aria-expanded');
@@ -118,9 +122,12 @@ export function quotaCard(appId, env) {
     say(weekTitle, text.thisWeek);
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
-    wells.inert = !card.open;
+    liveAsk.hidden = !card.canAsk;
+    say(liveWords, text.askLive);
+    mark(liveSwitch, 'aria-label', `${text.askLive} (${card.app.name})`);
+    drawer.inert = !card.open;
   };
-  return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, wells)], update };
+  return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, drawer)], update };
 }
 
 /** The inside of a container app's card: which provider each of its agents goes through. */

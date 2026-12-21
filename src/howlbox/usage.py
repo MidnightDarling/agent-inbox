@@ -20,6 +20,7 @@ import logging
 import math
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -31,8 +32,9 @@ __all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "reco
 HISTORY = system.client_data() / "Claude/plan-usage-history.json"
 STATUS = system.data_dir() / "claude-usage.json"
 # How long each window lasts, in seconds, in the order they are reported.
-SPANS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400}
+SPANS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400, "month": 31 * 86400}
 _HISTORY_KEYS = {"five_hour": "fh", "seven_day": "sd"}
+_STATUS_KEYS = {"five_hour": ("five_hour",), "seven_day": ("seven_day",), "month": ("month", "spend_limit")}
 # How far, in seconds, this computer's clock may differ from the clock that dated a figure or set a reset time.
 SKEW = 3600
 
@@ -115,9 +117,9 @@ def claude_history(path=None):
 def _limits(source):
     """The windows named in SPANS found in a `rate_limits` object, as plain figures."""
     found = {}
-    for kind in SPANS:
-        window = source.get(kind)
-        if not isinstance(window, dict):
+    for kind, keys in _STATUS_KEYS.items():
+        window = next((source[key] for key in keys if isinstance(source.get(key), dict)), None)
+        if window is None:
             continue
         used = _percent(window.get("used_percentage"))
         if used is not None:
@@ -226,17 +228,30 @@ def claude(now=None, history=None, status=None):
     return current(claude_history(history) + claude_status(status), now)
 
 
-def main():
-    """Status line entry. Claude Code pipes its status line input here; nothing is printed.
+def main(argv=None):
+    """Status line entry. Claude Code pipes its status line input here.
 
     The input is read as bytes because it is UTF-8 whatever encoding the
-    console uses. A record that cannot be written is left for the next run.
+    console uses. With no arguments nothing is printed; given another command
+    (optionally after `--`), the same bytes are piped on to it so an existing
+    status line keeps working. A record that cannot be written is left for the
+    next run.
     """
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["--"]:
+        arguments = arguments[1:]
+    raw = sys.stdin.buffer.read()
     try:
-        record_status(sys.stdin.buffer.read())
+        record_status(raw)
     except OSError as error:
         logging.warning("Usage record %s could not be written: %s", STATUS.name, type(error).__name__)
-    return 0
+    if not arguments:
+        return 0
+    try:
+        return subprocess.run(arguments, input=raw).returncode
+    except OSError as error:
+        logging.warning("Status line command could not be run: %s", type(error).__name__)
+        return 1
 
 
 if __name__ == "__main__":

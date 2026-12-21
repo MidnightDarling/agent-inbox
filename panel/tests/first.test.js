@@ -133,9 +133,13 @@ test('every app is called by the name it has on this page, whatever the window c
   assert.deepEqual(names, ['Claude Code', 'ChatGPT', 'Antigravity', 'Grok', 'Hermes', 'Kimi', 'Zcode']);
 });
 
-test('only an app whose usage has to be asked for can be asking', () => {
-  const [claude, ag] = arrange([{ id: 'claude', usage: 'here', asking: true }, { id: 'ag', usage: 'asks', asking: true }]);
-  assert.deepEqual([claude.usage, claude.asking, ag.usage, ag.asking], ['here', false, 'asks', true]);
+test('only an app whose usage can be asked for can be asking', () => {
+  const [claude, gpt, ag] = arrange([
+    { id: 'claude', usage: 'here', asking: true },
+    { id: 'gpt', usage: 'both', asking: true },
+    { id: 'ag', usage: 'asks', asking: true },
+  ]);
+  assert.deepEqual([claude.usage, claude.asking, gpt.usage, gpt.asking, ag.usage, ag.asking], ['here', false, 'both', true, 'asks', true]);
 });
 
 test('on a connected app, switching the vendor line on is the leave itself: a second press does not show it off', () => {

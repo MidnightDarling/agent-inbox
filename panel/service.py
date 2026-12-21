@@ -47,9 +47,16 @@ LONGEST_KEY = 400
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
 FIGURES = {0: usage_codex.codex, 2: usage.claude}
 # What asks an app's vendor for its usage, through the vendor's own tool. Only for an app the user has allowed.
-ASKING = {1: usage_antigravity.read}
+ASKING = {0: usage_codex.ask, 1: usage_antigravity.read}
 # What finds that tool on this computer. Where it is missing there is nothing to allow, so the switch is not offered.
-TOOLS = {1: usage_antigravity.find}
+TOOLS = {0: usage_codex.find, 1: usage_antigravity.find}
+
+
+def _fresher(first, second):
+    """Of two non-empty window tuples, the one observed more recently; else whichever is non-empty."""
+    if not first or not second:
+        return first or second
+    return second if max(w.seen_at for w in second) >= max(w.seen_at for w in first) else first
 
 
 def readers():
@@ -110,18 +117,25 @@ class Service(Kept):
                     for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
-        may = _on(_allowed(prefs))
-        entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected).items() if windows}
-        # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
-        entries.update({IDS[app]: {"windows": [], "askable": True} for app in self._asking
-                        if app in connected and app not in may and self._able(app)})
+        figures = self._usages(connected)
+        latest = self.prefs()
+        now_connected = connected & _on(_connected(latest))
+        may = _on(_allowed(latest)) & now_connected
+        can_ask = {app for app in self._asking if app in now_connected and self._able(app)}
+        entries = {IDS[app]: usage_entry(windows, on_request=app in (may & can_ask), askable=app in (can_ask - may))
+                   for app, windows in figures.items() if app in now_connected and windows}
+        # An app that could ask its vendor, and has neither permission nor local figures yet, offers the switch card.
+        for app in can_ask - may:
+            if IDS[app] not in entries:
+                entries[IDS[app]] = {"windows": [], "askable": True}
         return {
             "version": alerts.VERSION,
             "apps": [{"id": name, "name": feeds.NAMES[IDS.index(name)]} for name in SHOWN],
             "replies": replies,
             "usage": entries,
-            # Figures an app leaves on this computer need no further permission than connecting it.
-            "usageAllowed": {IDS[app]: True for app in [*self._figures, *may]},
+            # Figures an app leaves on this computer need no further permission; an unallowed hybrid app with none yet waits for its switch.
+            "usageAllowed": {IDS[app]: True for app in [*self._figures, *may]
+                             if app not in (can_ask - may) or figures.get(app)},
             "defaults": {"tones": dict(zip(IDS, alerts.DEFAULT_TONES))},
             # The sounds this program can play; the page offers no others.
             "tones": list(alerts.TONE_NAMES),
@@ -150,8 +164,8 @@ class Service(Kept):
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
         asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
-                 for app, asking in self._asking.items() if app in may}
-        return {**local, **asked}
+                 for app, asking in self._asking.items() if app in may and self._able(app)}
+        return {app: _fresher(local.get(app, ()), asked.get(app, ())) for app in {*local, *asked}}
 
     def _able(self, app):
         """Whether the vendor's tool an app would ask through is on this computer."""
@@ -159,11 +173,21 @@ class Service(Kept):
         return tool is None or tool() is not None
 
     def usage_route(self, name):
-        """How an app's usage is had: "here" from what it leaves on this computer, "asks" through its vendor's own tool where that is here, else None."""
+        """How an app's usage is had: "here" on this computer, "asks" via its vendor's tool, "both" when both exist, else None."""
         app = IDS.index(name)
-        if app in self._figures:
-            return "here"
-        return "asks" if app in self._asking and self._able(app) else None
+        here = app in self._figures
+        asks = app in self._asking and self._able(app)
+        return "both" if here and asks else "here" if here else "asks" if asks else None
+
+    def refresh(self, name):
+        """Ask one allowed app's vendor for fresh usage figures ahead of schedule."""
+        if not isinstance(name, str) or name not in IDS or IDS.index(name) not in self._asking:
+            raise ValueError("not an app that asks for its usage")
+        app = IDS.index(name)
+        prefs, sure = self.follow()
+        if not sure or not self._able(app) or not _connected(prefs)[app] or not _allowed(prefs)[app]:
+            return False
+        return self._asking[app].refresh()
 
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
@@ -257,11 +281,20 @@ class Service(Kept):
         connected = _on(_connected(prefs))
         self._reconnect(store, connected, now, sure)
         changed = False
+        fresh = set()
         for app in sorted(connected):
             lists = self._look(store, app, readers[app], receipts, questions, sync)
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
+                if alerts.fresh_reply(*lists, self.started):
+                    fresh.add(app)
+        if fresh:
+            latest, able_to_read = self.follow()
+            allowed_now = connected & _on(_connected(latest)) & _on(_allowed(latest)) if able_to_read else set()
+            for app in fresh & allowed_now:
+                if app in self._asking and self._able(app):
+                    self._asking[app].refresh()
         figures = self._usages(connected)
         if figures != self._usage:
             self._usage, changed = figures, True

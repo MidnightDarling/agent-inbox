@@ -143,6 +143,7 @@ export function quota(entry, now, words, language) {
       degrees: window.share === null ? 0 : Math.round(360 * window.share),
     })),
     onRequest: entry.onRequest === true,
+    canAsk: entry.askable === true && entry.onRequest !== true,
     updated: updated(entry, now, words),
   };
 }

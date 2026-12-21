@@ -25,7 +25,7 @@ WIDEST, TALLEST, SHARE, PATIENCE = 1080, 800, .92, 12
 # The language of the made-up panel (`scripts/data/mock.js`), and the option that asks for the rich motion with it.
 MADE_UP_LANGUAGE, RICH = "zh-CN", "--rich"
 # How the made-up apps have their usage, so that every kind of line can be looked at.
-MADE_UP_ROUTES = {"claude": "here", "gpt": "here", "ag": "asks"}
+MADE_UP_ROUTES = {"claude": "here", "gpt": "both", "ag": "asks"}
 
 
 def seen(folder):
@@ -160,7 +160,7 @@ class FirstBridge:
         offered = {app["id"]: app for app in self._apps()} if on else {}
         if on and name not in offered:
             raise ValueError("not an app that can be connected here")
-        may = on and asking and offered[name]["usage"] == "asks"
+        may = on and asking and offered[name]["usage"] in ("asks", "both")
         if not self._service:
             return {"connected": on, "asking": may, "saved": True}
         app = IDS.index(name)
@@ -185,7 +185,7 @@ class FirstBridge:
 
         Answers as `connect` does. An app that is no longer connected in the settings is allowed nothing.
         """
-        if not isinstance(name, str) or not any(app["id"] == name and app["usage"] == "asks" for app in self._apps()):
+        if not isinstance(name, str) or not any(app["id"] == name and app["usage"] in ("asks", "both") for app in self._apps()):
             raise ValueError("not an app that asks for its usage here")
         if not self._service:
             return {"connected": True, "asking": True, "saved": True}

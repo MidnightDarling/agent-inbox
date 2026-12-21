@@ -4,8 +4,8 @@
 export const TIERS = [['claude', 'gpt', 'ag'], ['grok', 'hermes'], ['kimi', 'zcode']];
 /** The name each app is called by on this page. */
 export const LABELS = { claude: 'Claude Code', gpt: 'ChatGPT', ag: 'Antigravity', grok: 'Grok', hermes: 'Hermes', kimi: 'Kimi', zcode: 'Zcode' };
-/** How an app's usage is had: from what it leaves on this computer, or by asking its vendor's own tool. */
-const ROUTES = ['here', 'asks'];
+/** How an app's usage is had: from what it leaves on this computer, by asking its vendor's own tool, or both. */
+const ROUTES = ['here', 'asks', 'both'];
 
 const text = (value) => (typeof value === 'string' ? value : '');
 
@@ -20,7 +20,8 @@ export function arrange(given) {
     const app = offered.find((entry) => entry.id === id);
     if (!app) return [];
     const usage = ROUTES.includes(app.usage) ? app.usage : null;
-    return [{ id, name: text(app.name) || id, label: LABELS[id], connected: app.connected === true, usage, asking: usage === 'asks' && app.asking === true, tier }];
+    const asks = usage === 'asks' || usage === 'both';
+    return [{ id, name: text(app.name) || id, label: LABELS[id], connected: app.connected === true, usage, asking: asks && app.asking === true, tier }];
   }));
 }
 

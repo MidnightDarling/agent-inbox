@@ -141,3 +141,12 @@ test('a window of another allowance of the same app says which one', () => {
   // 89 % used with six of seven days gone: at that rate the last 11 % lasts under a day.
   assert.equal(card.chip, '第三方 本周 18 小时后用完');
 });
+
+test('a hybrid card with local figures offers the live-usage switch until live asking is on', () => {
+  const localOnly = quota({ windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: NOW + 60 }], askable: true, onRequest: false }, NOW, zh, 'zh-CN');
+  assert.equal(localOnly.canAsk, true);
+  assert.equal(localOnly.onRequest, false);
+  const live = quota({ windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: NOW + 60 }], onRequest: true }, NOW, zh, 'zh-CN');
+  assert.equal(live.canAsk, false);
+  assert.equal(live.onRequest, true);
+});
