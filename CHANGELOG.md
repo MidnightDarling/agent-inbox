@@ -41,6 +41,7 @@ This release has a download for Macs with Apple silicon. It has none for Windows
 
 - Sideways touchpad movement and the start and end of a gesture no longer move a list in the Qt panel down by one.
 - With two web panels open on the same data folder, changing a setting in one no longer undoes what was changed in the other: an app you disconnected stays disconnected, and its leave to ask its vendor for usage stays taken back. A panel that is already open follows within a few seconds: it stops reading an app you disconnected in the other one, no longer asks that app's vendor for usage, and shows the changed settings. A setting that could not be saved goes back on the page instead of looking saved. Settings saved before this change load as they are.
+- A usage card in the web panel no longer cuts off its figures when the names of its windows are long, as Antigravity's are in English and German. The small bars become shorter, a name that still does not fit wraps onto the next line, and the percentages, the reset times and the refresh button are always whole. A long warning at the top of a card wraps too.
 
 [Unreleased]: https://github.com/MidnightDarling/agent-inbox/compare/v1.0.0...main
 [1.0.0]: https://github.com/dunsberg/agent-inbox/compare/v0.7.5...MidnightDarling:agent-inbox:v1.0.0
