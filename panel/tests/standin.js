@@ -5,7 +5,7 @@ class Node {
   constructor(tag, owner) {
     Object.assign(this, { tagName: tag, owner, parent: null, children: [], textContent: '', hidden: false, disabled: false, offsetHeight: 0, clientHeight: 0 });
     const properties = new Map();
-    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), style: { properties, setProperty: (name, value) => { properties.set(name, value); } } });
+    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), dataset: {}, style: { properties, setProperty: (name, value) => { properties.set(name, value); } } });
   }
 
   get className() { return [...this.classes].join(' '); }

@@ -47,10 +47,19 @@ export function replyPart(reply, env) {
     mouseenter: stamp,
   } }, el('span', { class: 'strip', 'aria-hidden': 'true', text: env.strip }), el('span', { class: 'gslot', 'aria-hidden': 'true' }), words.node, time, picture(CHEVRON));
   const leave = el('span');
-  const open = el('div', { class: 'lk' }, el('button', { type: 'button', on: { click: () => {
-    host.open(reply.id);
-    env.store.set((state) => leaveFor(state, reply.id));
-  } } }, leave, picture(OUT)));
+  let going = false;
+  // The row shuts once the window says the conversation is on its way. Where it could not open it (false) the
+  // reply stays open, to be read on and tried again: a reply the window hands no longer would be gone with its row.
+  const go = async () => {
+    if (going) return;
+    going = true;
+    try {
+      if ((await host.open(reply.id)) !== false) env.store.set((state) => leaveFor(state, reply.id));
+    } finally {
+      going = false;
+    }
+  };
+  const open = el('div', { class: 'lk' }, el('button', { type: 'button', on: { click: go } }, leave, picture(OUT)));
   const inner = el('div', { class: 'dr-in' });
   const node = el('div', { class: 'item' }, row, el('div', { class: 'dr fold-y' }, inner));
   let drawn = null;
