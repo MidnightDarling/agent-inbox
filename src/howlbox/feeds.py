@@ -35,6 +35,28 @@ class Note:
     at:float
     unread:bool=False
 
+# What a reader that keeps its records in parts says of a part it looked at. The store remembers every part it was
+# told of and changes only those a look names: a part a look did not get to keeps what it had.
+
+@dataclass(frozen=True)
+class Missed:
+    """This part could not be read from `since` on. The store keeps that moment and hands it back, so the part is
+    read again from there once it can be, however long that takes and across restarts, while the others go on."""
+    part:str
+    since:float
+
+@dataclass(frozen=True)
+class Read:
+    """This part was read. It is known from now on, so that it is missed, not forgotten, if it is ever not there."""
+    part:str
+
+@dataclass(frozen=True)
+class Gone:
+    """This part is no longer to be kept: the store forgets it."""
+    part:str
+
+PARTS = (Missed, Read, Gone)
+
 def gpt(since):
     with db(CODEX/'thread_history_1.sqlite') as h, db(CODEX/'state_5.sqlite') as s:
         recent = h.execute("""select thread_id,turn_id,final_agent_item_id,completed_at
@@ -128,6 +150,8 @@ class Store:
         self.c.execute("""create table if not exists notes
             (app integer,k text primary key,target text,title text,body text,at real,unread integer)""")
         self.c.execute("create table if not exists sync(app integer primary key, last real, born real)")
+        # The parts of a reader that reads in parts: each one known, and where it has to start again if it was missed.
+        self.c.execute("create table if not exists parts(app integer, part text, since real, primary key(app, part))")
     def items(self,app):
         return [Note(*r) for r in self.c.execute("select * from notes where app=? order by at desc,rowid desc",(app,))]
     def read(self,app,key=None):
@@ -138,7 +162,11 @@ class Store:
         row=self.c.execute("select last,born from sync where app=?",(app,)).fetchone()
         born=row[1] if row else start
         since=row[0]-120 if row else start-86400*7
-        entries=sorted(reader(since),key=lambda n:n.at,reverse=True)
+        # A reader that reads in parts is told the parts it has read before, and where each one it missed starts again.
+        held=dict(self.c.execute("select part,since from parts where app=?",(app,))) if getattr(reader,'parts',False) else None
+        found=list(reader(since) if held is None else reader(since,held))
+        marks=[n for n in found if isinstance(n,PARTS)]
+        entries=sorted((n for n in found if not isinstance(n,PARTS)),key=lambda n:n.at,reverse=True)
         if not row:
             entries=[n for n in entries if n.at>=born]+[n for n in entries if n.at<born][:3]
         changed=False
@@ -152,4 +180,10 @@ class Store:
                     (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-120))
             if not row or now-row[0]>45 or changed:
                 self.c.execute("insert or replace into sync values(?,?,?)",(app,now,born))
+            if held is not None:
+                for mark in marks:
+                    if isinstance(mark,Gone):
+                        self.c.execute("delete from parts where app=? and part=?",(app,mark.part))
+                    else:
+                        self.c.execute("insert or replace into parts values(?,?,?)",(app,mark.part,getattr(mark,'since',None)))
         return changed

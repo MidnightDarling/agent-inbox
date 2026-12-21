@@ -5,21 +5,26 @@ import { el, say } from '../dom.js';
 import { figure } from '../figures.js';
 
 function who(agent) {
+  // An agent whose face is beside the title needs no initial of its own; where it goes through a route, that is named.
   return el('span', { class: 'who' },
-    el('span', { class: 'av', 'aria-hidden': 'true', text: agent.name.slice(0, 1).toUpperCase() }),
+    agent.face ? null : el('span', { class: 'av', 'aria-hidden': 'true', text: agent.name.slice(0, 1).toUpperCase() }),
     el('span', { class: 'ag', text: agent.name }),
-    el('span', { class: agent.inverse ? 'tag inv' : 'tag', text: agent.route }));
+    agent.route ? el('span', { class: agent.inverse ? 'tag inv' : 'tag', text: agent.route }) : null);
 }
 
-/** The figure in the line's slot. It is made again only when what it draws has changed: the app, or the look of the bot that spoke. */
+/**
+ * The figure in the line's slot. It is made again only when what it draws has changed: the app, the
+ * look of the bot that spoke, or the face of the agent. A picture is compared as it is, never copied.
+ */
 function facePart(slot) {
   let face = null;
   let drawn = null;
   const update = (next) => {
     const bot = next.bot ?? null;
-    const shape = JSON.stringify([next.app, bot?.id, bot?.shape, bot?.color]);
-    if (shape !== drawn) {
-      face = figure(next.app, bot);
+    const agentFace = next.agent?.face ?? null;
+    const shape = [next.app, bot?.id, bot?.shape, bot?.color, agentFace?.color, agentFace?.picture];
+    if (!drawn || shape.some((part, at) => part !== drawn[at])) {
+      face = figure(next.app, bot, agentFace);
       slot.replaceChildren(face.node);
       drawn = shape;
     }
@@ -35,7 +40,7 @@ function facePart(slot) {
 function agentPart(text, line) {
   let named = null;
   const update = (agent) => {
-    const shape = JSON.stringify(agent);
+    const shape = JSON.stringify(agent && [agent.name, agent.route, agent.inverse, Boolean(agent.face)]);
     if (shape === named) return;
     named = shape;
     text.querySelector('.who')?.remove();

@@ -1,9 +1,20 @@
 """Records in the shapes the page draws: a reply, a Grok bot's look, an app's usage."""
+from desktop_feeds import hermes_profile
 import usage
 from panel_prefs import IDS
 from questions import PREFIX as QUESTION
 
 GROK = IDS.index("grok")
+HERMES = IDS.index("hermes")
+
+
+def hermes_agent(note):
+    """The agent of Hermes that said a reply, by its profile's name, or None for the default agent.
+
+    Its face is handed over beside the replies, once for every reply of that agent, under the same name.
+    """
+    profile = hermes_profile(note.target or "") if note.app == HERMES else None
+    return {"name": profile, "face": profile} if profile else None
 
 
 def bot_looks(rows):
@@ -29,7 +40,7 @@ def reply(note, bots=None):
     bot = (bots or {}).get(note.target, {"id": note.target}) if note.app == GROK else None
     return {"id": note.key, "app": IDS[note.app], "thread": note.target or None,
             "title": note.title, "body": note.body, "full": note.body, "steps": [],
-            "at": note.at, "unread": bool(note.unread), "agent": None, "bot": bot,
+            "at": note.at, "unread": bool(note.unread), "agent": hermes_agent(note), "bot": bot,
             # A question is not a finished reply: the agent is waiting for the user to choose.
             "question": note.key.startswith(QUESTION)}
 

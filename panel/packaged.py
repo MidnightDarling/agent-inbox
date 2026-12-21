@@ -121,7 +121,7 @@ def history(folder, aside):
 def shown(folder):
     """What the panel would show from the history and settings in `folder`, as figures and a fingerprint.
 
-    No app's records are read for it: usage and Grok's bots are left out. The folder is not opened as the panel
+    No app's records are read for it: usage, Grok's bots and the faces of Hermes's agents are left out. The folder is not opened as the panel
     opens it, which would make a history where there is none: the panel's own files are copied aside and looked
     at there, so that nothing in the folder can change.
     """
@@ -133,7 +133,7 @@ def shown(folder):
         for name in (panel_keeping.OWN, panel_keeping.OLD):
             if there(Path(folder) / name):
                 shutil.copyfile(Path(folder) / name, Path(aside) / name)
-        snapshot = service.Service(aside, figures={}, roster=tuple, asking={}).snapshot()
+        snapshot = service.Service(aside, figures={}, roster=tuple, asking={}, faces=lambda names: {}).snapshot()
     replies, unread = {}, {}
     for reply in snapshot["replies"]:
         replies[reply["app"]] = replies.get(reply["app"], 0) + 1

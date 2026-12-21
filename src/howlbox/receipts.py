@@ -6,7 +6,7 @@ import sqlite3
 import time
 
 from feeds import AG, CODEX, DESKTOP, HOME, UUID, db
-from desktop_feeds import HERMES_DB, K_DB, KIMI
+from desktop_feeds import K_DB, KIMI, hermes_profiles, hermes_record
 import grok
 from system import claude_foreground
 
@@ -97,11 +97,26 @@ def claude(groups):
 
 
 def hermes(groups):
-    with db(HERMES_DB) as c:
-        for target, notes in groups.items():
-            row = c.execute("SELECT last_read_at FROM sessions WHERE id=?", (target,)).fetchone()
+    """Each agent's conversations are marked read by that agent's own record.
+
+    A record that cannot say what was read is left for the next look, and the others still can: nothing is
+    marked read on its account.
+    """
+    places = defaultdict(dict)
+    profiles = hermes_profiles()
+    for target, notes in groups.items():
+        place = hermes_record(target, profiles)
+        if place:
+            places[place[0]][place[1]] = notes
+    for path, sessions in places.items():
+        try:
+            with db(path) as c:
+                seen = [(sid, c.execute("SELECT last_read_at FROM sessions WHERE id=?", (sid,)).fetchone()) for sid in sessions]
+        except sqlite3.Error:
+            continue
+        for sid, row in seen:
             if row and isinstance(row[0], (float, int)) and 0 < row[0] <= time.time()+1:
-                yield from (key for key, at in notes if at <= row[0])
+                yield from (key for key, at in sessions[sid] if at <= row[0])
 
 
 class Receipts:

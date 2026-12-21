@@ -374,6 +374,55 @@ class Bots(Folder):
         self.assertEqual([reply["bot"] for reply in replies], [None])
 
 
+class Agents(Folder):
+    """Hermes keeps several agents. A reply says which one spoke, and the page is given each one's face once."""
+
+    FACES = {"scout": {"color": "#7a3ec8", "picture": "data:image/png;base64,AA=="}}
+
+    def hermes(self, asked):
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["Hermes"]}), "utf8")
+        return service.Service(self.folder, figures={}, roster=list, asking={},
+                               faces=lambda names: asked.append(set(names)) or {n: self.FACES[n] for n in names if n in self.FACES})
+
+    def target(self, key, target):
+        store = service.feeds.Store(self.folder / "inbox.sqlite")
+        with store.c:
+            store.c.execute("update notes set target=? where k=?", (target, key))
+        store.c.close()
+
+    def test_a_reply_says_which_agent_spoke_and_the_face_comes_once(self):
+        now = time.time()
+        for key, target, at in (("h:scout:s1:1", "scout/s1", now), ("h:scout:s1:2", "scout/s1", now - 1),
+                                ("h:muse:s2:3", "muse/s2", now - 2), ("h:s3:4", "s3", now - 3)):
+            self.note(5, key, at)
+            self.target(key, target)
+        asked = []
+        snapshot = self.hermes(asked).snapshot()
+        self.assertEqual([reply["agent"] for reply in snapshot["replies"]],
+                         [{"name": "scout", "face": "scout"}, {"name": "scout", "face": "scout"},
+                          {"name": "muse", "face": "muse"}, None])
+        self.assertEqual(asked, [{"scout", "muse"}])
+        self.assertEqual(snapshot["faces"], self.FACES)
+
+    def test_without_another_agent_no_face_is_looked_for(self):
+        self.note(5, "h:s3:4", time.time())
+        asked = []
+        self.assertEqual(self.hermes(asked).snapshot()["faces"], {})
+        self.assertEqual(asked, [])
+
+    def test_faces_that_cannot_be_read_leave_the_replies_and_their_names(self):
+        def broken(names):
+            raise OSError("gone")
+        self.note(5, "h:scout:s1:1", time.time())
+        self.target("h:scout:s1:1", "scout/s1")
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["Hermes"]}), "utf8")
+        subject = service.Service(self.folder, figures={}, roster=list, asking={}, faces=broken)
+        with self.assertLogs(level="WARNING"):
+            snapshot = subject.snapshot()
+        self.assertEqual([reply["agent"]["name"] for reply in snapshot["replies"]], ["scout"])
+        self.assertEqual(snapshot["faces"], {})
+
+
 class Order(unittest.TestCase):
     def test_every_per_app_list_has_one_entry_per_app_in_the_same_order(self):
         sources = service.readers()
@@ -582,6 +631,8 @@ class Links(unittest.TestCase):
         self.assertEqual(service.address(Note(0, "g:x", uuid, "", "", 0)), "codex://threads/" + uuid)
         self.assertEqual(service.address(Note(2, "c:x", "local_" + uuid, "", "", 0)), "claude://claude.ai/epitaxy/local_" + uuid)
         self.assertEqual(service.address(Note(5, "h:x", "session_1", "", "", 0)), "hermes://open/session_1")
+        # Whether Hermes's link can open another agent's conversation is not known, so Hermes is only brought forward.
+        self.assertIsNone(service.address(Note(5, "h:scout:session_1:1", "scout/session_1", "", "", 0)))
         self.assertIsNone(service.address(Note(0, "g:x", "../../etc", "", "", 0)))
         self.assertIsNone(service.address(Note(2, "c:x", uuid, "", "", 0)))
         self.assertIsNone(service.address(Note(1, "a:x", uuid, "", "", 0)))

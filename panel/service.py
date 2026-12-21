@@ -31,12 +31,14 @@ from receipts import Receipts  # noqa: E402
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
+from panel_hermes import Faces  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
 from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
 GROK = IDS.index("grok")
+HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
 # How many replies of one app are handed to the page.
@@ -73,10 +75,10 @@ class Service(Kept):
 
     `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
     computer, `asking` an app to what asks its vendor for it, `tools` such an app to what finds the vendor's
-    tool, and `roster` reads Grok's bots.
+    tool, `roster` reads Grok's bots, and `faces` finds the faces of Hermes's agents by their names.
     """
 
-    def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None):
+    def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None, faces=None):
         folder = Path(folder) if folder else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
         super().__init__(folder)
@@ -88,6 +90,7 @@ class Service(Kept):
         self._figures = FIGURES if figures is None else figures
         self._roster = roster
         self._looks = {}
+        self._faces = Faces() if faces is None else faces
         self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
@@ -110,6 +113,9 @@ class Service(Kept):
                     for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
+        # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.
+        named = {item["agent"]["face"] for item in replies if item["agent"]}
+        faces = (self._attempt(HERMES, "faces", lambda: self._faces(named)) or {}) if named else {}
         may = _on(_allowed(prefs))
         entries = {IDS[app]: usage_entry(windows) for app, windows in self._usages(connected).items() if windows}
         # An app that could ask its vendor, and has not been allowed to, is offered the switch that allows it.
@@ -119,6 +125,7 @@ class Service(Kept):
             "version": alerts.VERSION,
             "apps": [{"id": name, "name": feeds.NAMES[IDS.index(name)]} for name in SHOWN],
             "replies": replies,
+            "faces": faces,
             "usage": entries,
             # Figures an app leaves on this computer need no further permission than connecting it.
             "usageAllowed": {IDS[app]: True for app in [*self._figures, *may]},
