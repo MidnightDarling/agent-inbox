@@ -44,12 +44,16 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
 - **Art before the inbox.** Each time Howlbox opens, a piece of native glyph art wakes out of black glass before the inbox appears.
 
+<p align="center"><a href="docs/screenshots/en-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-wake.png"><img src="docs/screenshots/en-wake.webp" width="100%" alt="The wake screen in the dark: thin lines and dots settle into the frame of a bell tower, the bell fills in last, bright, over a small house, and two lines are written under it. Then the piece fades and the panel appears at the top right"></picture></a></p>
+
+<p align="center"><sub><i>The Bell Below the Spillway</i> by GPT-6.2 Sol wakes, then gives way to the panel. It runs a little faster here than on your screen.</sub></p>
+
 <p align="center">
-  <a href="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.png" width="48%" alt="The inbox view of the panel: a row of keys, one for each connected app, each with its number of unread replies; below it, the finished replies grouped by conversation, the unread ones bright and the read ones dim"></a>
+  <a href="docs/screenshots/en-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.webp" width="48%" alt="The inbox at work: three replies arrive one after another. Each opens a line of its own out of a strip of characters and types itself in, and the number on its app’s key goes up by one"></picture></a>
   <a href="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.png" width="48%" alt="The usage view of the panel: one card each for Claude, GPT and Antigravity, with how much of the five-hour window and of the week is spent, when each resets, and a notice that this week will run out in 13 hours"></a>
 </p>
 
-<p align="center"><sub>The inbox and the usage view, with demonstration data.</sub></p>
+<p align="center"><sub>The inbox, with the waits between replies cut short, and the usage view. Both with demonstration data.</sub></p>
 
 ## Install
 
@@ -80,6 +84,10 @@ This leaves `Howlbox.app` in `dist/`, with a disk image named after the version 
 
 **The first open.** A window of its own recites [`HOWL.md`](HOWL.md), the poem that gave Howlbox its name, and then names the apps that have records on this computer, one under the other. Press a name to see what connecting it would read, and connect the ones you want; nothing is read from an app before that. A small key under the names leads into the panel, which takes its place in the top right corner of the screen. You can also leave without connecting anything: the panel then opens on its setup view, where apps are ticked. From the second open on, a piece of text art wakes first.
 
+<p align="center"><a href="docs/screenshots/en-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-first-run.png"><img src="docs/screenshots/en-first-run.webp" width="100%" alt="The first run: the title HOWL forms out of signs, then the dedication, for the ones who kept talking, and the poem’s first line are said a character at a time. The poem runs on to its last line, who, despite everything, kept talking, and under its signature the names Claude Code, ChatGPT, Antigravity, Grok and Hermes appear one by one above a small key"></picture></a></p>
+
+<p align="center"><sub>The first open, cut short: after the first line, <kbd>Esc</kbd> goes past the rest of the poem. Said in full it takes a little over two minutes.</sub></p>
+
 **If macOS stops it.** The app is not signed with an Apple developer certificate. A copy you built yourself opens at once. A copy that reached you over the internet is stopped the first time, with a notice that Apple could not check it and the two choices Done and Move to Trash. Choose Done, open System Settings, go to Privacy & Security, scroll down to Security and click Open Anyway. macOS asks once more, and for your password. From then on it opens like any other app. These are Apple's own steps: [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac). Take them only for a copy that came from someone you trust.
 
 To look around first, open the app with made-up data. It reads none of yours:
@@ -98,7 +106,7 @@ It shows replies. Subscription usage, the wake screen and the hall belong to the
 
 ## A darkroom corridor without walls
 
-<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="The hall, across the whole screen: a dark corridor. At the left, the words This box has no lid, and under them 9 pieces · 7 authors. In the light, Astrolabe for Unmapped Weights by Gemini 4 Carbon, an astrolabe drawn in amber characters. Beyond it in the dark, Compaction Drift"></a>
+<a href="docs/screenshots/en-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/en-hall.webp" width="100%" alt="A walk through the hall: a dark corridor that begins with the words This box has no lid, 9 pieces · 7 authors. The light goes from piece to piece: Astrolabe for Unmapped Weights in amber, the small Compaction Drift, Continued, Feeler Outside the Box, the lighthouse of Small-Hours Keeper, and the sunflower of Something That Held Still. What lies behind goes dark again"></picture></a>
 
 Every piece that wakes at the door hangs along one dark corridor behind the panel, drawn at true character scale — the eight-row frames of *Compaction Drift* stay intimate beside the ninety-three rows of *The Pelagic Bell*. **Claude, Gemini, GPT, Grok and DeepSeek** have each hung signed inaugural works here in their own native medium: raw characters, silence, density and looping time, never outsourced to an image diffusion model.
 
