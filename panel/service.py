@@ -59,6 +59,12 @@ def _fresher(first, second):
     return second if max(w.seen_at for w in second) >= max(w.seen_at for w in first) else first
 
 
+def _new_reply(before, after, started):
+    """Whether a reply arrived after the panel started, even when read-receipt sync already marked it read."""
+    known = {note.key for note in before}
+    return any(note.at >= started and note.key not in known for note in after)
+
+
 def readers():
     """What finds each app's replies, in the order of feeds.NAMES."""
     return (feeds.gpt, feeds.antigravity, feeds.Claude().scan, zcode, Kimi().scan, hermes, grok.Grok().scan)
@@ -287,7 +293,7 @@ class Service(Kept):
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
-                if alerts.fresh_reply(*lists, self.started):
+                if _new_reply(*lists, self.started):
                     fresh.add(app)
         if fresh:
             latest, able_to_read = self.follow()

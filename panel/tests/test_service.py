@@ -565,6 +565,23 @@ class Asking(Folder):
                 break
             time.sleep(0.01)
         self.assertEqual(len(calls), 3)
+        # Even when read-receipt sync immediately marks a newly finished reply read, usage still refreshes.
+        clock[0] = 160.0
+
+        class MarksRead:
+            def sync(self, current_store, app):
+                with current_store.c:
+                    current_store.c.execute("update notes set unread=0 where app=?", (app,))
+                return True
+
+        readers = tuple((lambda since: iter([Note(1, "a:viewed", "target", "title", "body", time.time() + 2)])) if i == 1 else (lambda since: ())
+                        for i in range(len(service.IDS)))
+        subject.scan(self.store(subject), readers, MarksRead(), None)
+        for _ in range(200):
+            if len(calls) == 4 and not subject._asking[1]._asking:
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(calls), 4)
 
 
 class AskedTest(unittest.TestCase):
