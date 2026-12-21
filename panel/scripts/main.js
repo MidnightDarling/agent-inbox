@@ -13,6 +13,7 @@ import { useOwnMarks } from './own-marks.js';
 import { mountRail } from './rail.js';
 import { createStore, withSettings } from './store.js';
 import { stringsFor } from './strings.js';
+import { mountTally } from './tally.js';
 import { mountInbox } from './views/inbox.js';
 import { mountSetup } from './views/setup.js';
 import { mountUsage } from './views/usage.js';
@@ -50,6 +51,7 @@ async function start() {
     mountFrame(document),
     mountRail(document.querySelector('.rail'), store),
     mountNav(document.getElementById('nav'), store),
+    mountTally(document.getElementById('tally'), store),
     mountInbox(inner('inbox'), store, now),
     mountUsage(inner('usage'), store, now),
     mountSetup(inner('setup'), store),
@@ -67,7 +69,7 @@ async function start() {
   }
   // Looked for once, when the panel starts. A mark of the user's own shows as soon as it is found.
   useOwnMarks(document.documentElement.style, new URL('../marks/', import.meta.url));
-  keepFitted(document.getElementById('stage'));
+  keepFitted(document.getElementById('stage'), document.getElementById('shell'));
   let entered = false;
   watchVisibility(() => {
     if (!entered) enter(document);

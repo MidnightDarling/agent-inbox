@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="styles/tokens.css">
 <link rel="stylesheet" href="styles/shell.css">
 <link rel="stylesheet" href="styles/rail.css">
+<link rel="stylesheet" href="styles/fold.css">
+<link rel="stylesheet" href="styles/tally.css">
 <link rel="stylesheet" href="styles/marks.css">
 <link rel="stylesheet" href="styles/heads.css">
 <link rel="stylesheet" href="styles/nav.css">
@@ -35,11 +37,14 @@
     </svg></button>
     <main class="shell" id="shell">
       <header class="rail pywebview-drag-region">
-        <div class="name">
-          <span class="wm">AGENT <span class="drum" role="group"><span aria-hidden="true" class="dsize">INBOX</span><span class="dwin"><span class="dstrip"></span></span></span></span>
-          <span aria-hidden="true" class="caret"></span>
+        <div class="lead pywebview-drag-region">
+          <div class="name">
+            <span class="wm">AGENT <span class="drum" role="group"><span aria-hidden="true" class="dsize">INBOX</span><span class="dwin"><span class="dstrip"></span></span></span></span>
+            <span aria-hidden="true" class="caret"></span>
+          </div>
+          <div class="tally pywebview-drag-region" id="tally" role="group"></div>
         </div>
-        <div class="lights" role="group"></div>
+        <div class="lights pywebview-drag-region" role="group"></div>
       </header>
       <div class="fold-y" id="nav-wrap">
         <div><nav class="nav" id="nav"></nav></div>

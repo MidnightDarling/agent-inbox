@@ -12,6 +12,8 @@ import { page } from './standin.js';
 
 function header(t, view) {
   globalThis.document = page();
+  // The window keys listen on the page for a press beside them; nothing here presses there.
+  document.addEventListener = () => {};
   t.after(() => { delete globalThis.document; });
   const marks = el('span', { class: 'caret' });
   const drum = el('span', { class: 'drum' }, el('span', { class: 'dstrip' }));

@@ -1,9 +1,9 @@
 // The header is the control rail. The second word of the name is a drum that rolls between
-// the views; the window controls are three small lights that grow into keys under the pointer.
+// the views; the window keys beside it are in keys.js.
 
-import { el, flag, mark, picture, replay, say } from './dom.js';
+import { el, mark, replay } from './dom.js';
 import { hintDrum } from './drum-hint.js';
-import { host } from './host.js';
+import { mountKeys } from './keys.js';
 import { drumSlot } from './model/inbox.js';
 import { withUi } from './store.js';
 
@@ -15,13 +15,6 @@ const LINES = { '-1': 'above', 0: 'here', 1: 'below' };
 const WHEEL_REST = 260;
 /** Wheel movement smaller than this, in px, is taken for a tremble. */
 const WHEEL_MIN = 4;
-
-const stroke = 'fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"';
-const SIGNS = {
-  pin: `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 15 15"><path d="M5 1.8h5M5.8 1.8v4.6L3.6 9h7.8L9.2 6.4V1.8M7.5 9v4.4" ${stroke}/></svg>`,
-  compact: `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 15 15"><path d="M2 5.2h11M2 9.8h11" ${stroke}/></svg>`,
-  putAway: `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 15 15"><path d="M4.2 4.2l6.6 6.6M10.8 4.2l-6.6 6.6" ${stroke}/></svg>`,
-};
 
 /** Show the view `steps` places further round the drum. */
 const turn = (store, steps) => store.set((state) => {
@@ -68,38 +61,6 @@ function mountDrum(drum, store) {
   };
 }
 
-function light(sign, act) {
-  const key = el('button', { type: 'button', class: 'light', on: { click: act } }, picture(SIGNS[sign]));
-  const tip = el('span', { class: 'tt below' });
-  return { node: el('span', { class: 'tip' }, key, tip), key, tip };
-}
-
-function mountLights(lights, store) {
-  const pin = light('pin', async () => {
-    const wanted = !store.get().ui.pinned;
-    store.set((state) => withUi(state, { pinned: wanted }));
-    // If the window could not do it, the light goes back to what is true.
-    if ((await host.pin(wanted)) === false) store.set((state) => withUi(state, { pinned: !wanted }));
-  });
-  const compact = light('compact', () => store.set((state) => withUi(state, { compact: !state.ui.compact, openTone: null })));
-  const away = light('putAway', () => host.putAway());
-  lights.append(pin.node, compact.node, away.node);
-  return (state, text) => {
-    const { pinned, compact: small } = state.ui;
-    mark(lights, 'aria-label', text.windowKeys);
-    pin.key.classList.toggle('on', pinned);
-    mark(pin.key, 'aria-label', text.pin);
-    flag(pin.key, 'aria-pressed', pinned);
-    say(pin.tip, pinned ? text.pinOnTip : text.pinOffTip);
-    compact.key.classList.toggle('on', small);
-    mark(compact.key, 'aria-label', text.compact);
-    flag(compact.key, 'aria-pressed', small);
-    say(compact.tip, small ? text.expandTip : text.compactTip);
-    mark(away.key, 'aria-label', text.putAway);
-    say(away.tip, text.putAwayTip);
-  };
-}
-
 /**
  * The cursor after the name is cut into one mark per view: the lit one says which view is showing, and a press on
  * one goes to its view. The words on the drum say the same to a screen reader and the keyboard, so the marks leave
@@ -119,8 +80,9 @@ function hintOnArrival(panel, drum) {
 
 /** Bring the header to life. Returns the function that redraws it for a state. */
 export function mountRail(header, store) {
-  hintOnArrival(header.closest('.shell'), header.querySelector('.drum'));
+  const panel = header.closest('.shell');
+  hintOnArrival(panel, header.querySelector('.drum'));
   const parts = [mountDrum(header.querySelector('.drum'), store), mountCursor(header.querySelector('.caret'), store),
-    mountLights(header.querySelector('.lights'), store)];
+    mountKeys(header.querySelector('.lights'), store, panel)];
   return (state, text) => parts.forEach((update) => update(state, text));
 }

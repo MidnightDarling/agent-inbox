@@ -20,6 +20,7 @@ import threading
 
 import panel_closing
 import panel_dock
+import panel_frame
 import panel_gallery
 import panel_hall
 import panel_wake
@@ -37,8 +38,11 @@ MARGIN = 40
 WIDTH = PANEL_WIDTH + 2 * MARGIN
 # Distance of the panel from the top right corner of the screen, in points.
 INSET = 24
-# The compact panel is only its header and the app bar.
-LOWEST = 2 * MARGIN + 52
+# The compact panel is one row, as high as `.shell.small .rail` in styles/fold.css, and never shorter than `.shell.small` there.
+# It lies close under the window's top edge (`.stage:has(.shell.small)` there), with the usual room below it.
+FOLDED_TOP = 6
+LOWEST = FOLDED_TOP + 44 + MARGIN
+NARROWEST = 2 * MARGIN + 104
 OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich"}
 DATA = "--data="
 # The language the made-up data is to speak. With the real records the saved setting stands.
@@ -73,6 +77,54 @@ def window_height(asked, tallest):
     return max(LOWEST, min(int(tallest), round(asked)))
 
 
+def window_width(asked, platform):
+    """The width to give the window for a width the page asked for, in points.
+
+    A panel folded into its row is shorter than the full panel, and its window is cropped to it: the see-through
+    rest of a wider window would lie over whatever is beside the row and take its clicks. No width asked for is
+    the full width. So is every width anywhere but on macOS for now: cropping has not been tried on Windows, where
+    a window that changes its width may flicker or come forward.
+    """
+    if asked is None or platform != "darwin":
+        return WIDTH
+    if isinstance(asked, bool) or not isinstance(asked, (int, float)) or not math.isfinite(asked):
+        raise ValueError(f"not a width: {asked!r}")
+    return max(NARROWEST, min(WIDTH, round(asked)))
+
+
+def panel_width(asked):
+    """The width of the panel itself for a width the page says it has, in points; the full panel's where it says none."""
+    if asked is None:
+        return PANEL_WIDTH
+    if isinstance(asked, bool) or not isinstance(asked, (int, float)) or not math.isfinite(asked):
+        raise ValueError(f"not a width: {asked!r}")
+    return max(NARROWEST - 2 * MARGIN, min(PANEL_WIDTH, round(asked)))
+
+
+def right_edge(home, panel, screens, level=None):
+    """Where the window's right edge belongs, in points across all screens, for a panel `panel` wide.
+
+    `home` is where that edge is when nothing stands in the way. The panel hangs from the window's right end, with
+    the margin beside it, and grows to its left. Where the screen it is on has no room for that, the panel is kept
+    on the screen and grows to its right instead: its left edge stops at the screen's. Shrinking again it comes home.
+
+    The screen it is on is the one its right end is on. Screens that lie one above the other share their place from
+    left to right: `level`, a height in the window's top row counted as the screens count theirs, tells them apart.
+    """
+    end = home - MARGIN
+    across = [screen for screen in screens if screen.x <= end - 1 < screen.x + screen.width]
+    around = [screen for screen in across if level is not None and screen.y <= level < screen.y + screen.height]
+    on = next(iter(around or across), None)
+    return home if on is None else max(home, on.x + panel + MARGIN)
+
+
+def screens():
+    """The screens, as the window library knows them."""
+    import webview
+
+    return webview.screens
+
+
 def data_folder(arguments):
     """The folder named by `--data=`, for trying the panel without touching the real history, or None."""
     named = [argument[len(DATA):] for argument in arguments if argument.startswith(DATA)]
@@ -93,24 +145,100 @@ class Bridge:
         # While the panel has stepped aside for the hall, the height its page asks for waits here.
         self._aside = False
         self._asked = None
+        # The size the page last got for the window: asking for it again changes nothing, and is not passed on.
+        self._size = None
+        # Where the window's right edge belongs, and where it was last put to keep the panel on its screen.
+        self._home = None
         self._turn = threading.Lock()
 
     def _attach(self, window, tallest):
         self._window = window
         self._tallest = tallest
 
-    def fit(self, height):
-        """Make the window as tall as the panel has become. Answers False until the window is in place."""
+    def fit(self, height, width=None, panel=None):
+        """Make the window as tall as the panel has become and as wide as it needs.
+
+        `panel` is how wide the panel itself is: a panel with no room to grow to its left is kept on its screen.
+        Answers False until the window is in place, and while the pointer's button is down and the window's left edge
+        would have to move: then only the height is given, and the page asks again.
+        """
         if self._window is None:
             return False
-        height = window_height(height, self._tallest)
+        size = window_width(width, sys.platform), window_height(height, self._tallest), panel_width(panel)
         with self._turn:
             if self._aside:
                 # On Windows a new size would also bring the panel back on screen.
-                self._asked = height
-            else:
-                self._window.resize(WIDTH, height)
+                self._asked = size
+                return True
+            if size == self._size:
+                return True
+        # Not under the lock: on macOS this waits for the thread that draws the windows.
+        return self._resize(size)
+
+    def _resize(self, size, hidden=False):
+        """Give the window the size the page asked for. Answers whether it was given whole."""
+        if sys.platform != "darwin":
+            self._window.resize(*size[:2])
+            self._size = size
+            self._keep(size[2])
+            return True
+        given = panel_frame.on_gui(lambda: self._stand(size, hidden)) is True
+        # Not given whole, the window may have the new height with the old width, or be given the size yet: it is
+        # not known to have any size, and the next one asked for is passed on, whichever it is.
+        self._size = size if given else None
+        return given
+
+    def _belongs(self, right, panel, level, slack=0):
+        """Where the window's right edge belongs when nothing stands in the way, and where it is to be now."""
+        # The edge was put somewhere else than it belongs, and is still there, give or take `slack`: it belongs where
+        # it did. Anywhere else, the user has dragged the window, and where it is now is where it belongs.
+        home = self._home[0] if self._home and abs(self._home[1] - right) <= slack else right
+        return home, right_edge(home, panel, screens(), level)
+
+    def _keep(self, panel):
+        """Elsewhere than on macOS: move the window so that a panel `panel` wide is on its screen.
+
+        There the window keeps its whole width and the panel hangs from its right end inside it: a row dragged to the
+        left of the screen has most of its window off the screen, and would open there. The move takes no keyboard and
+        brings no window forward (`panel_windows.py`). A window that is being dragged goes on by the pointer: with
+        every move of it the window library sets its place anew from where the pointer is.
+        """
+        window = self._window
+        # A window that was never shown is where it was first put, and asking for its place would wait until it is shown.
+        if not window.events.shown.is_set():
+            return
+        right = window.x + WIDTH
+        # On a scaled screen a place is set in whole pixels and read in points: it may come back a point off.
+        home, wanted = self._belongs(right, panel, window.y, slack=1)
+        self._home = (home, wanted)
+        if abs(wanted - right) > 1:
+            window.move(wanted - WIDTH, window.y)
+
+    def _stand(self, size, hidden=False):
+        """On the thread that draws the windows: the size, and the place that keeps the panel on its screen, in one step.
+
+        The pointer's button is looked at here, between reading where the window stands and saying where it is to
+        stand, so that no press can come between the look and the change. While it is down, a window that would have
+        to move its left edge gets only its new height, and the answer is False. A `hidden` window is held by no
+        pointer, and gets its size whatever the button does.
+        """
+        width, height, panel = size
+        native = self._window.native
+        left, has = panel_frame.edges(native)
+        right = left + has
+        home, wanted = self._belongs(right, panel, panel_frame.top(native) - 1)
+        if (width != has or wanted != right) and not hidden and panel_frame.pressed():
+            panel_frame.put(native, left, has, height)
+            return False
+        self._home = (home, wanted)
+        panel_frame.put(native, wanted - width, width, height)
         return True
+
+    def _place(self, size):
+        """Give the window a size the page did not ask for, and know that it has it."""
+        self._window.resize(*size)
+        self._size = (*size, None)
+        self._home = None
 
     def _step_aside(self):
         with self._turn:
@@ -119,10 +247,11 @@ class Bridge:
 
     def _come_back(self):
         with self._turn:
-            if self._asked is not None:
-                self._window.resize(WIDTH, self._asked)
-            self._aside, self._asked = False, None
-            self._window.show()
+            asked, self._aside, self._asked = self._asked, False, None
+        if asked is not None:
+            # The page was told yes when it asked, and will not ask again: this must not wait for the pointer's button.
+            self._resize(asked, hidden=True)
+        self._window.show()
 
     def pin(self, on):
         """Keep the window above the others, or let them cover it."""
@@ -139,6 +268,10 @@ class Bridge:
     def read(self, key):
         """Mark one reply read."""
         return self._service.read(key) if self._service else None
+
+    def reading(self, key):
+        """Say which reply is open on the page, or None: the way to its conversation is kept for as long as it is."""
+        return self._service.reading(key) if self._service else None
 
     def open(self, key):
         """Open a reply's conversation in its own app."""
@@ -180,7 +313,8 @@ def place(window, bridge, screen, left, show=True):
     room = screen.height - INSET
     window.evaluate_js(ROOM % room)
     bridge._attach(window, room)
-    window.resize(WIDTH, window_height(window.evaluate_js(MEASURE), room))
+    # Told to the bridge: a page that then asks for the size it had before must get it, not be taken to have it.
+    bridge._place((WIDTH, window_height(window.evaluate_js(MEASURE), room)))
     window.move(INSET - MARGIN if left else screen.width - WIDTH - INSET + MARGIN, INSET)
     if show:
         window.show()

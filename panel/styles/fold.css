@@ -1,0 +1,250 @@
+/* The panel folded into its compact row: one slim line, only as long as what it holds, hanging
+   from its right end. The name gives way to the row (tally.css), the app bar folds up into it, and
+   the window keys stay. This sheet is the panel's alone: the first run and the hall share the
+   other sheets, and must not take these measures. */
+
+/* The dock keeps the full panel's width, so that the folded panel hangs from its right end. */
+.dock {
+  width: 392px;
+}
+
+/* --inout is the curve of a part that slides: it starts slowly, as if held, and lets go. */
+.shell {
+  --inout: cubic-bezier(.65, 0, .35, 1);
+  margin-left: auto;
+}
+
+/* The room above the panel is Clawd's, and the folded panel has no Clawd: there the panel lies
+   close under the window's top edge. The system keeps a window's top edge under the menu bar, so
+   with the room left above it the folded panel could not be dragged up to the top of the screen.
+   app.py calls this distance FOLDED_TOP. */
+.stage {
+  transition: padding-top .45s var(--out);
+}
+
+.stage:has(.shell.small) {
+  padding-top: 6px;
+  transition: padding-top .52s cubic-bezier(.65, 0, .35, 1);
+}
+
+/* A window cropped to the folded panel is narrower than the stage: the stage keeps to its right. */
+html[data-host='window'] body {
+  display: flex;
+  justify-content: flex-end;
+}
+
+html[data-host='window'] .stage {
+  flex: none;
+}
+
+.lead {
+  position: relative;
+  display: grid;
+  align-items: center;
+  align-self: stretch;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lead > * {
+  grid-area: 1 / 1;
+}
+
+.lead > .name {
+  justify-self: start;
+  transition: opacity .3s ease .14s, transform .5s var(--out) .1s;
+}
+
+/* The header is itself a drum of two lines: the name rolls up and out, the row rolls in from
+   below, where the app bar was. The name is taken out of the line, so that it asks for no room. */
+.shell.tells .name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  height: max-content;
+  margin: auto 0;
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+  transition: opacity .18s ease, transform .4s var(--out);
+}
+
+.rail {
+  transition: height .45s var(--out), box-shadow .3s ease;
+}
+
+/* Folding takes its time and starts slowly; opening answers at once, as before. */
+.shell.small .rail {
+  transition: height .52s var(--inout), box-shadow .3s ease;
+}
+
+.shell.small > .fold-y {
+  transition: grid-template-rows .52s var(--inout), opacity .3s ease;
+}
+
+/* Folded, the panel hugs its row, and Clawd leaves its top edge. app.py calls its shortest width
+   NARROWEST and the row's height LOWEST. */
+.shell.small {
+  width: fit-content;
+  min-width: 104px;
+  max-width: 392px;
+}
+
+/* The app bar and the views keep the full panel's width while the panel glides to another, so that
+   nothing in them is laid out anew on the way; what the panel is too narrow for is cut off at its
+   left. Folded away, they ask the panel for no width at all. */
+.shell > .fold-y {
+  overflow: hidden;
+}
+
+.shell > .fold-y > * {
+  width: 392px;
+  justify-self: end;
+}
+
+.shell.small > .fold-y {
+  width: 0;
+  min-width: 100%;
+}
+
+/* Alone, the header is a pill: the line under it would cross its round ends. */
+.shell.small .rail {
+  height: 44px;
+  border-bottom-width: 0;
+  box-shadow: none;
+}
+
+/* The room at the row's left end changes at once: the panel measures its new width in that moment. */
+.shell.tells .rail {
+  padding-left: 7px;
+}
+
+.shell.small .lead {
+  flex: 0 1 auto;
+}
+
+/* The window keys on the folded panel stay three small lights, whatever the pointer does: keys
+   that grew under it would make the row longer and push its figures from under the pointer. A
+   press on the lights turns each into its key where it stands, and the three move apart: the
+   furthest leads on the way out, the nearest on the way back, 30 ms apart, each for .52 s on a
+   curve that starts slowly and lets go. --j is a key's place among the three, from the furthest. */
+.shell.small .lights {
+  position: relative;
+}
+
+.shell.small .lights .light {
+  --wait: calc((2 - var(--j, 0)) * 30ms);
+  transition: width .52s var(--inout) var(--wait), height .52s var(--inout) var(--wait), background .3s ease var(--wait), color .2s ease, box-shadow .3s ease var(--wait), transform .12s ease;
+}
+
+.shell.small .lights.spread .light {
+  --wait: calc(var(--j, 0) * 30ms);
+}
+
+.shell.small .lights .light svg {
+  transition: opacity .2s ease var(--wait), transform .52s var(--inout) var(--wait);
+}
+
+.shell.small .lights:not(.spread) .light {
+  width: 7px;
+  height: 7px;
+  background: rgb(var(--ink-rgb) / .2);
+  box-shadow: none;
+}
+
+.shell.small .lights:not(.spread) .light.on {
+  background: var(--ink);
+}
+
+.shell.small .lights:not(.spread) .light svg {
+  opacity: 0;
+  transform: scale(.4);
+}
+
+/* What takes the press lies over the three lights and is not drawn. Under the pointer the lights
+   that are off come up a little; pressed, all three dip, and the whole row gives by a hair. */
+.gather {
+  display: none;
+  position: absolute;
+  inset: -7px -5px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+}
+
+.shell.small .lights:not(.spread) .gather {
+  display: block;
+}
+
+.gather:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: -3px;
+}
+
+.shell.small .lights:not(.spread):hover .light:not(.on) {
+  background: rgb(var(--ink-rgb) / .45);
+}
+
+.shell.small .lights:has(.gather:active) .light {
+  transform: scale(.78);
+}
+
+.dock {
+  transform-origin: calc(100% - 70px) 50%;
+  transition: transform .16s ease;
+}
+
+.dock:has(.gather:active) {
+  transform: scale(.988, .976);
+}
+
+/* The app bar leaves upward, into the row. */
+.nav {
+  transition: opacity .3s ease .08s, transform .45s var(--out);
+}
+
+.shell.small .nav {
+  opacity: 0;
+  transform: translateY(-9px) scale(.985);
+  transition: opacity .2s ease, transform .45s var(--out);
+}
+
+/* Folded into its row, the panel settles: a soft squash that swings back and dies away, as a
+   thing does that has come to rest. With its keys spread or gathered it gives the same way, less. */
+.dock.settle {
+  animation: dock-settle .82s linear .5s;
+}
+
+.dock.give {
+  animation: dock-give .7s linear .46s;
+}
+
+@keyframes dock-settle {
+  0% { transform: scale(1, 1); animation-timing-function: ease-out; }
+  12% { transform: scale(1.0075, .9875); animation-timing-function: ease-in-out; }
+  36% { transform: scale(.9972, 1.0048); animation-timing-function: ease-in-out; }
+  60% { transform: scale(1.0011, .9982); animation-timing-function: ease-in-out; }
+  84% { transform: scale(.9996, 1.0007); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes dock-give {
+  0% { transform: scale(1, 1); animation-timing-function: ease-out; }
+  14% { transform: scale(1.0045, .991); animation-timing-function: ease-in-out; }
+  42% { transform: scale(.9982, 1.0034); animation-timing-function: ease-in-out; }
+  70% { transform: scale(1.0007, .9988); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1, 1); }
+}
+
+/* The window ends just under the row, so the window keys explain themselves in a line or two. */
+.shell.small .tip > .tt.below {
+  top: calc(100% + 6px);
+  width: max-content;
+  max-width: 300px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}

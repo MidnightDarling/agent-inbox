@@ -5,7 +5,7 @@ class Node {
   constructor(tag, owner) {
     Object.assign(this, { tagName: tag, owner, parent: null, children: [], dataset: {}, textContent: '', hidden: false, disabled: false, offsetHeight: 0, clientHeight: 0 });
     const properties = new Map();
-    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), style: { properties, setProperty: (name, value) => { properties.set(name, value); } } });
+    Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), dataset: {}, style: { properties, setProperty: (name, value) => { properties.set(name, value); } } });
   }
 
   get className() { return [...this.classes].join(' '); }
@@ -16,8 +16,9 @@ class Node {
     const classes = this.classes;
     return {
       contains: (name) => classes.has(name),
-      add: (name) => { classes.add(name); },
-      remove: (name) => { classes.delete(name); },
+      // As on the page, several names can be given at once.
+      add: (...names) => { for (const name of names) classes.add(name); },
+      remove: (...names) => { for (const name of names) classes.delete(name); },
       toggle: (name, on = !classes.has(name)) => (on ? classes.add(name) : classes.delete(name)),
     };
   }
@@ -44,6 +45,15 @@ class Node {
       node.parent = this;
       this.children = [...this.children, node];
     }
+  }
+
+  /** Put `node` in front of the child `before`, or at the end where there is none. */
+  insertBefore(node, before) {
+    node.remove();
+    const at = before ? this.children.indexOf(before) : -1;
+    node.parent = this;
+    this.children = at < 0 ? [...this.children, node] : [...this.children.slice(0, at), node, ...this.children.slice(at)];
+    return node;
   }
 
   prepend(...nodes) {
