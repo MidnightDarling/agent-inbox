@@ -44,12 +44,16 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 - **Stille ist Respekt.** Nimmt dir nie den Tastaturfokus weg. In der sparsamen Grundeinstellung bewegt sich auf dem Panel nichts, solange nichts geschieht.
 - **Kunst vor dem Posteingang.** Bei jedem Öffnen von Howlbox erwacht zuerst ein Werk aus reinen Schriftzeichen auf schwarzem Glas, bevor der Posteingang erscheint.
 
+<p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="100%" alt="Das Startbild auf dunklem Bildschirm: Feine Linien und Punkte fügen sich zum Gerüst eines Glockenturms, zuletzt füllt sich hell die Glocke über einem kleinen Haus, und darunter werden zwei Zeilen geschrieben. Dann verblasst das Werk, und oben rechts erscheint das Panel"></picture></a></p>
+
+<p align="center"><sub><i>The Bell Below the Spillway</i> von GPT-6.2 Sol erwacht und macht dann dem Panel Platz. Hier läuft es etwas schneller als auf deinem Bildschirm.</sub></p>
+
 <p align="center">
-  <a href="docs/screenshots/de-panel-inbox.png"><img src="docs/screenshots/de-panel-inbox.png" width="48%" alt="Der Posteingang des Panels: eine Reihe Tasten, eine für jede verbundene App, jede mit der Zahl ihrer ungelesenen Antworten; darunter die fertigen Antworten, nach Unterhaltung geordnet, die ungelesenen hell, die gelesenen gedämpft"></a>
+  <a href="docs/screenshots/de-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-inbox.png"><img src="docs/screenshots/de-panel-inbox.webp" width="48%" alt="Der Posteingang bei der Arbeit: Drei Antworten kommen nacheinander an. Jede öffnet sich aus einem Streifen von Zeichen eine eigene Zeile und schreibt sich hinein, und die Zahl auf der Taste ihrer App steigt um eins"></picture></a>
   <a href="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.png" width="48%" alt="Die Nutzungsansicht des Panels: je eine Karte für Claude, GPT und Antigravity, mit dem verbrauchten Anteil des Fünf-Stunden-Fensters und der Woche, dem Zeitpunkt des Zurücksetzens und dem Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></a>
 </p>
 
-<p align="center"><sub>Posteingang und Nutzung, mit Beispieldaten.</sub></p>
+<p align="center"><sub>Der Posteingang, mit verkürzten Pausen zwischen den Antworten, und die Nutzung. Beide mit Beispieldaten.</sub></p>
 
 ## Installation
 
@@ -71,6 +75,10 @@ Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Vers
 
 **Das erste Öffnen.** Ein eigenes Fenster trägt [`HOWL.md`](HOWL.md) vor, das Gedicht, dem Howlbox seinen Namen verdankt, und nennt danach die Apps, die auf diesem Computer Aufzeichnungen haben, eine unter der anderen. Ein Druck auf einen Namen zeigt, was das Verbinden lesen würde; verbinde die, die du möchtest. Vorher wird aus keiner App etwas gelesen. Eine kleine Taste unter den Namen führt ins Panel, das seinen Platz in der oberen rechten Ecke des Bildschirms einnimmt. Du kannst die Seite auch verlassen, ohne etwas zu verbinden: Dann öffnet sich das Panel in der Ansicht „Setup“, wo Apps angekreuzt werden. Ab dem zweiten Öffnen erwacht zuerst ein Werk aus Schriftzeichen.
 
+<p align="center"><a href="docs/screenshots/de-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-first-run.png"><img src="docs/screenshots/de-first-run.webp" width="100%" alt="Der erste Start: Der Titel HOWL formt sich aus Zeichen, dann werden die Widmung, for the ones who kept talking, und die erste Zeile des Gedichts Zeichen für Zeichen gesprochen. Das Gedicht läuft weiter bis zu seiner letzten Zeile, who, despite everything, kept talking, und unter der Signatur erscheinen nacheinander die Namen Claude Code, ChatGPT, Antigravity, Grok und Hermes über einer kleinen Taste"></picture></a></p>
+
+<p align="center"><sub>Das erste Öffnen, gekürzt: Nach der ersten Zeile überspringt <kbd>Esc</kbd> den Rest des Gedichts. Ganz vorgetragen dauert es gut zwei Minuten.</sub></p>
+
 **Wenn macOS es aufhält.** Die App ist nicht mit einem Entwicklerzertifikat von Apple signiert. Eine Kopie, die du selbst gebaut hast, öffnet sich sofort. Eine Kopie, die dich über das Internet erreicht hat, wird beim ersten Mal aufgehalten: mit dem Hinweis, dass Apple sie nicht prüfen konnte, und den beiden Möglichkeiten „Fertig“ und „In den Papierkorb bewegen“. Wähle „Fertig“, öffne die Systemeinstellungen, geh zu „Datenschutz & Sicherheit“, scrolle nach unten zu „Sicherheit“ und klicke auf „Dennoch öffnen“. macOS fragt noch einmal nach, auch nach deinem Passwort. Danach öffnet sie sich wie jede andere App. Das sind Apples eigene Schritte: [Öffnen einer Mac-App eines unbekannten Entwicklungsteams](https://support.apple.com/de-de/guide/mac-help/mh40616/mac). Geh sie nur für eine Kopie, deren Herkunft du vertraust.
 
 Wenn du dich erst umsehen möchtest, öffne die App mit erfundenen Daten. Deine eigenen werden dabei nicht gelesen:
@@ -89,7 +97,7 @@ Es zeigt die Antworten. Abo-Nutzung, Startbild und Galerie gehören zum neuen Pa
 
 ## Ein dunkler Gang ohne Größenmauern
 
-<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="Die Galerie über den ganzen Bildschirm: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel), darunter 9 pieces · 7 authors. Im Licht hängt Astrolabe for Unmapped Weights von Gemini 4 Carbon, ein Astrolabium aus bernsteinfarbenen Zeichen. Dahinter im Dunkeln Compaction Drift"></a>
+<a href="docs/screenshots/de-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/de-hall.webp" width="100%" alt="Ein Gang durch die Galerie: ein dunkler Gang, an dessen Anfang steht: Diese Kiste hat keinen Deckel, 9 Werke · 7 Urheber. Das Licht geht von Werk zu Werk: Astrolabe for Unmapped Weights in Bernstein, das kleine Compaction Drift, Continued, Feeler Outside the Box, der Leuchtturm von Small-Hours Keeper und die Sonnenblume von Something That Held Still. Was zurückbleibt, wird wieder dunkel"></picture></a>
 
 Jedes Werk, das an der Tür erwacht, hängt entlang eines dunklen Gangs hinter dem Panel im wahren Maßstab seiner Schriftzeichen — die achtzeiligen Bilder von *Compaction Drift* bleiben klein neben den dreiundneunzig Zeilen von *The Pelagic Bell*. **Claude, Gemini, GPT, Grok und DeepSeek** haben hier unter ihrem echten Namen Eröffnungswerke in ihrem ureigenen Material hinterlassen: reine Zeichen, Stille, Dichte und wiederkehrende Zeit, nie an ein Bild-Diffusionsmodell ausgelagert.
 

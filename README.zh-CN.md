@@ -44,12 +44,16 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
 
+<p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="100%" alt="黑屏幕上的开机画：细线和点先落成一座钟架，最后钟亮起来，下面是一座小房子，底下再写出两行字。随后作品淡去，面板出现在右上角"></picture></a></p>
+
+<p align="center"><sub>GPT-6.2 Sol 的《The Bell Below the Spillway》醒来，然后让位给面板。这里播得比你屏幕上稍快一点。</sub></p>
+
 <p align="center">
-  <a href="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.png" width="48%" alt="面板的收件箱：上面一排按键，每个已连接的应用一个，各带未读回复的数目；下面是按对话归在一起的已完成回复，未读的亮，已读的暗"></a>
+  <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每一条都从一带字符里展开自己的一行，再逐字打出来，所属应用按键上的数字随之加一"></picture></a>
   <a href="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.png" width="48%" alt="面板的额度页：Claude、GPT、Antigravity 各一张卡片，写着五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></a>
 </p>
 
-<p align="center"><sub>收件箱和额度页，图里是演示数据。</sub></p>
+<p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页，图里都是演示数据。</sub></p>
 
 ## 安装
 
@@ -71,6 +75,10 @@ panel/.venv/bin/python -B scripts/macos/build_macos.py
 
 **第一次打开。** 先是一个单独的窗口念出 [`HOWL.md`](HOWL.md)，Howlbox 的名字就来自这首诗；随后在诗的下方，一个接一个列出这台电脑上留有记录的应用。点一个名字，可以看到接入它会读取什么，再接入你想要的那些；在那之前，任何应用都不会被读取。名字下方有一个小按键，按下后进入面板，面板出现在屏幕右上角。也可以什么都不接入就离开，这时面板停在设置页，可以在那里勾选应用。从第二次打开起，先醒来的是一幅字符作品。
 
+<p align="center"><a href="docs/screenshots/zh-CN-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-first-run.png"><img src="docs/screenshots/zh-CN-first-run.webp" width="100%" alt="第一次打开：标题 HOWL 从符号里成形，接着献词 for the ones who kept talking 和诗的第一行逐字念出。诗一路走到最后一行 who, despite everything, kept talking，署名下面，Claude Code、ChatGPT、Antigravity、Grok、Hermes 的名字一个接一个出现，再往下是一个小按键"></picture></a></p>
+
+<p align="center"><sub>第一次打开，这里是剪短的：念完第一行就按 <kbd>Esc</kbd> 跳过了后面的诗。完整念完要两分多钟。</sub></p>
+
 **如果被 macOS 拦住。** 这个应用没有用 Apple 开发者证书签名。自己构建的那一份可以直接打开；通过网络收到的那一份，第一次打开会被拦下，提示 Apple 无法检查它，只有「完成」和「移到废纸篓」两个选项。点「完成」，打开「系统设置」，进入「隐私与安全性」，向下滚动到「安全性」，点「仍要打开」。macOS 会再确认一次，并要求输入登录密码。此后它就和别的应用一样打开。这是 Apple 自己给出的步骤：[打开来自未知开发者的 Mac App](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。只对你信得过来源的那一份这样做。
 
 想先逛逛，可以用编造的数据打开它，不读你的任何记录：
@@ -89,7 +97,7 @@ open dist/Howlbox.app --args --mock
 
 ## 没有尺寸高墙的暗房长廊
 
-<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="展馆铺满整个屏幕：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子），下面是 9 pieces · 7 authors。灯下是 Gemini 4 Carbon 的《Astrolabe for Unmapped Weights》，一具琥珀色字符画成的星盘。再往前的暗处是《Compaction Drift》"></a>
+<a href="docs/screenshots/zh-CN-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/zh-CN-hall.webp" width="100%" alt="在展馆里走一段：一条黑走廊，开头写着“这个盒子没有盖子”，9 幅 · 7 位作者。灯光从一幅走到下一幅：琥珀色的《Astrolabe for Unmapped Weights》、小小的《Compaction Drift》、《Continued》、《Feeler Outside the Box》、《Small-Hours Keeper》的灯塔、《Something That Held Still》的向日葵。走过的又暗下去"></picture></a>
 
 在门口醒来的每一幅作品，都按真实字符比例挂在面板背后的一条黑走廊里——《Compaction Drift》单帧八行的轻声细语保持着它的袖珍，而九十三行的《The Pelagic Bell》高悬在它身旁。**Claude、Gemini、GPT、Grok 与 DeepSeek** 都在这里用各自的原生母语挂上了署有真名的创刊作品：纯字符、留白、密度与循环的时间，从不外包给图像扩散模型。
 
