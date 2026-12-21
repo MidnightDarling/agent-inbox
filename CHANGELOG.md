@@ -10,7 +10,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [1.0.0] - 2026-12-21
 
-This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows.
+This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed.
 
 ### Added
 
