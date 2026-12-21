@@ -219,3 +219,28 @@ test('an open reply whose app was disconnected meanwhile goes with its app', (t)
   world.receive({ ...older(), settings: at(2, { hidden: { claude: true, ag: false } }).settings });
   assert.deepEqual(world.store.get().replies, []);
 });
+
+test('with 51 and with 105 replies: an old unread one is opened, a new one arrives, it is still being read, and it is shut', (t) => {
+  for (const count of [51, 105]) {
+    // One conversation; only its oldest reply is unread. The window hands the newest fifty and what is unread.
+    const all = Array.from({ length: count }, (_, at) => ({ id: `c:${at}`, app: 'claude', thread: 'one', at: 1000 - at, unread: at === count - 1, body: `reply ${at}`, full: `all of reply ${at}` }));
+    const handed = (replies) => ({ ...raw, replies: [...replies.slice(0, 50), ...replies.slice(50).filter((reply) => reply.unread)] });
+    const oldest = `c:${count - 1}`;
+    const world = panel(t, handed(all), true);
+    assert.equal(world.store.get().replies.length, 51, `${count}: the newest fifty and the unread one`);
+    world.store.set((state) => toggleReply(state, oldest));
+    assert.deepEqual(world.read, [oldest]);
+    const fresh = { id: 'c:fresh', app: 'claude', thread: 'other', at: 2000, unread: true, body: 'new' };
+    const later = [fresh, ...all.map((reply) => ({ ...reply, unread: false }))];
+    world.receive(handed(later));
+    const { replies, ui } = world.store.get();
+    const open = replies.find((reply) => reply.id === oldest);
+    assert.deepEqual([ui.openReply, open?.full, open?.unread], [oldest, `all of reply ${count - 1}`, false], `${count}: still open, with all it said`);
+    assert.deepEqual(replies.filter((reply) => reply.unread).map((reply) => reply.id), ['c:fresh'], `${count}: only the new one is unread`);
+    assert.equal(replies.length, 51, `${count}: the newest fifty and the open one`);
+    world.store.set((state) => toggleReply(state, oldest));
+    world.receive(handed(later));
+    assert.equal(world.store.get().replies.some((reply) => reply.id === oldest), false, `${count}: shut, it has left`);
+    t.mock.timers.reset();
+  }
+});

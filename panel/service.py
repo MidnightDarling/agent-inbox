@@ -47,6 +47,9 @@ NEWEST = 50
 HANDED = ("select * from notes where app=?1 and (unread or rowid in "
           "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2)) order by at desc,rowid desc")
 LONGEST_KEY = 400
+# How many of the replies last read through the page are remembered while the program runs. The store drops a read
+# reply beyond its app's newest hundred, and one that is still open on the page must still lead to its conversation.
+REMEMBERED = 32
 
 
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
@@ -114,6 +117,7 @@ class Service(Kept):
         self._looked = self.started
         self.stopped = threading.Event()
         self._player = alerts.Player(lambda text: logging.warning("%s", text))
+        self._lately, self._reading = {}, threading.Lock()
 
     def store(self):
         """A connection to the reply store, for the thread that asks for it."""
@@ -225,18 +229,34 @@ class Service(Kept):
     def read(self, key):
         """Mark one reply read."""
         with closing(self.store().c) as connection, connection:
-            connection.execute("update notes set unread=0 where k=?", (_key(key),))
+            row = connection.execute("select * from notes where k=?", (_key(key),)).fetchone()
+            connection.execute("update notes set unread=0 where k=?", (key,))
+        if row:
+            with self._reading:
+                rest = [(k, note) for k, note in self._lately.items() if k != key]
+                self._lately = dict([*rest, (key, feeds.Note(*row))][-REMEMBERED:])
         return True
 
     def open(self, key):
-        """Mark a reply read and open its conversation in its own app."""
+        """Mark a reply read and open its conversation in its own app.
+
+        A reply read through the page leads there even when the store has dropped it since: it may still be open there.
+        """
         with closing(self.store().c) as connection:
             row = connection.execute("select * from notes where k=?", (_key(key),)).fetchone()
-        if not row:
+        note = feeds.Note(*row) if row else self._remembered(key)
+        if not note:
             return False
-        self.read(key)
-        threading.Thread(target=jump, args=(feeds.Note(*row),), daemon=True).start()
+        if row:
+            self.read(key)
+        threading.Thread(target=jump, args=(note,), daemon=True).start()
         return True
+
+    def _remembered(self, key):
+        """A reply read through the page that the store no longer has, for as long as its app is connected."""
+        with self._reading:
+            note = self._lately.get(key)
+        return note if note and note.app in _on(_connected(self.prefs())) else None
 
     def save(self, settings):
         """Keep what was changed on the page, and answer the page's settings as they are kept now.

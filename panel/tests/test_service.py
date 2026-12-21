@@ -214,6 +214,74 @@ class Replies(Folder):
                 self.service().read(key)
 
 
+class Reading(Folder):
+    """An older reply is opened and read, and a new one arrives while it is still open on the page."""
+
+    def opened(self, count):
+        """A service with `count` replies of one conversation of which only the oldest is unread, and that one read through the page."""
+        now = time.time()
+        for at in range(count):
+            self.note(2, f"c:{at}", now - 10 * at - 200, unread=at == count - 1, title="one conversation")
+        subject = self.service(visible=["Claude Code"])
+        oldest = f"c:{count - 1}"
+        self.assertIn(oldest, [reply["id"] for reply in subject.snapshot()["replies"]])
+        subject.read(oldest)
+        return subject, oldest
+
+    def arrive(self, subject):
+        """A new reply in another conversation of the same app, taken in as every look takes one in."""
+        fresh = Note(2, "c:fresh", "another conversation", "title", "body", time.time(), 1)
+        self.assertIs(self.store(subject).collect(2, lambda since: [fresh], subject.started), True)
+
+    def jumped(self, subject, key):
+        """Ask for a reply's conversation as the page does. Answers what the service said, and the reply it went to."""
+        went, done = [], service.threading.Event()
+        with unittest.mock.patch.object(service, "jump", lambda note: (went.append(note), done.set())):
+            answer = subject.open(key)
+            if answer:
+                self.assertTrue(done.wait(5))
+        return answer, went
+
+    def kept(self, subject, key):
+        with service.closing(subject.store().c) as connection:
+            return connection.execute("select count(*) from notes where k=?", (key,)).fetchone()[0] == 1
+
+    def test_its_conversation_can_still_be_opened_after_a_new_reply_arrived(self):
+        # With more than a hundred replies the store drops a read one beyond the newest hundred as the new one comes in.
+        for count, still_kept in ((51, True), (105, False)):
+            with self.subTest(replies=count):
+                self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                subject, oldest = self.opened(count)
+                self.arrive(subject)
+                handed = [reply["id"] for reply in subject.snapshot()["replies"]]
+                self.assertEqual((oldest in handed, "c:fresh" in handed), (False, True))
+                self.assertIs(self.kept(subject, oldest), still_kept)
+                answer, went = self.jumped(subject, oldest)
+                self.assertIs(answer, True)
+                self.assertEqual([(note.key, note.target, note.app) for note in went], [(oldest, "target", 2)])
+                self.assertEqual([reply["id"] for reply in subject.snapshot()["replies"] if reply["unread"]], ["c:fresh"], "and nothing is unread again")
+
+    def test_a_reply_the_store_has_dropped_is_not_opened_once_its_app_is_disconnected(self):
+        subject, oldest = self.opened(105)
+        self.arrive(subject)
+        subject.save({"hidden": {"claude": True}})
+        self.assertEqual(self.jumped(subject, oldest), (False, []))
+
+    def test_only_the_replies_read_last_are_remembered_for_that(self):
+        subject = self.service(visible=["Claude Code"])
+        now = time.time()
+        for at in range(service.REMEMBERED + 1):
+            self.note(2, f"c:{at}", now - at)
+            subject.read(f"c:{at}")
+        with service.closing(subject.store().c) as connection, connection:
+            connection.execute("delete from notes")
+        self.assertEqual(self.jumped(subject, "c:0"), (False, []))
+        self.assertIs(self.jumped(subject, "c:1")[0], True)
+
+    def test_a_reply_that_was_never_read_through_the_page_and_is_not_in_the_store_is_not_opened(self):
+        self.assertEqual(self.jumped(self.service(visible=["Claude Code"]), "c:unknown"), (False, []))
+
+
 class Ringing(Folder):
     """A new reply rings. Nothing here plays: `Quiet` keeps what would have sounded."""
 

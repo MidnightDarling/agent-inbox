@@ -91,9 +91,12 @@ class Visit(unittest.TestCase):
         self.page().here()
         self.assertTrue(self.bridge.fit(500))
         self.panel.resize.assert_not_called()
-        with patch.object(app.sys, "platform", "win32"):
+        # The panel stands in its corner, with room to its left: it gets its height and is not moved.
+        self.panel.x, self.panel.y = 1238, 24
+        with patch.object(app.sys, "platform", "win32"), patch.object(app, "screens", lambda: [Mock(x=0, y=0, width=1710, height=1107)]):
             self.page().leave()
         self.panel.resize.assert_called_once_with(app.WIDTH, 500)
+        self.panel.move.assert_not_called()
 
     def test_quitting_while_the_hall_is_open_closes_the_hall_too(self):
         closed = threading.Event()

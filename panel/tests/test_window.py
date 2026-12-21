@@ -21,6 +21,8 @@ class Standing:
         # How high its top edge lies, as the system counts: upwards from the lower edge of the main screen.
         self.top = 1073
         self.native = self
+        # Whether it has been shown yet: the window library waits for that before it says where a window is.
+        self.events = Mock()
 
     def resize(self, width, height):
         """As the window library sizes it elsewhere: from its top left corner."""
@@ -394,18 +396,104 @@ class OnScreenTest(unittest.TestCase):
             bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
             self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1710, 1710 + app.PANEL_WIDTH))
 
-    def test_elsewhere_the_window_is_never_moved(self):
-        with on("win32"):
-            bridge, window = app.Bridge(), Standing(-16, 472)
-            bridge._attach(window, 900)
-            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
-            self.assertEqual((window.x, window.sized), (-16, [(app.WIDTH, 873)]))
-
     def test_a_panel_width_that_makes_no_sense_is_refused_or_kept_within_the_panels_own(self):
         self.assertEqual([app.panel_width(asked) for asked in (None, 0, 5000, 240.4)], [app.PANEL_WIDTH, app.NARROWEST - 2 * app.MARGIN, app.PANEL_WIDTH, 240])
         for value in ("300", True, math.nan, math.inf):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 app.panel_width(value)
+
+
+class OnScreenElsewhereTest(unittest.TestCase):
+    """Where the window is not cropped it is always 472 wide, and the folded row hangs from its right end inside it.
+
+    A row dragged to the left of the screen therefore has most of its window off the screen, and the panel opens from
+    the window's right end to its left: without a move of the window, off the screen.
+    """
+
+    def panel(self, window, width):
+        right = window.x + app.WIDTH - app.MARGIN
+        return right - width, right
+
+    def folded_at(self, left, row):
+        """A folded panel `row` wide whose left edge the user has dragged to `left`: the window is where that puts it."""
+        bridge, window = app.Bridge(), Standing(left + row + app.MARGIN - app.WIDTH, app.WIDTH)
+        bridge._attach(window, 900)
+        bridge.fit(90, row + 2 * app.MARGIN, row)
+        self.assertEqual(self.panel(window, row), (left, left + row))
+        return bridge, window
+
+    def test_a_row_near_the_left_of_the_screen_opens_into_a_panel_that_is_all_on_the_screen(self):
+        # One app: the row is 114 wide. Five apps: 254. Before, the open panel's left edge came to lie at -254 and -114.
+        for row in (114, 254):
+            with self.subTest(row=row), on("win32"):
+                bridge, window = self.folded_at(24, row)
+                self.assertEqual(window.x, 24 - (app.WIDTH - app.MARGIN - row), "most of the window is off the screen")
+                bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+                self.assertEqual(self.panel(window, app.PANEL_WIDTH), (0, app.PANEL_WIDTH))
+                self.assertEqual({width for width, _ in window.sized}, {app.WIDTH}, "the window keeps its whole width")
+
+    def test_it_stays_on_the_screen_all_the_way_while_it_opens_and_is_back_where_it_was_put_when_folded_again(self):
+        with on("win32"):
+            bridge, window = self.folded_at(24, 114)
+            for width in (150, 230, 310, 392):
+                bridge.fit(873, app.WIDTH, width)
+                self.assertGreaterEqual(self.panel(window, width)[0], 0, width)
+            bridge.fit(90, app.WIDTH, 114)
+            self.assertEqual(self.panel(window, 114), (24, 138))
+
+    def test_a_panel_the_user_has_dragged_meanwhile_stays_where_it_was_dragged_to(self):
+        with on("win32"):
+            bridge, window = self.folded_at(24, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            window.x += 500
+            bridge.fit(90, app.WIDTH, 114)
+            self.assertEqual(self.panel(window, 114), (500 + app.PANEL_WIDTH - 114, 500 + app.PANEL_WIDTH))
+
+    def test_a_window_that_reads_its_place_a_point_off_is_still_taken_to_be_where_it_was_put(self):
+        # On a scaled screen a place is set in whole pixels and read back in points: it may come back one point off.
+        class Scaled(Standing):
+            def move(self, x, y):
+                super().move(x - 1, y)
+
+        with on("win32"):
+            bridge, window = app.Bridge(), Scaled(24 + 114 + app.MARGIN - app.WIDTH, app.WIDTH)
+            bridge._attach(window, 900)
+            bridge.fit(90, app.WIDTH, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            bridge.fit(90, app.WIDTH, 114)
+            self.assertAlmostEqual(self.panel(window, 114)[0], 24, delta=1)
+
+    def test_a_panel_with_room_to_its_left_is_never_moved(self):
+        with on("win32"):
+            bridge, window = app.Bridge(), Standing(1238, app.WIDTH)
+            window.move = Mock(side_effect=AssertionError("the window was moved"))
+            bridge._attach(window, 900)
+            for panel in (254, app.PANEL_WIDTH, 254):
+                bridge.fit(873, app.WIDTH, panel)
+            self.assertEqual(window.x, 1238)
+
+    def test_on_a_second_screen_the_panel_stops_at_that_screens_left_edge(self):
+        with on("win32", screens=[screen(0, 1710), screen(1710, 1920)]):
+            bridge, window = self.folded_at(1730, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1710, 1710 + app.PANEL_WIDTH))
+
+    def test_of_two_screens_one_above_the_other_it_is_the_one_the_windows_top_edge_is_on(self):
+        # Here a window's place is counted downwards from the top of the main screen.
+        with on("win32", screens=[screen(0, 1710), screen(300, 1920, y=-1080, height=1080)]):
+            bridge, window = self.folded_at(324, 114)
+            window.y = -1046
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH), (300, 300 + app.PANEL_WIDTH))
+
+    def test_a_window_that_was_never_shown_is_not_asked_where_it_is(self):
+        # The window library would wait for it to be shown, for up to fifteen seconds, with the page waiting for its answer.
+        with on("win32"):
+            bridge, window = app.Bridge(), Standing(-294, app.WIDTH)
+            window.events.shown.is_set.return_value = False
+            bridge._attach(window, 900)
+            self.assertIs(bridge.fit(873, app.WIDTH, app.PANEL_WIDTH), True)
+            self.assertEqual((window.x, window.sized), (-294, [(app.WIDTH, 873)]))
 
 
 class OnceTest(unittest.TestCase):
