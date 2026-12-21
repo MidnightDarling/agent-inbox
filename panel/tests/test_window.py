@@ -66,7 +66,10 @@ class WindowHeightTest(unittest.TestCase):
         sheet = (app.PAGE.parent / "styles" / "fold.css").read_text("utf8")
         row = re.search(r"\.shell\.small \.rail \{[^}]*?\bheight: (\d+)px;[^}]*?border-bottom-width: 0;", sheet)
         self.assertIsNotNone(row, "the compact row's height is no longer written where it was")
-        self.assertEqual(app.LOWEST, 2 * app.MARGIN + int(row[1]))
+        above = re.search(r"\.stage:has\(\.shell\.small\) \{[^}]*?\bpadding-top: (\d+)px;", sheet)
+        self.assertIsNotNone(above, "the room above the folded panel is no longer written where it was")
+        self.assertEqual(app.FOLDED_TOP, int(above[1]))
+        self.assertEqual(app.LOWEST, app.FOLDED_TOP + int(row[1]) + app.MARGIN)
 
     def test_what_is_not_a_finite_number_is_refused(self):
         for value in (None, "700", True, math.nan, math.inf, [700]):

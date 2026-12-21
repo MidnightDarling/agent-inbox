@@ -62,6 +62,12 @@ export const hosted = () => asked().has('hosted');
 
 /** How long, in ms, the panel has to rest before its window is cropped to it. */
 const REST = 600;
+/**
+ * How long, in ms, the pointer has to be on the panel before its window is widened for it. A pointer
+ * that comes onto the folded panel to drag it takes hold within this time, and must find no widening
+ * on its way to the window.
+ */
+const DWELL = 150;
 
 /**
  * The size the window is to have, in px: as tall as the stage and, while `wide`, as wide as it.
@@ -80,19 +86,23 @@ export function windowSize(stage, panel, margin, wide) {
  * whatever is beside it and take its clicks. While anything changes size, and while the pointer is
  * on the panel, the window has its whole width: growing has room, and so have the explanations
  * that open beside the window keys. While the panel is held by the pointer the window keeps the
- * width it has: it is dragged by where the pointer was when it took hold, counted from the
- * window's left edge, and a window that changed its width just then would jump under the pointer.
+ * width it had when the pointer took hold: it is dragged by where the pointer was then, counted
+ * from the window's left edge, and a window that changed its width meanwhile would jump under the
+ * pointer. A widening that was already on its way to the window cannot be called back; it is
+ * undone as soon as it has arrived.
  */
 export function keepFitted(stage, panel) {
   let sent = null;
   let busy = false;
   let wide = true;
   let held = false;
-  let gripped = false;
+  // The width the window had when the panel was taken hold of, while it is held.
+  let grip = null;
   let resting = 0;
+  let dwelling = 0;
   const wanted = () => {
     const size = windowSize(stage.getBoundingClientRect(), panel.getBoundingClientRect(), parseFloat(getComputedStyle(stage).paddingLeft) || 0, wide || held);
-    return gripped && sent ? { ...size, width: sent.width } : size;
+    return grip === null ? size : { ...size, width: grip };
   };
   const push = async () => {
     if (busy) return;
@@ -118,13 +128,22 @@ export function keepFitted(stage, panel) {
   observer.observe(stage);
   observer.observe(panel);
   const letGo = () => {
-    if (!gripped) return;
-    gripped = false;
+    if (grip === null) return;
+    grip = null;
     push();
   };
-  panel.addEventListener('pointerenter', () => { held = true; push(); });
-  panel.addEventListener('pointerleave', () => { held = false; rest(); });
-  panel.addEventListener('mousedown', () => { gripped = true; });
+  panel.addEventListener('pointerenter', () => {
+    held = true;
+    clearTimeout(dwelling);
+    dwelling = setTimeout(push, DWELL);
+  });
+  panel.addEventListener('pointerleave', () => { held = false; clearTimeout(dwelling); rest(); });
+  panel.addEventListener('mousedown', () => {
+    clearTimeout(dwelling);
+    if (sent) grip = sent.width;
+    // A widening may be on its way already: this asks for the old width again once it has arrived.
+    push();
+  });
   // A letting go that was never heard shows the next time the pointer moves with no button down.
   panel.addEventListener('mousemove', (event) => { if (event.buttons === 0) letGo(); });
   window.addEventListener('mouseup', letGo);

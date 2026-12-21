@@ -14,6 +14,19 @@
   margin-left: auto;
 }
 
+/* The room above the panel is Clawd's, and the folded panel has no Clawd: there the panel lies
+   close under the window's top edge. The system keeps a window's top edge under the menu bar, so
+   with the room left above it the folded panel could not be dragged up to the top of the screen.
+   app.py calls this distance FOLDED_TOP. */
+.stage {
+  transition: padding-top .45s var(--out);
+}
+
+.stage:has(.shell.small) {
+  padding-top: 6px;
+  transition: padding-top .52s cubic-bezier(.65, 0, .35, 1);
+}
+
 /* A window cropped to the folded panel is narrower than the stage: the stage keeps to its right. */
 html[data-host='window'] body {
   display: flex;

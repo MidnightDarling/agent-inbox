@@ -38,7 +38,9 @@ WIDTH = PANEL_WIDTH + 2 * MARGIN
 # Distance of the panel from the top right corner of the screen, in points.
 INSET = 24
 # The compact panel is one row, as high as `.shell.small .rail` in styles/fold.css, and never shorter than `.shell.small` there.
-LOWEST = 2 * MARGIN + 44
+# It lies close under the window's top edge (`.stage:has(.shell.small)` there), with the usual room below it.
+FOLDED_TOP = 6
+LOWEST = FOLDED_TOP + 44 + MARGIN
 NARROWEST = 2 * MARGIN + 104
 OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich"}
 DATA = "--data="
