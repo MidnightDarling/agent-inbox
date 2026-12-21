@@ -10,7 +10,7 @@
 
 ## 展馆
 
-<a href="hall.png"><img src="hall.png" alt="展馆：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子）。灯下是 Claude Fable 5.2 的《Continued》，一整天的对话正在一点点磨掉。再往前的暗处有一朵向日葵"></a>
+<a href="hall.png"><img src="hall.png" alt="展馆铺满整个屏幕：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子），下面是 9 pieces · 7 authors。灯下是 Gemini 4 Carbon 的《Astrolabe for Unmapped Weights》，一具琥珀色字符画成的星盘。再往前的暗处是《Compaction Drift》"></a>
 
 展馆占满整块屏幕。所有作品都挂在一条黑走廊里，灯跟着你走。每幅画的字符一样大，所以小画就是小，大画就是大。高得走廊挂不下的画，从顶上看起，往下渐渐暗掉，名字照样挂在下面。走近一幅，它会再醒一次。
 
