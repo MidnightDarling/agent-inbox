@@ -22,7 +22,7 @@ function facePart(slot) {
   const update = (next) => {
     const bot = next.bot ?? null;
     const agentFace = next.agent?.face ?? null;
-    const shape = [next.app, bot?.id, bot?.shape, bot?.color, agentFace?.color, agentFace?.picture];
+    const shape = [next.app, bot?.id, bot?.shape, bot?.color, bot?.photo, agentFace?.color, agentFace?.picture];
     if (!drawn || shape.some((part, at) => part !== drawn[at])) {
       face = figure(next.app, bot, agentFace);
       slot.replaceChildren(face.node);

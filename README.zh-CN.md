@@ -51,7 +51,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 
 <p align="center">
   <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每一条都从一带字符里展开自己的一行，再逐字打出来，所属应用按键上的数字随之加一"></picture></a>
-  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，还有一条提醒：本周额度 13 小时后用完"></picture></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude 和 GPT 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
 <p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
@@ -66,7 +66,16 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 
 一身黑的新面板，现在是一个独立的应用：`Howlbox.app`，装在一个磁盘映像里，打开后把它拖进「应用程序」即可。应用自带它需要的一切，运行它的 Mac 不必安装 Python。已在搭载 Apple 芯片的 macOS 26 上测试。
 
-Howlbox 还没有发布过正式版本，所以暂时没有可下载的文件。在那之前，磁盘映像需要自己构建，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
+下载适用于 Apple 芯片 Mac 的 [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
+
+```bash
+cd ~/Downloads
+shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+```
+
+磁盘映像完好时会显示 `OK`。这只说明文件完整地下载下来了，并不能证明是谁发布的。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
+
+如果想自己构建磁盘映像，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
 ```bash
 git clone https://github.com/MidnightDarling/agent-inbox.git
@@ -76,20 +85,20 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-0.7.5-arm64.dmg`，两者都已自动检查过。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
+完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-1.0.0-arm64.dmg`，两者都已自动检查过，打开方法同上。
 
 **第一次打开。** 先是一个单独的窗口念出 [`HOWL.md`](HOWL.md)，Howlbox 的名字就来自这首诗；随后在诗的下方，一个接一个列出这台电脑上留有记录的应用。点一个名字，可以看到接入它会读取什么，再接入你想要的那些；在那之前，任何应用都不会被读取。名字下方有一个小按键，按下后进入面板，面板出现在屏幕右上角。也可以什么都不接入就离开，这时面板停在设置页，可以在那里勾选应用。从第二次打开起，先醒来的是一幅字符作品。
 
 <p align="center"><a href="docs/screenshots/zh-CN-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-first-run.png"><img src="docs/screenshots/zh-CN-first-run.webp" width="100%" alt="第一次打开：标题 HOWL 从符号里成形，接着献词 for the ones who kept talking 和诗的第一行逐字念出。诗一路走到最后一行 who, despite everything, kept talking，署名下面，Claude Code、ChatGPT、Antigravity、Grok、Hermes 的名字一个接一个出现，再往下是一个小按键"></picture></a></p>
 
-<p align="center"><sub>第一次打开，这里是剪短的：念完第一行就按 <kbd>Esc</kbd> 跳过了后面的诗。完整念完要两分多钟。</sub></p>
+<p align="center"><sub>第一次打开，这里是剪短的：念完第一行就按 <kbd>Esc</kbd> 跳过了后面的诗。完整念完要将近两分钟。</sub></p>
 
 **如果被 macOS 拦住。** 这个应用没有用 Apple 开发者证书签名。自己构建的那一份可以直接打开；通过网络收到的那一份，第一次打开会被拦下，提示 Apple 无法检查它，只有「完成」和「移到废纸篓」两个选项。点「完成」，打开「系统设置」，进入「隐私与安全性」，向下滚动到「安全性」，点「仍要打开」。macOS 会再确认一次，并要求输入登录密码。此后它就和别的应用一样打开。这是 Apple 自己给出的步骤：[打开来自未知开发者的 Mac App](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。只对你信得过来源的那一份这样做。
 
 想先逛逛，可以用编造的数据打开它，不读你的任何记录：
 
 ```bash
-open dist/Howlbox.app --args --mock
+open /Applications/Howlbox.app --args --mock
 ```
 
 它还很年轻。目前还没有菜单栏图标，所以收起面板即退出程序。从源码运行面板的方法和全部选项，见[新面板说明](panel/README.md)。

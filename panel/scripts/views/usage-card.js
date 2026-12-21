@@ -1,5 +1,5 @@
 // One app's usage card. A quota card shows the first window as a large figure over a tick
-// ruler, the other windows as pills, and unfolds into this week's days and the reset times.
+// ruler, the other windows as pills, and unfolds into the last days and the reset times.
 
 import { el, flag, mark, picture, replay, say } from '../dom.js';
 import { figure } from '../figures.js';
@@ -32,13 +32,14 @@ function drawPills(holder, others) {
 }
 
 function drawWells(dayRow, resetList, card) {
-  // An app that keeps no record of the week has no week to show.
-  const days = card.days ?? [];
+  // An app that keeps no record of its days has none to show.
+  const days = card.days?.columns ?? [];
   dayRow.parentElement.hidden = card.days === null;
   resize(dayRow, days.length, day);
   days.forEach((entry, at) => {
     const column = dayRow.children[at];
     column.classList.toggle('today', entry.today);
+    mark(column, 'title', entry.amount);
     column.firstElementChild.firstElementChild.style.height = `${entry.dots * 8}px`;
     say(column.lastElementChild, entry.label);
   });
@@ -94,11 +95,13 @@ export function quotaCard(appId, env) {
   const toggle = () => env.store.set((state) => (state.ui.app === ALL ? withUi(state, { openUsage: state.ui.openUsage === appId ? null : appId }) : state));
   const button = el('button', { type: 'button', class: 'ubtn', on: { click: toggle } }, top, middle, bar.node);
   const refresh = refreshKey(appId, env);
-  const weekTitle = el('div', { class: 'wt' });
-  const dayRow = el('div', { class: 'dcs', 'aria-hidden': 'true' });
+  const daysName = el('span');
+  const daysSum = el('b', { class: 'num' });
+  const daysTitle = el('div', { class: 'wt' }, daysName, daysSum);
+  const dayRow = el('div', { class: 'dcs', role: 'img' });
   const resetTitle = el('div', { class: 'wt' });
   const resetList = el('div', { class: 'wl' }, resetTitle);
-  const wells = el('div', { class: 'wells' }, el('div', { class: 'wl days' }, weekTitle, dayRow), resetList);
+  const wells = el('div', { class: 'wells' }, el('div', { class: 'wl days' }, daysTitle, dayRow), resetList);
   const liveWords = el('span');
   const liveSwitch = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const liveAsk = el('div', { class: 'uask uask-live' }, liveWords, liveSwitch);
@@ -119,7 +122,10 @@ export function quotaCard(appId, env) {
     refresh.node.hidden = !card.onRequest;
     mark(refresh.node, 'aria-label', text.refresh(card.app.name));
     say(refresh.age, card.updated);
-    say(weekTitle, text.thisWeek);
+    say(daysName, text.lastDays);
+    say(daysSum, card.days?.total ?? '');
+    mark(daysTitle, 'title', text.lastDaysTip);
+    mark(dayRow, 'aria-label', card.days?.aria ?? '');
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
     liveAsk.hidden = !card.canAsk;

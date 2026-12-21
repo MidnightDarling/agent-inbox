@@ -4,7 +4,7 @@ How a version of Howlbox is numbered, what every release has to keep working, wh
 
 **Alice publishes.** Agents prepare everything up to a draft: the release pull request, the tag once she has said yes, the builds, the checksums. Publishing the release on GitHub is Alice's step.
 
-Howlbox has not published a release yet. Its first one is planned as `v1.0.0`.
+Howlbox's first release is `v1.0.0`.
 
 ## Version numbers
 
@@ -40,7 +40,7 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 
 - The `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) becomes the section of the new version, with its date.
 - The tag is put on the commit that holds that change.
-- The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer.
+- The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0` is [the one exception](#the-exception-for-v100).
 - The notes of the GitHub release are that changelog section, as it is written. Nothing is generated from commit messages.
 
 | Platform | Files | State |
@@ -50,12 +50,20 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 
 The file names are today's; the program has not been renamed yet. Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
+### The exception for v1.0.0
+
+GitHub does not run this repository's workflows at the moment, because of a billing problem with the account. Alice decided on 2026-12-20 that the disk image of `v1.0.0` is built on her own Mac instead. This holds for `v1.0.0` and its trial builds only, and in every other way the build is the workflow's:
+
+- It is made from the tagged commit, in a fresh checkout with nothing changed in it, with a new Python environment that holds exactly what `requirements-macos-app.txt` names.
+- The four suites pass there first. Then `build_macos.py` builds the disk image and its checksum file, and checks both.
+- The release notes say where the disk image was built, and that the suites were not run on Windows.
+
 ## How a release goes
 
 1. A release pull request against `main` sets `VERSION`, turns `Unreleased` into the version, and brings the documents up to date. Open it with the release template, which carries the list for a person below: add `?quick_pull=1&template=release.md` to the address of the compare page for the branch.
 2. Both lists below are worked through on that pull request.
 3. It is merged. With Alice's yes, the tag `vX.Y.Z` goes on that merge commit on `main`. Put a trial tag first if the builds have not been tried on real machines.
-4. The workflows build the installers and their checksum files from the tag.
+4. The workflows build the installers and their checksum files from the tag. For `v1.0.0`, see [the exception](#the-exception-for-v100).
 5. A person tries the built files, as the second list says.
 6. Alice publishes the GitHub release for the tag, with the installers, their checksum files and this version's changelog section as the notes.
 
@@ -101,6 +109,6 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
 
 - A release published, or a tag pushed, without Alice's yes for that release.
 - A tag pushed to Ming's repository, or a version number of his line reused here.
-- Files built on a personal computer attached to a release.
+- Files built on a personal computer attached to a release, `v1.0.0` excepted.
 - A release from a commit that is not on `main`.
 - A published release edited to swap its files. A mistake is fixed by a new PATCH version.

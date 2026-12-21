@@ -57,9 +57,9 @@ const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minut
 const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
 
 const USAGE = {
-  claude: { windows: [five(62, 228), week(38, 4.6)], week: [48, 71, 30, 85, 62] },
-  gpt: { windows: [five(41, 140), week(73, 1.5)], week: [20, 35, 66, 58, 41] },
-  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], week: [12, 40, 22, 31, 27] },
+  claude: { windows: [five(62, 228), week(38, 4.6)], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8] },
+  gpt: { windows: [five(41, 140), week(73, 1.5)], days: [0, 3.2, 6.6, 4.1, 0.4, 5.9, 3.7] },
+  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')] },
 };
 
 /** The words for `language`, or the first ones written when the panel does not speak it. */
@@ -86,9 +86,17 @@ const reply = (now, words, [id, app, age, unread, extras], [title, body, full = 
   };
 };
 
+/** Millions of tokens for each of the last days, today last, in the shape the window hands over. */
+const lastDays = (now, millions) => millions.map((million, at) => {
+  const day = new Date(now * 1000);
+  day.setDate(day.getDate() - (millions.length - 1 - at));
+  const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+  return { date, tokens: Math.round(million * 1e6) };
+});
+
 const usage = (now, words, entry) => ({
   windows: entry.windows.map(({ run, label, ...window }) => ({ ...window, ...(label ? { label: words.windows[label] } : {}), resetsAt: now + window.span - run })),
-  week: { values: entry.week, today: 4 },
+  days: entry.days ? lastDays(now, entry.days) : null,
   onRequest: entry.onRequest === true,
   updatedAt: entry.age === undefined ? null : now - entry.age,
 });
@@ -97,7 +105,7 @@ const usage = (now, words, entry) => ({
 export function snapshot(now, language) {
   const words = wordsFor(language);
   return {
-    version: '0.7.5',
+    version: '1.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
     usage: {

@@ -16,11 +16,11 @@ export function state(overrides = {}) {
       claude: { windows: [
         { kind: 'five_hour', used: 62, span: 18000, resetsAt: NOW + 72 * 60 },
         { kind: 'seven_day', used: 38, span: 7 * 86400, resetsAt: NOW + 2.4 * 86400 },
-      ], week: { values: [48, 71, 30, 85, 62], today: 4 } },
+      ], days: ['2027-01-09', '2027-01-10', '2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'].map((date, at) => ({ date, tokens: [0, 1000, 2e6, 6e6, 12e6, 40000, 3e6][at] })) },
       gpt: { windows: [
         { kind: 'five_hour', used: 41, span: 18000, resetsAt: NOW + 160 * 60 },
         { kind: 'seven_day', used: 73, span: 7 * 86400, resetsAt: NOW + 5.5 * 86400 },
-      ], week: { values: [], today: 0 } },
+      ], days: null },
       hermes: { agents: [{ name: 'scout', route: 'Codex' }] },
     },
     usageAllowed: { claude: true },

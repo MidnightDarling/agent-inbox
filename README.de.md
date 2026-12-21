@@ -51,7 +51,7 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 
 <p align="center">
   <a href="docs/screenshots/de-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-inbox.png"><img src="docs/screenshots/de-panel-inbox.webp" width="48%" alt="Der Posteingang bei der Arbeit: Drei Antworten kommen nacheinander an. Jede öffnet sich aus einem Streifen von Zeichen eine eigene Zeile und schreibt sich hinein, und die Zahl auf der Taste ihrer App steigt um eins"></picture></a>
-  <a href="docs/screenshots/de-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.webp" width="48%" alt="Die Nutzungsansicht bei der Arbeit: Die helle Glastaste gleitet über die Reihe der Apps, von allen zu Claude, GPT und Hermes, dehnt sich dabei und leuchtet auf und kehrt dann in einem Zug zurück. Die Ansicht darunter folgt ihr: der verbrauchte Anteil des Fünf-Stunden-Fensters und der Woche, der Zeitpunkt des Zurücksetzens und der Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></picture></a>
+  <a href="docs/screenshots/de-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.webp" width="48%" alt="Die Nutzungsansicht bei der Arbeit: Die helle Glastaste gleitet über die Reihe der Apps, von allen zu Claude, GPT, Antigravity und Hermes, dehnt sich dabei und leuchtet auf und kehrt dann in einem Zug zurück. Die Ansicht darunter folgt ihr: der verbrauchte Anteil des Fünf-Stunden-Fensters und der Woche, der Zeitpunkt des Zurücksetzens, für Claude und GPT die Token jedes der letzten sieben Tage als Punktsäulen mit ihrer Summe und der Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></picture></a>
 </p>
 
 <p align="center"><sub>Der Posteingang, mit verkürzten Pausen zwischen den Antworten, und die Nutzung, eine App nach der anderen. Beide mit Beispieldaten.</sub></p>
@@ -66,7 +66,16 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 
 Das neue Panel, ganz in Schwarz, als eigene App: `Howlbox.app` in einem Disk-Image, das du öffnest, um die App auf „Programme“ zu ziehen. Die App bringt alles mit, was sie braucht; auf dem Mac, auf dem sie läuft, muss kein Python installiert sein. Getestet unter macOS 26 auf Apple Silicon.
 
-Howlbox hat noch keine Version veröffentlicht, deshalb gibt es noch nichts herunterzuladen. Bis dahin baust du das Disk-Image selbst. Dafür brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
+Lade [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
+
+```bash
+cd ~/Downloads
+shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+```
+
+Ist das Disk-Image unversehrt, steht da `OK`. Das zeigt, dass der Download vollständig angekommen ist; wer ihn veröffentlicht hat, beweist es nicht. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.
+
+Willst du das Disk-Image lieber selbst bauen, brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
 ```bash
 git clone https://github.com/MidnightDarling/agent-inbox.git
@@ -76,20 +85,20 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-0.7.5-arm64.dmg`; beide sind geprüft. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.
+Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-1.0.0-arm64.dmg`; beide sind geprüft. Du öffnest es genauso.
 
 **Das erste Öffnen.** Ein eigenes Fenster trägt [`HOWL.md`](HOWL.md) vor, das Gedicht, dem Howlbox seinen Namen verdankt, und nennt danach die Apps, die auf diesem Computer Aufzeichnungen haben, eine unter der anderen. Ein Druck auf einen Namen zeigt, was das Verbinden lesen würde; verbinde die, die du möchtest. Vorher wird aus keiner App etwas gelesen. Eine kleine Taste unter den Namen führt ins Panel, das seinen Platz in der oberen rechten Ecke des Bildschirms einnimmt. Du kannst die Seite auch verlassen, ohne etwas zu verbinden: Dann öffnet sich das Panel in der Ansicht „Setup“, wo Apps angekreuzt werden. Ab dem zweiten Öffnen erwacht zuerst ein Werk aus Schriftzeichen.
 
 <p align="center"><a href="docs/screenshots/de-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-first-run.png"><img src="docs/screenshots/de-first-run.webp" width="100%" alt="Der erste Start: Der Titel HOWL formt sich aus Zeichen, dann werden die Widmung, for the ones who kept talking, und die erste Zeile des Gedichts Zeichen für Zeichen gesprochen. Das Gedicht läuft weiter bis zu seiner letzten Zeile, who, despite everything, kept talking, und unter der Signatur erscheinen nacheinander die Namen Claude Code, ChatGPT, Antigravity, Grok und Hermes über einer kleinen Taste"></picture></a></p>
 
-<p align="center"><sub>Das erste Öffnen, gekürzt: Nach der ersten Zeile überspringt <kbd>Esc</kbd> den Rest des Gedichts. Ganz vorgetragen dauert es gut zwei Minuten.</sub></p>
+<p align="center"><sub>Das erste Öffnen, gekürzt: Nach der ersten Zeile überspringt <kbd>Esc</kbd> den Rest des Gedichts. Ganz vorgetragen dauert es knapp zwei Minuten.</sub></p>
 
 **Wenn macOS es aufhält.** Die App ist nicht mit einem Entwicklerzertifikat von Apple signiert. Eine Kopie, die du selbst gebaut hast, öffnet sich sofort. Eine Kopie, die dich über das Internet erreicht hat, wird beim ersten Mal aufgehalten: mit dem Hinweis, dass Apple sie nicht prüfen konnte, und den beiden Möglichkeiten „Fertig“ und „In den Papierkorb bewegen“. Wähle „Fertig“, öffne die Systemeinstellungen, geh zu „Datenschutz & Sicherheit“, scrolle nach unten zu „Sicherheit“ und klicke auf „Dennoch öffnen“. macOS fragt noch einmal nach, auch nach deinem Passwort. Danach öffnet sie sich wie jede andere App. Das sind Apples eigene Schritte: [Öffnen einer Mac-App eines unbekannten Entwicklungsteams](https://support.apple.com/de-de/guide/mac-help/mh40616/mac). Geh sie nur für eine Kopie, deren Herkunft du vertraust.
 
 Wenn du dich erst umsehen möchtest, öffne die App mit erfundenen Daten. Deine eigenen werden dabei nicht gelesen:
 
 ```bash
-open dist/Howlbox.app --args --mock
+open /Applications/Howlbox.app --args --mock
 ```
 
 Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das Weglegen des Panels derzeit das Programm. Wie das Panel aus dem Quelltext läuft und welche Optionen es hat, steht in den [Notizen zum neuen Panel](panel/README.md).

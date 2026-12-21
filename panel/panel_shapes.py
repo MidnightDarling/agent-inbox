@@ -1,6 +1,7 @@
 """Records in the shapes the page draws: a reply, a Grok bot's look, an app's usage."""
 from desktop_feeds import hermes_profile
 import usage
+from panel_photos import BOT_FACE, photo_name
 from panel_prefs import IDS
 from questions import PREFIX as QUESTION
 
@@ -21,14 +22,16 @@ def bot_looks(rows):
     """Each of Grok's bots by id, with the look it was given, under the names the page uses.
 
     Grok's record calls the look `avatarShape` and `avatarColor`. A look that is not text is left out, and the page
-    then gives the bot the look that follows from its id.
+    then gives the bot the look that follows from its id. A bot that was given a photo has it handed over beside the
+    replies, once for every reply of that bot, under the name in `face`.
     """
     looks = {}
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("id"), str):
             continue
         look = {name: row.get(key) for name, key in (("shape", "avatarShape"), ("color", "avatarColor")) if isinstance(row.get(key), str)}
-        looks[row["id"]] = {"id": row["id"], **look}
+        photo = photo_name(row)
+        looks[row["id"]] = {"id": row["id"], **look, **({"face": BOT_FACE + photo} if photo else {})}
     return looks
 
 
@@ -45,12 +48,13 @@ def reply(note, bots=None):
             "question": note.key.startswith(QUESTION)}
 
 
-def usage_entry(windows, on_request=False, askable=False):
+def usage_entry(windows, on_request=False, askable=False, days=()):
     """Usage windows in the shape the page draws, or None when there are none."""
     if not windows:
         return None
     entry = {"windows": [{"kind": window.kind, "used": window.used,
                           "span": window.span if window.span is not None else usage.SPANS.get(window.kind),
                           "resetsAt": window.resets_at, "group": window.group} for window in windows],
-             "week": None, "onRequest": bool(on_request), "updatedAt": max(window.seen_at for window in windows)}
+             # The tokens of each of the last seven days, today last, where the app keeps a record of them.
+             "days": list(days) or None, "onRequest": bool(on_request), "updatedAt": max(window.seen_at for window in windows)}
     return {**entry, "askable": True} if askable else entry
