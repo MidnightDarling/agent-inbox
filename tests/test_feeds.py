@@ -124,6 +124,19 @@ class FeedTests(unittest.TestCase):
             self.assertEqual([n.target for n in db.items(0)], [run], "another app's replies are not Claude's to take out")
             self.assertFalse(db.collect(2, feeds.Claude().scan, now))
 
+    def test_a_reply_taken_in_before_the_desktop_app_listed_its_conversation_stays(self):
+        sid = "00000000-0000-4000-8000-000000000002"
+        listed = self.root / "desktop" / "account" / "team"
+        listed.mkdir(parents=True)
+        (listed / "local_broken.json").write_text("{")
+        (listed / "local_example.json").write_text(json.dumps({"sessionId": "local_" + sid, "cliSessionId": sid, "title": "Demo"}))
+        now = time.time()
+        db = feeds.Store(self.root / "store.sqlite")
+        with closing(db.c), self.claude_said(sid, "Hello", entrypointInherited=True), patch.object(feeds, "DESKTOP", self.root / "desktop"):
+            db.collect(2, lambda since: [feeds.Note(2, "c:old", sid, "example", "Said", now - 50)], now - 60)
+            db.collect(2, feeds.Claude().scan, now)
+            self.assertEqual([n.key for n in db.items(2)], ["c:old"])
+
     def test_unread_is_persistent_and_scoped_to_app(self):
         path = self.root / "store.sqlite"
         start = time.time()

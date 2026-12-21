@@ -107,12 +107,21 @@ def started_by_another(sid):
     return False
 
 def not_conversations(targets):
-    """Those of the Claude conversations in the store that are none: earlier versions took them in."""
+    """Those of the Claude conversations in the store that are none: earlier versions took them in. One the desktop app
+    lists is a conversation, also where its replies were taken in before it was listed."""
     found=set()
     for sid in targets:
         try:
             if re.fullmatch(UUID,sid) and started_by_another(sid): found.add(sid)
         except OSError: continue
+    return found-listed() if found else found
+
+def listed():
+    """The Claude sessions that the desktop app lists."""
+    found=set()
+    for path in DESKTOP.glob('*/*/local_*.json'):
+        try: found.add(json.loads(path.read_bytes())['cliSessionId'])
+        except (ValueError,KeyError,TypeError,OSError): continue
     return found
 
 class Claude:
