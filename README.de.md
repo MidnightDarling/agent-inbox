@@ -42,6 +42,7 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 - **Was von deinem Abo übrig ist.** Zeigt für **Claude**, **GPT** und **Antigravity**, wie viel jedes Nutzungsfensters verbraucht ist und wann es zurückgesetzt wird, mit einer rechtzeitigen Warnung, wenn ein Limit vor dem Zurücksetzen zur Neige geht.
 - **Deines bleibt auf deinem Rechner.** Kein Konto, kein API-Schlüssel, kein Auslesen gespeicherter Zugangsdaten, keine Telemetrie, kein Server. Das neue Panel liest nur die Apps, die du ankreuzt (beim Wechsel vom ursprünglichen Panel werden die dort bereits angekreuzten Apps übernommen). Die Nutzung von Antigravity ruft Googles eigenes Werkzeug `agy` erst auf, nachdem du den Schalter dafür selbst eingeschaltet hast. Siehe [PRIVACY.md](PRIVACY.md) (Englisch).
 - **Stille ist Respekt.** Nimmt dir nie den Tastaturfokus weg. In der sparsamen Grundeinstellung bewegt sich auf dem Panel nichts, solange nichts geschieht.
+- **Eine Zeile, wenn du weniger willst.** Eine Taste faltet das Panel zu einer einzigen schmalen Zeile: die Figur jedes Agenten in einem eigenen Kreis, mit einer kleinen Zahl, wo etwas ungelesen ist. Ein Klick auf eine Figur öffnet das Panel bei dieser App; gehalten und gezogen, verschiebt sie die Zeile. Die kleine Figur oben auf dem Panel tritt beiseite, solange es gefaltet ist, und lässt sich in den Einstellungen ganz wegschicken.
 - **Kunst vor dem Posteingang.** Bei jedem Öffnen von Howlbox erwacht zuerst ein Werk aus reinen Schriftzeichen auf schwarzem Glas, bevor der Posteingang erscheint.
 
 <p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="100%" alt="Das Startbild auf dunklem Bildschirm: Feine Linien und Punkte fügen sich zum Gerüst eines Glockenturms, zuletzt füllt sich hell die Glocke über einem kleinen Haus, und darunter werden zwei Zeilen geschrieben. Dann verblasst das Werk, und oben rechts erscheint das Panel"></picture></a></p>
@@ -54,6 +55,10 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 </p>
 
 <p align="center"><sub>Der Posteingang, mit verkürzten Pausen zwischen den Antworten, und die Nutzung. Beide mit Beispieldaten.</sub></p>
+
+<p align="center"><a href="docs/screenshots/de-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-row.png"><img src="docs/screenshots/de-panel-row.webp" width="48%" alt="Das Panel faltet sich an seinem rechten Ende zu einer schmalen Zeile: die Figur jeder App in einem Kreis, oben rechts eine kleine Zahl, und die Figur oben duckt sich weg. Eine Antwort kommt an, und ihre Zahl wird aus einem Flimmern von Zeichen gelesen. Die drei Lichter am Ende der Zeile werden auf einen Klick zu drei Tasten, und ein Klick auf eine Figur öffnet das Panel bei dieser App"></picture></a></p>
+
+<p align="center"><sub>Zu einer Zeile gefaltet und wieder geöffnet, im Tempo der Seite selbst, mit Beispieldaten.</sub></p>
 
 ## Installation
 
