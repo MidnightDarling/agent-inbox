@@ -19,6 +19,8 @@ __all__ = ["Days", "claude_days", "codex_days"]
 DAYS = 7
 # A breath between two files, so that the first look at a week of records does not hold up the panel.
 BREATH = .002
+# A forked session writes its copy of the other one in one go: two of its lines are never this many seconds apart.
+COPYING = 1
 
 
 def _count(value):
@@ -45,25 +47,45 @@ def _spent(counts):
     return max(0, _count(counts.get("input_tokens")) - _count(counts.get("cached_input_tokens"))) + _count(counts.get("output_tokens"))
 
 
+def _copied(entry, fork):
+    """Whether a line of a forked session was copied from the one it came from, and the fork as the next line needs it."""
+    at, bound = feeds.stamp(entry["timestamp"]), fork[1]
+    if type(bound) is int and type(entry.get("ordinal")) is int:
+        copied = entry["ordinal"] < bound
+    else:
+        copied = at - fork[0] <= COPYING
+    return copied, (at, bound) if copied else None
+
+
 def codex_answer(line, before):
-    """One answer in a line of Codex's session log, as `claude_answer` gives it. `before` is the session's sum so far.
+    """One answer in a line of Codex's session log, as `claude_answer` gives it.
 
     Codex notes the sum of the whole session and what the last answer took. It repeats a note when only the limits
-    have changed, so an answer counts only when the sum has moved.
+    have changed, so an answer counts only when the sum has moved. `before` is that sum so far and, while the history
+    of a forked session goes by, the fork: it starts with a copy of the other session under new times, which is
+    counted there already.
     """
-    if b'"token_count"' not in line or b'"total_token_usage"' not in line:
+    summed, fork = before or (None, None)
+    if before is None and b'"session_meta"' in line:
+        entry = json.loads(line)
+        source = entry["payload"]
+        forked = entry["type"] == "session_meta" and isinstance(source.get("forked_from_id"), str)
+        return None, (None, (feeds.stamp(entry["timestamp"]), source.get("forked_from_ordinal_exclusive")) if forked else None)
+    counted = b'"token_count"' in line and b'"total_token_usage"' in line
+    if not counted and not fork:
         return None, before
     entry = json.loads(line)
+    copied, fork = _copied(entry, fork) if fork else (False, None)
     payload = entry["payload"]
-    if entry["type"] != "event_msg" or payload["type"] != "token_count":
-        return None, before
+    if not counted or entry["type"] != "event_msg" or payload["type"] != "token_count":
+        return None, (summed, fork)
     total, last = payload["info"]["total_token_usage"], payload["info"].get("last_token_usage")
     now = _spent(total)
-    if now == before:
-        return None, before
+    if copied or now == summed:
+        return None, (now, fork)
     # A log that goes on from another session starts with that one's sum: only the last answer is its own.
-    grown = now - before if before is not None and now > before else _spent(last) if isinstance(last, dict) else now
-    return ((entry["timestamp"], now), feeds.stamp(entry["timestamp"]), grown), now
+    grown = now - summed if summed is not None and now > summed else _spent(last) if isinstance(last, dict) else now
+    return ((entry["timestamp"], now), feeds.stamp(entry["timestamp"]), grown), (now, None)
 
 
 class Days:

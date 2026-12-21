@@ -16,6 +16,10 @@ def at(days=0, hour=12):
     return moment.astimezone().isoformat()
 
 
+def moment(seconds):
+    return (datetime(2026, 3, 13, 14, 0) + timedelta(seconds=seconds)).astimezone().isoformat()
+
+
 def said(name, when, new=0, made=0, out=0, cached=0, kind="assistant"):
     return {"type": kind, "timestamp": when, "requestId": f"r-{name}", "message": {"id": name, "content": "never looked at", "usage": {
         "input_tokens": new, "cache_creation_input_tokens": made, "output_tokens": out, "cache_read_input_tokens": cached}}}
@@ -99,6 +103,30 @@ class Codex(Case):
     def test_a_log_that_goes_on_from_another_session_brings_only_its_own_answers(self):
         self.write("sessions/2026/03/13/rollout-b.jsonl", counted(at(0), 9000, 40), counted(at(0, 13), 9010, 10))
         self.assertEqual(self.tokens(self.days)[-1], 50)
+
+    def fork(self, *lines, **meta):
+        start = {"timestamp": moment(0), "type": "session_meta", "payload": {"id": "child", "forked_from_id": "parent", **meta}}
+        self.write("sessions/2026/03/13/rollout-parent.jsonl", counted(at(2), 10, 10), counted(at(2, 13), 25, 15))
+        self.write("sessions/2026/03/13/rollout-child.jsonl", start, *lines)
+
+    def test_a_forked_session_does_not_count_the_history_it_copied_under_new_times(self):
+        self.fork(counted(moment(.01), 10, 10), counted(moment(.02), 25, 15))
+        self.assertEqual(self.tokens(self.days), [0, 0, 0, 0, 25, 0, 0])
+
+    def test_what_a_forked_session_goes_on_to_say_counts(self):
+        self.fork(counted(moment(.01), 10, 10), counted(moment(.02), 25, 15), {"timestamp": moment(8), "type": "event_msg", "payload": {"type": "task_started"}},
+                  counted(moment(8.5), 32, 7), counted(moment(20), 40, 8))
+        self.assertEqual(self.tokens(self.days), [0, 0, 0, 0, 25, 0, 15])
+
+    def test_a_fork_that_says_where_its_own_part_begins_is_taken_at_its_word(self):
+        line = lambda ordinal, when, *sums: {**counted(moment(when), *sums), "ordinal": ordinal}
+        self.fork(line(1, .01, 10, 10), line(2, 30, 25, 15), line(3, 30.1, 32, 7), forked_from_ordinal_exclusive=3)
+        self.assertEqual(self.tokens(self.days), [0, 0, 0, 0, 25, 0, 7])
+
+    def test_a_session_that_is_no_fork_counts_from_its_first_moment(self):
+        start = {"timestamp": moment(0), "type": "session_meta", "payload": {"id": "own"}}
+        self.write("sessions/rollout-own.jsonl", start, counted(moment(.1), 6, 6))
+        self.assertEqual(self.tokens(self.days)[-1], 6)
 
     def test_a_sum_that_starts_over_goes_by_the_last_answer(self):
         self.write("sessions/rollout-a.jsonl", counted(at(0), 100, 100), counted(at(0, 13), 5, 5))
