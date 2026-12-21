@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { adopt, records } from '../scripts/data/adopt.js';
 
 const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', steps: [], agent: null, bot: null, question: false };
-const settings = { language: 'de', motion: 'rich', startup: null, sync: false, wake: false, perch: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true }, revision: 4 };
+const settings = { language: 'de', motion: 'rich', recent: '30d', startup: null, sync: false, wake: false, perch: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true }, revision: 4 };
 const whole = { version: '1.2.3', apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'gpt', name: 'GPT' }], replies: [reply],
   usage: { claude: { windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: null }] } }, usageAllowed: { claude: true },
   defaults: { tones: { claude: 'strings' } }, settings, pinned: false };
@@ -79,6 +79,6 @@ test("a bot of Grok is given its photo by name, and keeps its drawn head where t
 });
 
 test('settings that make no sense fall back one by one', () => {
-  const state = adopt({ settings: { language: 5, motion: 'frantic', startup: 'maybe', sync: 1, wake: 'no', perch: 0, sound: 'on', volume: 400, tones: { claude: 3, gpt: 'wood' }, hidden: { claude: 'no', gpt: true }, revision: 'late' } });
-  assert.deepEqual(state.settings, { language: 'en', motion: 'calm', startup: null, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true }, revision: 0 });
+  const state = adopt({ settings: { language: 5, motion: 'frantic', recent: 'toString', startup: 'maybe', sync: 1, wake: 'no', perch: 0, sound: 'on', volume: 400, tones: { claude: 3, gpt: 'wood' }, hidden: { claude: 'no', gpt: true }, revision: 'late' } });
+  assert.deepEqual(state.settings, { language: 'en', motion: 'calm', recent: '7d', startup: null, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true }, revision: 0 });
 });

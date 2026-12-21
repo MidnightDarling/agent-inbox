@@ -92,6 +92,10 @@
 }
 
 /* ---- a choice among a few: a white key slides to the chosen one */
+.seg.many {
+  --opt: 45px;
+}
+
 .seg {
   position: relative;
   display: flex;
@@ -106,8 +110,8 @@
 .seg-key {
   position: absolute;
   top: 3px;
-  left: calc(3px + var(--at, 0) * 78px);
-  right: calc(3px + (var(--n, 2) - 1 - var(--at, 0)) * 78px);
+  left: calc(3px + var(--at, 0) * var(--opt, 78px));
+  right: calc(3px + (var(--n, 2) - 1 - var(--at, 0)) * var(--opt, 78px));
   height: 28px;
   border-radius: 9px;
   background: var(--white-key);
@@ -125,7 +129,7 @@
 .seg-opt {
   position: relative;
   z-index: 1;
-  width: 78px;
+  width: var(--opt, 78px);
   height: 28px;
   padding: 0;
   border: 0;

@@ -25,7 +25,7 @@ export function state(overrides = {}) {
     },
     usageAllowed: { claude: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', hermes: 'flute' } },
-    settings: { language: 'zh-CN', motion: 'calm', startup: true, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    settings: { language: 'zh-CN', motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: {}, hidden: {} },
     ui: { view: 'inbox', app: 'all', openReply: null, openUsage: 'claude', openTone: null, compact: false, keys: false, pinned: true },
   };
   return { ...base, ...overrides, settings: { ...base.settings, ...overrides.settings }, ui: { ...base.ui, ...overrides.ui } };

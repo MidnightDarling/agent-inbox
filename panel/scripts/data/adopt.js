@@ -1,6 +1,7 @@
 // Taking over what the window hands the page. The window reads it from the apps' records, so
 // nothing about it is taken on trust: what is not well-formed is left out or given a default.
 
+import { RANGES, USUAL_RANGE } from '../model/inbox.js';
 import { initialUi } from '../store.js';
 import { DEFAULT_LANGUAGE } from '../strings.js';
 
@@ -69,6 +70,7 @@ export function settings(raw) {
   return {
     language: typeof given.language === 'string' ? given.language : DEFAULT_LANGUAGE,
     motion: MOTIONS.includes(given.motion) ? given.motion : MOTIONS[0],
+    recent: Object.hasOwn(RANGES, given.recent) ? given.recent : USUAL_RANGE,
     // null means the window cannot do it yet, and the setup view leaves the line out.
     startup: typeof given.startup === 'boolean' ? given.startup : null,
     sync: typeof given.sync === 'boolean' ? given.sync : true,

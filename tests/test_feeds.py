@@ -83,6 +83,60 @@ class FeedTests(unittest.TestCase):
             self.assertEqual([(n.target, n.body) for n in notes], [("local_" + sid, "Hello")])
             self.assertEqual(list(reader.scan(0)), [])
 
+    def claude_said(self, sid, text, at="2026-01-01T00:00:00Z", **more):
+        """Write the session record of one Claude conversation with one finished reply."""
+        project = self.root / "projects" / "example"
+        project.mkdir(parents=True, exist_ok=True)
+        entries = [{"type": "queue-operation"},
+                   {"timestamp": at, "type": "user", "message": {"content": "Go on"}, "entrypoint": "claude-desktop", **more},
+                   {"timestamp": at, "type": "assistant", "entrypoint": "claude-desktop", **more,
+                    "message": {"id": "sample", "stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}]
+        (project / (sid + ".jsonl")).write_text("".join(json.dumps(entry) + "\n" for entry in entries))
+        return patch.object(feeds, "CLAUDE", project.parent)
+
+    def test_a_claude_that_another_conversation_started_is_not_a_conversation(self):
+        self.claude_said("00000000-0000-4000-8000-000000000001", "Said to a person")
+        claude = self.claude_said("00000000-0000-4000-8000-000000000002", "done.", entrypointInherited=True)
+        with claude, patch.object(feeds, "DESKTOP", self.root / "desktop"):
+            self.assertEqual([n.body for n in feeds.Claude().scan(0)], ["Said to a person"])
+
+    def test_one_that_the_desktop_app_lists_is_a_conversation_however_it_was_started(self):
+        sid = "00000000-0000-4000-8000-000000000002"
+        listed = self.root / "desktop" / "account" / "team"
+        listed.mkdir(parents=True)
+        (listed / "local_example.json").write_text(json.dumps({"sessionId": "local_" + sid, "cliSessionId": sid, "title": "Demo"}))
+        with self.claude_said(sid, "Hello", entrypointInherited=True), patch.object(feeds, "DESKTOP", self.root / "desktop"):
+            self.assertEqual([(n.target, n.title) for n in feeds.Claude().scan(0)], [("local_" + sid, "Demo")])
+
+    def test_what_such_a_claude_said_before_leaves_the_store_and_nothing_else_does(self):
+        kept, run, lost = ("00000000-0000-4000-8000-00000000000" + n for n in "123")
+        now = time.time()
+        self.claude_said(kept, "Said to a person")
+        claude = self.claude_said(run, "done.", entrypointInherited=True)
+        db = feeds.Store(self.root / "store.sqlite")
+        with closing(db.c), claude, patch.object(feeds, "DESKTOP", self.root / "desktop"):
+            # As an earlier version left them. The record of `lost` is no longer there, and one conversation has a link.
+            targets = [kept, run, lost, "local_" + run]
+            db.collect(2, lambda since: [feeds.Note(2, "c:" + t, t, "Test", "Said", now - 50) for t in targets], now - 60)
+            db.collect(0, lambda since: [feeds.Note(0, "g:1", run, "Test", "Said", now - 50)], now - 60)
+            self.assertTrue(db.collect(2, feeds.Claude().scan, now), "the panel is told that something changed")
+            self.assertEqual({n.target for n in db.items(2)}, {kept, lost, "local_" + run})
+            self.assertEqual([n.target for n in db.items(0)], [run], "another app's replies are not Claude's to take out")
+            self.assertFalse(db.collect(2, feeds.Claude().scan, now))
+
+    def test_a_reply_taken_in_before_the_desktop_app_listed_its_conversation_stays(self):
+        sid = "00000000-0000-4000-8000-000000000002"
+        listed = self.root / "desktop" / "account" / "team"
+        listed.mkdir(parents=True)
+        (listed / "local_broken.json").write_text("{")
+        (listed / "local_example.json").write_text(json.dumps({"sessionId": "local_" + sid, "cliSessionId": sid, "title": "Demo"}))
+        now = time.time()
+        db = feeds.Store(self.root / "store.sqlite")
+        with closing(db.c), self.claude_said(sid, "Hello", entrypointInherited=True), patch.object(feeds, "DESKTOP", self.root / "desktop"):
+            db.collect(2, lambda since: [feeds.Note(2, "c:old", sid, "example", "Said", now - 50)], now - 60)
+            db.collect(2, feeds.Claude().scan, now)
+            self.assertEqual([n.key for n in db.items(2)], ["c:old"])
+
     def test_unread_is_persistent_and_scoped_to_app(self):
         path = self.root / "store.sqlite"
         start = time.time()

@@ -5,14 +5,15 @@ import { mark, replay } from './dom.js';
 import { showDrum } from './drum-hint.js';
 import { foldAway, standOrDuck } from './fold.js';
 import { host } from './host.js';
+import { arrivals } from './model/inbox.js';
 import { VIEWS } from './rail.js';
 
 /** How long, in ms, the usage view keeps the class that plays its entrance. */
 const ENTRANCE = 2400;
 
 const arrivedFrom = (app, state, before) => {
-  const known = new Set(before.replies.map((reply) => reply.id));
-  return state.replies.some((reply) => reply.app === app && !known.has(reply.id));
+  const fresh = arrivals(state, before);
+  return state.replies.some((reply) => reply.app === app && fresh.has(reply.id));
 };
 
 /** Returns the function that redraws the frame for a state, given the state before it. */

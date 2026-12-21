@@ -215,6 +215,81 @@ class Replies(Folder):
                 self.service().read(key)
 
 
+class Range(Folder):
+    """How far back the conversations of a chosen app go."""
+
+    def filled(self, **prefs):
+        """An app with 60 read replies of today in one conversation, and one older conversation for each of some days back."""
+        now = time.time()
+        store = service.feeds.Store(self.folder / "inbox.sqlite")
+        row = "insert into notes values(2,?,?,'title','body',?,0)"
+        with store.c:
+            store.c.executemany(row, [(f"today:{at}", "today", now - 60 - at) for at in range(60)])
+            for days in (2, 6, 20, 100):
+                store.c.executemany(row, [(f"{days}:{at}", f"talk {days}", now - days * 86400 - at) for at in range(5)])
+        store.c.close()
+        return self.service(visible=["Claude Code"], **prefs)
+
+    def older(self, subject):
+        return [reply["id"] for reply in subject.snapshot()["replies"] if not reply["id"].startswith("today")]
+
+    def test_every_conversation_of_the_range_is_handed_over_with_its_last_few_replies(self):
+        subject = self.filled()
+        lasts = {days: [f"{days}:{at}" for at in range(service.SAID)] for days in (2, 6, 20, 100)}
+        self.assertEqual(subject.snapshot()["settings"]["recent"], "7d", "until the user picks another")
+        self.assertEqual(self.older(subject), lasts[2] + lasts[6])
+        for recent, shown in (("1d", []), ("3d", [2]), ("30d", [2, 6, 20]), ("all", [2, 6, 20, 100]), ("7d", [2, 6])):
+            with self.subTest(recent=recent):
+                subject.save({"recent": recent})
+                self.assertEqual(self.older(subject), [key for days in shown for key in lasts[days]])
+
+    def test_a_conversation_that_crosses_the_edge_of_the_range_keeps_its_last_few_replies(self):
+        subject = self.filled()
+        store = self.store(subject)
+        with store.c:
+            store.c.executemany("insert into notes values(2,?,'crossing','title','body',?,0)",
+                                [(f"x:{days}", time.time() - days * 86400) for days in (6.5, 8, 9, 10)])
+        self.assertEqual([key for key in self.older(subject) if key.startswith("x")], ["x:6.5", "x:8", "x:9"])
+
+    def test_replies_that_name_no_conversation_are_each_one_of_their_own(self):
+        now = time.time()
+        store = service.feeds.Store(self.folder / "inbox.sqlite")
+        with store.c:
+            store.c.executemany("insert into notes values(2,?,?,'title','body',?,0)",
+                                [(f"t:{at}", "today", now - at) for at in range(50)] + [(f"n:{at}", "", now - 90000 - at) for at in range(5)])
+        store.c.close()
+        self.assertEqual(self.older(self.service(visible=["Claude Code"]))[50:], [f"n:{at}" for at in range(5)])
+
+    def test_the_choice_is_kept_and_one_that_makes_no_sense_is_left_out(self):
+        subject = self.service(visible=["Claude Code"])
+        subject.save({"recent": "30d"})
+        for wrong in ("2d", 7, None, ["1d"]):
+            subject.save({"recent": wrong})
+        self.assertEqual(self.service().snapshot()["settings"]["recent"], "30d")
+        (self.folder / "panel.json").write_text(json.dumps({"recent": ["1d"]}), "utf8")
+        self.assertEqual(self.service().snapshot()["settings"]["recent"], "7d")
+
+    def held(self, recent):
+        """What is left of an app's old read replies after the panel looked and a new reply came in."""
+        now = time.time()
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for at in range(100):
+            self.note(2, f"new:{at}", now - 200 - at, unread=False)
+        for days in (20, 40):
+            self.note(2, f"old:{days}", now - days * 86400, unread=False)
+        subject = self.service(visible=["Claude Code"])
+        subject.save({"recent": recent})
+        store = self.store(subject)
+        fresh = Note(2, "fresh", "talk", "title", "body", now, 1)
+        readers = {app: lambda since: [] for app in range(len(service.IDS))} | {2: lambda since: [fresh]}
+        subject.scan(store, readers, None, None)
+        return [note.key for note in store.items(2) if note.key.startswith("old")]
+
+    def test_a_read_reply_is_held_for_a_month_and_for_good_when_all_are_wanted(self):
+        self.assertEqual(self.held("1d"), ["old:20"])
+        self.assertEqual(self.held("all"), ["old:20", "old:40"])
+
+
 class Reading(Folder):
     """An older reply is opened and read, and a new one arrives while it is still open on the page."""
 
@@ -271,6 +346,7 @@ class Reading(Folder):
 
     def test_its_conversation_can_still_be_opened_after_a_new_reply_arrived(self):
         # With more than a hundred replies the store drops a read one beyond the newest hundred as the new one comes in.
+        # A running panel holds it for a month first; here nothing is held longer, as if that month were over.
         for count, still_kept in ((51, True), (105, False)):
             with self.subTest(replies=count):
                 self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))

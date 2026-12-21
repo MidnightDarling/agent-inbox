@@ -20,6 +20,7 @@ Howlbox reads the records that these desktop apps already keep on your computer,
 
 - The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
 - It reads no password, token, keychain entry or browser cookie.
+- Of Claude Code, only conversations are shown. A Claude that another conversation started in the background, to do something for it, writes a record of the same kind; its replies are not taken in.
 - Hermes keeps one record for its default agent and one for each further agent (profile) in its `profiles` folder; Howlbox reads all of them. For each agent that replied, the web panel also reads the look you gave it in Hermes, from that agent's `profile.yaml` (only its color and whether it is a picture or a shape) and `assets/avatar.png`, to show its name and face beside its replies. The picture is held in memory while the panel runs and is not copied into Howlbox's folder.
 - For each bot of Grok that replied, the web panel reads the look Grok's own list gives it and, where it was given a photo, the copy of that photo Grok keeps on your computer (`roster-avatars`).
 - With "mark as read when viewed in the original app" on, it also reads what each app records about which conversation you opened.
@@ -61,7 +62,7 @@ Everything Howlbox keeps is in one folder:
 
 | File | What is in it |
 | --- | --- |
-| `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. Read replies beyond the newest 100 of an app are dropped; unread ones are kept. The reply that is open in the web panel is also held in memory, and written nowhere else, until you shut it, open another or disconnect its app, so that it leads to its conversation after it was dropped. For Hermes, also the name of each agent whose record it has read and, while one cannot be read or is not there, the time from which it has to be read again. An agent's name stays there after its record is gone, until you delete the folder |
+| `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. The web panel drops a read reply once it is older than 30 days and its app has 100 newer ones; with "All" chosen in setup it drops none. The original panel, when it runs on the same folder, drops read replies beyond the newest 100 of an app whatever their age. Unread ones are kept. The reply that is open in the web panel is also held in memory, and written nowhere else, until you shut it, open another or disconnect its app, so that it leads to its conversation after it was dropped. For Hermes, also the name of each agent whose record it has read and, while one cannot be read or is not there, the time from which it has to be read again. An agent's name stays there after its record is gone, until you delete the folder |
 | `panel.json`, `settings.json` | Your settings, for the web panel and the Qt panel |
 | `panel.lock` | Web panel only: always empty. It is held for a moment while the settings are written, so that two open panels do not write them at once |
 | `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |

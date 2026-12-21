@@ -3,8 +3,8 @@
 // arrives with its words typed in.
 
 import { strips } from '../ascii.js';
-import { arrange, el } from '../dom.js';
-import { groups } from '../model/inbox.js';
+import { arrange, el, say } from '../dom.js';
+import { ALL, arrivals, groups, shownApps } from '../model/inbox.js';
 import { headPart } from './head.js';
 import { replyPart } from './reply.js';
 
@@ -97,9 +97,20 @@ export function scrollBody(root) {
   return { scroll, content };
 }
 
+/** Leave the keyboard where it was while the list is put in order around it. Returns what does so once the list stands. */
+function holdFocus(list) {
+  const focused = document.activeElement;
+  return () => {
+    if (focused && focused !== document.activeElement && list.contains(focused)) focused.focus({ preventScroll: true });
+  };
+}
+
 /** Bring the reply list to life. Returns the function that redraws it for a state. */
 export function mountInbox(root, store, now) {
   const { content } = scrollBody(root);
+  // Says that nothing was said lately, where an empty list would look like a panel that does not work.
+  const quiet = el('p', { class: 'quiet' });
+  content.before(quiet);
   root.append(el('div', { class: 'foot-gap', 'aria-hidden': 'true' }));
   const band = strips();
   let used = 0;
@@ -109,13 +120,16 @@ export function mountInbox(root, store, now) {
   const env = { store, now, text: () => words, arrived: (id) => fresh.has(id), nextStrip: () => band[used++ % band.length] };
   return (state, text, before) => {
     words = text;
-    // Only a reply the state before did not hold has just arrived; a row that is merely shown again has not.
-    const known = new Set((before ?? state).replies.map((reply) => reply.id));
-    fresh = new Set(state.replies.filter((reply) => !known.has(reply.id)).map((reply) => reply.id));
-    const shown = groups(state);
+    // A row that is merely shown again has not just arrived.
+    fresh = arrivals(state, before ?? state);
+    const settle = holdFocus(content);
+    const shown = groups(state, now(), [...parts.keys()]);
     parts = arrange(content, parts, shown, (group) => group.app.id, (group) => groupPart(group, env));
     // A line parts two groups. The first group on screen has none above it, and no group has one below.
     const first = shown.find((group) => group.shown);
     for (const [id, part] of parts) part.node.classList.toggle('first', id === first?.app.id);
+    settle();
+    quiet.hidden = Boolean(first) || shownApps(state).length === 0;
+    say(quiet, state.ui.app === ALL ? text.nothingLately : text.nothingInRange);
   };
 }

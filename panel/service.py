@@ -35,7 +35,7 @@ from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
-from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged  # noqa: E402
+from panel_prefs import IDS, RECENT, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
 SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
@@ -44,10 +44,20 @@ HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
 # How many of an app's newest replies are handed to the page. Every reply that is still unread is handed over
-# besides, however old: the page counts the unread ones, and what it counts must be there to be opened.
+# besides, however old: the page counts the unread ones, and what it counts must be there to be opened. So are the
+# last few of every conversation within the days the user chose, for the page shows them (SAID in model/inbox.js).
 NEWEST = 50
+SAID = 3
 HANDED = ("select * from notes where app=?1 and (unread or rowid in "
-          "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2)) order by at desc,rowid desc")
+          "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2) or rowid in "
+          "(select id from (select id,row_number() over (partition by talk order by at desc,id desc) as place,"
+          "max(at) over (partition by talk) as latest from (select rowid as id,at,"
+          "case target when '' then k else target end as talk from notes where app=?1)) "
+          "where place<=?4 and latest>=?3)) order by at desc,rowid desc")
+DAY = 86400
+# For how many days a read reply is held at least, so that the user can look further back than now. With all of them
+# wanted, none is dropped.
+HELD = max(days for days in RECENT.values() if days)
 LONGEST_KEY = 400
 
 
@@ -85,6 +95,12 @@ def _key(value):
     if not isinstance(value, str) or not 0 < len(value) <= LONGEST_KEY:
         raise ValueError("not a reply's key")
     return value
+
+
+def _since(recent):
+    """The moment from which on the conversations of the chosen range are shown."""
+    days = RECENT[recent]
+    return 0 if days is None else time.time() - days * DAY
 
 
 def _on(choices):
@@ -138,7 +154,7 @@ class Service(Kept):
         connected = _on(_connected(prefs))
         self._let_go(connected)
         with closing(self.store().c) as connection:
-            rows = [connection.execute(HANDED, (app, NEWEST)).fetchall() for app in sorted(connected)]
+            rows = [connection.execute(HANDED, (app, NEWEST, _since(settings["recent"]), SAID)).fetchall() for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.
@@ -251,7 +267,7 @@ class Service(Kept):
     def reading(self, key):
         """Take note of the reply that is open on the page, or with None that none is.
 
-        Opening a reply reads it, and the store drops a read reply beyond its app's newest hundred as soon as a new
+        Opening a reply reads it, and the store drops an old read reply beyond its app's newest hundred as soon as a new
         one comes in. The open reply must lead to its conversation all the same, so it is kept here as the store has
         it now: on its own, whatever else is read with it or after it, until it is shut, another is opened in its
         place or its app is disconnected. It is held in memory only.
@@ -353,6 +369,7 @@ class Service(Kept):
         connected = _on(_connected(prefs))
         self._let_go(connected)
         self._reconnect(store, connected, now, sure)
+        store.hold = None if RECENT[page_settings(prefs)["recent"]] is None else HELD * DAY
         changed = False
         fresh = set()
         for app in sorted(connected):

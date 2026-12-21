@@ -7,6 +7,13 @@ export const ALL = 'all';
 export const PEEK = 2;
 /** How many of a conversation's newest replies a chosen app shows, read or not. */
 export const SAID = 3;
+const DAY = 86400;
+/** With every app on screen only conversations that spoke this lately are shown, in seconds. */
+const LATELY = DAY;
+/** How far back a chosen app's conversations go: the choices the setup view offers, in days. */
+export const RANGES = { '1d': 1, '3d': 3, '7d': 7, '30d': 30, all: Infinity };
+/** The range until the user picks another. */
+export const USUAL_RANGE = '7d';
 
 /** The apps the user has not unticked in the setup view, in their fixed order. */
 export const shownApps = (state) => state.apps.filter((app) => !state.settings.hidden[app.id]);
@@ -60,21 +67,30 @@ function talkRows(talk, least, openReply, appName) {
 }
 
 /**
- * One group per shown app that has replies. Its rows are those of its conversations, one
- * conversation after the other. A chosen app shows all its conversations, and of each its
- * newest SAID replies; with every app on screen each shows its newest few, and of each only
- * the newest reply. What is unread or open is shown either way.
+ * One group per shown app that has replies, the app that spoke last first. Its rows are those of
+ * its conversations, one conversation after the other. A chosen app shows its conversations of the
+ * range picked in the setup view, and of each its newest SAID replies; with every app on screen
+ * each shows its newest few of the last day, and of each only the newest reply. A conversation
+ * with something unread or open in it is never too old. `now` is in seconds.
+ *
+ * While a reply is open the apps stay where they are, as `standing` names them from the top: one that speaks
+ * meanwhile would push away what is being read. It takes its place once the reply is shut.
  */
-export function groups(state) {
+export function groups(state, now, standing = []) {
   const { app: chosen, openReply } = state.ui;
-  const least = chosen === ALL ? 1 : SAID;
+  const held = (group) => (openReply !== null && standing.includes(group.app.id) ? standing.indexOf(group.app.id) : standing.length);
   return shownApps(state)
     .map((app) => {
-      const mine = conversations(state.replies.filter((reply) => reply.app === app.id));
-      const rows = (chosen === ALL ? mine.slice(0, PEEK) : mine).flatMap((talk) => talkRows(talk, least, openReply, app.name));
-      return { app, rows, shown: chosen === ALL || chosen === app.id };
+      // An app folded away while another is chosen holds no more than its few: "all" can be thousands of lines.
+      const whole = chosen === app.id;
+      const since = now - (whole ? RANGES[state.settings.recent] * DAY : LATELY);
+      const current = (talk) => talk[0].at >= since || talk.some((reply) => reply.unread || reply.id === openReply);
+      const mine = conversations(state.replies.filter((reply) => reply.app === app.id)).filter(current);
+      const rows = (whole ? mine : mine.slice(0, PEEK)).flatMap((talk) => talkRows(talk, whole ? SAID : 1, openReply, app.name));
+      return { app, rows, at: mine[0]?.[0].at, shown: whole || chosen === ALL };
     })
-    .filter((group) => group.rows.length > 0);
+    .filter((group) => group.rows.length > 0)
+    .sort((a, b) => held(a) - held(b) || newestFirst(a, b));
 }
 
 const unread = (state, id) => state.replies.filter((reply) => reply.unread && reply.app === id).length;
@@ -128,6 +144,17 @@ export function leaveFor(state, id) {
     replies: letGo(readUpTo(state.replies, id), open),
     ui: { ...state.ui, openReply: open },
   };
+}
+
+/**
+ * The ids of the replies that arrived between two states: those the earlier one did not hold and that are newer
+ * than all it held of their app. Older ones come in when a longer range is picked, and have not just been said.
+ */
+export function arrivals(state, before) {
+  const known = new Set(before.replies.map((reply) => reply.id));
+  const newest = new Map();
+  for (const { app, at } of before.replies) newest.set(app, Math.max(at, newest.get(app) ?? -Infinity));
+  return new Set(state.replies.filter((reply) => !known.has(reply.id) && reply.at >= (newest.get(reply.app) ?? -Infinity)).map((reply) => reply.id));
 }
 
 /** The state after a reply arrived. A reply that is already known replaces its earlier copy. */

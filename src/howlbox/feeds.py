@@ -94,6 +94,36 @@ def antigravity(since):
                 turn=user_time if user>=0 else str(step)
                 yield Note(1,'a:'+tid+':'+turn,tid,clean(title,96),body,ts)
 
+def started_by_another(sid):
+    """Whether this Claude was started by another conversation, to do something for it. It is then no conversation of
+    the user's: the desktop app does not list it, so it has no title and nowhere to go back to, and the conversation
+    that started it tells what came of it."""
+    for path in CLAUDE.glob('*/'+sid+'.jsonl'):
+        with path.open('rb') as f:
+            for line in f:
+                if b'"entrypoint"' not in line: continue
+                try: return json.loads(line).get('entrypointInherited') is True
+                except (ValueError,AttributeError): continue
+    return False
+
+def not_conversations(targets):
+    """Those of the Claude conversations in the store that are none: earlier versions took them in. One the desktop app
+    lists is a conversation, also where its replies were taken in before it was listed."""
+    found=set()
+    for sid in targets:
+        try:
+            if re.fullmatch(UUID,sid) and started_by_another(sid): found.add(sid)
+        except OSError: continue
+    return found-listed() if found else found
+
+def listed():
+    """The Claude sessions that the desktop app lists."""
+    found=set()
+    for path in DESKTOP.glob('*/*/local_*.json'):
+        try: found.add(json.loads(path.read_bytes())['cliSessionId'])
+        except (ValueError,KeyError,TypeError,OSError): continue
+    return found
+
 class Claude:
     def __init__(self):
         self.meta={}
@@ -136,16 +166,26 @@ class Claude:
                     if at<since:continue
                     sid=path.stem
                     key='c:'+sid+':'+(msg.get('id') or d['uuid'])
-                    self.pending[key]=(sid,body,at,d.get('entrypoint')=='claude-desktop',Path(d.get('cwd') or '').name)
+                    self.pending[key]=(sid,body,at,d.get('entrypoint')=='claude-desktop',Path(d.get('cwd') or '').name,
+                        d.get('entrypointInherited') is True)
                 self.offset[path]=offset
-        for key,(sid,body,at,desktop,folder) in list(self.pending.items()):
+        for key,(sid,body,at,desktop,folder,inherited) in list(self.pending.items()):
             if desktop and sid not in self.meta and time.time()-at<8: continue
+            # Started by another conversation, and not one the desktop app lists: see started_by_another.
+            if inherited and sid not in self.meta:
+                del self.pending[key]
+                continue
             link,title=self.meta.get(sid,(sid,''))
             yield Note(2,key,link,title or folder,body,at)
             del self.pending[key]
+    # The store asks this once, with the conversations it holds, and forgets those named in the answer.
+    scan.unwanted=not_conversations
 
 class Store:
     def __init__(self,path):
+        # For how many seconds a read reply is held even when its app has a hundred newer ones; None is for good.
+        self.hold=0
+        self.sifted=set()
         self.c=sqlite3.connect(path,timeout=4)
         self.c.execute("""create table if not exists notes
             (app integer,k text primary key,target text,title text,body text,at real,unread integer)""")
@@ -157,6 +197,12 @@ class Store:
     def read(self,app,key=None):
         with self.c:
             self.c.execute("update notes set unread=0 where app=? and (? is null or k=?)",(app,key,key))
+    def sift(self,app,unwanted):
+        """The conversations held for an app that its reader no longer wants. Asked once for each app."""
+        if unwanted is None or app in self.sifted: return ()
+        found=unwanted([t for t, in self.c.execute("select distinct target from notes where app=?",(app,))])
+        self.sifted.add(app)
+        return found
     def collect(self,app,reader,start):
         now=time.time()
         row=self.c.execute("select last,born from sync where app=?",(app,)).fetchone()
@@ -170,14 +216,17 @@ class Store:
         if not row:
             entries=[n for n in entries if n.at>=born]+[n for n in entries if n.at<born][:3]
         changed=False
+        unwanted=self.sift(app,getattr(reader,'unwanted',None))
         with self.c:
+            for target in unwanted:
+                changed|=self.c.execute("delete from notes where app=? and target=?",(app,target)).rowcount>0
             for n in entries:
                 cur=self.c.execute("insert or ignore into notes values(?,?,?,?,?,?,?)",
                   (app,n.key,n.target,n.title,n.body,n.at,int(n.at>=born)))
                 changed|=cur.rowcount>0
-            if changed:
+            if changed and self.hold is not None:
                 self.c.execute("""delete from notes where app=? and unread=0 and k not in
-                    (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-120))
+                    (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-max(120,self.hold)))
             if not row or now-row[0]>45 or changed:
                 self.c.execute("insert or replace into sync values(?,?,?)",(app,now,born))
             if held is not None:
