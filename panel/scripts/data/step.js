@@ -4,7 +4,7 @@
 import { goBySettings } from '../model/inbox.js';
 import { adopt, records, settings as settingsIn } from './adopt.js';
 import { settingsKeeper } from './keeping.js';
-import { pendingReads } from './source.js';
+import { pendingReads, withOpen } from './source.js';
 
 /** How long, in ms, the settings rest before they are saved, so a dragged level is saved once. */
 const SAVE_REST = 250;
@@ -45,7 +45,9 @@ export function inStep(store, host, whole) {
     // What is being done on the page (an open reply, a setting being changed) is left alone.
     store.set((state) => {
       const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
-      return { ...next, replies: reads.over(next.replies) };
+      // The settings a snapshot brings are taken in further down; which apps it left out, it says itself.
+      const { hidden } = raw?.settings ? settingsIn(raw.settings) : next.settings;
+      return { ...next, replies: reads.over(withOpen(next, state, hidden)) };
     });
     if (!complete) keeper.given(store.get().settings);
     else if (raw?.settings) keeper.given(settingsIn(raw.settings));

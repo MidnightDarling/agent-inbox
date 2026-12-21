@@ -29,12 +29,14 @@ const SIGNS = {
 /**
  * One key. `ready()` says whether it answers a press yet. A press of the pointer counts by when it
  * began, not by when it was let go: one that began before the keys stood is not answered, however
- * long it is held.
+ * long it is held. A press from the keyboard has no beginning of its own (its click says so with a
+ * `detail` of 0) and counts by `ready()` alone: what was noted of a pointer's press that was given
+ * up outside the key must not be taken for it.
  */
 function light(sign, act, ready) {
   let early = false;
-  const press = () => {
-    const held = early;
+  const press = (event) => {
+    const held = early && event.detail !== 0;
     early = false;
     if (!held && ready()) act();
   };

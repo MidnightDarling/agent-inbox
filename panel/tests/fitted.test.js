@@ -223,6 +223,25 @@ test('a window that will not change its width just now is asked again until it d
   assert.equal(page.asked.length, 3, 'once it has given the size, it is left alone');
 });
 
+test('a window that refused a size is asked again even for the size it was last known to have', async (t) => {
+  // Refusing a width it still gives the height: the page can no longer take the window to be as it last answered.
+  const page = world(t);
+  keepFitted(page.stage, page.panel);
+  page.resized();
+  await page.settle();
+  page.answers = [false];
+  page.height = 500;
+  page.resized();
+  await page.settle();
+  page.height = 700;
+  page.resized();
+  await page.settle();
+  assert.deepEqual(page.asked, [[700, 472], [500, 472], [700, 472]]);
+  t.mock.timers.tick(2000);
+  await page.settle();
+  assert.equal(page.asked.length, 3, 'given, it is left alone');
+});
+
 test('a page with no window to ask does not keep asking', async (t) => {
   const page = world(t);
   page.answers = [null];

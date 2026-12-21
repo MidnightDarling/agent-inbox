@@ -31,6 +31,9 @@ class PutTest(unittest.TestCase):
         self.assertEqual(panel_frame.edges(Mock(frame=lambda: Frame(-16, 0, 194, 90))), (-16, 194))
 
 
+    def test_so_is_how_high_the_top_edge_lies(self):
+        self.assertEqual(panel_frame.top(Mock(frame=lambda: Frame(-16, 983, 194, 90))), 1073)
+
 class OnGuiTest(unittest.TestCase):
     def test_on_the_drawing_thread_itself_the_step_is_simply_taken(self):
         # Waiting there for itself would never end. The tests run on that thread.

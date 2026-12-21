@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { adopt } from '../scripts/data/adopt.js';
 import { applied } from '../scripts/data/keeping.js';
 import { inStep } from '../scripts/data/step.js';
+import { toggleReply } from '../scripts/model/inbox.js';
 import { createStore, withSettings } from '../scripts/store.js';
 
 const raw = {
@@ -175,4 +176,46 @@ test('a snapshot without settings leaves the ones on the page', (t) => {
   const world = panel(t, at(0), true);
   world.receive({ ...raw, settings: undefined });
   assert.equal(world.store.get().settings.language, 'de');
+});
+
+/** A snapshot of two replies: a newer one, and an older one the window hands over only while it is unread. */
+const older = (...ids) => ({ ...raw, replies: [{ id: 'c:new', app: 'claude', at: 9, unread: false }, { id: 'c:old', app: 'claude', at: 1, unread: true, body: 'said long ago' }].filter((reply) => ids.includes(reply.id)) });
+
+test('an older reply that was opened stays on the page while it is open, though the window no longer hands it', (t) => {
+  // Beyond the newest ones a reply is handed only while unread, and opening it reads it.
+  const world = panel(t, older('c:new', 'c:old'), true);
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  assert.deepEqual(world.read, ['c:old']);
+  world.receive(older('c:new'));
+  world.receive(older('c:new'));
+  const { replies, ui } = world.store.get();
+  assert.deepEqual(replies.map((reply) => [reply.id, reply.unread, reply.body]), [['c:new', false, ''], ['c:old', false, 'said long ago']]);
+  assert.equal(ui.openReply, 'c:old');
+});
+
+test('shut, it leaves the page with the next snapshot, as any reply does that is no longer handed', (t) => {
+  const world = panel(t, older('c:new', 'c:old'), true);
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  world.receive(older('c:new'));
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new', 'c:old'], 'its row shuts as every row does');
+  world.receive(older('c:new'));
+  assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new']);
+  assert.deepEqual(world.read, ['c:old'], 'and nothing more was told to the window');
+});
+
+test('so it does once another reply was opened in its place', (t) => {
+  const world = panel(t, older('c:new', 'c:old'), true);
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  world.receive(older('c:new'));
+  world.store.set((state) => toggleReply(state, 'c:new'));
+  world.receive(older('c:new'));
+  assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new']);
+});
+
+test('an open reply whose app was disconnected meanwhile goes with its app', (t) => {
+  const world = panel(t, older('c:new', 'c:old'), true);
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  world.receive({ ...older(), settings: at(2, { hidden: { claude: true, ag: false } }).settings });
+  assert.deepEqual(world.store.get().replies, []);
 });

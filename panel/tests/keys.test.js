@@ -148,6 +148,21 @@ test('a press that began before the keys stood is not answered, however late it 
   assert.equal(made.store.get().ui.compact, false, 'a press that begins once they stand is');
 });
 
+test('a press of the pointer that was given up outside its key does not cost the keyboard its next press', (t) => {
+  // Pressed too early and let go somewhere else, no click follows: what was noted of that press must not outlast it.
+  const made = keys(t, state({ ui: { compact: true } }));
+  const key = made.three[1].children[0];
+  const hear = (name, event = {}) => key.listeners.get(name).forEach((listener) => listener({ target: key, ...event }));
+  made.gather.click();
+  made.clock.at += 300;
+  hear('click', { detail: 0 });
+  assert.equal(made.store.get().ui.compact, true, 'the keyboard too is answered only once the keys stand');
+  hear('mousedown');
+  made.clock.at += 900;
+  hear('click', { detail: 0 });
+  assert.equal(made.store.get().ui.compact, false, 'Return or Space on the key, once it stands');
+});
+
 test('on the open panel a key answers at once', (t) => {
   const made = keys(t, state());
   made.three[1].children[0].click();

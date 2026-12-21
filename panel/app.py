@@ -101,15 +101,20 @@ def panel_width(asked):
     return max(NARROWEST - 2 * MARGIN, min(PANEL_WIDTH, round(asked)))
 
 
-def right_edge(home, panel, screens):
+def right_edge(home, panel, screens, top=None):
     """Where the window's right edge belongs, in points across all screens, for a panel `panel` wide.
 
     `home` is where that edge is when nothing stands in the way. The panel hangs from the window's right end, with
     the margin beside it, and grows to its left. Where the screen it is on has no room for that, the panel is kept
     on the screen and grows to its right instead: its left edge stops at the screen's. Shrinking again it comes home.
+
+    The screen it is on is the one its right end is on. Screens that lie one above the other share their place from
+    left to right: `top`, how high the window's top edge lies as the system counts, tells them apart.
     """
     end = home - MARGIN
-    on = next((screen for screen in screens if screen.x <= end - 1 < screen.x + screen.width), None)
+    across = [screen for screen in screens if screen.x <= end - 1 < screen.x + screen.width]
+    level = [screen for screen in across if top is not None and screen.y < top <= screen.y + screen.height]
+    on = next(iter(level or across), None)
     return home if on is None else max(home, on.x + panel + MARGIN)
 
 
@@ -170,23 +175,24 @@ class Bridge:
         # Not under the lock: on macOS this waits for the thread that draws the windows.
         return self._resize(size)
 
-    def _resize(self, size):
+    def _resize(self, size, hidden=False):
         """Give the window the size the page asked for. Answers whether it was given whole."""
         if sys.platform != "darwin":
             self._window.resize(*size[:2])
             self._size = size
             return True
-        given = panel_frame.on_gui(lambda: self._stand(size)) is True
+        given = panel_frame.on_gui(lambda: self._stand(size, hidden)) is True
         if given:
             self._size = size
         return given
 
-    def _stand(self, size):
+    def _stand(self, size, hidden=False):
         """On the thread that draws the windows: the size, and the place that keeps the panel on its screen, in one step.
 
         The pointer's button is looked at here, between reading where the window stands and saying where it is to
         stand, so that no press can come between the look and the change. While it is down, a window that would have
-        to move its left edge gets only its new height, and the answer is False.
+        to move its left edge gets only its new height, and the answer is False. A `hidden` window is held by no
+        pointer, and gets its size whatever the button does.
         """
         width, height, panel = size
         native = self._window.native
@@ -195,8 +201,8 @@ class Bridge:
         # The edge was put somewhere else than it belongs, and is still there: it belongs where it did. Anywhere
         # else, the user has dragged the window, and where it is now is where it belongs.
         home = self._home[0] if self._home and self._home[1] == right else right
-        wanted = right_edge(home, panel, screens())
-        if (width != has or wanted != right) and panel_frame.pressed():
+        wanted = right_edge(home, panel, screens(), panel_frame.top(native))
+        if (width != has or wanted != right) and not hidden and panel_frame.pressed():
             panel_frame.put(native, left, has, height)
             return False
         self._home = (home, wanted)
@@ -218,7 +224,8 @@ class Bridge:
         with self._turn:
             asked, self._aside, self._asked = self._asked, False, None
         if asked is not None:
-            self._resize(asked)
+            # The page was told yes when it asked, and will not ask again: this must not wait for the pointer's button.
+            self._resize(asked, hidden=True)
         self._window.show()
 
     def pin(self, on):

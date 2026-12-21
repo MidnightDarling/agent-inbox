@@ -18,6 +18,8 @@ class Standing:
 
     def __init__(self, x, width, height=700):
         self.x, self.y, self.width, self.height, self.sized = x, 34, width, height, []
+        # How high its top edge lies, as the system counts: upwards from the lower edge of the main screen.
+        self.top = 1073
         self.native = self
 
     def resize(self, width, height):
@@ -38,6 +40,11 @@ class Standing:
         self.x, self.y = x, y
 
 
+def screen(x, width, y=0, height=1107):
+    """A screen as the window library tells of it: its lower left corner, counted as the system counts, and its size."""
+    return Mock(x=x, y=y, width=width, height=height)
+
+
 def on(platform, screens=None, pressed=lambda: False, between=lambda: None):
     """As on `platform`, with one screen 1710 wide unless others are given.
 
@@ -50,10 +57,11 @@ def on(platform, screens=None, pressed=lambda: False, between=lambda: None):
 
     stack = ExitStack()
     stack.enter_context(patch.object(app.sys, "platform", platform))
-    stack.enter_context(patch.object(app, "screens", lambda: screens or [Mock(x=0, width=1710)]))
+    stack.enter_context(patch.object(app, "screens", lambda: screens or [screen(0, 1710)]))
     stack.enter_context(patch.object(app.panel_frame, "on_gui", lambda act: (between(), act())[1]))
     stack.enter_context(patch.object(app.panel_frame, "pressed", pressed))
     stack.enter_context(patch.object(app.panel_frame, "edges", lambda native: (native.x, native.width)))
+    stack.enter_context(patch.object(app.panel_frame, "top", lambda native: native.top))
     stack.enter_context(patch.object(app.panel_frame, "put", put))
     return stack
 
@@ -273,6 +281,19 @@ class BridgeTest(unittest.TestCase):
             bridge._come_back()
         self.assertEqual(window.stands(), (1238 + 472 - 357, 357, 124))
 
+    def test_coming_back_it_gets_that_size_whatever_the_pointer_does(self):
+        # The page was told yes while the panel was aside and will not ask again. A window that is not on screen is
+        # held by no pointer: the button that is down is on something else, the hall as likely as not.
+        bridge, window = app.Bridge(), Standing(1238, 472)
+        bridge._attach(window, 900)
+        with on("darwin", pressed=lambda: True):
+            bridge._step_aside()
+            self.assertIs(bridge.fit(124, 357), True)
+            bridge._come_back()
+            self.assertEqual(window.stands(), (1238 + 472 - 357, 357, 124))
+            self.assertIs(bridge.fit(124, 357), True)
+            self.assertEqual(len(window.sized), 1, "and the bridge knows it has it")
+
     def test_a_request_the_drawing_thread_never_got_to_counts_as_not_given(self):
         bridge, window = app.Bridge(), Standing(1238, 472)
         bridge._attach(window, 900)
@@ -347,8 +368,29 @@ class OnScreenTest(unittest.TestCase):
             self.assertEqual(self.panel(window, 114), (24, 138))
 
     def test_on_a_second_screen_the_panel_stops_at_that_screens_left_edge(self):
-        with on("darwin", screens=[Mock(x=0, width=1710), Mock(x=1710, width=1920)]):
+        with on("darwin", screens=[screen(0, 1710), screen(1710, 1920)]):
             bridge, window = self.folded_at(1730, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1710, 1710 + app.PANEL_WIDTH))
+
+    def test_of_two_screens_one_above_the_other_it_is_the_one_the_window_is_on(self):
+        # The upper screen begins 300 to the right of the lower one's left edge: from left to right the row is on both.
+        with on("darwin", screens=[screen(0, 1710), screen(300, 1920, y=1107, height=1080)]):
+            bridge, window = app.Bridge(), Standing(324 - app.MARGIN, 114 + 2 * app.MARGIN)
+            window.top = 1107 + 1080 - 34
+            bridge._attach(window, 900)
+            bridge.fit(90, 114 + 2 * app.MARGIN, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH), (300, 300 + app.PANEL_WIDTH))
+            window.top = 1073
+            bridge.fit(90, 114 + 2 * app.MARGIN, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH)[0], 46, "on the lower screen there is room to its left")
+
+    def test_a_window_whose_height_is_on_no_screen_is_placed_by_where_it_is_from_left_to_right(self):
+        with on("darwin", screens=[screen(0, 1710), screen(1710, 1920)]):
+            bridge, window = self.folded_at(1730, 114)
+            window.top = 5000
             bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
             self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1710, 1710 + app.PANEL_WIDTH))
 

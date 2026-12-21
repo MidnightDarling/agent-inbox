@@ -49,6 +49,11 @@ def edges(native):
     return frame.origin.x, frame.size.width
 
 
+def top(native):
+    """How high the window's top edge lies, in points, counted as the system counts: upwards, across all screens."""
+    frame = native.frame()
+    return frame.origin.y + frame.size.height
+
 def put(native, left, width, height):
     """Give the window its left edge, width and height at once. Its top edge stays where it is."""
     frame = native.frame()

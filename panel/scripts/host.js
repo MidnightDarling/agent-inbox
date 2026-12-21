@@ -103,6 +103,8 @@ export function windowSize(stage, panel, margin, wide) {
  */
 export function keepFitted(stage, panel) {
   let sent = null;
+  // The window refused the last size: it may have taken that size's height all the same, and is no longer as `sent` says.
+  let owed = false;
   let busy = false;
   let wide = true;
   let held = false;
@@ -128,11 +130,12 @@ export function keepFitted(stage, panel) {
       // One request at a time, and always the latest size: answers can arrive out of order otherwise.
       for (;;) {
         const size = wanted();
-        const same = sent && size.height === sent.height && size.width === sent.width && size.panel === sent.panel;
+        const same = !owed && sent && size.height === sent.height && size.width === sent.width && size.panel === sent.panel;
         if (same) break;
         const given = await host.fit(size.height, size.width, size.panel);
         // false: the window is not in place yet, or will not change its width just now. null: there is no window.
-        if (given === false) again();
+        owed = given === false;
+        if (owed) again();
         if (!given) break;
         sent = size;
       }
