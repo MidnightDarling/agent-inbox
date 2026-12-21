@@ -1,5 +1,7 @@
 # Agent Inbox
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 **[English](README.md)** · [简体中文](README.zh-CN.md) · [Deutsch](README.de.md)
 
 [Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MITNC-1.0](LICENSE)
@@ -185,4 +187,4 @@ The output is `dist\AgentInbox.exe`. See [third-party notices and library source
 The source code is under the [MITNC-1.0](LICENSE). Dependencies retain their own licenses. Application icons are read from locally installed software at runtime.
 
 
-**License notice:** This project uses [MITNC-1.0](LICENSE), which excludes Anthropic as specified in the license. Third-party components retain their own licenses. Earlier releases under MIT retain their existing license terms.
+**License notice:** Project-owned material is offered under [MITNC-1.0](LICENSE), which excludes Anthropic as specified in the license. Third-party material retains its own license. Earlier releases under MIT retain their existing license terms.
