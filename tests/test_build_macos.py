@@ -66,7 +66,7 @@ class Contents(unittest.TestCase):
     def test_the_marks_given_to_the_app_are_the_ones_the_style_sheet_names(self):
         files = checkout(self)
         self.assertEqual({name for name in files if name.startswith("panel/app-marks/")}, referred("panel/styles/marks.css"))
-        self.assertEqual(len(referred("panel/styles/marks.css")), 6)
+        self.assertEqual(len(referred("panel/styles/marks.css")), 7)
 
     def test_the_folder_for_a_users_own_marks_is_never_tracked_so_an_upgrade_cannot_write_over_it(self):
         checkout(self)
