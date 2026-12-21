@@ -40,6 +40,47 @@
   }
 }
 
+/* Sent away in setup, Clawd ducks down behind the top edge and is not drawn; called back, it
+   climbs up again. */
+.perch.away {
+  visibility: hidden;
+}
+
+/* Away, it keeps nothing going in the rich setting either: the selector outranks its idle loop. */
+[data-motion] .perch.away :is(.pg, .la, .lb, .ce) {
+  animation: none;
+}
+
+.perch.peek.away.ducks {
+  animation: perch-duck .5s steps(7);
+}
+
+.perch.peek.climbs {
+  animation: perch-climb .6s steps(7) both;
+}
+
+@keyframes perch-duck {
+  from {
+    transform: translateY(0);
+    visibility: visible;
+  }
+
+  to {
+    transform: translateY(30px);
+    visibility: visible;
+  }
+}
+
+@keyframes perch-climb {
+  from {
+    transform: translateY(30px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
 /* A reply from Claude arrives: Clawd hops twice. The selector is weighted to outrank
    Clawd's idle loop in the rich setting. */
 [data-motion] .perch.hop .pg {

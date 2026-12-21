@@ -191,7 +191,7 @@ class Watching(Running):
 
     def test_any_setting_the_page_shows_is_handed_over_when_the_other_panel_changed_it(self):
         changes = [{"volume": 20}, {"language": "de"}, {"motion": "rich"}, {"tones": {"kimi": "drum"}}, {"wake": False}, {"sound": False},
-                   {"sync": True}, {"hidden": {"ag": True}}]
+                   {"sync": True}, {"hidden": {"ag": True}}, {"perch": False}]
         shown = self.watch(*(lambda change=change: self.other.save(change) for change in changes))
         self.assertEqual(len(shown), 1 + len(changes))
         self.assertEqual((shown[1]["volume"], shown[2]["language"], shown[-1]["hidden"]["ag"]), (20, "de", True))

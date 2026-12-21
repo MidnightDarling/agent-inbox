@@ -1,0 +1,304 @@
+/* The compact panel's row: the figure of each app in a round of its own and, where it has unread
+   replies, their number on a round badge at its upper right. Rounds in a row with round ends: the
+   first and the last sit in the ends like one circle in another. How the panel folds into the row
+   is in fold.css. */
+.tally {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+  /* The bare stretch before the window keys is where the folded panel is taken hold of and dragged. */
+  padding-right: 16px;
+  overflow: hidden;
+  pointer-events: none;
+  /* More than the widest row has room for fades out before the window keys, clear of the last badge. */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 8px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 8px), transparent);
+}
+
+.shell.tells .tally {
+  pointer-events: auto;
+}
+
+/* One app: its figure in a round, as far from the row's edge all the way round its end. It is not
+   a key: nothing is raised and nothing casts a shadow. With something unread the round is lit,
+   a fine rim that is brightest at the top and a little light inside it; with nothing unread only a
+   faint ring is left, and the figure is sunk. On the way out the last figure leaves first; on the
+   way in the first one leads. */
+.ti {
+  --back: calc((var(--n, 1) - 1 - var(--i, 0)) * 22ms);
+  --forth: calc(90ms + var(--i, 0) * 42ms);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .16);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(15px) scale(.82);
+  transition: opacity .16s ease var(--back), transform .3s var(--out) var(--back), background .3s ease;
+}
+
+.ti + .ti {
+  margin-left: 5px;
+}
+
+/* The window is dragged by the round itself: what it holds lets the pointer through to it. */
+.ti > * {
+  pointer-events: none;
+}
+
+.shell.tells .ti {
+  opacity: 1;
+  transform: none;
+  transition: opacity .3s ease var(--forth), transform .56s var(--spring) var(--forth), background .3s ease;
+}
+
+/* The rim: a ring one pixel wide, cut out of a wash of light that falls from above. */
+.ti::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .1) 46%, rgba(255, 255, 255, .03) 72%, rgba(255, 255, 255, .2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .16;
+  transition: opacity .3s ease;
+}
+
+.ti.lit {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 72%);
+}
+
+.ti.lit::before {
+  opacity: .8;
+}
+
+.ti:hover::before,
+.ti:focus-visible::before {
+  opacity: 1;
+}
+
+.ti:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 1px;
+}
+
+.tf {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  transition: transform .16s ease;
+}
+
+.ti:active .tf {
+  transform: scale(.86);
+}
+
+/* The badge: a small white round on the figure's rim, at its upper right, ringed in the panel's
+   own dark so that it reads as lying on top. No light spreads from it: a white haze on black looks
+   soiled, so everything about it has a hard edge. */
+.tb {
+  --ring: 0 0 0 1.5px #131315;
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  padding: 0 3.5px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fff, #dedcd7);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgba(0, 0, 0, .22), var(--ring), 0 1px 2px rgba(0, 0, 0, .6);
+  color: var(--night);
+  font: 600 8.5px/13px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  pointer-events: none;
+  transform-origin: 50% 60%;
+  transition: transform .4s var(--spring), opacity .2s ease;
+}
+
+.tb.none {
+  opacity: 0;
+  transform: scale(.3);
+}
+
+/* The ring that leaves the badge when its number stands: one hard line, no blur. */
+.tb::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 1px solid #fff;
+  border-radius: 9px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Each digit is a column that holds every digit, one under the other. --d is the digit shown and
+   --k the column's place. A column that is not needed is shut. */
+.td {
+  position: relative;
+  display: block;
+  width: 1ch;
+  height: 13px;
+  overflow: hidden;
+  transition: width .3s var(--roll), opacity .2s ease;
+}
+
+.td.none,
+.tplus:not(.on) {
+  width: 0;
+  opacity: 0;
+}
+
+.tds {
+  display: block;
+  white-space: pre;
+  transform: translateY(calc(var(--d, 0) * -13px));
+}
+
+.tplus {
+  width: 1ch;
+  overflow: hidden;
+  font-size: 7.5px;
+  opacity: .7;
+  transition: width .3s var(--roll), opacity .2s ease;
+}
+
+/* The number is read out of a flicker of signs: over each digit runs a strip of other signs, nine
+   of them one after the other, and when it has run the digit stands: the badge gives a small
+   start and one fine ring leaves it and is gone.
+   It plays when the row comes on screen, each badge a moment after the one before, and again on a
+   badge whose number has changed. A later digit is read a moment later. --o says where in the
+   strip a figure's flicker starts, three signs further for each, so that neighbours do not
+   flicker alike; the strip is long enough for the last start, the second digit and the nine steps. */
+.td::after {
+  --from: calc(var(--o, 0) * 3 + var(--k, 0) * 2);
+  content: '7\A F\A 3\A A\A 9\A E\A 4\A 0\A C\A 6\A B\A 1\A 8\A D\A 5\A 2\A F\A 7\A A\A 3\A E\A 9\A 0\A C\A 4\A B\A 6\A D\A 1\A 8\A 5\A F';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 0;
+  text-align: center;
+  white-space: pre;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shell.tells .td::after {
+  animation: tally-signs calc(.36s + var(--k, 0) * .09s) steps(9) var(--forth) backwards, tally-over calc(.36s + var(--k, 0) * .09s) steps(1, end) var(--forth) backwards;
+}
+
+.shell.tells .tds {
+  animation: tally-under calc(.36s + var(--k, 0) * .09s) steps(1, end) var(--forth) backwards;
+}
+
+.shell.tells .tb {
+  animation: tally-lock .5s var(--spring) calc(var(--forth) + .36s);
+}
+
+.shell.tells .tb::after {
+  animation: tally-ring .55s var(--out) calc(var(--forth) + .36s);
+}
+
+/* The same again, at once, for a badge whose number has just changed. */
+.shell.tells .tb.again .td::after {
+  animation: tally-signs-again calc(.36s + var(--k, 0) * .09s) steps(9), tally-over-again calc(.36s + var(--k, 0) * .09s) steps(1, end);
+}
+
+.shell.tells .tb.again .tds {
+  animation: tally-under-again calc(.36s + var(--k, 0) * .09s) steps(1, end);
+}
+
+.shell.tells .tb.again {
+  animation: tally-lock-again .5s var(--spring) .36s;
+}
+
+.shell.tells .tb.again::after {
+  animation: tally-ring-again .55s var(--out) .36s;
+}
+
+@keyframes tally-signs {
+  from { transform: translateY(calc(var(--from) * -13px)); }
+  to { transform: translateY(calc((var(--from) + 9) * -13px)); }
+}
+
+@keyframes tally-signs-again {
+  from { transform: translateY(calc(var(--from) * -13px)); }
+  to { transform: translateY(calc((var(--from) + 9) * -13px)); }
+}
+
+@keyframes tally-over {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tally-over-again {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tally-under {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tally-under-again {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tally-lock {
+  from { transform: scale(1.2); }
+}
+
+@keyframes tally-lock-again {
+  from { transform: scale(1.2); }
+}
+
+@keyframes tally-ring {
+  from { opacity: .9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.75); }
+}
+
+@keyframes tally-ring-again {
+  from { opacity: .9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.75); }
+}
+
+/* Where the system asks for reduced motion nothing here moves. The page's own rule (tokens.css) does
+   not reach what is drawn before and after an element, so it is said for those here. */
+@media (prefers-reduced-motion: reduce) {
+  .ti::before,
+  .td::after,
+  .tb::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A reply arrived: the figure gives a small start. */
+.ti.land .tf {
+  animation: tally-start .5s var(--spring);
+}
+
+@keyframes tally-start {
+  from {
+    transform: scale(1.24);
+  }
+}

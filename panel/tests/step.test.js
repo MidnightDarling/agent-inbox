@@ -9,7 +9,7 @@ import { createStore, withSettings } from '../scripts/store.js';
 const raw = {
   apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'ag', name: 'Antigravity' }],
   replies: [{ id: 'c:1', app: 'claude', at: 1, unread: true }],
-  settings: { language: 'de', motion: 'calm', startup: null, sync: true, wake: true, sound: true, volume: 55, tones: {}, hidden: { claude: false, ag: false }, revision: 1 },
+  settings: { language: 'de', motion: 'calm', startup: null, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: {}, hidden: { claude: false, ag: false }, revision: 1 },
 };
 
 /** The snapshot with the settings as they were at `revision`, changed by `fields`. */

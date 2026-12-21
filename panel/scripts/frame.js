@@ -1,8 +1,9 @@
 // The parts of the panel that belong to no single view: which view is showing, what is
-// folded away, the motion setting, and Clawd on the top edge.
+// folded away, the motion setting, and Clawd on the top edge, where the user wants it there.
 
 import { mark, replay } from './dom.js';
 import { showDrum } from './drum-hint.js';
+import { foldAway, standOrDuck } from './fold.js';
 import { host } from './host.js';
 import { VIEWS } from './rail.js';
 
@@ -18,10 +19,13 @@ const arrivedFrom = (app, state, before) => {
 export function mountFrame(page) {
   const root = page.documentElement;
   const perch = page.querySelector('.perch');
-  const bar = page.getElementById('nav-wrap');
-  const fold = page.getElementById('fold');
+  const folding = { shell: page.getElementById('shell'), dock: page.querySelector('.dock'), name: page.querySelector('.name') };
+  folding.bar = page.getElementById('nav-wrap');
+  folding.fold = page.getElementById('fold');
   const views = VIEWS.map((name) => page.getElementById(`view-${name}`));
   let leaving = 0;
+  // Where the system asks for reduced motion the panel takes its new width at once.
+  const still = page.defaultView.matchMedia('(prefers-reduced-motion: reduce)');
   // The figure on the box is the way into the hall.
   perch.addEventListener('click', () => host.hall());
   return (state, text, before) => {
@@ -36,10 +40,8 @@ export function mountFrame(page) {
       // A view that is not showing waits on the side it will come in from.
       view.style.setProperty('--side', index < current ? -1 : 1);
     });
-    bar.classList.toggle('shut', state.ui.view === 'setup');
-    bar.inert = state.ui.view === 'setup';
-    fold.classList.toggle('shut', state.ui.compact);
-    fold.inert = state.ui.compact;
+    foldAway(folding, state, before, still.matches);
+    standOrDuck(perch, state, before);
     if (!before) return;
     if (state.ui.view === 'usage' && before.ui.view !== 'usage') {
       const usage = views[VIEWS.indexOf('usage')];

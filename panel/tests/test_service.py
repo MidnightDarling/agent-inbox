@@ -94,6 +94,17 @@ class Settings(Folder):
         subject.save({"wake": "yes"})
         self.assertIs(service.Service(self.folder, figures={}, asking={}).prefs()["wake"], False)
 
+    def test_the_figure_on_top_stands_there_until_it_is_sent_away(self):
+        # Settings saved before the figure could be sent away say nothing of it: there it stands, as it always did.
+        (self.folder / "panel.json").write_text('{"visible": ["Claude Code"], "wake": false, "volume": 30}', "utf8")
+        subject = self.service()
+        self.assertIs(subject.snapshot()["settings"]["perch"], True)
+        subject.save({"perch": False})
+        subject.save({"perch": "no"})
+        kept = service.Service(self.folder, figures={}, asking={})
+        self.assertIs(kept.snapshot()["settings"]["perch"], False)
+        self.assertEqual([kept.prefs()[name] for name in ("visible", "wake", "volume")], [["Claude Code"], False, 30])
+
     def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()

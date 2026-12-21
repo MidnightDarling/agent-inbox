@@ -22,8 +22,8 @@ export const host = {
   putAway: () => ask('put_away'),
   /** End the program. */
   quit: () => ask('quit'),
-  /** Make the window as tall as the panel, in px. Answers true once the window has done it. */
-  fit: (height) => ask('fit', height),
+  /** Make the window as tall as the panel and as wide as it needs, in px. Answers true once the window has done it. */
+  fit: (height, width) => ask('fit', height, width),
   /** Everything the panel shows, from the real records; null when the page is to use made-up data. */
   snapshot: () => ask('snapshot'),
   /** Mark one reply read in the panel's history. */
@@ -60,26 +60,75 @@ export const ready = () => new Promise((resolve) => {
 /** Whether the page was opened by the panel's own window. */
 export const hosted = () => asked().has('hosted');
 
-/** Keep the window as tall as `stage`, whatever makes the panel grow or shrink. */
-export function keepFitted(stage) {
-  let sent = 0;
+/** How long, in ms, the panel has to rest before its window is cropped to it. */
+const REST = 600;
+
+/**
+ * The size the window is to have, in px: as tall as the stage and, while `wide`, as wide as it.
+ * Otherwise it is cropped at its left to what `panel` takes up, with the stage's margin around it:
+ * the panel hangs from the stage's right end, and may be much shorter than the stage.
+ */
+export function windowSize(stage, panel, margin, wide) {
+  const whole = Math.ceil(stage.width);
+  const cropped = Math.ceil(stage.right - panel.left + margin);
+  return { height: Math.ceil(stage.height), width: wide ? whole : Math.min(whole, cropped) };
+}
+
+/**
+ * Keep the window as tall as `stage`, whatever makes the panel grow or shrink, and no wider than
+ * `panel` needs once it rests. A window wider than the folded panel would lie, unseen, over
+ * whatever is beside it and take its clicks. While anything changes size, and while the pointer is
+ * on the panel, the window has its whole width: growing has room, and so have the explanations
+ * that open beside the window keys. While the panel is held by the pointer the window keeps the
+ * width it has: it is dragged by where the pointer was when it took hold, counted from the
+ * window's left edge, and a window that changed its width just then would jump under the pointer.
+ */
+export function keepFitted(stage, panel) {
+  let sent = null;
   let busy = false;
+  let wide = true;
+  let held = false;
+  let gripped = false;
+  let resting = 0;
+  const wanted = () => {
+    const size = windowSize(stage.getBoundingClientRect(), panel.getBoundingClientRect(), parseFloat(getComputedStyle(stage).paddingLeft) || 0, wide || held);
+    return gripped && sent ? { ...size, width: sent.width } : size;
+  };
   const push = async () => {
     if (busy) return;
     busy = true;
     try {
-      // One request at a time, and always the latest height: answers can arrive out of order otherwise.
+      // One request at a time, and always the latest size: answers can arrive out of order otherwise.
       for (;;) {
-        const height = Math.ceil(stage.getBoundingClientRect().height);
-        if (height === sent || !(await host.fit(height))) break;
-        sent = height;
+        const size = wanted();
+        if ((sent && size.height === sent.height && size.width === sent.width) || !(await host.fit(size.height, size.width))) break;
+        sent = size;
       }
     } finally {
       busy = false;
     }
   };
-  new ResizeObserver(push).observe(stage);
-  window.addEventListener('pywebviewready', push);
+  const rest = () => {
+    clearTimeout(resting);
+    // The pointer is asked for again here: a leaving that was never heard would keep the window whole for good.
+    resting = setTimeout(() => { wide = false; held = panel.matches(':hover'); push(); }, REST);
+  };
+  const moved = () => { wide = true; push(); rest(); };
+  const observer = new ResizeObserver(moved);
+  observer.observe(stage);
+  observer.observe(panel);
+  const letGo = () => {
+    if (!gripped) return;
+    gripped = false;
+    push();
+  };
+  panel.addEventListener('pointerenter', () => { held = true; push(); });
+  panel.addEventListener('pointerleave', () => { held = false; rest(); });
+  panel.addEventListener('mousedown', () => { gripped = true; });
+  // A letting go that was never heard shows the next time the pointer moves with no button down.
+  panel.addEventListener('mousemove', (event) => { if (event.buttons === 0) letGo(); });
+  window.addEventListener('mouseup', letGo);
+  window.addEventListener('pywebviewready', moved);
 }
 
 /**

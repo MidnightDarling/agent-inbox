@@ -77,17 +77,24 @@ export function groups(state) {
     .filter((group) => group.rows.length > 0);
 }
 
+const unread = (state, id) => state.replies.filter((reply) => reply.unread && reply.app === id).length;
+
 /** The app bar's tabs with their unread counts. `hasUsage` says whether an app has a usage card. */
 export function tabs(state, hasUsage) {
   const apps = shownApps(state);
   const inUsage = state.ui.view === 'usage';
-  const unread = (id) => state.replies.filter((reply) => reply.unread && reply.app === id).length;
-  const counts = apps.map((app) => (inUsage ? 0 : unread(app.id)));
+  const counts = apps.map((app) => (inUsage ? 0 : unread(state, app.id)));
   return [
     { id: ALL, name: null, count: counts.reduce((sum, count) => sum + count, 0), off: false },
     ...apps.map((app, at) => ({ id: app.id, name: app.name, count: counts[at], off: inUsage && !hasUsage(app.id) })),
   ];
 }
+
+/**
+ * The compact panel's one row: every shown app, in its fixed order, with the number of its unread
+ * replies. It says the same whatever view the panel was folded in.
+ */
+export const tally = (state) => shownApps(state).map((app) => ({ id: app.id, name: app.name, count: unread(state, app.id) }));
 
 /** The replies with `id` read, and with it what its conversation had said before: those lines may not even be on screen. */
 function readUpTo(replies, id) {

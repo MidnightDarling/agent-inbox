@@ -92,6 +92,8 @@ def page_settings(prefs):
         "startup": None,
         "sync": prefs.get("sync_reads", True) is not False,
         "wake": prefs.get("wake", True) is not False,
+        # The figure on the panel's top edge stands there until the user sends it away.
+        "perch": prefs.get("perch", True) is not False,
         "sound": sound,
         "volume": volume,
         "tones": dict(zip(IDS, tones)),
@@ -133,7 +135,7 @@ def merged(prefs, settings):
         now["language"] = language
     if isinstance(motion, str) and motion in MOTIONS:
         now["motion"] = motion
-    for name in ("sync", "wake", "sound"):
+    for name in ("sync", "wake", "perch", "sound"):
         if isinstance(settings.get(name), bool):
             now[name] = settings[name]
     if type(volume) is int and 1 <= volume <= 100:
@@ -145,5 +147,5 @@ def merged(prefs, settings):
     visible = [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]
     # Leave to ask a vendor ends when its app is disconnected: connecting the app again asks the user again.
     asking = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on and name in visible]
-    return {**prefs, "language": now["language"], "motion": now["motion"], "sync_reads": now["sync"], "wake": now["wake"], "sound": now["sound"],
-            "volume": now["volume"], "tones": [now["tones"][name] for name in IDS], "visible": visible, "usage_allowed": asking}
+    return {**prefs, "language": now["language"], "motion": now["motion"], "sync_reads": now["sync"], "wake": now["wake"], "perch": now["perch"],
+            "sound": now["sound"], "volume": now["volume"], "tones": [now["tones"][name] for name in IDS], "visible": visible, "usage_allowed": asking}

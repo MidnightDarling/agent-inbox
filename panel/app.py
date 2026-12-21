@@ -37,8 +37,9 @@ MARGIN = 40
 WIDTH = PANEL_WIDTH + 2 * MARGIN
 # Distance of the panel from the top right corner of the screen, in points.
 INSET = 24
-# The compact panel is only its header and the app bar.
-LOWEST = 2 * MARGIN + 52
+# The compact panel is one row, as high as `.shell.small .rail` in styles/fold.css, and never shorter than `.shell.small` there.
+LOWEST = 2 * MARGIN + 44
+NARROWEST = 2 * MARGIN + 104
 OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich"}
 DATA = "--data="
 # The language the made-up data is to speak. With the real records the saved setting stands.
@@ -73,6 +74,32 @@ def window_height(asked, tallest):
     return max(LOWEST, min(int(tallest), round(asked)))
 
 
+def window_width(asked, platform):
+    """The width to give the window for a width the page asked for, in points.
+
+    A panel folded into its row is shorter than the full panel, and its window is cropped to it: the see-through
+    rest of a wider window would lie over whatever is beside the row and take its clicks. No width asked for is
+    the full width. So is every width anywhere but on macOS for now: cropping has not been tried on Windows, where
+    a window that changes its width may flicker or come forward.
+    """
+    if asked is None or platform != "darwin":
+        return WIDTH
+    if isinstance(asked, bool) or not isinstance(asked, (int, float)) or not math.isfinite(asked):
+        raise ValueError(f"not a width: {asked!r}")
+    return max(NARROWEST, min(WIDTH, round(asked)))
+
+
+def corner(platform):
+    """The corner of the window that stays where it is when its size changes.
+
+    On macOS it is the top right one: the panel hangs from the window's right end, and a window cropped to the
+    folded panel loses its left. Elsewhere the width never changes, and the corner is the top left one as before.
+    """
+    from webview.window import FixPoint
+
+    return FixPoint.NORTH | (FixPoint.EAST if platform == "darwin" else FixPoint.WEST)
+
+
 def data_folder(arguments):
     """The folder named by `--data=`, for trying the panel without touching the real history, or None."""
     named = [argument[len(DATA):] for argument in arguments if argument.startswith(DATA)]
@@ -93,24 +120,32 @@ class Bridge:
         # While the panel has stepped aside for the hall, the height its page asks for waits here.
         self._aside = False
         self._asked = None
+        # The size the page last got for the window: asking for it again changes nothing, and is not passed on.
+        self._size = None
         self._turn = threading.Lock()
 
     def _attach(self, window, tallest):
         self._window = window
         self._tallest = tallest
 
-    def fit(self, height):
-        """Make the window as tall as the panel has become. Answers False until the window is in place."""
+    def fit(self, height, width=None):
+        """Make the window as tall as the panel has become and as wide as it needs. Answers False until the window is in place."""
         if self._window is None:
             return False
-        height = window_height(height, self._tallest)
+        size = window_width(width, sys.platform), window_height(height, self._tallest)
         with self._turn:
             if self._aside:
                 # On Windows a new size would also bring the panel back on screen.
-                self._asked = height
-            else:
-                self._window.resize(WIDTH, height)
+                self._asked = size
+            elif size != self._size:
+                self._window.resize(*size, corner(sys.platform))
+                self._size = size
         return True
+
+    def _place(self, size):
+        """Give the window a size the page did not ask for, and know that it has it."""
+        self._window.resize(*size)
+        self._size = size
 
     def _step_aside(self):
         with self._turn:
@@ -120,7 +155,8 @@ class Bridge:
     def _come_back(self):
         with self._turn:
             if self._asked is not None:
-                self._window.resize(WIDTH, self._asked)
+                self._window.resize(*self._asked, corner(sys.platform))
+                self._size = self._asked
             self._aside, self._asked = False, None
             self._window.show()
 
@@ -180,7 +216,8 @@ def place(window, bridge, screen, left, show=True):
     room = screen.height - INSET
     window.evaluate_js(ROOM % room)
     bridge._attach(window, room)
-    window.resize(WIDTH, window_height(window.evaluate_js(MEASURE), room))
+    # Told to the bridge: a page that then asks for the size it had before must get it, not be taken to have it.
+    bridge._place((WIDTH, window_height(window.evaluate_js(MEASURE), room)))
     window.move(INSET - MARGIN if left else screen.width - WIDTH - INSET + MARGIN, INSET)
     if show:
         window.show()

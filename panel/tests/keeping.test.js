@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { applied, changes, settingsKeeper } from '../scripts/data/keeping.js';
 
-const given = { language: 'de', motion: 'calm', startup: null, sync: true, wake: true, sound: true, volume: 55,
+const given = { language: 'de', motion: 'calm', startup: null, sync: true, wake: true, perch: true, sound: true, volume: 55,
   tones: { claude: 'strings', ag: 'water' }, hidden: { claude: false, ag: false } };
 
 /** A page showing `given`, and a window that keeps `file`, which another panel may change meanwhile. */

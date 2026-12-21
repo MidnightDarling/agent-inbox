@@ -3,7 +3,7 @@
 // what the window says is kept. What another panel changed comes with a snapshot. Everything
 // needed from outside is passed in, so the rules here can be checked on their own.
 
-const SINGLE = ['language', 'motion', 'startup', 'sync', 'wake', 'sound', 'volume'];
+const SINGLE = ['language', 'motion', 'startup', 'sync', 'wake', 'perch', 'sound', 'volume'];
 /** The settings that hold one value for each app. */
 const PER_APP = ['tones', 'hidden'];
 

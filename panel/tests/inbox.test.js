@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL, PEEK, SAID, drumSlot, groups, leaveFor, receive, setHidden, tabs, toggleReply } from '../scripts/model/inbox.js';
+import { ALL, PEEK, SAID, drumSlot, groups, leaveFor, receive, setHidden, tabs, tally, toggleReply } from '../scripts/model/inbox.js';
 import { NOW, state } from './helpers.js';
 
 /** The replies among a group's rows, without the title lines of their conversations. */
@@ -62,6 +62,18 @@ test('the app bar counts unread replies per app and in all', () => {
 test('in the usage view the app bar shows no counts and dims apps without usage', () => {
   const all = tabs(state({ ui: { view: 'usage' } }), (id) => id === 'claude');
   assert.deepEqual(all.map((tab) => [tab.id, tab.count, tab.off]), [[ALL, 0, false], ['claude', 0, false], ['gpt', 0, true], ['hermes', 0, true]]);
+});
+
+test('the compact row counts the unread replies of every shown app, whatever view was folded', () => {
+  const counted = [['claude', 2], ['gpt', 1], ['hermes', 0]];
+  for (const view of ['inbox', 'usage', 'setup']) {
+    assert.deepEqual(tally(state({ ui: { view, compact: true } })).map((entry) => [entry.id, entry.count]), counted, view);
+  }
+  assert.equal(tally(state())[0].name, 'Claude Code');
+});
+
+test('a hidden app has no place in the compact row', () => {
+  assert.deepEqual(tally(setHidden(state(), 'gpt', true)).map((entry) => entry.id), ['claude', 'hermes']);
 });
 
 test('a hidden app leaves the list and the app bar, is not counted, and cannot stay chosen', () => {
