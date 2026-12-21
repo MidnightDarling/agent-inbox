@@ -94,9 +94,18 @@ class TestDesktopFeeds(unittest.TestCase):
             self.assertTrue(receipts.Receipts().sync(store, 5))
             self.assertEqual({n.body for n in store.items(5) if not n.unread}, {"From scout"})
 
+    def replies(self, path, rows):
+        """Add finished replies, each (session, message id, text, time), to a made-up Hermes record."""
+        c = sqlite3.connect(path)
+        with c:
+            for sid, mid, body, at in rows:
+                c.execute("INSERT OR IGNORE INTO sessions VALUES (?,?,'gui',0,0,NULL,NULL)", (sid, "Talk"))
+                c.execute("INSERT INTO messages VALUES (?,?,'assistant',?,?,'stop',1,NULL)", (mid, sid, body, at))
+        c.close()
+
     def test_a_broken_profile_record_does_not_silence_the_other_agents(self):
         import receipts
-        from feeds import Store
+        from feeds import Missed, Store
         path = self.root / "state.db"
         default = self.hermes_db(path, [("local-root", "From the default")])
         self.hermes_db(self.root / "profiles/scout/state.db", [("s1", "From scout")])
@@ -109,8 +118,11 @@ class TestDesktopFeeds(unittest.TestCase):
         old.executescript("CREATE TABLE sessions(id,title); CREATE TABLE messages(id,session_id,content,timestamp);")
         old.commit()
         with patch.object(feeds, "HERMES_DB", path), self.assertLogs(level="WARNING") as logs:
-            self.assertEqual({n.body for n in feeds.hermes(0)}, {"From the default", "From scout"})
-            # Said once for each broken record, not at every look.
+            found = list(feeds.hermes(0, {"old": -5}))
+            self.assertEqual({n.body for n in found if not isinstance(n, Missed)}, {"From the default", "From scout"})
+            # Each record that could not be read is missed from where it had to start.
+            self.assertEqual({n for n in found if isinstance(n, Missed)}, {Missed("empty", 0), Missed("old", -5)})
+            # Said once for each, not at every look.
             list(feeds.hermes(0))
             store = Store(":memory:")
             self.addCleanup(store.c.close)
@@ -122,7 +134,75 @@ class TestDesktopFeeds(unittest.TestCase):
             # The old record cannot say what was read; the default agent's record still can.
             self.assertTrue(receipts.Receipts().sync(store, 5))
         self.assertEqual({n.body for n in store.items(5) if not n.unread}, {"From the default"})
-        self.assertEqual(len([line for line in logs.output if "empty" in line]), 1)
+        self.assertEqual(len([line for line in logs.output if "agent empty" in line]), 1)
+
+    def test_a_reply_said_while_an_agent_could_not_be_read_arrives_once_it_can_even_after_a_restart(self):
+        from feeds import Store
+        path = self.root / "state.db"
+        history = self.root / "inbox.sqlite"
+        self.hermes_db(path, [])
+        scout = self.root / "profiles/scout/state.db"
+        self.hermes_db(scout, [])
+        real = feeds.hermes_replies
+        taken = sqlite3.OperationalError("unable to open database file")
+        taken.sqlite_errorcode = 14
+        away = {"scout": False}
+
+        def replies(where, since, profile=None):
+            if away.get(profile):
+                raise taken
+            return real(where, since, profile)
+
+        def look(at, store):
+            with patch("feeds.time.time", return_value=at):
+                store.collect(5, feeds.hermes, 100)
+
+        with patch.object(feeds, "HERMES_DB", path), patch.object(feeds, "hermes_replies", replies), \
+                self.assertLogs(level="WARNING"):
+            store = Store(history)
+            look(150, store)
+            self.replies(scout, [("s1", 1, "Said at 171", 171)])
+            away["scout"] = True
+            self.replies(path, [("d1", 2, "Default at 185", 185)])
+            for at in (200, 260, 330):
+                look(at, store)
+            # The default agent went on; scout's reply is not there yet, and the sync moved far past it.
+            self.assertEqual({n.body for n in store.items(5)}, {"Default at 185"})
+            self.assertGreater(store.c.execute("select last from sync where app=5").fetchone()[0] - 120, 171)
+            store.c.close()
+            # Scout can be read again, and the panel was started anew meanwhile.
+            away["scout"] = False
+            store = Store(history)
+            self.addCleanup(store.c.close)
+            look(335, store)
+            notes = {n.body: n for n in store.items(5)}
+            self.assertEqual(set(notes), {"Default at 185", "Said at 171"})
+            self.assertTrue(notes["Said at 171"].unread)
+            # Once only: looking again brings no second copy, and nothing is held back any more.
+            look(400, store)
+            self.assertEqual(len(store.items(5)), 2)
+            self.assertEqual(store.c.execute("select count(*) from parts").fetchone()[0], 0)
+
+    def test_a_list_of_agents_that_cannot_be_read_is_not_taken_for_no_agents(self):
+        from feeds import Missed
+        path = self.root / "state.db"
+        self.hermes_db(path, [("local-root", "From the default")])
+        self.hermes_db(self.root / "profiles/scout/state.db", [("s1", "From scout")])
+        with patch.object(feeds, "HERMES_DB", path), self.assertLogs(level="WARNING"):
+            with patch.object(Path, "iterdir", side_effect=PermissionError("no")):
+                found = list(feeds.hermes(0))
+            self.assertEqual([n for n in found if isinstance(n, Missed)], [Missed("*", 0)])
+            self.assertEqual({n.body for n in found if not isinstance(n, Missed)}, {"From the default"})
+            # Listed again, an agent starts where the list stopped; the default agent goes on from where it is.
+            self.assertEqual({n.body for n in feeds.hermes(50, {"*": 0})}, {"From scout"})
+
+    def test_the_other_agents_are_read_without_the_default_record_but_not_with_no_record_at_all(self):
+        path = self.root / "state.db"
+        self.hermes_db(self.root / "profiles/scout/state.db", [("s1", "From scout")])
+        with patch.object(feeds, "HERMES_DB", path):
+            self.assertEqual({n.body for n in feeds.hermes(0)}, {"From scout"})
+        with patch.object(feeds, "HERMES_DB", self.root / "elsewhere/state.db"), self.assertRaises(FileNotFoundError):
+            list(feeds.hermes(0))
 
     def test_a_profile_record_that_is_locked_fails_the_look_so_nothing_is_lost(self):
         path = self.root / "state.db"

@@ -6,7 +6,6 @@ import sqlite3
 import time
 
 from feeds import AG, CODEX, DESKTOP, HOME, UUID, db
-import desktop_feeds
 from desktop_feeds import K_DB, KIMI, hermes_profiles, hermes_record
 import grok
 from system import claude_foreground
@@ -100,8 +99,8 @@ def claude(groups):
 def hermes(groups):
     """Each agent's conversations are marked read by that agent's own record.
 
-    The default agent's record fails the whole step, as before. Another agent's record that cannot say what was
-    read is left for the next look, and the others still can: nothing is marked read on its account.
+    A record that cannot say what was read is left for the next look, and the others still can: nothing is
+    marked read on its account.
     """
     places = defaultdict(dict)
     profiles = hermes_profiles()
@@ -114,8 +113,6 @@ def hermes(groups):
             with db(path) as c:
                 seen = [(sid, c.execute("SELECT last_read_at FROM sessions WHERE id=?", (sid,)).fetchone()) for sid in sessions]
         except sqlite3.Error:
-            if path == desktop_feeds.HERMES_DB:
-                raise
             continue
         for sid, row in seen:
             if row and isinstance(row[0], (float, int)) and 0 < row[0] <= time.time()+1:

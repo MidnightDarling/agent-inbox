@@ -13,6 +13,8 @@ from desktop_feeds import hermes_profiles
 
 # Large enough for the pictures Hermes saves, small enough that a stray file never weighs down the page.
 LARGEST = 512 * 1024
+# A profile.yaml is a few lines; more than this is no look worth reading.
+LONGEST_LOOK = 64 * 1024
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 PICTURES = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
 # The only lines of profile.yaml that are read: plain `key: value` pairs under `ui_meta:` and `hermes-bots:`.
@@ -64,10 +66,17 @@ def face(folder):
 
     A look that is a shape has no picture, even where an old one is still in the folder.
     """
+    look = {}
+    path = folder / "profile.yaml"
     try:
-        look = chosen((folder / "profile.yaml").read_text("utf8", errors="replace"))
+        # Only a plain file, and only its first bytes: a pipe or a huge file would hold up the panel.
+        if path.is_file():
+            with path.open("rb") as file:
+                text = file.read(LONGEST_LOOK + 1)
+            if len(text) <= LONGEST_LOOK:
+                look = chosen(text.decode("utf8", errors="replace"))
     except OSError:
-        look = {}
+        pass
     found = {}
     if COLOR.fullmatch(look.get("color", "")):
         found["color"] = look["color"].lower()

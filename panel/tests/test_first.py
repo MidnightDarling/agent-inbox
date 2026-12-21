@@ -76,6 +76,13 @@ class Found(unittest.TestCase):
             places = self.places(Path(tmp), ("claude", "hermes"))
             self.assertEqual(first.found(places), [False, False, True, False, False, True, False])
 
+    def test_hermes_is_found_by_its_other_agents_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "profiles").mkdir()
+            import desktop_feeds
+            with patch.object(desktop_feeds, "HERMES_DB", Path(tmp) / "state.db"):
+                self.assertTrue(first.found()[service.feeds.NAMES.index("Hermes")])
+
     def test_any_one_of_an_apps_places_is_enough(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "desktop").mkdir()

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-from feeds import db, clean, Note, UUID
+from feeds import db, clean, Missed, Note, UUID
 import system
 
 Z_DB = Path.home() / ".zcode/cli/db/db.sqlite"
@@ -25,7 +25,10 @@ HERMES_PROFILE = r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
 
 # SQLite's codes for a record another program holds for a moment: busy and locked.
 PASSING = (5, 6)
-# The broken records already written down, so each is said once and not at every look.
+# The parts Hermes is read in: the default agent's record, the folder that lists the other agents, and then
+# each other agent's record under its own name, which can never be one of these two.
+DEFAULT, LISTING = "", "*"
+# The parts that could not be read, already written down, so each is said once and not at every look.
 _told = set()
 
 
@@ -35,19 +38,28 @@ def passing(error):
     return code is not None and code & 0xFF in PASSING
 
 
-def hermes_broken(profile, error):
-    """Say once that an agent's record cannot be read, so that it is not passed over without a word."""
-    if (profile, type(error).__name__) not in _told:
-        _told.add((profile, type(error).__name__))
-        logging.warning("Hermes, the record of agent %s cannot be read and is passed over: %s", profile, type(error).__name__)
+def hermes_broken(part, error):
+    """Say once that a part of Hermes cannot be read now, so that it is not passed over without a word."""
+    if (part, type(error).__name__) not in _told:
+        _told.add((part, type(error).__name__))
+        name = {DEFAULT: "the default agent's record", LISTING: "the list of agents"}.get(part, f"the record of agent {part}")
+        logging.warning("Hermes, %s cannot be read now and is read again later: %s", name, type(error).__name__)
 
 
-def hermes_profiles():
-    """The folder of each of Hermes's own agents, by name. The default agent keeps its record in the top folder."""
+def hermes_profiles(strict=False):
+    """The folder of each of Hermes's own agents, by name. The default agent keeps its record in the top folder.
+
+    With no folder of agents there are none. A folder that is there and cannot be listed gives none either,
+    or, with `strict`, fails: then it is not the same as having none.
+    """
     folder = HERMES_DB.parent / "profiles"
     try:
         found = sorted(folder.iterdir())
+    except FileNotFoundError:
+        return {}
     except OSError:
+        if strict:
+            raise
         return {}
     return {path.name: path for path in found if re.fullmatch(HERMES_PROFILE, path.name) and (path / "state.db").is_file()}
 
@@ -98,25 +110,47 @@ def hermes_replies(path, since, profile=None):
                 yield Note(5, f"h:{sid}:{mid}", sid, clean(title, 96), body, at)
 
 
-def hermes(since):
+def hermes(since, held=None):
     """The replies of every agent in Hermes: the default one first, then each profile.
 
-    A record held by Hermes for a moment fails the whole look, as it always did, so that it is looked at again
-    from the same moment instead of losing what was said meanwhile. The default agent's record fails it whatever
-    the reason, as before. A profile's record that is broken for good (empty, damaged, or from an older Hermes
-    without the columns read here) is passed over, and said once, so that it cannot silence the other agents.
+    Each record is a part of its own (see `feeds.Missed`). A record that cannot be read now (taken away, damaged,
+    or from an older Hermes without the columns read here) is said to be missed: the store keeps where it has to
+    start again, `held` hands that back, and the other agents go on meanwhile. A record held by Hermes for a moment
+    fails the whole look instead, as it always did, so that it is simply looked at again. With no record of Hermes
+    at all there is nothing to read, and the look fails as before.
     """
-    yield from hermes_replies(HERMES_DB, since)
-    for profile, folder in hermes_profiles().items():
+    held = held or {}
+
+    def start(*parts):
+        return min([since, *(held[part] for part in parts if part in held)])
+
+    there = HERMES_DB.exists()
+    if not there and not (HERMES_DB.parent / "profiles").exists():
+        raise FileNotFoundError(HERMES_DB)
+    parts = [(DEFAULT, HERMES_DB, None, start(DEFAULT))] if there else []
+    try:
+        profiles = hermes_profiles(strict=True)
+    except OSError as error:
+        hermes_broken(LISTING, error)
+        yield Missed(LISTING, start(LISTING))
+        profiles = {}
+    # An agent listed again after the list could not be read starts where the list stopped.
+    parts += [(name, folder / "state.db", name, start(name, LISTING)) for name, folder in profiles.items()]
+    for part, path, profile, begin in parts:
         try:
             # Read whole before handing on: a record that fails halfway gives nothing rather than half.
-            found = list(hermes_replies(folder / "state.db", since, profile))
+            found = list(hermes_replies(path, begin, profile))
         except sqlite3.Error as error:
             if passing(error):
                 raise
-            hermes_broken(profile, error)
+            hermes_broken(part, error)
+            yield Missed(part, begin)
             continue
         yield from found
+
+
+# The store hands this reader where each part it missed has to start again.
+hermes.parts = True
 
 
 def zcode(since):

@@ -58,7 +58,7 @@ def places():
     import grok
 
     return ((feeds.CODEX / "thread_history_1.sqlite",), (feeds.AG,), (feeds.CLAUDE, feeds.DESKTOP), (desktop_feeds.Z_DB,),
-            (desktop_feeds.KIMI,), (desktop_feeds.HERMES_DB,), (grok.RECORDS,))
+            (desktop_feeds.KIMI,), (desktop_feeds.HERMES_DB, desktop_feeds.HERMES_DB.parent / "profiles"), (grok.RECORDS,))
 
 
 def _there(path):

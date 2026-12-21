@@ -110,6 +110,26 @@ class FeedTests(unittest.TestCase):
             self.assertFalse(any(n.unread for n in db.items(0)))
             self.assertTrue(db.items(1)[0].unread)
 
+    def test_a_history_from_before_readers_in_parts_still_loads(self):
+        path = self.root / "old.sqlite"
+        old = sqlite3.connect(path)
+        with old:
+            old.execute("create table notes (app integer,k text primary key,target text,title text,body text,at real,unread integer)")
+            old.execute("create table sync(app integer primary key, last real, born real)")
+            old.execute("insert into notes values (5,'h:s:1','s','Talk','Kept',10,1)")
+            old.execute("insert into sync values (5,100,1)")
+        old.close()
+
+        def reader(since, held):
+            yield feeds.Missed("scout", since)
+        reader.parts = True
+
+        db = feeds.Store(path)
+        with closing(db.c):
+            self.assertEqual([n.body for n in db.items(5)], ["Kept"])
+            db.collect(5, reader, 1)
+            self.assertEqual(db.c.execute("select part,since from parts").fetchall(), [("scout", -20.0)])
+
 
 if __name__ == "__main__":
     unittest.main()

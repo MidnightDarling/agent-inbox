@@ -108,6 +108,18 @@ class Shown(unittest.TestCase):
         self.assertNotIn("made-up", said)
         self.assertNotIn("kimi-1", said)
 
+    def test_what_it_says_depends_on_the_folder_alone_and_not_on_the_faces_hermes_keeps(self):
+        self.connect("Hermes")
+        store = service.feeds.Store(self.folder / "inbox.sqlite")
+        with store.c:
+            store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (5, "h:scout:s1:1", "scout/s1", "a made-up title", "a made-up reply", 1000.0, 1))
+        store.c.close()
+        asked = []
+        with unittest.mock.patch.object(service, "Faces", lambda: lambda names: asked.append(names) or {"scout": {"color": "#123456"}}):
+            shown = packaged.shown(self.folder)
+        self.assertEqual(asked, [])
+        self.assertEqual(shown["replies"], {"hermes": 1})
+
     def test_an_app_that_is_not_connected_is_not_counted(self):
         self.connect("Kimi")
         self.note(5, "hermes-1", True)

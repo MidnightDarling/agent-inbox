@@ -65,6 +65,11 @@ class Faces(unittest.TestCase):
         self.agent("huge", picture=PNG + b"\0" * panel_hermes.LARGEST)
         self.assertEqual(self.faces()({"odd", "huge", "gone"}), {"odd": {}, "huge": {"color": "#7a3ec8"}})
 
+    def test_a_look_too_long_to_be_one_is_not_read(self):
+        folder = self.agent("long", kind="shape")
+        (folder / "profile.yaml").write_text(LOOK.format(kind="shape", color="#7a3ec8") + "#" * panel_hermes.LONGEST_LOOK, "utf8")
+        self.assertEqual(set(self.faces()({"long"})["long"]), {"picture"})
+
     def test_a_picture_that_is_no_plain_file_is_not_read(self):
         folder = self.agent("odd", picture=None)
         (folder / "assets" / "avatar.png").mkdir()
