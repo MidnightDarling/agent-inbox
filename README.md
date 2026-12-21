@@ -57,7 +57,15 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 
 The new panel, drawn in black, as an app of its own: `Howlbox.app`, in a disk image that you open to drag the app onto Applications. The app carries everything it needs, so the Mac it runs on needs no Python. Tested on macOS 26 on Apple silicon.
 
-Howlbox has not published a release yet, so there is nothing to download. Until there is, build the disk image yourself. That takes git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
+Download [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). With both in the same folder, check the download before you open it:
+
+```bash
+shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+```
+
+It prints `OK` when the disk image is intact. That shows the download arrived whole; it does not prove who published it. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
+
+To build the disk image yourself instead, you need git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
 
 ```bash
 git clone https://github.com/MidnightDarling/agent-inbox.git
@@ -67,7 +75,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-0.7.5-arm64.dmg`, and checks both. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
+This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-1.0.0-arm64.dmg`, and checks both; open it the same way.
 
 **The first open.** A window of its own recites [`HOWL.md`](HOWL.md), the poem that gave Howlbox its name, and then names the apps that have records on this computer, one under the other. Press a name to see what connecting it would read, and connect the ones you want; nothing is read from an app before that. A small key under the names leads into the panel, which takes its place in the top right corner of the screen. You can also leave without connecting anything: the panel then opens on its setup view, where apps are ticked. From the second open on, a piece of text art wakes first.
 
@@ -76,7 +84,7 @@ This leaves `Howlbox.app` in `dist/`, with a disk image named after the version 
 To look around first, open the app with made-up data. It reads none of yours:
 
 ```bash
-open dist/Howlbox.app --args --mock
+open /Applications/Howlbox.app --args --mock
 ```
 
 It is still young. There is no menu bar icon yet, so putting the panel away ends the program. Running the panel from source, and all its options, are in the [notes on the new panel](panel/README.md).

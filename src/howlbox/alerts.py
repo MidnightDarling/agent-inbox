@@ -11,7 +11,7 @@ import wave
 # The preferences dialog reaches the three sign-in functions as alerts.<name>.
 from system import current_startup, play_wave, set_startup, startup_command
 
-VERSION = "0.7.5"
+VERSION = "1.0.0"
 TONE_NAMES = {
     "wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦",
     "drum": "低音鼓点", "glass": "玻璃风铃", "flute": "双音短笛",

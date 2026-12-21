@@ -4,7 +4,7 @@ How a version of Howlbox is numbered, what every release has to keep working, wh
 
 **Alice publishes.** Agents prepare everything up to a draft: the release pull request, the tag once she has said yes, the builds, the checksums. Publishing the release on GitHub is Alice's step.
 
-Howlbox has not published a release yet. Its first one is planned as `v1.0.0`.
+Howlbox's first release is `v1.0.0`.
 
 ## Version numbers
 

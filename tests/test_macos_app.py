@@ -2,7 +2,7 @@
 
 These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_DMG for the disk image:
 
-    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-0.7.5-arm64.dmg panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-1.0.0-arm64.dmg panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
 
 HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
 

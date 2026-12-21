@@ -4,7 +4,7 @@ How to report a security or privacy problem in Howlbox, and what counts as one.
 
 ## Which versions get fixes
 
-The latest release. Howlbox has not published a release yet; until it has, fixes go to `main`.
+The latest release. A fix goes to `main` and comes out in the next release; an older release is not patched on its own.
 
 ## What counts
 

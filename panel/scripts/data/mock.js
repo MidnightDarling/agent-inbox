@@ -97,7 +97,7 @@ const usage = (now, words, entry) => ({
 export function snapshot(now, language) {
   const words = wordsFor(language);
   return {
-    version: '0.7.5',
+    version: '1.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
     usage: {
