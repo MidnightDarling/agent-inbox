@@ -20,6 +20,7 @@ import threading
 
 import panel_closing
 import panel_dock
+import panel_frame
 import panel_gallery
 import panel_hall
 import panel_wake
@@ -112,44 +113,11 @@ def right_edge(home, panel, screens):
     return home if on is None else max(home, on.x + panel + MARGIN)
 
 
-def pressed(platform):
-    """Whether the pointer's main button is down at this moment. Only asked on macOS, where the window's width changes.
-
-    A window is dragged by where the pointer took hold of it, counted from the window's left edge. A width that
-    changed meanwhile would move that edge and make the window jump under the pointer. The page holds its own
-    requests back while it is held, but one sent just before can still be on its way here: this is where it is known
-    for certain whether the button is down when the width would change.
-    """
-    if platform != "darwin":
-        return False
-    import AppKit
-
-    return bool(AppKit.NSEvent.pressedMouseButtons() & 1)
-
-
 def screens():
     """The screens, as the window library knows them."""
     import webview
 
     return webview.screens
-
-
-def corner(platform):
-    """The corner of the window that stays where it is when its size changes.
-
-    On macOS it is the top right one: the panel hangs from the window's right end, and a window cropped to the
-    folded panel loses its left. Elsewhere the width never changes, and the corner is the top left one as before.
-    """
-    from webview.window import FixPoint
-
-    return FixPoint.NORTH | (FixPoint.EAST if platform == "darwin" else FixPoint.WEST)
-
-
-def left_corner():
-    """The top left corner of the window, for moving its right edge alone."""
-    from webview.window import FixPoint
-
-    return FixPoint.NORTH | FixPoint.WEST
 
 
 def data_folder(arguments):
@@ -196,35 +164,44 @@ class Bridge:
             if self._aside:
                 # On Windows a new size would also bring the panel back on screen.
                 self._asked = size
-            elif size != self._size:
-                sideways = self._size is not None and size[::2] != self._size[::2]
-                if sideways and pressed(sys.platform):
-                    if size[1] != self._size[1]:
-                        self._resize((self._size[0], size[1], self._size[2]))
-                    return False
-                self._resize(size)
-        return True
+                return True
+            if size == self._size:
+                return True
+        # Not under the lock: on macOS this waits for the thread that draws the windows.
+        return self._resize(size)
 
     def _resize(self, size):
-        """Give the window the size the page asked for, and on macOS the place that keeps its panel on the screen."""
-        width, height, panel = size
-        window = self._window
-        self._size = size
+        """Give the window the size the page asked for. Answers whether it was given whole."""
         if sys.platform != "darwin":
-            window.resize(width, height, corner(sys.platform))
-            return
-        left = window.x
-        right = left + window.width
+            self._window.resize(*size[:2])
+            self._size = size
+            return True
+        given = panel_frame.on_gui(lambda: self._stand(size)) is True
+        if given:
+            self._size = size
+        return given
+
+    def _stand(self, size):
+        """On the thread that draws the windows: the size, and the place that keeps the panel on its screen, in one step.
+
+        The pointer's button is looked at here, between reading where the window stands and saying where it is to
+        stand, so that no press can come between the look and the change. While it is down, a window that would have
+        to move its left edge gets only its new height, and the answer is False.
+        """
+        width, height, panel = size
+        native = self._window.native
+        left, has = panel_frame.edges(native)
+        right = left + has
         # The edge was put somewhere else than it belongs, and is still there: it belongs where it did. Anywhere
         # else, the user has dragged the window, and where it is now is where it belongs.
         home = self._home[0] if self._home and self._home[1] == right else right
         wanted = right_edge(home, panel, screens())
+        if (width != has or wanted != right) and panel_frame.pressed():
+            panel_frame.put(native, left, has, height)
+            return False
         self._home = (home, wanted)
-        if wanted != right and wanted - left >= 1:
-            # The right edge moves first, alone; then the window takes its width from that edge. Done with two
-            # changes of size because a size is counted the same on every screen, and a place is not.
-            window.resize(wanted - left, height, left_corner())
-        window.resize(width, height, corner(sys.platform))
+        panel_frame.put(native, wanted - width, width, height)
+        return True
 
     def _place(self, size):
         """Give the window a size the page did not ask for, and know that it has it."""
@@ -239,10 +216,10 @@ class Bridge:
 
     def _come_back(self):
         with self._turn:
-            if self._asked is not None:
-                self._resize(self._asked)
-            self._aside, self._asked = False, None
-            self._window.show()
+            asked, self._aside, self._asked = self._asked, False, None
+        if asked is not None:
+            self._resize(asked)
+        self._window.show()
 
     def pin(self, on):
         """Keep the window above the others, or let them cover it."""

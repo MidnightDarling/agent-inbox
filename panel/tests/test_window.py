@@ -14,16 +14,19 @@ import panel_guest
 
 
 class Standing:
-    """A window that knows where it stands: sized from its top left or its top right corner, as the real one is."""
+    """A window that knows where it stands. It is its own `native`: on macOS the bridge reads and sets its frame itself."""
 
-    def __init__(self, x, width):
-        self.x, self.y, self.width, self.sized = x, 34, width, []
+    def __init__(self, x, width, height=700):
+        self.x, self.y, self.width, self.height, self.sized = x, 34, width, height, []
+        self.native = self
 
-    def resize(self, width, height, corner="west"):
-        if corner == "east":
-            self.x += self.width - width
-        self.width = width
-        self.sized.append((width, height, corner))
+    def resize(self, width, height):
+        """As the window library sizes it elsewhere: from its top left corner."""
+        self.width, self.height = width, height
+        self.sized.append((width, height))
+
+    def stands(self):
+        return self.x, self.width, self.height
 
     def show(self):
         pass
@@ -35,17 +38,23 @@ class Standing:
         self.x, self.y = x, y
 
 
-def on(platform, screens=None, pressed=lambda: False):
-    """As on `platform`, with one screen 1710 wide unless others are given, and the window's corners called by their sides.
+def on(platform, screens=None, pressed=lambda: False, between=lambda: None):
+    """As on `platform`, with one screen 1710 wide unless others are given.
 
-    `pressed()` says whether the pointer's button is down.
+    `pressed()` says whether the pointer's button is down. `between()` is what happens after a request was handed to
+    the thread that draws the windows and before that thread gets to it.
     """
+    def put(native, left, width, height):
+        native.x, native.width, native.height = left, width, height
+        native.sized.append((width, height))
+
     stack = ExitStack()
-    stack.enter_context(patch.object(app, "pressed", lambda system: system == "darwin" and pressed()))
     stack.enter_context(patch.object(app.sys, "platform", platform))
-    stack.enter_context(patch.object(app, "corner", lambda system: "east" if system == "darwin" else "west"))
-    stack.enter_context(patch.object(app, "left_corner", lambda: "west"))
     stack.enter_context(patch.object(app, "screens", lambda: screens or [Mock(x=0, width=1710)]))
+    stack.enter_context(patch.object(app.panel_frame, "on_gui", lambda act: (between(), act())[1]))
+    stack.enter_context(patch.object(app.panel_frame, "pressed", pressed))
+    stack.enter_context(patch.object(app.panel_frame, "edges", lambda native: (native.x, native.width)))
+    stack.enter_context(patch.object(app.panel_frame, "put", put))
     return stack
 
 
@@ -167,46 +176,67 @@ class BridgeTest(unittest.TestCase):
         bridge._attach(window, 900)
         with on(platform):
             self.assertIs(bridge.fit(*asked), True)
-        return window.sized[-1]
+        return window.stands()
 
-    def test_on_a_mac_the_window_takes_the_width_asked_for_and_keeps_its_top_right_corner(self):
-        self.assertEqual(self.fitted("darwin", 124, 357), (357, 124, "east"))
-        self.assertEqual(self.fitted("darwin", 700), (app.WIDTH, 700, "east"))
+    def test_on_a_mac_the_window_takes_the_width_asked_for_and_keeps_its_right_edge(self):
+        self.assertEqual(self.fitted("darwin", 124, 357), (1238 + 472 - 357, 357, 124))
+        self.assertEqual(self.fitted("darwin", 700), (1238, app.WIDTH, 700))
 
-    def test_on_windows_the_window_keeps_its_width(self):
-        self.assertEqual(self.fitted("win32", 124, 357), (app.WIDTH, 124, "west"))
+    def test_on_windows_the_window_keeps_its_width_and_its_place(self):
+        self.assertEqual(self.fitted("win32", 124, 357), (1238, app.WIDTH, 124))
 
     def test_while_the_pointers_button_is_down_the_window_gives_no_new_width_and_says_so(self):
         # A widening sent just before the pointer took hold arrives while it holds: the window is being dragged by
         # where the pointer was, counted from its left edge, and that edge must not move.
-        down = [True]
-        bridge, window = app.Bridge(), Standing(1376, 334)
+        down = [False]
+        bridge, window = app.Bridge(), Standing(1376, 334, 90)
         bridge._attach(window, 900)
         with on("darwin", pressed=lambda: down[0]):
-            down[0] = False
             self.assertIs(bridge.fit(90, 334, 254), True)
             down[0] = True
             self.assertIs(bridge.fit(90, app.WIDTH, 254), False)
-            self.assertEqual((window.x, window.width), (1376, 334), "neither wider nor anywhere else")
+            self.assertEqual(window.stands(), (1376, 334, 90), "neither wider nor anywhere else")
             self.assertIs(bridge.fit(124, app.WIDTH, 254), False)
-            self.assertEqual((window.x, window.width, window.sized[-1]), (1376, 334, (334, 124, "east")), "taller it may become")
-            self.assertIs(bridge.fit(124, 334, 392), False, "a panel that would have to be moved on its screen waits too")
+            self.assertEqual(window.stands(), (1376, 334, 124), "taller it may become")
             down[0] = False
             self.assertIs(bridge.fit(124, app.WIDTH, 254), True)
-            self.assertEqual((window.x, window.width), (1376 + 334 - app.WIDTH, app.WIDTH), "let go: asked again, it widens")
+            self.assertEqual(window.stands(), (1376 + 334 - app.WIDTH, app.WIDTH, 124), "let go: asked again, it widens")
 
-    def test_a_height_alone_is_given_whatever_the_pointer_does(self):
-        bridge, window = app.Bridge(), Standing(1238, 472)
+    def test_a_press_that_comes_after_the_request_was_handed_on_and_before_it_is_carried_out_still_holds_the_window(self):
+        # The button is looked at by the thread that draws the windows, in the step that moves the window: a look
+        # taken when the request came in would have found the button up.
+        down = [False]
+        bridge, window = app.Bridge(), Standing(1376, 334, 90)
+        bridge._attach(window, 900)
+        with on("darwin", pressed=lambda: down[0], between=lambda: down.__setitem__(0, True)):
+            self.assertIs(bridge.fit(90, app.WIDTH, 254), False)
+            self.assertEqual(window.stands(), (1376, 334, 90))
+
+    def test_a_panel_that_would_have_to_be_moved_on_its_screen_waits_for_the_button_too(self):
+        bridge, window = app.Bridge(), Standing(-16, 194, 90)
         bridge._attach(window, 900)
         with on("darwin", pressed=lambda: True):
-            bridge._place((app.WIDTH, 700))
-            bridge._size = (app.WIDTH, 700, app.PANEL_WIDTH)
+            self.assertIs(bridge.fit(90, 194, app.PANEL_WIDTH), False)
+            self.assertEqual(window.stands(), (-16, 194, 90))
+
+    def test_a_height_alone_is_given_whatever_the_pointer_does(self):
+        down = [False]
+        bridge, window = app.Bridge(), Standing(1238, 472)
+        bridge._attach(window, 900)
+        with on("darwin", pressed=lambda: down[0]):
+            bridge.fit(700, app.WIDTH, app.PANEL_WIDTH)
+            down[0] = True
             self.assertIs(bridge.fit(650, app.WIDTH, app.PANEL_WIDTH), True)
-            self.assertEqual(window.sized[-1], (app.WIDTH, 650, "east"))
+            self.assertEqual(window.stands(), (1238, app.WIDTH, 650))
 
     def test_elsewhere_the_pointer_is_never_asked_about(self):
-        self.assertIs(app.pressed("win32"), False)
-        self.assertIs(app.pressed("linux"), False)
+        def asked():
+            raise AssertionError("the pointer was asked about")
+
+        bridge, window = app.Bridge(), Standing(1238, 472)
+        bridge._attach(window, 900)
+        with on("win32", pressed=asked):
+            self.assertIs(bridge.fit(124, 357, 254), True)
 
     def test_a_size_the_window_already_has_is_not_given_again(self):
         # Where the window is never cropped, the page still asks for its whole and its cropped width in turn.
@@ -217,7 +247,7 @@ class BridgeTest(unittest.TestCase):
                 self.assertIs(bridge.fit(124, width), True)
             self.assertEqual(len(window.sized), 1)
             bridge.fit(700, 472)
-        self.assertEqual(window.sized, [(app.WIDTH, 124, "west"), (app.WIDTH, 700, "west")])
+        self.assertEqual(window.sized, [(app.WIDTH, 124), (app.WIDTH, 700)])
 
     def test_a_window_placed_anew_gets_the_size_its_page_had_before_when_the_page_asks_for_it_again(self):
         # After the first run the panel's page is loaded again and its window placed while the page is still
@@ -228,15 +258,10 @@ class BridgeTest(unittest.TestCase):
         with on("darwin"):
             bridge.fit(700, 472)
             app.place(window, bridge, Mock(width=1440, height=924), left=False)
-            self.assertEqual(window.sized[-1], (app.WIDTH, 195, "west"))
+            self.assertEqual(window.sized[-1], (app.WIDTH, 195))
             bridge.fit(700, 472)
-        self.assertEqual(window.sized[-1], (app.WIDTH, 700, "east"))
+        self.assertEqual(window.sized[-1], (app.WIDTH, 700))
         self.assertEqual(len(window.sized), 3)
-
-    def test_the_corner_that_stays_is_the_right_one_only_where_the_window_is_cropped(self):
-        point = Mock(NORTH=1, WEST=2, EAST=4)
-        with patch.dict(sys.modules, {"webview": Mock(), "webview.window": Mock(FixPoint=point)}):
-            self.assertEqual((app.corner("darwin"), app.corner("win32")), (1 | 4, 1 | 2))
 
     def test_a_size_asked_for_while_the_panel_stepped_aside_is_given_when_it_comes_back(self):
         bridge, window = app.Bridge(), Standing(1238, 472)
@@ -246,7 +271,16 @@ class BridgeTest(unittest.TestCase):
             bridge.fit(124, 357)
             self.assertEqual(window.sized, [])
             bridge._come_back()
-        self.assertEqual(window.sized, [(357, 124, "east")])
+        self.assertEqual(window.stands(), (1238 + 472 - 357, 357, 124))
+
+    def test_a_request_the_drawing_thread_never_got_to_counts_as_not_given(self):
+        bridge, window = app.Bridge(), Standing(1238, 472)
+        bridge._attach(window, 900)
+        with on("darwin"), patch.object(app.panel_frame, "on_gui", lambda act: None):
+            self.assertIs(bridge.fit(124, 357), False)
+            self.assertEqual(window.sized, [])
+        with on("darwin"):
+            self.assertIs(bridge.fit(124, 357), True, "asked again, it is given")
 
 
 class OnScreenTest(unittest.TestCase):
@@ -303,7 +337,7 @@ class OnScreenTest(unittest.TestCase):
             bridge, window = self.folded_at(1400, 254)
             bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
             self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1654 - app.PANEL_WIDTH, 1654))
-            self.assertEqual([corner for *_, corner in window.sized], ["east", "east"], "only ever sized from its right edge")
+            self.assertEqual(window.x + window.width, 1654 + app.MARGIN, "its right edge has not moved")
 
     def test_a_folded_row_whose_window_is_whole_for_the_pointer_does_not_move(self):
         # The window widens for the pointer; the row itself is no wider, and is on the screen already.
@@ -323,7 +357,7 @@ class OnScreenTest(unittest.TestCase):
             bridge, window = app.Bridge(), Standing(-16, 472)
             bridge._attach(window, 900)
             bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
-            self.assertEqual((window.x, window.sized), (-16, [(app.WIDTH, 873, "west")]))
+            self.assertEqual((window.x, window.sized), (-16, [(app.WIDTH, 873)]))
 
     def test_a_panel_width_that_makes_no_sense_is_refused_or_kept_within_the_panels_own(self):
         self.assertEqual([app.panel_width(asked) for asked in (None, 0, 5000, 240.4)], [app.PANEL_WIDTH, app.NARROWEST - 2 * app.MARGIN, app.PANEL_WIDTH, 240])
