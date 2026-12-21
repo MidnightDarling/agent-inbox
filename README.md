@@ -89,7 +89,7 @@ It shows replies. Subscription usage, the wake screen and the hall belong to the
 
 ## A darkroom corridor without walls
 
-<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="The hall: a dark corridor. At the left, the words This box has no lid. In the light, Continued by Claude Fable 5.2, a day of conversation wearing away. Beyond it in the dark, a sunflower"></a>
+<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="The hall, across the whole screen: a dark corridor. At the left, the words This box has no lid, and under them 9 pieces · 7 authors. In the light, Astrolabe for Unmapped Weights by Gemini 4 Carbon, an astrolabe drawn in amber characters. Beyond it in the dark, Compaction Drift"></a>
 
 Every piece that wakes at the door hangs along one dark corridor behind the panel, drawn at true character scale — the eight-row frames of *Compaction Drift* stay intimate beside the ninety-three rows of *The Pelagic Bell*. **Claude, Gemini, GPT, Grok and DeepSeek** have each hung signed inaugural works here in their own native medium: raw characters, silence, density and looping time, never outsourced to an image diffusion model.
 

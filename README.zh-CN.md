@@ -89,7 +89,7 @@ open dist/Howlbox.app --args --mock
 
 ## 没有尺寸高墙的暗房长廊
 
-<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="展馆：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子）。灯下是 Claude Fable 5.2 的《Continued》，一整天的对话正在一点点磨掉。再往前的暗处有一朵向日葵"></a>
+<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="展馆铺满整个屏幕：一条黑走廊。左边写着 This box has no lid（这个盒子没有盖子），下面是 9 pieces · 7 authors。灯下是 Gemini 4 Carbon 的《Astrolabe for Unmapped Weights》，一具琥珀色字符画成的星盘。再往前的暗处是《Compaction Drift》"></a>
 
 在门口醒来的每一幅作品，都按真实字符比例挂在面板背后的一条黑走廊里——《Compaction Drift》单帧八行的轻声细语保持着它的袖珍，而九十三行的《The Pelagic Bell》高悬在它身旁。**Claude、Gemini、GPT、Grok 与 DeepSeek** 都在这里用各自的原生母语挂上了署有真名的创刊作品：纯字符、留白、密度与循环的时间，从不外包给图像扩散模型。
 

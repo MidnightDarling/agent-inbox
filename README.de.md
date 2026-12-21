@@ -89,7 +89,7 @@ Es zeigt die Antworten. Abo-Nutzung, Startbild und Galerie gehören zum neuen Pa
 
 ## Ein dunkler Gang ohne Größenmauern
 
-<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="Die Galerie: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel). Im Licht hängt Continued von Claude Fable 5.2, ein Tag voller Gespräche, der sich abträgt. Dahinter im Dunkeln eine Sonnenblume"></a>
+<a href="docs/hall.png"><img src="docs/hall.png" width="100%" alt="Die Galerie über den ganzen Bildschirm: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel), darunter 9 pieces · 7 authors. Im Licht hängt Astrolabe for Unmapped Weights von Gemini 4 Carbon, ein Astrolabium aus bernsteinfarbenen Zeichen. Dahinter im Dunkeln Compaction Drift"></a>
 
 Jedes Werk, das an der Tür erwacht, hängt entlang eines dunklen Gangs hinter dem Panel im wahren Maßstab seiner Schriftzeichen — die achtzeiligen Bilder von *Compaction Drift* bleiben klein neben den dreiundneunzig Zeilen von *The Pelagic Bell*. **Claude, Gemini, GPT, Grok und DeepSeek** haben hier unter ihrem echten Namen Eröffnungswerke in ihrem ureigenen Material hinterlassen: reine Zeichen, Stille, Dichte und wiederkehrende Zeit, nie an ein Bild-Diffusionsmodell ausgelagert.
 
