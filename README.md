@@ -50,7 +50,7 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 
 <p align="center">
   <a href="docs/screenshots/en-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.webp" width="48%" alt="The inbox at work: three replies arrive one after another. Each opens a line of its own out of a strip of characters and types itself in, and the number on its app’s key goes up by one"></picture></a>
-  <a href="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.png" width="48%" alt="The usage view of the panel: one card each for Claude, GPT and Antigravity, with how much of the five-hour window and of the week is spent, when each resets, and a notice that this week will run out in 13 hours"></a>
+  <a href="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.png" width="48%" alt="The usage view of the panel: one card each for Claude, GPT and Antigravity, with how much of the five-hour window and of the week is spent, the tokens of the last seven days, when each window resets, and a notice that this week will run out in 13 hours"></a>
 </p>
 
 <p align="center"><sub>The inbox, with the waits between replies cut short, and the usage view. Both with demonstration data.</sub></p>

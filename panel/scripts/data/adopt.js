@@ -35,6 +35,14 @@ function agent(raw, faces) {
   return { name: raw.name, route: text(raw.route), inverse: raw.inverse === true, face: named };
 }
 
+/** The bot of Grok that said a reply, with its photo where it was given one. The photo is found among `faces`, as an agent's face is. */
+function bot(raw, faces) {
+  if (!isRecord(raw)) return null;
+  const { face: name, ...rest } = raw;
+  const photo = typeof name === 'string' && Object.hasOwn(faces, name) ? faces[name].picture : null;
+  return photo ? { ...rest, photo } : rest;
+}
+
 function reply(raw, faces) {
   if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.app !== 'string' || !Number.isFinite(raw.at)) return null;
   return {
@@ -49,7 +57,7 @@ function reply(raw, faces) {
     full: typeof raw.full === 'string' ? raw.full : null,
     steps: list(raw.steps).filter(isRecord).map(step),
     agent: agent(raw.agent, faces),
-    bot: isRecord(raw.bot) ? raw.bot : null,
+    bot: bot(raw.bot, faces),
     question: raw.question === true,
   };
 }

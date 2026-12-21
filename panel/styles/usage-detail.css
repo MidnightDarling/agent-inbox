@@ -40,7 +40,6 @@
 .wl {
   flex: 1;
   min-width: 0;
-  min-height: 112px;
   box-sizing: border-box;
   padding: 11px 12px;
   border-radius: 14px;
@@ -49,7 +48,14 @@
 }
 
 .wl.days {
-  flex: 0 0 128px;
+  flex: 0 0 150px;
+}
+
+/* The sum of the days, at the end of their title. */
+.wt b {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .wt {
@@ -70,7 +76,7 @@
   background: #fff;
 }
 
-/* This week: one column of dots per day, today's the brightest. */
+/* The last days: one column of dots per day, today's the brightest. */
 .dcs {
   display: flex;
   justify-content: space-between;
