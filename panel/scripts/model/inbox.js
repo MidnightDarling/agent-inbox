@@ -77,17 +77,24 @@ export function groups(state) {
     .filter((group) => group.rows.length > 0);
 }
 
+const unread = (state, id) => state.replies.filter((reply) => reply.unread && reply.app === id).length;
+
 /** The app bar's tabs with their unread counts. `hasUsage` says whether an app has a usage card. */
 export function tabs(state, hasUsage) {
   const apps = shownApps(state);
   const inUsage = state.ui.view === 'usage';
-  const unread = (id) => state.replies.filter((reply) => reply.unread && reply.app === id).length;
-  const counts = apps.map((app) => (inUsage ? 0 : unread(app.id)));
+  const counts = apps.map((app) => (inUsage ? 0 : unread(state, app.id)));
   return [
     { id: ALL, name: null, count: counts.reduce((sum, count) => sum + count, 0), off: false },
     ...apps.map((app, at) => ({ id: app.id, name: app.name, count: counts[at], off: inUsage && !hasUsage(app.id) })),
   ];
 }
+
+/**
+ * The compact panel's one row: every shown app, in its fixed order, with the number of its unread
+ * replies. It says the same whatever view the panel was folded in.
+ */
+export const tally = (state) => shownApps(state).map((app) => ({ id: app.id, name: app.name, count: unread(state, app.id) }));
 
 /** The replies with `id` read, and with it what its conversation had said before: those lines may not even be on screen. */
 function readUpTo(replies, id) {
@@ -97,22 +104,29 @@ function readUpTo(replies, id) {
   return replies.map((reply) => (reply.unread && (reply.id === id || earlier(reply)) ? { ...reply, unread: false } : reply));
 }
 
+/**
+ * The replies without one that was `kept` only because it was open, unless it is `open` still. The window hands
+ * such a reply no longer (data/source.js) and lets go of the way to its conversation as soon as it is shut.
+ */
+const letGo = (replies, open) => (replies.some((reply) => reply.kept && reply.id !== open) ? replies.filter((reply) => !reply.kept || reply.id === open) : replies);
+
 /** The state after a reply was opened or shut. Opening a reply is reading it. */
 export function toggleReply(state, id) {
-  const opening = state.ui.openReply !== id;
+  const open = state.ui.openReply !== id ? id : null;
   return {
     ...state,
-    replies: opening ? readUpTo(state.replies, id) : state.replies,
-    ui: { ...state.ui, openReply: opening ? id : null },
+    replies: letGo(open === null ? state.replies : readUpTo(state.replies, id), open),
+    ui: { ...state.ui, openReply: open },
   };
 }
 
 /** The state after a reply's conversation was opened in its own app: it is read, and its row shuts. */
 export function leaveFor(state, id) {
+  const open = state.ui.openReply === id ? null : state.ui.openReply;
   return {
     ...state,
-    replies: readUpTo(state.replies, id),
-    ui: { ...state.ui, openReply: state.ui.openReply === id ? null : state.ui.openReply },
+    replies: letGo(readUpTo(state.replies, id), open),
+    ui: { ...state.ui, openReply: open },
   };
 }
 
@@ -121,10 +135,19 @@ export function receive(state, reply) {
   return { ...state, replies: [reply, ...state.replies.filter((known) => known.id !== reply.id)] };
 }
 
-/** The state with other settings. An app that is hidden in them cannot stay the chosen one. */
+/**
+ * The reply that can stay open where `hidden` says which apps are: the open one, or none (null) if its app is
+ * hidden. A reply that is not among the state's replies is left open: nothing says its app is gone.
+ */
+export function openUnder(state, hidden) {
+  const open = state.replies.find((reply) => reply.id === state.ui.openReply);
+  return open && hidden[open.app] ? null : state.ui.openReply;
+}
+
+/** The state with other settings. An app that is hidden in them cannot stay the chosen one, nor a reply of it the open one. */
 export function goBySettings(state, settings) {
   const chosen = settings.hidden[state.ui.app] ? ALL : state.ui.app;
-  return { ...state, settings, ui: { ...state.ui, app: chosen } };
+  return { ...state, settings, ui: { ...state.ui, app: chosen, openReply: openUnder(state, settings.hidden) } };
 }
 
 /** The state after an app was shown or hidden. */

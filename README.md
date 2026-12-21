@@ -42,6 +42,7 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 - **What is left of your plan.** Shows how much of each usage window is spent and when it resets for **Claude**, **GPT** and **Antigravity**, warning early when a limit will run out before its reset.
 - **Yours stays on your machine.** No account, no API keys, no scraped tokens, no telemetry, no server. The new panel reads only the apps you tick (carrying over the apps already shown if you upgrade from the original panel). Antigravity’s usage runs Google’s official `agy` tool only after you switch that on yourself. See [PRIVACY.md](PRIVACY.md).
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
+- **One line when you want less.** A key folds the panel into a single slim line: each agent’s figure in a round of its own, with a small count where it has something unread. Press a figure and the panel opens on that agent; hold one and drag to move the line. The little figure on top steps away while the panel is folded, and can be sent away for good in setup.
 - **Art before the inbox.** Each time Howlbox opens, a piece of native glyph art wakes out of black glass before the inbox appears.
 
 <p align="center"><a href="docs/screenshots/en-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-wake.png"><img src="docs/screenshots/en-wake.webp" width="520" alt="The wake screen in the dark: thin lines and dots settle into the frame of a bell tower, the bell fills in last, bright, over a small house, and two lines are written under it. Then the piece fades back into the dark"></picture></a></p>
@@ -54,6 +55,10 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its 
 </p>
 
 <p align="center"><sub>The inbox, with the waits between replies cut short, and the usage view, one app after another. Both with demonstration data.</sub></p>
+
+<p align="center"><a href="docs/screenshots/en-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-row.png"><img src="docs/screenshots/en-panel-row.webp" width="48%" alt="The panel folds into one slim line at its right end: each app’s figure in a round, with a small count at its upper right, and the figure on top ducks away. A reply arrives and its count is read out of a flicker of signs. The three lights at the line’s end become three keys at a press, and a press on a figure opens the panel on that app"></picture></a></p>
+
+<p align="center"><sub>Folded into one line and opened again, at the page’s own pace, with demonstration data.</sub></p>
 
 ## Install
 

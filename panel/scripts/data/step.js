@@ -1,10 +1,10 @@
 // Keeping the window and the page in step: what is done on the page goes to the window, and the
 // snapshots the window hands over are taken in.
 
-import { goBySettings } from '../model/inbox.js';
+import { goBySettings, openUnder } from '../model/inbox.js';
 import { adopt, records, settings as settingsIn } from './adopt.js';
 import { settingsKeeper } from './keeping.js';
-import { pendingReads } from './source.js';
+import { pendingReads, withOpen } from './source.js';
 
 /** How long, in ms, the settings rest before they are saved, so a dragged level is saved once. */
 const SAVE_REST = 250;
@@ -27,13 +27,21 @@ export function inStep(store, host, whole) {
     show: (settings) => store.set((state) => goBySettings(state, settings)),
   });
   if (whole) keeper.given(store.get().settings);
+  // The window carries out each request on a thread of its own, in no order of theirs. Which reply is open is
+  // therefore told one telling after the other, each once the one before has arrived; and what was read with the
+  // open reply is told after that: the window's history may drop a read reply, and it keeps the way to the open
+  // one's conversation from the moment it is told of it.
+  let told = Promise.resolve();
+  const after = (tell) => told.then(tell).catch((error) => console.error('The window could not be told of a reply:', error));
   store.subscribe((state, before) => {
+    const open = state.ui.openReply;
+    if (open !== before.ui.openReply) told = after(() => host.reading(open));
     if (state.replies !== before.replies) {
       const unread = new Set(before.replies.filter((reply) => reply.unread).map((reply) => reply.id));
       for (const reply of state.replies) {
         if (reply.unread || !unread.has(reply.id)) continue;
         reads.add(reply.id);
-        host.read(reply.id);
+        after(() => host.read(reply.id));
       }
     }
     if (complete && state.settings !== before.settings) {
@@ -45,7 +53,11 @@ export function inStep(store, host, whole) {
     // What is being done on the page (an open reply, a setting being changed) is left alone.
     store.set((state) => {
       const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
-      return { ...next, replies: reads.over(next.replies) };
+      // The settings a snapshot brings are taken in further down; which apps it left out, it says itself.
+      const { hidden } = raw?.settings ? settingsIn(raw.settings) : next.settings;
+      // A reply of an app the snapshot left out is open no longer: come back with its app, it comes back shut.
+      const settled = { ...next, ui: { ...next.ui, openReply: openUnder(state, hidden) } };
+      return { ...settled, replies: reads.over(withOpen(settled, state, hidden)) };
     });
     if (!complete) keeper.given(store.get().settings);
     else if (raw?.settings) keeper.given(settingsIn(raw.settings));

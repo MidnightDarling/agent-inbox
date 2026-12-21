@@ -42,6 +42,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 - **额度还剩多少。** 显示 **Claude**、**GPT** 与 **Antigravity** 各时间窗已用比例与重置时刻；哪一项额度撑不到重置，会提前提醒。
 - **你的东西留在你的电脑上。** 不用账号、不用 API 密钥、不抓取登录凭证、零遥测、没有服务器。新面板只读你勾选的应用（从原版面板升级时，会沿用原先已勾选的应用）；Antigravity 的用量仅在由你亲手打开独立开关后，才会调用 Google 官方的 `agy` 工具查询。详见 [PRIVACY.md](PRIVACY.md)（英文）。
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
+- **想清静时，只留一条。** 一个键把面板收成一条细横条：每个 agent 的小头像各占一个圆，有未读的右上角带一颗小数字。点头像直接展开到那个应用，按住拖动就是挪位置。收起时顶上的小家伙会自己蹲下去，也可以在设置里让它一直不出现。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
 
 <p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="520" alt="黑屏幕上的开机画：细线和点先落成一座钟架，最后钟亮起来，下面是一座小房子，底下再写出两行字。随后作品淡回黑暗里"></picture></a></p>
@@ -54,6 +55,10 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的。目前它
 </p>
 
 <p align="center"><sub>收件箱（回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
+
+<p align="center"><a href="docs/screenshots/zh-CN-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-row.png"><img src="docs/screenshots/zh-CN-panel-row.webp" width="48%" alt="面板靠右收成一条细横条：每个应用的头像各在一个圆里，右上角是一颗小数字，顶上的小家伙蹲了下去。来了一条新回复，那颗数字先闪过几个乱码再定下来。点一下条尾的三个小点，它们变成三个按键；点一个头像，面板展开到那个应用"></picture></a></p>
+
+<p align="center"><sub>收成一条，再展开。按页面自己的速度录的，图里是演示数据。</sub></p>
 
 ## 安装
 

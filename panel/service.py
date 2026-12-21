@@ -41,8 +41,11 @@ GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
-# How many replies of one app are handed to the page.
+# How many of an app's newest replies are handed to the page. Every reply that is still unread is handed over
+# besides, however old: the page counts the unread ones, and what it counts must be there to be opened.
 NEWEST = 50
+HANDED = ("select * from notes where app=?1 and (unread or rowid in "
+          "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2)) order by at desc,rowid desc")
 LONGEST_KEY = 400
 
 
@@ -111,6 +114,8 @@ class Service(Kept):
         self._looked = self.started
         self.stopped = threading.Event()
         self._player = alerts.Player(lambda text: logging.warning("%s", text))
+        # The reply that is open on the page, as the store had it when it was opened.
+        self._open, self._reading = None, threading.Lock()
 
     def store(self):
         """A connection to the reply store, for the thread that asks for it."""
@@ -121,9 +126,9 @@ class Service(Kept):
         self.follow()
         prefs, settings = self.for_page(snapshot=True)
         connected = _on(_connected(prefs))
+        self._let_go(connected)
         with closing(self.store().c) as connection:
-            rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
-                    for app in sorted(connected)]
+            rows = [connection.execute(HANDED, (app, NEWEST)).fetchall() for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.
@@ -226,15 +231,51 @@ class Service(Kept):
             connection.execute("update notes set unread=0 where k=?", (_key(key),))
         return True
 
+    def reading(self, key):
+        """Take note of the reply that is open on the page, or with None that none is.
+
+        Opening a reply reads it, and the store drops a read reply beyond its app's newest hundred as soon as a new
+        one comes in. The open reply must lead to its conversation all the same, so it is kept here as the store has
+        it now: on its own, whatever else is read with it or after it, until it is shut, another is opened in its
+        place or its app is disconnected. It is held in memory only.
+        """
+        row = None
+        if key is not None:
+            with closing(self.store().c) as connection:
+                row = connection.execute("select * from notes where k=?", (_key(key),)).fetchone()
+        with self._reading:
+            # Said to be open once more after the store dropped it, it is the reply that is kept already.
+            if row or not (self._open and self._open.key == key):
+                self._open = feeds.Note(*row) if row else None
+        return True
+
     def open(self, key):
-        """Mark a reply read and open its conversation in its own app."""
+        """Mark a reply read and open its conversation in its own app. The reply open on the page leads there even
+        when the store has dropped it since."""
         with closing(self.store().c) as connection:
             row = connection.execute("select * from notes where k=?", (_key(key),)).fetchone()
-        if not row:
+        note = feeds.Note(*row) if row else self._being_read(key)
+        if not note:
             return False
-        self.read(key)
-        threading.Thread(target=jump, args=(feeds.Note(*row),), daemon=True).start()
+        if row:
+            self.read(key)
+        threading.Thread(target=jump, args=(note,), daemon=True).start()
         return True
+
+    def _let_go(self, connected):
+        """Forget the reply open on the page if its app is not among the `connected`: connected again, it is not back.
+
+        Called wherever the settings are saved or followed, so that it does not wait for someone to ask for the reply.
+        """
+        with self._reading:
+            if self._open and self._open.app not in connected:
+                self._open = None
+
+    def _being_read(self, key):
+        """The reply open on the page, if `key` is its key and its app is connected."""
+        self._let_go(_on(_connected(self.prefs())))
+        with self._reading:
+            return self._open if self._open and self._open.key == key else None
 
     def save(self, settings):
         """Keep what was changed on the page, and answer the page's settings as they are kept now.
@@ -243,6 +284,7 @@ class Service(Kept):
         what the page shows; that is why the page is answered.
         """
         self.change(lambda prefs: merged(prefs, settings))
+        self._let_go(_on(_connected(self.prefs())))
         return self.for_page()[1]
 
     def _attempt(self, app, step, call):
@@ -292,6 +334,7 @@ class Service(Kept):
         prefs, sure = self.follow()
         sync = prefs.get("sync_reads", True) is not False
         connected = _on(_connected(prefs))
+        self._let_go(connected)
         self._reconnect(store, connected, now, sure)
         changed = False
         fresh = set()

@@ -94,6 +94,17 @@ class Settings(Folder):
         subject.save({"wake": "yes"})
         self.assertIs(service.Service(self.folder, figures={}, asking={}).prefs()["wake"], False)
 
+    def test_the_figure_on_top_stands_there_until_it_is_sent_away(self):
+        # Settings saved before the figure could be sent away say nothing of it: there it stands, as it always did.
+        (self.folder / "panel.json").write_text('{"visible": ["Claude Code"], "wake": false, "volume": 30}', "utf8")
+        subject = self.service()
+        self.assertIs(subject.snapshot()["settings"]["perch"], True)
+        subject.save({"perch": False})
+        subject.save({"perch": "no"})
+        kept = service.Service(self.folder, figures={}, asking={})
+        self.assertIs(kept.snapshot()["settings"]["perch"], False)
+        self.assertEqual([kept.prefs()[name] for name in ("visible", "wake", "volume")], [["Claude Code"], False, 30])
+
     def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()
@@ -157,6 +168,40 @@ class Replies(Folder):
     def test_the_page_is_told_which_sounds_this_program_can_play(self):
         self.assertEqual(self.service().snapshot()["tones"], list(service.alerts.TONE_NAMES))
 
+    def unread_shown(self, subject):
+        return [reply["id"] for reply in subject.snapshot()["replies"] if reply["unread"]]
+
+    def test_an_unread_reply_is_handed_over_however_many_newer_ones_there_are(self):
+        # The page counts the unread replies it is handed, and opens only those: one left out is neither counted nor found.
+        now = time.time()
+        for count in (50, 51, 105):
+            with self.subTest(replies=count):
+                self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                for at in range(count):
+                    self.note(2, f"c:{at}", now - at, unread=at == count - 1, title=f"conversation {at}")
+                subject = self.service(visible=["Claude Code"])
+                self.assertEqual(self.unread_shown(subject), [f"c:{count - 1}"])
+                self.assertEqual(len(subject.snapshot()["replies"]), min(count, service.NEWEST) + (count > service.NEWEST))
+
+    def test_every_unread_reply_is_counted_when_there_are_more_than_the_newest_handed_over(self):
+        now = time.time()
+        for at in range(105):
+            self.note(2, f"c:{at}", now - at, title=f"conversation {at}")
+        subject = self.service(visible=["Claude Code"])
+        self.assertEqual(len(self.unread_shown(subject)), 105)
+        self.assertEqual(len({reply["id"] for reply in subject.snapshot()["replies"]}), 105, "each once")
+
+    def test_an_old_unread_reply_that_is_read_is_no_longer_handed_over_and_nothing_is_left_to_count(self):
+        now = time.time()
+        for at in range(51):
+            self.note(2, f"c:{at}", now - at, unread=at == 50, title=f"conversation {at}")
+        self.note(0, "g:other", now - 400, title="another app")
+        subject = self.service(visible=["Claude Code", "GPT"])
+        self.assertEqual(sorted(self.unread_shown(subject)), ["c:50", "g:other"])
+        subject.read("c:50")
+        self.assertEqual(self.unread_shown(subject), ["g:other"])
+        self.assertEqual(len([reply for reply in subject.snapshot()["replies"] if reply["app"] == "claude"]), service.NEWEST)
+
     def test_a_read_reply_stays_read(self):
         self.note(2, "c:one", time.time())
         subject = self.service(visible=["Claude Code"])
@@ -167,6 +212,137 @@ class Replies(Folder):
         for key in (None, 7, "", "x" * 600, ["c:one"]):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.service().read(key)
+
+
+class Reading(Folder):
+    """An older reply is opened and read, and a new one arrives while it is still open on the page."""
+
+    def opened(self, count):
+        """A service with `count` replies of one conversation of which only the oldest is unread, and that one opened on the page."""
+        now = time.time()
+        for at in range(count):
+            self.note(2, f"c:{at}", now - 10 * at - 200, unread=at == count - 1, title="one conversation")
+        subject = self.service(visible=["Claude Code"])
+        oldest = f"c:{count - 1}"
+        self.assertIn(oldest, [reply["id"] for reply in subject.snapshot()["replies"]])
+        # As the page does it: it says which reply is open, and that it was read.
+        subject.reading(oldest)
+        subject.read(oldest)
+        return subject, oldest
+
+    def backlog(self):
+        """Two conversations of one app: A with 50 old unread replies, B with 110 newer read ones. A's newest is opened.
+
+        Opening it reads all 50, and the 49 others are told to the service after the open one.
+        """
+        now = time.time()
+        for at in range(110):
+            self.note(2, f"b:{at}", now - 200 - at, unread=False, title="B")
+        for at in range(50):
+            store = service.feeds.Store(self.folder / "inbox.sqlite")
+            with store.c:
+                store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (2, f"a:{at}", "talk A", "A", "body", now - 1000 - at, 1))
+            store.c.close()
+        subject = self.service(visible=["Claude Code"])
+        self.assertEqual(len([reply for reply in subject.snapshot()["replies"] if reply["unread"]]), 50)
+        subject.reading("a:0")
+        for at in range(50):
+            subject.read(f"a:{at}")
+        return subject
+
+    def arrive(self, subject, key="c:fresh"):
+        """A new reply in another conversation of the same app, taken in as every look takes one in."""
+        fresh = Note(2, key, "another conversation", "title", "body", time.time(), 1)
+        self.assertIs(self.store(subject).collect(2, lambda since: [fresh], subject.started), True)
+
+    def jumped(self, subject, key):
+        """Ask for a reply's conversation as the page does. Answers what the service said, and the replies it went to."""
+        went, done = [], service.threading.Event()
+        with unittest.mock.patch.object(service, "jump", lambda note: (went.append(note), done.set())):
+            answer = subject.open(key)
+            if answer:
+                self.assertTrue(done.wait(5))
+        return answer, [(note.key, note.target, note.app) for note in went]
+
+    def kept(self, subject, key):
+        with service.closing(subject.store().c) as connection:
+            return connection.execute("select count(*) from notes where k=?", (key,)).fetchone()[0] == 1
+
+    def test_its_conversation_can_still_be_opened_after_a_new_reply_arrived(self):
+        # With more than a hundred replies the store drops a read one beyond the newest hundred as the new one comes in.
+        for count, still_kept in ((51, True), (105, False)):
+            with self.subTest(replies=count):
+                self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                subject, oldest = self.opened(count)
+                self.arrive(subject)
+                handed = [reply["id"] for reply in subject.snapshot()["replies"]]
+                self.assertEqual((oldest in handed, "c:fresh" in handed), (False, True))
+                self.assertIs(self.kept(subject, oldest), still_kept)
+                self.assertEqual(self.jumped(subject, oldest), (True, [(oldest, "target", 2)]))
+                self.assertEqual([reply["id"] for reply in subject.snapshot()["replies"] if reply["unread"]], ["c:fresh"], "and nothing is unread again")
+
+    def test_the_many_replies_read_with_it_do_not_cost_the_open_one_its_way(self):
+        # One press on a reply reads what its conversation said before it: here 49 more, told after the open one.
+        subject = self.backlog()
+        self.arrive(subject)
+        self.assertIs(self.kept(subject, "a:0"), False, "the store has dropped it")
+        self.assertEqual(self.jumped(subject, "a:0"), (True, [("a:0", "talk A", 2)]))
+        self.assertEqual(self.jumped(subject, "a:0"), (True, [("a:0", "talk A", 2)]), "and again, for as long as it is open")
+        self.assertEqual(self.jumped(subject, "a:1"), (False, []), "only the open one: the others read with it are gone")
+
+    def test_shut_it_is_let_go_of(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.reading(None)
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_so_it_is_when_another_reply_is_opened_in_its_place(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.reading("b:0")
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+        self.assertEqual(self.jumped(subject, "b:0"), (True, [("b:0", "target", 2)]))
+
+    def test_and_when_its_app_is_disconnected(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.save({"hidden": {"claude": True}})
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_an_app_connected_again_does_not_bring_the_way_back(self):
+        # Nothing asks for the conversation while the app is disconnected: it is let go of as the settings change.
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.save({"hidden": {"claude": True}})
+        subject.save({"hidden": {"claude": False}})
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_nor_does_one_that_another_panel_disconnected_and_connected_again_between_two_looks(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        other = self.service()
+        other.save({"hidden": {"claude": True}})
+        subject.snapshot()
+        other.save({"hidden": {"claude": False}})
+        subject.snapshot()
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_said_open_once_more_after_the_store_dropped_it_the_reply_keeps_its_way(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.reading("a:0")
+        self.assertEqual(self.jumped(subject, "a:0"), (True, [("a:0", "talk A", 2)]))
+
+    def test_a_reply_that_is_neither_open_nor_in_the_store_is_not_opened(self):
+        subject = self.service(visible=["Claude Code"])
+        self.assertEqual(self.jumped(subject, "c:unknown"), (False, []))
+        subject.reading("c:unknown")
+        self.assertEqual(self.jumped(subject, "c:unknown"), (False, []))
+
+    def test_a_key_that_is_not_text_is_refused_there_too(self):
+        for key in (7, "", "x" * 600, ["c:one"]):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.service().reading(key)
 
 
 class Ringing(Folder):
