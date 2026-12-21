@@ -17,11 +17,15 @@ function parts(t) {
   const made = Object.fromEntries(['shell', 'dock', 'bar', 'fold', 'name'].map((name) => [name, document.createElement('div')]));
   const glides = [];
   Object.defineProperty(made.shell, 'offsetWidth', { get: () => (made.shell.classList.contains('small') ? ROW : FULL) });
-  made.shell.animate = (frames, timing) => { glides.push([frames.map((frame) => frame.width), timing.duration]); };
-  // What is just changing its width inside the shell, as the page would report it: [from, to] in px.
+  made.shell.animate = (frames, timing) => {
+    const glide = [frames.map((frame) => frame.width), timing.duration];
+    glides.push(glide);
+    return { cancel: () => { glide.push('called off'); } };
+  };
+  // What is just changing its width inside the shell, as the page would report it: [from, to, the class of what changes] in px.
   const changing = [];
-  made.shell.getAnimations = () => changing.map(([from, to]) => (
-    { transitionProperty: 'width', effect: { getKeyframes: () => [{ width: `${from}px` }, { width: `${to}px` }] } }
+  made.shell.getAnimations = () => changing.map(([from, to, kind = 'light']) => (
+    { transitionProperty: 'width', effect: { target: { classList: { contains: (name) => name === kind } }, getKeyframes: () => [{ width: `${from}px` }, { width: `${to}px` }] } }
   ));
   made.shell.getAnimations.changing = changing;
   return { made, glides };
@@ -78,6 +82,26 @@ test('folded with a window key under the pointer, the panel glides to the width 
   made.shell.getAnimations.changing.push([24, 7], [24, 7], [24, 7]);
   foldAway(made, state({ ui: { compact: true } }), state());
   assert.deepEqual(glides, [[[`${FULL}px`, `${ROW - 51}px`], 520]]);
+});
+
+test('a badge whose number is just gaining a digit does not change the width the panel glides to', (t) => {
+  // A badge lies on its figure and takes no room in the row, however wide it grows.
+  const { made, glides } = parts(t);
+  made.shell.getAnimations.changing.push([0, 6, 'td']);
+  foldAway(made, state({ ui: { compact: true } }), state());
+  assert.deepEqual(glides, [[[`${FULL}px`, `${ROW}px`], 520]]);
+});
+
+test('turned again before its glide has ended, the panel calls that glide off and starts the new one from where it is', (t) => {
+  // A glide that went on would hold the width: the new width would be measured as the one just reached, and nothing would glide.
+  const { made, glides } = parts(t);
+  const open = state();
+  const small = state({ ui: { compact: true } });
+  foldAway(made, small, open);
+  assert.equal(glides[0].length, 2, 'the first glide runs');
+  foldAway(made, open, small);
+  assert.deepEqual(glides[0].at(-1), 'called off');
+  assert.deepEqual(glides[1], [[`${ROW}px`, `${FULL}px`], 450]);
 });
 
 test('nothing glides or settles when the panel is first drawn, drawn again as it is, or changed in another way', (t) => {

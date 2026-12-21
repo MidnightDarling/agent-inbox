@@ -13,6 +13,9 @@ const GLIDE = {
   open: { duration: 450, easing: 'cubic-bezier(.16, 1, .3, 1)' },
 };
 
+/** The glide each panel is on, if it has not ended. */
+const gliding = new WeakMap();
+
 /** Clawd stands on the open panel's top edge, where the user wants it there: the folded panel is left bare. */
 const stands = (state) => state.settings.perch && !state.ui.compact;
 
@@ -32,8 +35,9 @@ export function standOrDuck(perch, state, before) {
  * the panel is too wide by that much, and would drop to its real width when the glide ends.
  */
 function yetToShrink(panel) {
+  // Only the window keys: a badge's digits change width too, but a badge lies on its figure and takes no room in the row.
   return panel.getAnimations({ subtree: true })
-    .filter((moving) => moving.transitionProperty === 'width')
+    .filter((moving) => moving.transitionProperty === 'width' && moving.effect.target.classList.contains('light'))
     .reduce((sum, moving) => {
       const [from, to] = moving.effect.getKeyframes().map((frame) => parseFloat(frame.width));
       return sum + (from - to);
@@ -71,6 +75,9 @@ export function foldAway(parts, state, before, still = false) {
   const { shell, dock } = parts;
   const turned = Boolean(before) && before.ui.compact !== state.ui.compact;
   const from = turned ? shell.offsetWidth : 0;
+  // A glide still under way holds the panel's width: called off only now, so that the new one begins where the panel is,
+  // and before the new width is measured, which would otherwise be the width the old glide has just reached.
+  if (turned) gliding.get(shell)?.cancel();
   fold(parts, state);
   if (!state.ui.compact) dock.classList.remove('settle', 'give');
   if (!turned) {
@@ -78,6 +85,6 @@ export function foldAway(parts, state, before, still = false) {
     return;
   }
   const to = shell.offsetWidth - (still ? 0 : yetToShrink(shell));
-  if (!still && from !== to) shell.animate([{ width: `${from}px` }, { width: `${to}px` }], state.ui.compact ? GLIDE.fold : GLIDE.open);
+  if (!still && from !== to) gliding.set(shell, shell.animate([{ width: `${from}px` }, { width: `${to}px` }], state.ui.compact ? GLIDE.fold : GLIDE.open));
   if (state.ui.compact) breathe(dock, 'settle');
 }

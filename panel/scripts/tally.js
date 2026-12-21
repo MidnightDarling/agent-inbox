@@ -62,7 +62,7 @@ function item(app, store, words) {
     // On the open panel nothing is read out: the next time the row comes on screen every badge is read in its turn.
     if (!next.small) count.rest();
     // The number changed: it is read out of the flicker anew. A reply that arrived also gives the figure a start.
-    if (last !== null && next.count > 0 && next.count !== last) count.decode();
+    if (next.small && last !== null && next.count > 0 && next.count !== last) count.decode();
     if (last !== null && next.count > last) replay(node, 'land');
     last = next.count;
   };

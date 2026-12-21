@@ -195,6 +195,7 @@ class Watching(Running):
         shown = self.watch(*(lambda change=change: self.other.save(change) for change in changes))
         self.assertEqual(len(shown), 1 + len(changes))
         self.assertEqual((shown[1]["volume"], shown[2]["language"], shown[-1]["hidden"]["ag"]), (20, "de", True))
+        self.assertEqual([settings["perch"] for settings in (shown[0], shown[-2], shown[-1])], [True, True, False])
 
     def test_a_setting_the_other_panel_puts_back_before_the_next_look_is_handed_over_all_the_same(self):
         def there_and_back():

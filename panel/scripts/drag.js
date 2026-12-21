@@ -8,18 +8,21 @@ const HOLD = 'pywebview-drag-region';
 
 /**
  * Let the window be dragged by `node`, and call `act` when `node` is pressed and let go in the
- * same place. A press from the keyboard has no place and always counts. What `node` holds must
- * not take the pointer itself (`pointer-events: none`), or the window does not see `node` pressed.
+ * same place. A press from the keyboard has no place and always counts: it says so itself, by
+ * counting no presses of a pointer (`detail` 0). The place of a pointer's press is kept until the
+ * next one, also when the pointer leaves `node` meanwhile: a window that is dragged fast lags
+ * behind the pointer, which is then off `node` for a moment and back on it when it is let go.
+ * What `node` holds must not take the pointer itself (`pointer-events: none`), or the window does
+ * not see `node` pressed.
  */
 export function pressOrDrag(node, act) {
   let from = null;
   node.classList.add(HOLD);
   node.addEventListener('mousedown', (event) => { from = [event.screenX, event.screenY]; });
-  // A press that is let go somewhere else is over: the next press on `node` is not measured against it.
-  node.addEventListener('mouseleave', () => { from = null; });
   node.addEventListener('click', (event) => {
-    const dragged = from !== null && Math.hypot(event.screenX - from[0], event.screenY - from[1]) > SLACK;
-    from = null;
+    const byPointer = event.detail !== 0;
+    const dragged = byPointer && from !== null && Math.hypot(event.screenX - from[0], event.screenY - from[1]) > SLACK;
+    if (byPointer) from = null;
     if (!dragged) act(event);
   });
 }

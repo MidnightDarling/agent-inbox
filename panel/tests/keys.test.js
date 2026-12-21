@@ -103,6 +103,21 @@ test('a second press that was meant for the lights reaches no key: they answer o
   assert.equal(made.store.get().ui.compact, false);
 });
 
+test('a press that began before the keys stood is not answered, however late it is let go', (t) => {
+  const made = keys(t, state({ ui: { compact: true } }));
+  const key = made.three[1].children[0];
+  const hear = (name) => key.listeners.get(name).forEach((listener) => listener({ target: key }));
+  made.gather.click();
+  made.clock.at += 300;
+  hear('mousedown');
+  made.clock.at += 400;
+  hear('click');
+  assert.equal(made.store.get().ui.compact, true, 'held past the moment the keys stood, and still not answered');
+  hear('mousedown');
+  hear('click');
+  assert.equal(made.store.get().ui.compact, false, 'a press that begins once they stand is');
+});
+
 test('on the open panel a key answers at once', (t) => {
   const made = keys(t, state());
   made.three[1].children[0].click();

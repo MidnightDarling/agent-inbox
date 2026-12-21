@@ -24,8 +24,19 @@ const SIGNS = {
   putAway: `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 15 15"><path d="M4.2 4.2l6.6 6.6M10.8 4.2l-6.6 6.6" ${stroke}/></svg>`,
 };
 
-function light(sign, act) {
-  const key = el('button', { type: 'button', class: 'light', on: { click: act } }, picture(SIGNS[sign]));
+/**
+ * One key. `ready()` says whether it answers a press yet. A press of the pointer counts by when it
+ * began, not by when it was let go: one that began before the keys stood is not answered, however
+ * long it is held.
+ */
+function light(sign, act, ready) {
+  let early = false;
+  const press = () => {
+    const held = early;
+    early = false;
+    if (!held && ready()) act();
+  };
+  const key = el('button', { type: 'button', class: 'light', on: { mousedown: () => { early = !ready(); }, click: press } }, picture(SIGNS[sign]));
   const tip = el('span', { class: 'tt below' });
   return { node: el('span', { class: 'tip' }, key, tip), key, tip };
 }
@@ -43,15 +54,14 @@ function gatherAgain(lights, store, panel) {
 
 /** The three keys. `ready()` says whether they answer a press yet. */
 function mountThree(store, ready) {
-  const when = (act) => () => (ready() ? act() : undefined);
-  const pin = light('pin', when(async () => {
+  const pin = light('pin', async () => {
     const wanted = !store.get().ui.pinned;
     store.set((state) => withUi(state, { pinned: wanted }));
     // If the window could not do it, the light goes back to what is true.
     if ((await host.pin(wanted)) === false) store.set((state) => withUi(state, { pinned: !wanted }));
-  }));
-  const compact = light('compact', when(() => store.set((state) => withUi(state, { compact: !state.ui.compact, keys: false, openTone: null }))));
-  const away = light('putAway', when(() => host.putAway()));
+  }, ready);
+  const compact = light('compact', () => store.set((state) => withUi(state, { compact: !state.ui.compact, keys: false, openTone: null })), ready);
+  const away = light('putAway', () => host.putAway(), ready);
   // --j is a key's place among the three: the styles let them leave and come back one after the other.
   [pin, compact, away].forEach((key, at) => key.node.style.setProperty('--j', at));
   const update = ({ ui: { pinned, compact: small } }, text) => {

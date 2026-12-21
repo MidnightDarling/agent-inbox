@@ -30,6 +30,15 @@ test('only what differs is named', () => {
   assert.deepEqual(changes(given, { ...given, tones: { claude: 'wood', ag: 'water' } }), { tones: { claude: 'wood' } });
 });
 
+test('the figure on top sent away is named as a change and sent to be kept', async () => {
+  assert.deepEqual(changes(given, { ...given, perch: false }), { perch: false });
+  const world = page();
+  world.change({ perch: false });
+  await world.keep();
+  assert.deepEqual(world.sent, [{ perch: false }]);
+  assert.equal(world.file.perch, false);
+});
+
 test('a sound the page no longer names is taken back, and so are all of them when the sounds are reset', () => {
   assert.deepEqual(changes(given, { ...given, tones: {} }), { tones: { claude: null, ag: null } });
   assert.deepEqual(applied(given, { tones: { claude: null } }).tones, { ag: 'water' });

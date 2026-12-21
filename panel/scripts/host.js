@@ -96,7 +96,9 @@ export function keepFitted(stage, panel) {
   let busy = false;
   let wide = true;
   let held = false;
-  // The width the window had when the panel was taken hold of, while it is held.
+  // The width the window had when the panel was taken hold of, while it is held. It is read from the page
+  // in that moment and not taken from the last request answered: a widening may have reached the window
+  // without its answer having reached the page yet, and the pointer's place is counted in the window as it is.
   let grip = null;
   let resting = 0;
   let dwelling = 0;
@@ -140,8 +142,8 @@ export function keepFitted(stage, panel) {
   panel.addEventListener('pointerleave', () => { held = false; clearTimeout(dwelling); rest(); });
   panel.addEventListener('mousedown', () => {
     clearTimeout(dwelling);
-    if (sent) grip = sent.width;
-    // A widening may be on its way already: this asks for the old width again once it has arrived.
+    if (sent) grip = window.innerWidth;
+    // A widening may still be on its way: this asks for the held width again once it has arrived.
     push();
   });
   // A letting go that was never heard shows the next time the pointer moves with no button down.

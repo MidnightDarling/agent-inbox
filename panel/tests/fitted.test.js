@@ -29,12 +29,15 @@ function world(t) {
   made.panel = part(() => panelBox(made.width), (name, listener) => { made.heard[name] = listener; });
   globalThis.ResizeObserver = class { constructor(listener) { made.resized = listener; } observe(node) { made.observed.push(node); } };
   globalThis.getComputedStyle = () => ({ paddingLeft: `${MARGIN}px` });
-  globalThis.window = { addEventListener: (name, listener) => { made.heard[`window ${name}`] = listener; } };
+  globalThis.window = { innerWidth: 472, addEventListener: (name, listener) => { made.heard[`window ${name}`] = listener; } };
   t.mock.method(host, 'fit', async (height, width) => {
     made.asked.push([height, width]);
     const wait = made.slow;
     made.slow = null;
+    // A slow request may reach the window before its answer reaches the page: `early` says so.
+    if (!wait || made.early) globalThis.window.innerWidth = width;
     if (wait) await wait;
+    globalThis.window.innerWidth = width;
     return true;
   });
   t.after(() => { delete globalThis.ResizeObserver; delete globalThis.getComputedStyle; delete globalThis.window; });
@@ -141,6 +144,28 @@ test('a widening that was already on its way when the panel was taken hold of is
   arrive();
   await page.settle();
   assert.deepEqual(page.asked.at(-1), [124, 320], 'back to the width it had when the pointer took hold');
+});
+
+test('a widening that had reached the window, though not yet the page, when the pointer took hold is kept while it holds', async (t) => {
+  // The pointer's place is counted in the window as it is: cropping it back would make it jump just the same.
+  const page = world(t);
+  Object.assign(page, { width: 240, height: 124 });
+  keepFitted(page.stage, page.panel);
+  page.resized();
+  await page.rest();
+  let arrive = null;
+  page.slow = new Promise((done) => { arrive = done; });
+  page.early = true;
+  page.over = true;
+  page.heard.pointerenter();
+  await page.dwell();
+  const asked = page.asked.length;
+  page.heard.mousedown();
+  arrive();
+  await page.settle();
+  await page.rest();
+  assert.equal(page.asked.length, asked, 'the window is left as wide as it was when the pointer took hold');
+  assert.deepEqual(page.asked.at(-1), [124, 472]);
 });
 
 test('a letting go that was never heard is noticed when the pointer next moves with no button down', async (t) => {

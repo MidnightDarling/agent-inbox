@@ -80,6 +80,11 @@ test('a number that changes is read out of the flicker again, on its own badge a
   // Opened, the panel reads nothing out: at the next fold every badge is read in its turn, this one too.
   store.set((before) => withUi(before, { compact: false }));
   assert.deepEqual(again(), [false, false, false]);
+  // Nor is a number that changes on the open panel read out again: folded afterwards, its badge takes its turn like the others.
+  store.set((before) => receive(before, { id: 'c9', app: 'claude', at: NOW, unread: true, title: 'new', body: 'here', full: null, steps: [], agent: null }));
+  assert.deepEqual(again(), [false, false, false]);
+  store.set((before) => withUi(before, { compact: true }));
+  assert.deepEqual(again(), [false, false, false]);
   // Each figure's flicker starts at its own place in the strip of signs.
   assert.deepEqual(node.children.map((item) => item.style.properties.get('--o')), [0, 1, 2]);
 });
@@ -133,10 +138,14 @@ test('a figure that is held and moved drags the window and opens nothing; let go
   hear('mousedown', { screenX: 900, screenY: 60 });
   hear('click', { screenX: 640, screenY: 300 });
   assert.equal(store.get().ui.compact, true, 'dragged: nothing opens');
-  // A press that was let go off the figure is over: a press from the keyboard afterwards is not taken for a drag.
+  // Dragged fast, the window lags: the pointer is off the figure for a moment and back on it when it is let go.
+  hear('mousedown', { screenX: 900, screenY: 60 });
+  figure.listeners.get('mouseleave')?.forEach((listener) => listener({}));
+  hear('click', { screenX: 700, screenY: 200, detail: 1 });
+  assert.equal(store.get().ui.compact, true, 'still a drag');
+  // A press that was let go off the figure leaves its place behind; a press from the keyboard is not measured against it.
   hear('mousedown', { screenX: 100, screenY: 100 });
-  hear('mouseleave', {});
-  hear('click', { screenX: 0, screenY: 0 });
+  hear('click', { screenX: 0, screenY: 0, detail: 0 });
   assert.deepEqual([store.get().ui.compact, store.get().ui.app], [false, 'gpt']);
   store.set((before) => withUi(before, { compact: true, app: 'all' }));
   hear('mousedown', { screenX: 640, screenY: 300 });
