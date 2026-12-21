@@ -1,5 +1,5 @@
 // The small figure that stands for each app beside a reply: Clawd for Claude, a blue ball for
-// Kimi, the four-point star for Antigravity, the head of the bot that spoke for Grok, the face of
+// Kimi, the four-point star for Antigravity, the head or photo of the bot that spoke for Grok, the face of
 // the agent that spoke for Hermes, and the app's own mark for the rest.
 
 import { el, picture } from './dom.js';
@@ -41,7 +41,7 @@ function head(bot) {
 }
 
 /**
- * The face of one of Hermes's agents: the picture it was given in Hermes, or else a ball in its
+ * The face of one of Hermes's agents, or of one of Grok's bots with a photo: the picture it was given there, or else a ball in its
  * color. The picture is our own circle around the user's image; the ball is our own drawing.
  */
 function agentFace({ color, picture: image }) {
@@ -62,7 +62,7 @@ function agentFace({ color, picture: image }) {
  * into the panel.
  */
 export function figure(id, bot = null, face = null) {
-  const made = bot && typeof bot === 'object' ? () => head(bot) : face?.picture || face?.color ? () => agentFace(face) : (OWN[id] ?? (() => glyph(id)));
+  const made = bot?.photo ? () => agentFace({ color: null, picture: bot.photo }) : bot && typeof bot === 'object' ? () => head(bot) : face?.picture || face?.color ? () => agentFace(face) : (OWN[id] ?? (() => glyph(id)));
   const node = made();
   node.setAttribute('aria-hidden', 'true');
   return { node, light: (on) => node.classList.toggle('off', !on) };

@@ -10,6 +10,8 @@
 | GPT | 5 小时、每周 | Codex 写入本地会话日志的额度信息（以最近一次本地回复为准）；若已安装 `codex` 命令行工具，还可开启通过 `codex app-server`（`account/rateLimits/read`）获取实时额度。 | 默认否；开启实时询问后，在面板启动、收到新回复或手动刷新时查询，平时最多每五分钟一次 |
 | Antigravity | 5 小时、每周 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具。 | 是，仅在你允许后查询：在面板启动、收到新回复或手动刷新时查询，平时最多每五分钟一次 |
 
+**近 7 天。** 展开 Claude 和 GPT 的卡片，还能看到最近七天每天用掉的 token（最右边是今天）和总数。它们由 Claude Code 和 Codex 写在本机会话记录里的数字加总得来，不联网，也不算从缓存里重复读的部分。在别的电脑或网页上的用量不在这些记录里，所以这个总数不等于订阅额度的计算口径。Antigravity 不提供每天的用量。
+
 读取 Claude 和本地 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 与 `codex` 使用的登录信息，Agent Inbox 也接触不到。数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Kimi、ZCode、Hermes 和 Grok 暂不支持。
 
 如需读取 Claude Code 较新的数字，请从源代码运行本程序，并让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径。Windows 上的 Python 位于 `.venv\Scripts\python.exe`。如果你只装了新面板，请改用 `panel/.venv` 里的 Python。

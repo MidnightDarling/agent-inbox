@@ -23,23 +23,84 @@
   white-space: nowrap;
 }
 
-/* The cursor after the name is cut into one segment per view. The lit segment says which view
-   is showing, so the cursor also tells that there are three and where you are. */
+/* The cursor after the name is cut into one mark per view. The lit one says which view is showing, so the cursor also
+   tells that there are three and where you are. A press on a mark goes to its view: around each lies more room than
+   is seen, up to the header's edges, and under the pointer the marks draw apart and grow. */
 .caret {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1.5px;
+  justify-content: center;
   width: 7px;
-  height: 13px;
+  height: 52px;
+  margin: 0 -9px;
+  padding: 0 9px;
+}
+
+.caret button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 4.8px;
+  margin: 0 -9px;
+  padding: 0 9px;
+  border: 0;
+  background: none;
+  transition: height .3s var(--roll);
+}
+
+.caret button:first-child {
+  align-items: flex-end;
+  height: 24px;
+  padding-bottom: .75px;
+}
+
+.caret button:last-child {
+  align-items: flex-start;
+  height: 24px;
+  padding-top: .75px;
 }
 
 .caret i {
-  flex: 1;
+  width: 7px;
+  height: 3.3px;
+  border-radius: .5px;
   background: rgb(var(--ink-rgb) / .2);
-  transition: background .3s ease, box-shadow .3s ease;
+  transition: background .3s ease, box-shadow .3s ease, height .3s var(--roll), transform .3s var(--roll);
 }
 
-.caret i.on {
+.caret:hover button {
+  height: 11px;
+}
+
+.caret:hover button:first-child,
+.caret:hover button:last-child {
+  height: 20.5px;
+}
+
+.caret:hover button:first-child {
+  padding-bottom: 2.5px;
+}
+
+.caret:hover button:last-child {
+  padding-top: 2.5px;
+}
+
+.caret:hover i {
+  height: 6px;
+  background: rgb(var(--ink-rgb) / .34);
+}
+
+.caret button:hover i {
+  background: rgb(var(--ink-rgb) / .72);
+}
+
+.caret button:active i {
+  transform: scale(.8);
+}
+
+.caret .on i,
+.caret .on:hover i {
   background: var(--ink);
   box-shadow: 0 0 8px rgba(255, 255, 255, .4);
 }

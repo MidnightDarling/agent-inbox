@@ -2,7 +2,7 @@
    scoped to it, so with the default setting none of this runs. Each reply sets --beat, the
    moment in the shared ten-second cycle at which its line takes its turn; the title line above
    the newest reply shares that moment, so the figure speaks as the reply lights. */
-[data-motion='rich'] .caret i.on {
+[data-motion='rich'] .caret .on i {
   animation: blink 1s steps(1) infinite;
 }
 

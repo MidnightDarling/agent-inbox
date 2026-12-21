@@ -1,4 +1,5 @@
 """The panel's link to the real records, checked on made-up records in a throwaway folder."""
+from contextlib import closing
 import json
 from pathlib import Path
 import sys
@@ -363,6 +364,23 @@ class Bots(Folder):
         with self.assertLogs(level="WARNING"):
             self.assertEqual([reply["bot"] for reply in subject.snapshot()["replies"]], [{"id": "target", "shape": "heart"}])
 
+    def test_a_bot_with_a_photo_names_it_and_the_photo_comes_once(self):
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["Grok"]}), "utf8")
+        now, asked = time.time(), []
+        photo = {"kind": "file", "key": "0a1b"}
+        rows = [{"id": "bot-a", "avatarShape": "cloud", "avatarPhoto": photo}, {"id": "bot-b", "avatarPhoto": {"kind": "file", "key": "../secret"}},
+                {"id": "bot-c", "avatarPhoto": {"kind": "url", "key": "0a1b"}}, {"id": "bot-d", "avatarPhoto": None}]
+        subject = service.Service(self.folder, figures={}, roster=lambda: rows, asking={},
+                                  photos=lambda names: asked.append(set(names)) or {name: {"picture": "data:"} for name in names})
+        for at, name in enumerate("aabcd"):
+            self.note(6, f"x:bot-{name}:m{at}", now - at)
+            with closing(subject.store().c) as connection, connection:
+                connection.execute("update notes set target=? where k=?", (f"bot-{name}", f"x:bot-{name}:m{at}"))
+        snapshot = subject.snapshot()
+        self.assertEqual([reply["bot"].get("face") for reply in snapshot["replies"]], ["grok:0a1b", "grok:0a1b", None, None, None])
+        self.assertEqual(snapshot["faces"], {"grok:0a1b": {"picture": "data:"}})
+        self.assertEqual(asked, [{"grok:0a1b"}])
+
     def test_the_bot_list_is_not_read_while_grok_is_not_connected(self):
         asked = []
         self.grok(lambda: asked.append(1) or [], visible=("Kimi",)).snapshot()
@@ -450,6 +468,27 @@ class UsageOfApps(Folder):
         self.assertEqual(list(snapshot["usage"]), ["gpt"], "an app with no figures has no entry")
         self.assertEqual(snapshot["usage"]["gpt"]["windows"], [{"kind": "seven_day", "used": 30.0, "span": 604800, "resetsAt": 5000.0, "group": None}])
         self.assertEqual(snapshot["usageAllowed"], {"gpt": True, "claude": True})
+
+    def test_the_tokens_of_the_last_days_are_added_up_aside_and_stand_with_the_figures(self):
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["GPT"]}), "utf8")
+        week, asked = ({"date": "2026-03-13", "tokens": 5},), []
+        subject = service.Service(self.folder, figures={0: lambda: self.WINDOWS}, roster=list, asking={},
+                                  days={0: lambda: asked.append(0) or week, 2: lambda: asked.append(2) or week})
+        self.assertIsNone(subject.snapshot()["usage"]["gpt"]["days"], "the first sum is still to come")
+        until = time.time() + 5
+        while subject._by_day(0) != week and time.time() < until:
+            time.sleep(.01)
+        self.assertEqual(subject.snapshot()["usage"]["gpt"]["days"], list(week))
+        self.assertEqual(asked, [0], "an app that is not connected is never read, and one sum is enough for a while")
+
+    def test_new_sums_are_a_change_the_page_is_told_of(self):
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["GPT"]}), "utf8")
+        subject = service.Service(self.folder, figures={0: lambda: self.WINDOWS}, roster=list, asking={}, days={})
+        look = lambda: subject.scan(self.store(subject), tuple(lambda since: () for _ in service.IDS), None, None)
+        look()
+        self.assertFalse(look())
+        subject._by_day = lambda app: ({"date": "2026-03-13", "tokens": 5},)
+        self.assertTrue(look())
 
     def test_the_usage_of_an_app_that_is_not_connected_is_never_read(self):
         asked = []
@@ -701,7 +740,7 @@ class Usage(unittest.TestCase):
         self.assertEqual(service.usage_entry(windows), {
             "windows": [{"kind": "five_hour", "used": 62.0, "span": 18000, "resetsAt": 5000.0, "group": None},
                         {"kind": "seven_day", "used": 38.0, "span": 604800, "resetsAt": None, "group": None}],
-            "week": None, "onRequest": False, "updatedAt": 1000.0})
+            "days": None, "onRequest": False, "updatedAt": 1000.0})
 
     def test_no_windows_means_no_entry(self):
         self.assertIsNone(service.usage_entry([]))

@@ -100,9 +100,15 @@ function mountLights(lights, store) {
   };
 }
 
-/** The cursor after the name is cut into one segment per view; the lit one says which view is showing. */
-function mountCursor(cursor) {
-  const segments = [...cursor.children];
+/**
+ * The cursor after the name is cut into one mark per view: the lit one says which view is showing, and a press on
+ * one goes to its view. The words on the drum say the same to a screen reader and the keyboard, so the marks leave
+ * those to them.
+ */
+function mountCursor(cursor, store) {
+  const go = (view) => store.set((state) => (state.ui.view === view ? state : withUi(state, { view, openTone: null })));
+  const segments = VIEWS.map((view) => el('button', { type: 'button', tabindex: '-1', title: WORDS[view], on: { click: () => go(view) } }, el('i')));
+  cursor.append(...segments);
   return (state) => segments.forEach((segment, index) => segment.classList.toggle('on', index === VIEWS.indexOf(state.ui.view)));
 }
 
@@ -114,7 +120,7 @@ function hintOnArrival(panel, drum) {
 /** Bring the header to life. Returns the function that redraws it for a state. */
 export function mountRail(header, store) {
   hintOnArrival(header.closest('.shell'), header.querySelector('.drum'));
-  const parts = [mountDrum(header.querySelector('.drum'), store), mountCursor(header.querySelector('.caret')),
+  const parts = [mountDrum(header.querySelector('.drum'), store), mountCursor(header.querySelector('.caret'), store),
     mountLights(header.querySelector('.lights'), store)];
   return (state, text) => parts.forEach((update) => update(state, text));
 }

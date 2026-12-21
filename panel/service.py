@@ -24,6 +24,7 @@ import system  # noqa: E402
 import usage  # noqa: E402
 import usage_antigravity  # noqa: E402
 import usage_codex  # noqa: E402
+import usage_days  # noqa: E402
 from desktop_feeds import Kimi, hermes, zcode  # noqa: E402
 from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
@@ -32,6 +33,7 @@ from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
+from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
 from panel_prefs import IDS, allowed as _allowed, allowing, connected as _connected, merged  # noqa: E402
 
@@ -52,6 +54,10 @@ FIGURES = {0: usage_codex.codex, 2: usage.claude}
 ASKING = {0: usage_codex.ask, 1: usage_antigravity.read}
 # What finds that tool on this computer. Where it is missing there is nothing to allow, so the switch is not offered.
 TOOLS = {0: usage_codex.find, 1: usage_antigravity.find}
+# What adds up an app's tokens by day from its records here. A week of records takes a while, so it has a thread of its
+# own, and is looked through again this many seconds later.
+DAYS = {0: usage_days.codex_days, 2: usage_days.claude_days}
+ADD_UP = 60
 
 
 def _fresher(first, second):
@@ -91,7 +97,8 @@ class Service(Kept):
     tool, `roster` reads Grok's bots, and `faces` finds the faces of Hermes's agents by their names.
     """
 
-    def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None, faces=None):
+    def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None, faces=None,
+                 photos=None, days=None):
         folder = Path(folder) if folder else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
         super().__init__(folder)
@@ -104,6 +111,9 @@ class Service(Kept):
         self._roster = roster
         self._looks = {}
         self._faces = Faces() if faces is None else faces
+        self._photos = Photos() if photos is None else photos
+        self._days = {app: Asked(reader, every=ADD_UP, failed="Tokens by day could not be added up: %s")
+                      for app, reader in ({app: make() for app, make in DAYS.items()} if days is None and figures is None else days or {}).items()}
         self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
@@ -129,12 +139,15 @@ class Service(Kept):
         # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.
         named = {item["agent"]["face"] for item in replies if item["agent"]}
         faces = (self._attempt(HERMES, "faces", lambda: self._faces(named)) or {}) if named else {}
+        shown = {item["bot"]["face"] for item in replies if item["bot"] and item["bot"].get("face")}
+        faces = {**faces, **((self._attempt(GROK, "photos", lambda: self._photos(shown)) or {}) if shown else {})}
         figures = self._usages(connected)
         latest = self.prefs()
         now_connected = connected & _on(_connected(latest))
         may = _on(_allowed(latest)) & now_connected
         can_ask = {app for app in self._asking if app in now_connected and self._able(app)}
-        entries = {IDS[app]: usage_entry(windows, on_request=app in (may & can_ask), askable=app in (can_ask - may))
+        entries = {IDS[app]: usage_entry(windows, on_request=app in (may & can_ask), askable=app in (can_ask - may),
+                                       days=self._by_day(app))
                    for app, windows in figures.items() if app in now_connected and windows}
         # An app that could ask its vendor, and has neither permission nor local figures yet, offers the switch card.
         for app in can_ask - may:
@@ -179,6 +192,10 @@ class Service(Kept):
         asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
                  for app, asking in self._asking.items() if app in may and self._able(app)}
         return {app: _fresher(local.get(app, ()), asked.get(app, ())) for app in {*local, *asked}}
+
+    def _by_day(self, app):
+        """An app's tokens of the last days as last added up. Asking for them starts the next sum when it is due."""
+        return self._days[app].get() if app in self._days else ()
 
     def _able(self, app):
         """Whether the vendor's tool an app would ask through is on this computer."""
@@ -308,7 +325,7 @@ class Service(Kept):
             for app in fresh & allowed_now:
                 if app in self._asking and self._able(app):
                     self._asking[app].refresh()
-        figures = self._usages(connected)
+        figures = self._usages(connected), {app: self._by_day(app) for app in sorted(connected)}
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

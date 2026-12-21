@@ -8,6 +8,7 @@ import { NOW, state } from './helpers.js';
 import { page } from './standin.js';
 
 const zh = stringsFor('zh-CN');
+const en = stringsFor('en');
 
 test('the ruler holds 69 ticks and puts its parts on five-pixel steps', () => {
   assert.equal(TICKS, 69);
@@ -55,10 +56,27 @@ test('a quota card warns with the window that runs out, otherwise says when the 
   assert.equal(warned.chip, '本周 13 小时后用完');
 });
 
-test('days without a figure show no dots, and a small figure still shows one', () => {
-  const card = quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], week: { values: [3, 0, 100], today: 2 } }, NOW, zh, 'zh-CN');
-  assert.deepEqual(card.days.map((day) => day.dots), [1, 0, 6, 0, 0, 0, 0]);
-  assert.deepEqual(card.days.map((day) => day.today), [false, false, true, false, false, false, false]);
+const byDay = (...tokens) => tokens.map((count, at) => ({ date: `2027-01-${String(9 + at).padStart(2, '0')}`, tokens: count }));
+const withDays = (days, words = zh, language = 'zh-CN') => quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], days }, NOW, words, language).days;
+
+test('the last days stand beside the busiest one, a small day still shows a dot, and an empty one none', () => {
+  const { columns } = withDays(byDay(0, 1000, 6e6, 12e6, 3e6));
+  assert.deepEqual(columns.map((day) => day.dots), [0, 1, 3, 6, 2]);
+  // 9 January 2027 is a Saturday; the last day given is today.
+  assert.deepEqual(columns.map((day) => day.label), ['六', '日', '一', '二', '三']);
+  assert.deepEqual(columns.map((day) => day.today), [false, false, false, false, true]);
+});
+
+test('the days say their amounts and their sum in the words of the language', () => {
+  const days = withDays(byDay(2100000, 13300000), en, 'en');
+  assert.equal(days.total, '15.4M');
+  assert.deepEqual(days.columns.map((day) => day.amount), ['2.1M tokens', '13.3M tokens']);
+  assert.equal(days.aria, 'Last 7 days: S 2.1M tokens, S 13.3M tokens');
+});
+
+test('days that make no sense are left out, and where none is left there is nothing to show', () => {
+  assert.equal(withDays([...byDay(5), { date: 'today', tokens: 9 }, { date: '2027-01-10', tokens: -1 }, { date: '2027-01-11', tokens: 'many' }, null]).columns.length, 1);
+  for (const none of [undefined, null, [], 'days', byDay(0, 0)]) assert.equal(withDays(none), null);
 });
 
 test('which card an app gets', () => {
@@ -101,14 +119,10 @@ test('figures fetched on request say how old they are, in words that still read 
 });
 
 test('a recorded figure that is no longer fresh says how old it is instead of counting down', () => {
-  const entry = (age, resetsAt) => ({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt }], week: null, updatedAt: NOW - age });
+  const entry = (age, resetsAt) => ({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt }], updatedAt: NOW - age });
   assert.equal(quota(entry(60, NOW + 3600), NOW, zh, 'zh-CN').reset, '1 小时 00 分后重置');
   assert.equal(quota(entry(3 * 3600, NOW + 3600), NOW, zh, 'zh-CN').reset, '3 小时前更新');
   assert.equal(quota(entry(60, null), NOW, zh, 'zh-CN').reset, '1 分钟前更新');
-});
-
-test('an app that keeps no record of the week has no week to show', () => {
-  assert.equal(quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], week: null }, NOW, zh, 'zh-CN').days, null);
 });
 
 test('a window is called by its own label, else by its kind, else by its length', () => {
@@ -119,7 +133,7 @@ test('a window is called by its own label, else by its kind, else by its length'
     { kind: 'window', used: 4, span: 3 * 3600, resetsAt: NOW + 60 },
     { kind: 'toString', used: 5, resetsAt: null },
   ];
-  const card = quota({ windows, week: null }, NOW, zh, 'zh-CN');
+  const card = quota({ windows }, NOW, zh, 'zh-CN');
   assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '第三方 5 小时', '30 天', '3 小时', 'toString']);
 });
 
@@ -138,7 +152,7 @@ test('a window of another allowance of the same app says which one', () => {
     { kind: 'seven_day', used: 89, span: 604800, resetsAt: NOW + 86400, group: 'third_party' },
     { kind: 'seven_day', used: 5, span: 604800, resetsAt: NOW + 86400, group: 'Imagen' },
   ];
-  const card = quota({ windows, week: null }, NOW, zh, 'zh-CN');
+  const card = quota({ windows }, NOW, zh, 'zh-CN');
   assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '本周', '第三方 5 小时', '第三方 本周', 'Imagen 本周']);
   // 89 % used with six of seven days gone: at that rate the last 11 % lasts under a day.
   assert.equal(card.chip, '第三方 本周 18 小时后用完');

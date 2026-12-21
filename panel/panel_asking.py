@@ -1,4 +1,4 @@
-"""Usage that has to be asked for.
+"""Usage that has to be asked for, and sums that take a while to add up.
 
 Some apps keep no usage figures on this computer: their own tool has to go and ask the vendor.
 Such figures are asked for only once the user has allowed it for that app, never more often
@@ -16,11 +16,12 @@ SOONEST = 15
 class Asked:
     """The last answer of one such reader, asked again when it has grown old or when refreshed."""
 
-    def __init__(self, reader, every=EVERY, soonest=SOONEST, clock=time.time):
+    def __init__(self, reader, every=EVERY, soonest=SOONEST, clock=time.time, failed="Usage could not be asked for: %s"):
         self._reader = reader
         self._every = every
         self._soonest = soonest
         self._clock = clock
+        self._failed = failed
         self._lock = threading.Lock()
         self._answer = ()
         self._asked_at = None
@@ -57,7 +58,7 @@ class Asked:
             answer, failure = None, type(error).__name__
         with self._lock:
             if failure and failure != self._failure:
-                logging.warning("Usage could not be asked for: %s", failure)
+                logging.warning(self._failed, failure)
             self._failure = failure
             if answer is not None:
                 self._answer = answer

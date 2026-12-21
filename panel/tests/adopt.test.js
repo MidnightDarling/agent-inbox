@@ -70,6 +70,14 @@ test("an agent of Hermes is given its own face, and only a face that can be trus
   assert.equal(records({ faces, replies: [agentNamed('constructor')] }).replies[0].agent.face, null);
 });
 
+test("a bot of Grok is given its photo by name, and keeps its drawn head where there is none to trust", () => {
+  const picture = 'data:image/png;base64,iVBORw0KGgo=';
+  const faces = { 'grok:a': { picture }, 'grok:b': { picture: 'javascript:alert(1)' } };
+  const { replies } = records({ faces, replies: ['grok:a', 'grok:b', 'grok:gone', 'constructor', 7].map((face, at) => ({ id: `x:${at}`, app: 'grok', at: 1, bot: { id: 'b', shape: 'cloud', face } })) });
+  const drawn = { id: 'b', shape: 'cloud' };
+  assert.deepEqual(replies.map((item) => item.bot), [{ ...drawn, photo: picture }, drawn, drawn, drawn, drawn]);
+});
+
 test('settings that make no sense fall back one by one', () => {
   const state = adopt({ settings: { language: 5, motion: 'frantic', startup: 'maybe', sync: 1, wake: 'no', sound: 'on', volume: 400, tones: { claude: 3, gpt: 'wood' }, hidden: { claude: 'no', gpt: true }, revision: 'late' } });
   assert.deepEqual(state.settings, { language: 'en', motion: 'calm', startup: null, sync: true, wake: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true }, revision: 0 });

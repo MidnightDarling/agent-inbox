@@ -79,12 +79,29 @@ export function hasUsage(state, id) {
   return kind === 'quota' || kind === 'agents';
 }
 
-function days(week, words) {
-  const values = Array.isArray(week.values) ? week.values : [];
-  return words.dayNames.map((label, at) => {
-    const value = percent(values[at]);
-    return { label, dots: value ? Math.max(1, Math.round((DOTS * value) / 100)) : 0, today: at === week.today };
-  });
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The tokens of the last days, today last: a column of dots for each day, as high as it stands beside the busiest one,
+ * and the sum. Null where the app keeps no such record, or nothing was used.
+ */
+function days(given, words, language) {
+  const known = (Array.isArray(given) ? given : []).filter((day) => DATE.test(day?.date) && Number.isFinite(day.tokens) && day.tokens >= 0);
+  const most = Math.max(0, ...known.map((day) => day.tokens));
+  if (!most) return null;
+  const short = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 });
+  const columns = known.map(({ date, tokens }, at) => ({
+    // Noon, so that the day is the same one in every time zone.
+    label: words.dayNames[(new Date(`${date}T12:00:00`).getDay() + 6) % 7],
+    dots: tokens ? Math.max(1, Math.round((DOTS * tokens) / most)) : 0,
+    amount: words.tokens(short.format(tokens)),
+    today: at === known.length - 1,
+  }));
+  return {
+    columns,
+    total: short.format(known.reduce((sum, day) => sum + day.tokens, 0)),
+    aria: `${words.lastDays}: ${columns.map((day) => `${day.label} ${day.amount}`).join(', ')}`,
+  };
 }
 
 function updated(entry, now, words) {
@@ -141,7 +158,7 @@ export function quota(entry, now, words, language) {
     barLabel: words.used(first.label, first.used),
     others: others.map((window) => ({ label: window.label, percent: window.used, fill: window.fill, aria: words.used(window.label, window.used) })),
     pills: others.length * 19 + 2,
-    days: entry.week ? days(entry.week, words) : null,
+    days: days(entry.days, words, language),
     resets: windows.map((window) => ({
       label: window.label,
       clock: Number.isFinite(window.resetsAt) ? clock(window.resetsAt, now, language) : '—',
