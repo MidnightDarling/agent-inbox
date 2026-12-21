@@ -100,6 +100,14 @@ class FeedTests(unittest.TestCase):
         with claude, patch.object(feeds, "DESKTOP", self.root / "desktop"):
             self.assertEqual([n.body for n in feeds.Claude().scan(0)], ["Said to a person"])
 
+    def test_one_that_the_desktop_app_lists_is_a_conversation_however_it_was_started(self):
+        sid = "00000000-0000-4000-8000-000000000002"
+        listed = self.root / "desktop" / "account" / "team"
+        listed.mkdir(parents=True)
+        (listed / "local_example.json").write_text(json.dumps({"sessionId": "local_" + sid, "cliSessionId": sid, "title": "Demo"}))
+        with self.claude_said(sid, "Hello", entrypointInherited=True), patch.object(feeds, "DESKTOP", self.root / "desktop"):
+            self.assertEqual([(n.target, n.title) for n in feeds.Claude().scan(0)], [("local_" + sid, "Demo")])
+
     def test_what_such_a_claude_said_before_leaves_the_store_and_nothing_else_does(self):
         kept, run, lost = ("00000000-0000-4000-8000-00000000000" + n for n in "123")
         now = time.time()

@@ -42,8 +42,8 @@ export function pendingReads() {
 
 /**
  * The replies of `next`, a state made from a snapshot, with the reply that is open on the page
- * still among them. Beyond its newest replies the window hands over only what is unread, and
- * opening a reply reads it: the next snapshot would take it away under the reader's eyes. It is
+ * still among them. An older reply may be handed over only because it is unread, and opening it
+ * reads it: the next snapshot would take it away under the reader's eyes. It is
  * kept as `before` has it, marked `kept`, for as long as it is open and its app is connected:
  * `hidden` says which apps the snapshot left out. Shut, it leaves the page at once
  * (model/inbox.js): the window keeps the way to its conversation only while it is open. A

@@ -96,7 +96,8 @@ def antigravity(since):
 
 def started_by_another(sid):
     """Whether this Claude was started by another conversation, to do something for it. It is then no conversation of
-    the user's: it has no title and nowhere to go back to, and the conversation that started it tells what came of it."""
+    the user's: the desktop app does not list it, so it has no title and nowhere to go back to, and the conversation
+    that started it tells what came of it."""
     for path in CLAUDE.glob('*/'+sid+'.jsonl'):
         with path.open('rb') as f:
             for line in f:
@@ -150,17 +151,21 @@ class Claude:
                     except ValueError: continue
                     msg=d.get('message') or {}
                     if d.get('type')!='assistant' or d.get('isSidechain') or msg.get('stop_reason')!='end_turn': continue
-                    if d.get('entrypointInherited') is True: continue
                     body=clean(' '.join(a['text'] for a in msg.get('content',[]) if a.get('type')=='text'))
                     if not body or not d.get('timestamp'): continue
                     at=stamp(d['timestamp'])
                     if at<since:continue
                     sid=path.stem
                     key='c:'+sid+':'+(msg.get('id') or d['uuid'])
-                    self.pending[key]=(sid,body,at,d.get('entrypoint')=='claude-desktop',Path(d.get('cwd') or '').name)
+                    self.pending[key]=(sid,body,at,d.get('entrypoint')=='claude-desktop',Path(d.get('cwd') or '').name,
+                        d.get('entrypointInherited') is True)
                 self.offset[path]=offset
-        for key,(sid,body,at,desktop,folder) in list(self.pending.items()):
+        for key,(sid,body,at,desktop,folder,inherited) in list(self.pending.items()):
             if desktop and sid not in self.meta and time.time()-at<8: continue
+            # Started by another conversation, and not one the desktop app lists: see started_by_another.
+            if inherited and sid not in self.meta:
+                del self.pending[key]
+                continue
             link,title=self.meta.get(sid,(sid,''))
             yield Note(2,key,link,title or folder,body,at)
             del self.pending[key]

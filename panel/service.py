@@ -49,9 +49,11 @@ PAUSE = 2.5
 NEWEST = 50
 SAID = 3
 HANDED = ("select * from notes where app=?1 and (unread or rowid in "
-          "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2) or at>=?3 and rowid in "
-          "(select id from (select rowid as id,row_number() over (partition by case target when '' then k else target end "
-          "order by at desc,rowid desc) as place from notes where app=?1) where place<=?4)) order by at desc,rowid desc")
+          "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2) or rowid in "
+          "(select id from (select id,row_number() over (partition by talk order by at desc,id desc) as place,"
+          "max(at) over (partition by talk) as latest from (select rowid as id,at,"
+          "case target when '' then k else target end as talk from notes where app=?1)) "
+          "where place<=?4 and latest>=?3)) order by at desc,rowid desc")
 DAY = 86400
 # For how many days a read reply is held at least, so that the user can look further back than now. With all of them
 # wanted, none is dropped.

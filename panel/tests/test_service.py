@@ -243,6 +243,14 @@ class Range(Folder):
                 subject.save({"recent": recent})
                 self.assertEqual(self.older(subject), [key for days in shown for key in lasts[days]])
 
+    def test_a_conversation_that_crosses_the_edge_of_the_range_keeps_its_last_few_replies(self):
+        subject = self.filled()
+        store = self.store(subject)
+        with store.c:
+            store.c.executemany("insert into notes values(2,?,'crossing','title','body',?,0)",
+                                [(f"x:{days}", time.time() - days * 86400) for days in (6.5, 8, 9, 10)])
+        self.assertEqual([key for key in self.older(subject) if key.startswith("x")], ["x:6.5", "x:8", "x:9"])
+
     def test_replies_that_name_no_conversation_are_each_one_of_their_own(self):
         now = time.time()
         store = service.feeds.Store(self.folder / "inbox.sqlite")

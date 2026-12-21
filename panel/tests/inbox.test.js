@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL, PEEK, SAID, drumSlot, groups as groupsAt, leaveFor, receive, setHidden, tabs, tally, toggleReply } from '../scripts/model/inbox.js';
+import { ALL, PEEK, SAID, arrivals, drumSlot, groups as groupsAt, leaveFor, receive, setHidden, tabs, tally, toggleReply } from '../scripts/model/inbox.js';
 import { NOW, state } from './helpers.js';
 
 /** The groups as they stand at the moment the made-up state is from. */
@@ -51,6 +51,27 @@ test('what is unread or open is never too old, and does not make the list of eve
   assert.deepEqual(shownIn(state({ replies: said, ui: { app: 'claude' } })), ['missed', 'missed too', 'and this']);
   assert.deepEqual(shownIn(state({ replies: said, ui: { app: 'claude', openReply: 'old' } })), ['old', 'missed', 'missed too', 'and this']);
   assert.deepEqual(shownIn(state({ replies: said })), ['missed', 'missed too']);
+});
+
+test('an app that is folded away holds only its few lines, however far back the chosen one goes', () => {
+  const said = [1, 2, 3, 4].flatMap((n) => [aged(`c${n}`, n / 100), aged(`g${n}`, n / 100, { app: 'gpt' })]);
+  const [claude, gpt] = groups(state({ replies: said, settings: { recent: 'all' }, ui: { app: 'claude' } }));
+  assert.deepEqual([replies(claude).length, replies(gpt).length], [4, PEEK]);
+});
+
+test('older replies that a longer range brings in have not just arrived', () => {
+  const before = state();
+  const more = [aged('d20', 20), { ...aged('new', 0), id: 'new' }, aged('h', 3, { app: 'hermes' })];
+  assert.deepEqual([...arrivals({ ...before, replies: [...before.replies, ...more] }, before)], ['new', 'h']);
+  assert.deepEqual([...arrivals(before, before)], []);
+});
+
+test('while a reply is open the apps stay where they are, and take their places once it is shut', () => {
+  const order = (from, standing) => groupsAt(from, NOW, standing).map((group) => group.app.id);
+  const reading = toggleReply(state(), 'c1');
+  const more = receive(receive(reading, aged('g9', 0, { app: 'gpt', at: NOW + 5 })), aged('h9', 0, { app: 'hermes', at: NOW + 9 }));
+  assert.deepEqual(order(more, ['claude', 'gpt']), ['claude', 'gpt', 'hermes'], 'one that was not there comes below');
+  assert.deepEqual(order(toggleReply(more, 'c1'), ['claude', 'gpt', 'hermes']), ['hermes', 'gpt', 'claude']);
 });
 
 test('apps that spoke at the same moment stand in their fixed order', () => {
