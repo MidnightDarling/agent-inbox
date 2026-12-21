@@ -20,6 +20,7 @@ import logging
 import math
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -30,9 +31,18 @@ __all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "reco
 
 HISTORY = system.client_data() / "Claude/plan-usage-history.json"
 STATUS = system.data_dir() / "claude-usage.json"
-# How long each window lasts, in seconds, in the order they are reported.
+# How long each subscription window lasts, in seconds, in the order they are reported.
 SPANS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400}
 _HISTORY_KEYS = {"five_hour": "fh", "seven_day": "sd"}
+SPEND = "spend_limit"
+_SPEND_PERIODS = {
+    "daily": ("spend_day", 86400),
+    "weekly": ("spend_week", 7 * 86400),
+    "monthly": ("spend_month", 31 * 86400),
+}
+_SPEND_KINDS = {kind for kind, _ in _SPEND_PERIODS.values()} | {SPEND}
+# Upper bound for trusting or retiring a spend record whose period was omitted, without assigning it a display span.
+_MAX_SPEND_AGE = 31 * 86400
 # How far, in seconds, this computer's clock may differ from the clock that dated a figure or set a reset time.
 SKEW = 3600
 
@@ -64,6 +74,12 @@ def _number(value):
 def _percent(value):
     number = _number(value)
     return number if number is not None and 0 <= number <= 100 else None
+
+
+def _spend_percent(value):
+    """Spend limits can exceed 100% once the gateway cap is passed."""
+    number = _number(value)
+    return number if number is not None and number >= 0 else None
 
 
 def _moment(value):
@@ -113,7 +129,7 @@ def claude_history(path=None):
 
 
 def _limits(source):
-    """The windows named in SPANS found in a `rate_limits` object, as plain figures."""
+    """The subscription and gateway spend windows found in a `rate_limits` object, as plain figures."""
     found = {}
     for kind in SPANS:
         window = source.get(kind)
@@ -122,6 +138,14 @@ def _limits(source):
         used = _percent(window.get("used_percentage"))
         if used is not None:
             found[kind] = {"used_percentage": used, "resets_at": _moment(window.get("resets_at"))}
+    spend = source.get(SPEND)
+    if isinstance(spend, dict):
+        used = _spend_percent(spend.get("used_percentage"))
+        if used is not None:
+            entry = {"used_percentage": used, "resets_at": _moment(spend.get("resets_at"))}
+            if spend.get("period") in _SPEND_PERIODS:
+                entry["period"] = spend["period"]
+            found[SPEND] = entry
     return found
 
 
@@ -159,6 +183,13 @@ def record_status(text, path=None, now=None):
     return True
 
 
+def _status_window(kind, figures, seen):
+    if kind == SPEND:
+        spend_kind, span = _SPEND_PERIODS.get(figures.get("period"), (SPEND, None))
+        return Window(spend_kind, figures["used_percentage"], seen, figures["resets_at"], span)
+    return Window(kind, figures["used_percentage"], seen, figures["resets_at"])
+
+
 def claude_status(path=None):
     """The rate limits last kept by `record_status`."""
     path = STATUS if path is None else path
@@ -169,15 +200,22 @@ def claude_status(path=None):
     if seen is None or not isinstance(source, dict):
         logging.warning("Usage record %s has no time or no limits", Path(path).name)
         return ()
-    return tuple(Window(kind, figures["used_percentage"], seen, figures["resets_at"])
-                 for kind, figures in _limits(source).items())
+    return tuple(_status_window(kind, figures, seen) for kind, figures in _limits(source).items())
+
+
+def _slot(kind):
+    return SPEND if kind in _SPEND_KINDS else kind if kind in SPANS else None
+
+
+def _max_age(window):
+    return (window.span or _MAX_SPEND_AGE) if window.kind in _SPEND_KINDS else SPANS[window.kind]
 
 
 def _believable(window, now):
     """A figure as far as its dates can be trusted: None when dated in the future, and without a reset time no window could have."""
-    if window.kind not in SPANS or window.seen_at > now + SKEW:
+    if _slot(window.kind) is None or window.seen_at > now + SKEW:
         return None
-    if window.resets_at is not None and window.resets_at > window.seen_at + SPANS[window.kind] + SKEW:
+    if window.resets_at is not None and window.resets_at > window.seen_at + _max_age(window) + SKEW:
         return replace(window, resets_at=None)
     return window
 
@@ -206,18 +244,19 @@ def current(windows, now):
     when no reset time is known, once it is older than the window is long.
     """
     trusted = [checked for window in windows if (checked := _believable(window, now)) is not None]
+    slots = (*SPANS, SPEND)
     newest = {}
-    for kind in SPANS:
-        candidates = [window for window in trusted if window.kind == kind]
+    for slot in slots:
+        candidates = [window for window in trusted if _slot(window.kind) == slot]
         resets = [window.resets_at for window in candidates if window.resets_at is not None and window.resets_at <= now]
         last_reset = max(resets, default=None)
         live = [window for window in candidates
                 if (window.resets_at is None or window.resets_at > now)
                 and (last_reset is None or window.seen_at >= last_reset)
-                and (window.resets_at is not None or now - window.seen_at < SPANS[kind])]
+                and (window.resets_at is not None or now - window.seen_at < _max_age(window))]
         if live:
-            newest[kind] = max(live, key=lambda window: window.seen_at)
-    return tuple(newest[kind] for kind in SPANS if kind in newest)
+            newest[slot] = max(live, key=lambda window: window.seen_at)
+    return tuple(newest[slot] for slot in slots if slot in newest)
 
 
 def claude(now=None, history=None, status=None):
@@ -226,17 +265,30 @@ def claude(now=None, history=None, status=None):
     return current(claude_history(history) + claude_status(status), now)
 
 
-def main():
-    """Status line entry. Claude Code pipes its status line input here; nothing is printed.
+def main(argv=None):
+    """Status line entry. Claude Code pipes its status line input here.
 
     The input is read as bytes because it is UTF-8 whatever encoding the
-    console uses. A record that cannot be written is left for the next run.
+    console uses. With no arguments nothing is printed; given another command
+    (optionally after `--`), the same bytes are piped on to it so an existing
+    status line keeps working. A record that cannot be written is left for the
+    next run.
     """
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["--"]:
+        arguments = arguments[1:]
+    raw = sys.stdin.buffer.read()
     try:
-        record_status(sys.stdin.buffer.read())
+        record_status(raw)
     except OSError as error:
         logging.warning("Usage record %s could not be written: %s", STATUS.name, type(error).__name__)
-    return 0
+    if not arguments:
+        return 0
+    try:
+        return subprocess.run(arguments, input=raw).returncode
+    except OSError as error:
+        logging.warning("Status line command could not be run: %s", type(error).__name__)
+        return 1
 
 
 if __name__ == "__main__":

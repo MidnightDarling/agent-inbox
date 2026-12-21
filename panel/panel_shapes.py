@@ -45,10 +45,12 @@ def reply(note, bots=None):
             "question": note.key.startswith(QUESTION)}
 
 
-def usage_entry(windows):
+def usage_entry(windows, on_request=False, askable=False):
     """Usage windows in the shape the page draws, or None when there are none."""
     if not windows:
         return None
-    return {"windows": [{"kind": window.kind, "used": window.used, "span": window.span or usage.SPANS[window.kind],
-                         "resetsAt": window.resets_at, "group": window.group} for window in windows],
-            "week": None, "onRequest": False, "updatedAt": max(window.seen_at for window in windows)}
+    entry = {"windows": [{"kind": window.kind, "used": window.used,
+                          "span": window.span if window.span is not None else usage.SPANS.get(window.kind),
+                          "resetsAt": window.resets_at, "group": window.group} for window in windows],
+             "week": None, "onRequest": bool(on_request), "updatedAt": max(window.seen_at for window in windows)}
+    return {**entry, "askable": True} if askable else entry

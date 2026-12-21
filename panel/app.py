@@ -152,6 +152,10 @@ class Bridge:
         """Let one app ask its vendor for its usage: the user has switched it on."""
         return self._service.allow(app) if self._service else None
 
+    def refresh(self, app):
+        """Ask one allowed app's vendor for fresh usage figures now."""
+        return self._service.refresh(app) if self._service else None
+
     def hall(self):
         """Go to the hall. The panel steps aside and is back when the visitor leaves."""
         return self._visit() if self._visit else False

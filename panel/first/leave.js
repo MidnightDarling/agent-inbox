@@ -35,8 +35,8 @@ function paint(check, state) {
 function lines(app, text, allow, answered) {
   let state = asksLine(app);
   const rows = [line(text.replies, text.repliesTip, true, null)];
-  if (app.usage === 'here') rows.push(line(text.usageHere, text.usageHereTip, true, null));
-  if (app.usage === 'asks') {
+  if (app.usage === 'here' || app.usage === 'both') rows.push(line(text.usageHere, text.usageHereTip, true, null));
+  if (app.usage === 'asks' || app.usage === 'both') {
     // On a connected app a press allows at once, and what was allowed stays shown as allowed: that leave ends
     // only when the app is disconnected. If the window could not keep it, the line is off again.
     const flip = async (check) => {

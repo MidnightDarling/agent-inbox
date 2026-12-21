@@ -1,14 +1,23 @@
-"""Codex usage, read from made-up session logs in a throwaway folder."""
+"""Codex usage, read from made-up session logs or stand-in app-server answers."""
+import contextlib
 from contextlib import closing
+import io
 import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 import usage_codex
+
+WINDOWS = sys.platform == "win32"
+
+
+def named():
+    return "codex" + ((os.environ.get("PATHEXT") or ".EXE").split(os.pathsep)[0] if WINDOWS else "")
 
 NOW = 1_800_000_000.0
 THREAD = "01234567-89ab-cdef-0123-456789abcdef"
@@ -191,6 +200,114 @@ class Damage(Records):
         found = self.read()
         self.assertNotIn("private", repr(found))
         self.assertNotIn("secret", repr(found))
+
+
+def rpc_window(used, minutes=None, resets_at=NOW + 3600):
+    return {"usedPercent": used, "windowDurationMins": minutes, "resetsAt": resets_at}
+
+
+class AppServer(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.tool = self.folder / named()
+        self.tool.write_text("#!/bin/sh\n", "utf8")
+        self.tool.chmod(0o755)
+        self.calls = []
+
+    def popen_with(self, lines):
+        sent = io.StringIO()
+
+        class FakeProcess:
+            def __init__(self):
+                self.stdin = sent
+                self.stdout = io.StringIO("".join(json.dumps(line) + "\n" if isinstance(line, dict) else line for line in lines))
+                self.killed = False
+
+            def poll(self):
+                return 0 if self.killed else None
+
+            def kill(self):
+                self.killed = True
+
+            def wait(self, timeout=None):
+                return 0
+
+        process = FakeProcess()
+
+        def popen(arguments, **options):
+            self.calls.append((arguments, options, sent, process))
+            # Prevent finally from closing StringIO before the test inspects what was written.
+            sent.close = lambda: None
+            return process
+
+        return popen
+
+    def test_parse_limits_prefers_the_codex_bucket_and_falls_back_by_plan_duration(self):
+        payload = {
+            "accountId": "acct-private",
+            "rateLimits": {"limitId": "spark", "primary": rpc_window(99, 300)},
+            "rateLimitsByLimitId": {
+                "codex": {"limitId": "codex", "planType": "plus", "primary": rpc_window(18, None, NOW + 600), "secondary": rpc_window(42, None, NOW + 86400)},
+            },
+        }
+        found = usage_codex.parse_limits(payload, NOW)
+        self.assertEqual(found, (
+            usage_codex.Window("five_hour", 18.0, NOW, NOW + 600, 300 * 60),
+            usage_codex.Window("seven_day", 42.0, NOW, NOW + 86400, 10080 * 60),
+        ))
+        self.assertNotIn("acct-private", repr(found))
+
+    def test_free_and_go_plans_default_their_primary_window_to_thirty_days(self):
+        payload = {"rateLimits": {"planType": "go", "primary": rpc_window(35, None, NOW + 86400)}}
+        self.assertEqual(usage_codex.parse_limits(payload, NOW),
+                         (usage_codex.Window("window", 35.0, NOW, NOW + 86400, 43200 * 60),))
+
+    def test_non_codex_allowances_and_malformed_answers_are_refused_or_skipped(self):
+        self.assertEqual(usage_codex.parse_limits({"rateLimits": {"limitId": "spark", "primary": rpc_window(10, 300)}}, NOW), ())
+        for bad in (None, "text", {}, {"rateLimits": []}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                usage_codex.parse_limits(bad, NOW)
+
+    def test_ask_speaks_under_the_panels_own_name_skips_notifications_and_cleans_up(self):
+        lines = [
+            {"id": 1, "result": {"userAgent": "agent-inbox", "codexHome": "/tmp", "platformFamily": "unix", "platformOs": "macos"}},
+            {"method": "remoteControl/status/changed", "params": {"status": "disabled"}},
+            {"id": 2, "result": {"rateLimits": {"primary": rpc_window(22, 300, NOW + 900), "secondary": rpc_window(55, 10080, NOW + 86400)}}},
+        ]
+        found = usage_codex.ask(NOW, popen=self.popen_with(lines), tool=self.tool)
+        self.assertEqual([(w.kind, w.used) for w in found], [("five_hour", 22.0), ("seven_day", 55.0)])
+        (arguments, options, sent, process), = self.calls
+        self.assertEqual(arguments, [str(self.tool), "app-server"])
+        self.assertNotIn("shell", options)
+        self.assertTrue(process.killed)
+        written = [json.loads(line) for line in sent.getvalue().splitlines()]
+        self.assertEqual([item.get("method") for item in written], ["initialize", "initialized", "account/rateLimits/read"])
+        self.assertEqual(written[0]["params"]["clientInfo"]["name"], "agent-inbox")
+
+    def test_ask_reports_server_errors_and_missing_tools_cleanly(self):
+        self.assertEqual(usage_codex.ask(NOW, popen=self.popen_with([]), tool=None), ())
+        self.assertEqual(self.calls, [])
+        error_lines = [
+            {"id": 1, "result": {"userAgent": "agent-inbox"}},
+            {"id": 2, "error": {"code": -32600, "message": "not signed in"}},
+        ]
+        with self.assertRaises(OSError):
+            usage_codex.ask(NOW, popen=self.popen_with(error_lines), tool=self.tool)
+
+    def test_finding_the_tool_checks_absolute_paths_and_ignores_relative_ones(self):
+        self.assertIsNone(usage_codex.find(path="", home=self.folder))
+        (self.folder / ".local" / "bin").mkdir(parents=True)
+        installed = self.folder / ".local" / "bin" / named()
+        installed.write_text("#!/bin/sh\n", "utf8")
+        if not WINDOWS:
+            self.assertIsNone(usage_codex.find(path="", home=self.folder))
+        installed.chmod(0o755)
+        self.assertEqual(usage_codex.find(path="", home=self.folder), installed)
+        self.assertEqual(usage_codex.find(path=str(self.folder), home=self.folder / "nowhere"), self.tool)
+        with contextlib.chdir(self.folder):
+            for path in (".", "", os.pathsep + "nowhere"):
+                with self.subTest(path=path):
+                    self.assertIsNone(usage_codex.find(path=path, home=self.folder / "nowhere"))
 
 
 if __name__ == "__main__":
