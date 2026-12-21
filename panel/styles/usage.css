@@ -47,17 +47,19 @@
   text-align: left;
 }
 
-/* The top line: which window, then when it resets or the one white chip that warns. */
+/* The top line: which window, then when it resets or the one white chip that warns. A warning too
+   long for one line wraps; what stands beside it stays level with the first. */
 .wa {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  height: 20px;
-  white-space: nowrap;
+  min-height: 20px;
+  line-height: 20px;
 }
 
 .wa .chev2 {
-  margin-left: 8px;
+  flex: none;
+  margin: 4px 0 0 8px;
 }
 
 .uitem.open .chev2 {
@@ -66,12 +68,18 @@
 }
 
 .ulab {
+  flex: none;
+  max-width: 50%;
+  overflow-wrap: anywhere;
   font-size: 11.5px;
   color: rgb(var(--ink-rgb) / .56);
 }
 
 .urst {
   margin-left: auto;
+  padding: 3px 0;
+  line-height: 14px;
+  text-align: right;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--ink-rgb) / .46);
@@ -80,12 +88,16 @@
 .uchip {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  min-width: 0;
+  min-height: 20px;
+  box-sizing: border-box;
   margin-left: auto;
-  padding: 0 9px;
+  padding: 3px 9px;
   border-radius: 10px;
   font-size: 11px;
   font-weight: 600;
+  line-height: 14px;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   color: var(--night);
   background: var(--white-key);
@@ -97,18 +109,20 @@
   margin-right: 26px;
 }
 
-/* The figure and, beside it, the other windows. */
+/* The figure and, beside it, the other windows. It grows when a window's name takes two lines. */
 .wb {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  height: max(40px, var(--pills, 0px));
+  gap: 12px;
+  min-height: max(40px, var(--pills, 0px));
   margin-top: 5px;
-  transition: height .45s var(--out);
+  transition: min-height .45s var(--out);
 }
 
+/* The smaller percent sign makes the line taller than the figure; the margin keeps that out of the row's height. */
 .upct {
-  display: block;
+  flex: none;
+  margin-top: -20px;
   font-size: 36px;
   font-weight: 500;
   letter-spacing: -1.3px;
@@ -126,24 +140,37 @@
   transition: font-size .45s var(--out);
 }
 
+/* Name, bar and figure in three columns shared by all rows, so the bars keep one length and can be
+   compared. Where the names are long the bars give way first, down to three dashes; then a name
+   wraps. The figure is never cut. */
 .wk {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  --bar-min: 30px;
+  container-type: inline-size;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(var(--bar-min), 107px) max-content;
+  grid-auto-rows: minmax(15px, auto);
+  justify-content: end;
+  align-items: center;
+  gap: 4px 8px;
   padding-bottom: 4px;
 }
 
 .wr {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 15px;
-  white-space: nowrap;
+  display: contents;
 }
 
+/* What the row has left beside the shortest bar, a figure of three digits and the two gaps. A longer
+   figure, as an exceeded spend limit can have, takes its few pixels from the gap beside the large figure. */
 .wn {
+  max-width: calc(100cqi - var(--bar-min) - 34px - 16px);
+  justify-self: end;
+  text-align: right;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   font-size: 11.5px;
+  line-height: 14px;
   color: rgb(var(--ink-rgb) / .56);
 }
 
@@ -152,14 +179,18 @@
   text-align: right;
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 14px;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--ink-rgb) / .9);
 }
 
+/* A shortened bar still ends on a whole dash. */
 .pl {
   position: relative;
   display: block;
-  width: 107px;
+  justify-self: end;
+  width: 100%;
+  width: calc(round(down, 100% + 3px, 11px) - 3px);
   height: 5px;
   border-radius: 2.5px;
   overflow: hidden;
@@ -237,7 +268,7 @@
 
 /* One app chosen: its card becomes the hero. */
 .hero .wb {
-  height: max(62px, var(--pills, 0px));
+  min-height: max(62px, var(--pills, 0px));
 }
 
 .hero .upct {
