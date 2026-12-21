@@ -28,8 +28,6 @@ PASSING = (5, 6)
 # The parts Hermes is read in: the default agent's record, the folder that lists the other agents, and then
 # each other agent's record under its own name, which can never be one of these two.
 DEFAULT, LISTING = "", "*"
-# How long a record that was there and is no longer is waited for before it is taken to be gone for good.
-WAITED = 7 * 86400
 # The parts that could not be read, already written down, so each is said once and not at every look.
 _told = set()
 
@@ -118,7 +116,8 @@ def hermes(since, held=None):
     Each record is a part of its own (see `feeds.Missed`), and `held` holds the parts read before: None for one read
     at its last look, or where it has to start again. A record that cannot be read now (taken away, moved, damaged,
     or from an older Hermes without the columns read here) is missed from where it had to start, and the other agents
-    go on meanwhile; a record that was there and is not waits a week before it is forgotten. When the list of agents
+    go on meanwhile. A record that was read before and is not there is missed the same way, for as long as it is away:
+    how long that has been cannot be told from where it has to start, so it is never forgotten for that. When the list of agents
     cannot be read, the agents are not looked at, and so keep what they had. A record held by Hermes for a moment
     fails the whole look instead, as it always did. With no record of Hermes at all, the look fails as before.
     """
@@ -127,10 +126,6 @@ def hermes(since, held=None):
     def start(*parts):
         return min([since, *(held[part] for part in parts if held.get(part) is not None)])
 
-    def away(part, begin):
-        # A record that was read before and is not there: missed, unless it has been away for a week.
-        return Gone(part) if begin < since - WAITED else Missed(part, begin)
-
     there = HERMES_DB.exists()
     if not there and not (HERMES_DB.parent / "profiles").exists():
         raise FileNotFoundError(HERMES_DB)
@@ -138,7 +133,7 @@ def hermes(since, held=None):
     if there:
         parts.append((DEFAULT, HERMES_DB, None, start(DEFAULT)))
     elif DEFAULT in held:
-        yield away(DEFAULT, start(DEFAULT))
+        yield Missed(DEFAULT, start(DEFAULT))
     try:
         profiles = hermes_profiles(strict=True)
     except OSError as error:
@@ -152,7 +147,7 @@ def hermes(since, held=None):
         parts += [(name, folder / "state.db", name, start(name, LISTING)) for name, folder in profiles.items()]
         for name in held:
             if name not in (DEFAULT, LISTING) and name not in profiles:
-                yield away(name, start(name, LISTING))
+                yield Missed(name, start(name, LISTING))
     for part, path, profile, begin in parts:
         try:
             # Read whole before handing on: a record that fails halfway gives nothing rather than half.

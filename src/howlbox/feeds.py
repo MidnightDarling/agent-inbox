@@ -52,7 +52,7 @@ class Read:
 
 @dataclass(frozen=True)
 class Gone:
-    """This part is gone for good: the store forgets it."""
+    """This part is no longer to be kept: the store forgets it."""
     part:str
 
 PARTS = (Missed, Read, Gone)

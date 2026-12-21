@@ -195,9 +195,10 @@ class TestDesktopFeeds(unittest.TestCase):
             with self.subTest(agent=agent):
                 root = self.root / agent
                 path = root / "state.db"
-                self.hermes_db(path, [])
+                # Closed at once: Windows does not rename a file that is still open.
+                self.hermes_db(path, []).close()
                 scout = root / "profiles/scout/state.db"
-                self.hermes_db(scout, [])
+                self.hermes_db(scout, []).close()
                 record = path if agent == "default" else scout
                 store = Store(root / "inbox.sqlite")
                 self.addCleanup(store.c.close)
@@ -217,14 +218,40 @@ class TestDesktopFeeds(unittest.TestCase):
                     look(400)
                 self.assertEqual([n.body for n in store.items(5)], ["Said at 171"])
 
-    def test_an_agent_gone_for_a_week_is_forgotten(self):
-        from feeds import Gone, Missed
+    def test_an_agent_moved_away_after_the_panel_was_closed_for_days_still_keeps_its_place(self):
+        from feeds import Store
         path = self.root / "state.db"
-        self.hermes_db(path, [])
-        day = 86400
+        self.hermes_db(path, []).close()
+        scout = self.root / "profiles/scout/state.db"
+        self.hermes_db(scout, []).close()
+        history = self.root / "inbox.sqlite"
+        day = 8 * 86400
+
+        def look(store, at):
+            with patch("feeds.time.time", return_value=at):
+                store.collect(5, feeds.hermes, 100)
+
         with patch.object(feeds, "HERMES_DB", path):
-            self.assertIn(Missed("scout", 5 * day), list(feeds.hermes(7 * day, {"scout": 5 * day})))
-            self.assertIn(Gone("scout"), list(feeds.hermes(9 * day, {"scout": day})))
+            store = Store(history)
+            look(store, 150)
+            store.c.close()
+            # The panel stays closed for eight days; then scout and the default agent each say something.
+            self.replies(scout, [("s1", 1, "Scout, day 8", day + 171)])
+            self.replies(path, [("d1", 2, "Default, day 8", day + 185)])
+            store = Store(history)
+            self.addCleanup(store.c.close)
+            scout.rename(scout.with_suffix(".away"))
+            for at in (200, 260, 330):
+                look(store, day + at)
+            scout.with_suffix(".away").rename(scout)
+            store.c.close()
+            store = Store(history)
+            self.addCleanup(store.c.close)
+            look(store, day + 335)
+            look(store, day + 500)
+        notes = {n.body: n for n in store.items(5)}
+        self.assertEqual(set(notes), {"Scout, day 8", "Default, day 8"})
+        self.assertTrue(notes["Scout, day 8"].unread)
 
     def test_an_agent_not_read_because_the_list_could_not_be_read_keeps_its_place(self):
         from feeds import Store
