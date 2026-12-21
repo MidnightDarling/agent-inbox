@@ -2,7 +2,7 @@
 
 **[English](README.md)** · [简体中文](README.zh-CN.md) · [Deutsch](README.de.md)
 
-[Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT](LICENSE)
+[Download for Windows x64](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MITNC-1.0](LICENSE)
 
 <a href="docs/screenshots/en-expanded.png"><img align="right" width="32%" src="docs/screenshots/en-expanded.png" alt="Expanded English panel with recent replies from five apps and three unread conversations"></a>
 
@@ -182,4 +182,7 @@ python -B build_windows.py
 
 The output is `dist\AgentInbox.exe`. See [third-party notices and library sources](THIRD_PARTY.md).
 
-The source code is under the [MIT License](LICENSE). Dependencies retain their own licenses. Application icons are read from locally installed software at runtime.
+The source code is under the [MITNC-1.0](LICENSE). Dependencies retain their own licenses. Application icons are read from locally installed software at runtime.
+
+
+**License notice:** This project uses [MITNC-1.0](LICENSE), which excludes Anthropic as specified in the license. Third-party components retain their own licenses. Earlier releases under MIT retain their existing license terms.

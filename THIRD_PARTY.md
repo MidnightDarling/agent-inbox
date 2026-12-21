@@ -1,6 +1,6 @@
 # Agent Inbox for Windows
 
-Agent Inbox is distributed under the MIT license. Its three short sound cues are synthesized by alerts.py. No recordings or Windows notification assets are distributed. Brand icons are obtained from the user's installed applications at runtime.
+Agent Inbox source is distributed under MITNC-1.0; third-party components retain their own licenses. Its three short sound cues are synthesized by alerts.py. No recordings or Windows notification assets are distributed. Brand icons are obtained from the user's installed applications at runtime.
 
 The executable bundles CPython, psutil, pywin32, Qt 6, PySide6 Essentials and Shiboken6, with the PyInstaller bootloader. The executable includes Notices.txt alongside the extracted libraries while it runs.
 

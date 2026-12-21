@@ -2,7 +2,7 @@
 
 [English](README.md) · **[简体中文](README.zh-CN.md)** · [Deutsch](README.de.md)
 
-[下载 Windows x64 版](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [界面截图](#界面截图) · [MIT 许可证](LICENSE)
+[下载 Windows x64 版](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [界面截图](#界面截图) · [MITNC-1.0](LICENSE)
 
 <a href="docs/screenshots/zh-CN-expanded.png"><img align="right" width="32%" src="docs/screenshots/zh-CN-expanded.png" alt="简体中文展开面板，显示五个应用的回复和三条未读消息"></a>
 
@@ -182,4 +182,4 @@ python -B build_windows.py
 
 输出文件为 `dist\AgentInbox.exe`。详见[第三方声明与依赖源代码](THIRD_PARTY.md)。
 
-本项目采用 [MIT 许可证](LICENSE)。各依赖保留原有许可证。应用图标在运行时从本机安装的程序中读取。
+本项目采用 [MITNC-1.0](LICENSE)。各依赖保留原有许可证。应用图标在运行时从本机安装的程序中读取。

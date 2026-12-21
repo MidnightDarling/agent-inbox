@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **[Deutsch](README.de.md)**
 
-[Für Windows x64 herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MIT-Lizenz](LICENSE)
+[Für Windows x64 herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) · [Screenshots](#screenshots) · [MITNC-1.0](LICENSE)
 
 <a href="docs/screenshots/de-expanded.png"><img align="right" width="32%" src="docs/screenshots/de-expanded.png" alt="Ausgeklappte Ansicht auf Deutsch mit fünf Apps und drei ungelesenen Antworten"></a>
 
@@ -182,4 +182,4 @@ python -B build_windows.py
 
 Die fertige Datei liegt unter `dist\AgentInbox.exe`. Weitere Informationen findest du in den [Hinweisen zu Drittanbietern und Bibliotheken](THIRD_PARTY.md).
 
-Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Für die Abhängigkeiten gelten die jeweiligen Lizenzen. Die App-Symbole werden zur Laufzeit aus den lokal installierten Programmen geladen.
+Der Quellcode steht unter der [MITNC-1.0](LICENSE). Für die Abhängigkeiten gelten die jeweiligen Lizenzen. Die App-Symbole werden zur Laufzeit aus den lokal installierten Programmen geladen.
