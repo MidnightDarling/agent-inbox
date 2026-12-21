@@ -104,10 +104,12 @@ class AddressTest(unittest.TestCase):
 class RequirementsTest(unittest.TestCase):
     def test_the_panel_installs_what_the_shared_modules_use_on_windows(self):
         folder = app.PAGE.parent
-        pins = {line.partition("==")[0]: line.partition(";")[0].strip() for line in (folder.parent / "requirements.txt").read_text("utf8").splitlines()}
-        ours = [[part.strip() for part in line.partition(";")[::2]] for line in (folder / "requirements.txt").read_text("utf8").splitlines()]
+        ours = {line.partition("==")[0].strip(): [part.strip() for part in line.partition(";")[::2]]
+                for line in (folder / "requirements.txt").read_text("utf8").splitlines() if line.strip()}
         for name in ("psutil", "pywin32"):
-            self.assertIn([pins[name], 'sys_platform == "win32"'], ours)
+            self.assertIn(name, ours)
+            self.assertRegex(ours[name][0], rf"^{name}==\d+(\.\d+)*$")
+            self.assertEqual(ours[name][1], 'sys_platform == "win32"')
 
 
 class WindowHeightTest(unittest.TestCase):

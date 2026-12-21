@@ -7,12 +7,12 @@ import getpass
 from pathlib import Path
 
 __all__ = [
-    "client_data", "data_dir", "user", "ui_font", "app_started", "panel_shown",
+    "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
-    "select_conversation", "open_antigravity", "maintain_topmost", "play_wave",
+    "select_conversation", "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
-    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data",
+    "hermes_data",
 ]
 
 
@@ -30,19 +30,6 @@ def hermes_data():
 
 def user():
     return getpass.getuser()
-
-
-def ui_font():
-    from PySide6.QtGui import QFontDatabase
-    return QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).family()
-
-
-def app_started():
-    pass
-
-
-def panel_shown(window, pinned):
-    pass
 
 
 def app_files():
@@ -66,10 +53,6 @@ def open_antigravity(conversation):
     return False
 
 
-def maintain_topmost(window):
-    pass
-
-
 def play_wave(data):
     pass
 
@@ -79,24 +62,11 @@ def startup_command():
 
 
 def current_startup():
-    # The preferences dialog disables its sign-in option on OSError.
     raise OSError("Starting at sign-in is not available on this system")
 
 
 def set_startup(enabled):
     raise OSError("Starting at sign-in is not available on this system")
-
-
-def extract_icon(executable):
-    raise OSError("Icons cannot be read out of programs on this system")
-
-
-def hermes_window_icon(path):
-    return None
-
-
-def hermes_taskbar_icon(window, path, restore=False):
-    pass
 
 
 def claude_foreground():

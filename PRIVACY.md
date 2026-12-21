@@ -16,7 +16,7 @@ The program has not been renamed yet, so its folder and files still say `AgentIn
 
 ## What is read
 
-Howlbox reads the records that these desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, ZCode, Kimi desktop, Hermes and Grok Bot. The original panel's manual lists the Windows paths under [Privacy and removal](docs/original-panel.md#privacy-and-removal). On macOS the same records sit in your home folder and in `~/Library/Application Support`.
+Howlbox reads the records that these desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, ZCode, Kimi desktop, Hermes and Grok Bot. On Windows those records sit in your home folder, `%APPDATA%` and `%LOCALAPPDATA%`; on macOS they sit in your home folder and in `~/Library/Application Support`.
 
 - The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
 - It reads no password, token, keychain entry or browser cookie.
@@ -28,21 +28,11 @@ Howlbox reads the records that these desktop apps already keep on your computer,
 - The web panel also reads the text art in your gallery folder, to show one piece when it starts and to hang them all in its hall. The folder is `~/Library/Application Support/Howlbox/gallery` on macOS and `%LOCALAPPDATA%\Howlbox\gallery` on Windows, or the one named by `HOWLBOX_GALLERY_DIR`. Pieces are read as plain text; a page put into that folder is never run.
 - On Windows, small helper scripts look at the other app's own window to select the conversation you clicked and to see whether a GPT question is still on screen. They never answer a question for you.
 
-## The two panels differ
+## Upgrading from Agent Inbox
 
-There are two panels in this repository, and they do not treat your apps the same way.
-
-| | Web panel (`panel/`), the main one | Qt panel (`inbox.pyw`), Ming's original |
-| --- | --- | --- |
-| At first start | Reads none of your apps' records. It looks whether each app's records are there, to name the apps you can connect, and opens no record until you connect one | Reads all seven apps |
-| An app you untick | Is no longer read. A second web panel open on the same folder stops at its next look at the records, normally within a few seconds; if the settings file cannot be read just then, as soon as it can be read again, and until then it asks no vendor for usage | Is hidden, with no sound and no badge, but its records are still read and kept |
-| Usage figures | Shown for the apps you ticked | Not shown |
-
-One thing to know when moving from the Qt panel to the web panel: at its first start the web panel takes over the settings the Qt panel saved, including which apps were ticked there. Those apps count as connected from the start. That is on purpose: an upgrade does not make you connect your apps again. Permission to ask a vendor for usage is not taken over; it stays off until you switch it on.
+If `settings.json` from Ming's Agent Inbox (or the retired Qt panel) is already in the data folder and `panel.json` does not exist yet, Howlbox reads `settings.json` once at its first start so the apps that were shown there stay connected without making you connect them again. It never writes `settings.json`. Permission to ask a vendor's tool for usage is never taken over; it stays off until you switch it on.
 
 ## Usage figures
-
-Only the web panel shows usage.
 
 - **Claude** is read from records on your computer: the usage history Claude desktop keeps and, if you set that up yourself, the limits Claude Code hands to a status line command (`five_hour`, `seven_day` and, behind a gateway with a cap, `spend_limit`). Only the figures and their times are taken.
 - **GPT** is read from the limits Codex writes into its own local session logs without going online. If the `codex` command-line tool is installed, Howlbox also offers an opt-in switch (in the usage view and on the first run) to ask `codex app-server` (`account/rateLimits/read`) under Howlbox's own client name and show whichever reading is fresher. Howlbox never opens `~/.codex/auth.json` and never starts a conversation turn.
@@ -62,17 +52,16 @@ Everything Howlbox keeps is in one folder:
 
 | File | What is in it |
 | --- | --- |
-| `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. The web panel drops a read reply once it is older than 30 days and its app has 100 newer ones; with "All" chosen in setup it drops none. The original panel, when it runs on the same folder, drops read replies beyond the newest 100 of an app whatever their age. Unread ones are kept. The reply that is open in the web panel is also held in memory, and written nowhere else, until you shut it, open another or disconnect its app, so that it leads to its conversation after it was dropped. For Hermes, also the name of each agent whose record it has read and, while one cannot be read or is not there, the time from which it has to be read again. An agent's name stays there after its record is gone, until you delete the folder |
-| `panel.json`, `settings.json` | Your settings, for the web panel and the Qt panel |
-| `panel.lock` | Web panel only: always empty. It is held for a moment while the settings are written, so that two open panels do not write them at once |
-| `panel.log`, `events.log` | Warnings and errors: when, which app, what kind of error; the Qt panel also notes where in its code an error happened |
-| `wake-last.txt` | Web panel only: the name of the piece the wake screen showed last |
-| `wake-seen.json` | Web panel only: which of your own gallery pieces the wake screen has shown, each as a fingerprint of the file's content (the art itself is not copied) |
-| `first-run-seen.txt` | Web panel only: a note that its first run was seen |
+| `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. The panel drops a read reply once it is older than 30 days and its app has 100 newer ones; with "All" chosen in setup it drops none. Unread ones are kept. The reply that is open in the panel is also held in memory, and written nowhere else, until you shut it, open another or disconnect its app, so that it leads to its conversation after it was dropped. For Hermes, also the name of each agent whose record it has read and, while one cannot be read or is not there, the time from which it has to be read again. An agent's name stays there after its record is gone, until you delete the folder |
+| `panel.json` | Your settings (if an older `settings.json` from Agent Inbox is present, it is read once when `panel.json` does not exist yet and is never written) |
+| `panel.lock` | Always empty. Held for a moment while the settings are written, so that two open panels do not write them at once |
+| `panel.log` | Warnings and errors: when, which app, what kind of error |
+| `wake-last.txt` | The name of the piece the wake screen showed last |
+| `wake-seen.json` | Which of your own gallery pieces the wake screen has shown, each as a fingerprint of the file's content (the art itself is not copied) |
+| `first-run-seen.txt` | A note that the first run was seen |
 | `claude-usage.json` | Only if you set up the status line command: Claude's usage limits and when they were recorded |
-| `icons/` | Qt panel only: icons taken from the apps installed on your computer |
 
-Outside that folder, "start when I sign in" in the Qt panel adds one start-up entry for your user account, and removes it when you turn it off. The gallery folder named above is separate: the `howl` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
+The gallery folder named above is separate: the `howl` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
 
 On macOS the web panel is drawn by the system's own web engine, which makes two folders of its own for whatever program uses it: `~/Library/Caches/io.github.midnightdarling.howlbox` and `~/Library/WebKit/io.github.midnightdarling.howlbox` for Howlbox.app, and the same two under the name `org.python.python` when the panel is run from source. What is in them is the web engine's own housekeeping: the page itself keeps nothing between two starts and fetches nothing.
 

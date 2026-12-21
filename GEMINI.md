@@ -27,17 +27,15 @@ If any shared document becomes inaccurate because of your change, update it in t
   - `receipts.py`: one-way read-receipt synchronization (`Receipts.sync`) across all seven sources (`codex`, `antigravity`, `claude`, `Receipts.zcode`, `Receipts.kimi`, `hermes`, `grok.viewed`).
   - `questions.py`: structured pending-question detection for in-progress local Codex turns (`请选择` / `Choose an option`).
   - `usage.py`, `usage_codex.py`, `usage_antigravity.py`: local usage limit readers for Claude (including status-line `-- <command>` passthrough and gateway `spend_limit`) and Codex, plus explicit opt-in CLI usage polling via `codex app-server` (`account/rateLimits/read`) and `agy usage --json`.
-  - `alerts.py`, `languages.py`, `agent_icons.py`: `VERSION`, pure-Python PCM WAV synthesis for the seven built-in tones, startup helpers, trilingual localization (`zh-CN`, `en`, `de`, plus macOS overrides in `languages.MACOS`), and Win32 `.ico` extraction (`agent_icons.extract`, called by `system_windows.extract_icon`).
-- **Web panel (`panel/`, main interface)**:
+  - `alerts.py`, `languages.py`: `VERSION`, pure-Python PCM WAV synthesis for the seven built-in tones, trilingual localization (`zh-CN`, `en`, `de`, plus macOS overrides in `languages.MACOS`).
+- **Web panel (`panel/`, the interface)**:
   - `app.py`, `service.py`, `panel_prefs.py`, `panel_asking.py`, `panel_gallery.py`, `panel_wake.py`, `panel_hall.py`: native webview desktop shell, explicit per-app connection (`connected`), opt-in vendor CLI asking (`EVERY = 300` seconds, `SOONEST = 15` seconds on manual refresh or fresh reply), wake screen, and darkroom gallery hall. Use `--mock` or `--data=FOLDER` when testing manually so live user history is untouched.
 - **Gallery & studio plugin (`gallery/`, `plugins/howl/`)**:
   - Built-in `.howl.txt` (and optional `.html`) works in `gallery/`, paired with the zero-dependency tri-host `howl` plugin (`/howl` — `show`, `deposit`, `preview`, `validate`, `sync`, `list`) writing plain-text works to the user's `Howlbox/gallery` folder.
-- **Legacy Qt panel (`inbox.pyw`, `preferences.py`, `heads.py`)**:
-  - Ming's original frameless PySide6 panel, settings dialog, and Grok bot head renderer (`Heads`). When running `main()` manually on a workstation, quit any live instance first: the `QLocalServer` single-instance name (`AgentInbox-v1-<user>`) depends only on the OS account name, so launching while an instance is running hands off to the live panel instead of using temporary paths. Always point `inbox.sqlite`, `settings.json`, and `events.log` to a `tempfile.TemporaryDirectory()`.
 - **Platform integration seam (`system.py`)**:
-  - Dispatches to `system_windows.py` (`win32`, paired with runtime UI Automation helpers `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support`, Cocoa accessory activation policy, all-Spaces `NSWindow`, `/usr/bin/open` bundle activation, `/usr/bin/afplay`, `~/Library/LaunchAgents`), or `system_other.py` (inert fallback).
-  - **No top-level OS-specific imports**: defer `win32*`, `pythoncom`, `winsound`, `winreg`, `AppKit`, `objc`, `psutil`, and Qt GUI platform queries inside functions so every backend module imports cleanly on any OS.
-  - **Identical backend exports**: keep `__all__` (all 23 callables, signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
+  - Dispatches to `system_windows.py` (`win32`, paired with runtime UI Automation helpers `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support`, `/usr/bin/open` bundle activation, `/usr/bin/afplay`, `~/Library/LaunchAgents`), or `system_other.py` (inert fallback).
+  - **No top-level OS-specific imports**: defer `win32*`, `winsound`, `winreg`, and `psutil` inside functions so every backend module imports cleanly on any OS.
+  - **Identical backend exports**: keep `__all__` (all 16 callables, signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
 
 ---
 

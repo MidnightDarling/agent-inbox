@@ -8,12 +8,12 @@ import subprocess
 import sys
 
 __all__ = [
-    "client_data", "data_dir", "user", "ui_font", "app_started", "panel_shown",
+    "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
-    "select_conversation", "open_antigravity", "maintain_topmost", "play_wave",
+    "select_conversation", "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
-    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data",
+    "hermes_data",
 ]
 
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -40,18 +40,6 @@ def hermes_data():
 
 def user():
     return os.environ["USERNAME"]
-
-
-def ui_font():
-    return "Microsoft YaHei UI"
-
-
-def app_started():
-    pass
-
-
-def panel_shown(window, pinned):
-    pass
 
 
 def _local():
@@ -213,154 +201,6 @@ def open_antigravity(conversation):
     return result.returncode == 0
 
 
-def maintain_topmost(hwnd):
-    """A player entering fullscreen can move above an already topmost tool."""
-    import win32con
-    import win32gui
-    import win32process
-    try:
-        if not win32gui.IsWindowVisible(hwnd) or win32gui.IsIconic(hwnd):
-            return
-        style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
-        if style & win32con.WS_EX_TOPMOST:
-            # Sample inside the painted panel, away from its transparent corners.
-            x, y, r, b = win32gui.GetWindowRect(hwnd)
-            for point in [((x+r)//2, (y+b)//2), ((x+r)//2, y+20), ((x+r)//2, b-20)]:
-                hit = win32gui.WindowFromPoint(point)
-                if not hit or hit == hwnd:
-                    continue
-                root = win32gui.GetAncestor(hit, win32con.GA_ROOT)
-                if not root or win32process.GetWindowThreadProcessId(root)[1] == os.getpid():
-                    continue
-                if win32gui.GetClassName(root) in ("#32768", "tooltips_class32", "Shell_TrayWnd",
-                                                   "Shell_SecondaryTrayWnd", "Progman", "WorkerW"):
-                    continue
-                if root == win32gui.GetForegroundWindow() or (
-                        win32gui.GetWindowLong(root, win32con.GWL_EXSTYLE) & win32con.WS_EX_TOPMOST):
-                    break
-            else:
-                return
-        flags = (win32con.SWP_NOACTIVATE | win32con.SWP_NOMOVE | win32con.SWP_NOSIZE |
-                 win32con.SWP_NOOWNERZORDER)
-        win32gui.SetWindowPos(hwnd, win32con.HWND_TOPMOST, 0, 0, 0, 0, flags)
-    except win32gui.error:
-        pass  # The covering window can disappear between calls.
-
-
-def extract_icon(executable):
-    """The program's first icon group as .ico bytes. OSError when Windows cannot read it."""
-    import win32api
-    import agent_icons
-    try:
-        return agent_icons.extract(executable)
-    except win32api.error as error:
-        raise OSError(str(error)) from error
-
-
-def hermes_window_icon(path):
-    """Put a local icon on Hermes windows now; call sync() on the result to keep it there."""
-    import win32gui
-    try:
-        icon = HermesWindowIcon(path)
-        icon.sync()
-    except win32gui.error as error:
-        raise OSError(str(error)) from error
-    return icon
-
-
-def hermes_taskbar_icon(hwnd, path, restore=False):
-    """Explorer groups Store apps by identity, independently of WM_SETICON."""
-    import pythoncom
-    from win32com.propsys import propsys, pscon
-    store = propsys.SHGetPropertyStoreForWindow(hwnd, propsys.IID_IPropertyStore)
-    command = r'"{}" shell:AppsFolder\NousResearchInc.HermesAgent_sznbd6dv1j3v4!HermesBundled'.format(
-        Path(os.environ["SystemRoot"]) / "explorer.exe")
-    # Set the ID last so the shell sees the relaunch metadata when it regroups.
-    values = [
-        (pscon.PKEY_AppUserModel_RelaunchIconResource, str(path) + ",0"),
-        (pscon.PKEY_AppUserModel_RelaunchCommand, command),
-        (pscon.PKEY_AppUserModel_RelaunchDisplayNameResource, "Hermes Agent"),
-        (pscon.PKEY_AppUserModel_ID, "AgentInbox.Hermes.CustomIcon"),
-    ]
-    current = [store.GetValue(key).GetValue() for key, _ in values]
-    empty = propsys.PROPVARIANTType(None, pythoncom.VT_EMPTY)
-    if restore:
-        if current[-1] == values[-1][1]:
-            for (key, value), actual in reversed(list(zip(values, current))):
-                if actual == value:
-                    store.SetValue(key, empty)
-        return
-    # Do not replace another program's explicit window identity or relaunch data.
-    if any(v is not None for v in current) or store.GetValue(pscon.PKEY_AppUserModel_PreventPinning).GetValue():
-        return
-    written = []
-    try:
-        for key, value in values:
-            store.SetValue(key, propsys.PROPVARIANTType(value))
-            written.append(key)
-    except pythoncom.com_error:
-        for key in reversed(written):
-            store.SetValue(key, empty)
-        raise
-
-
-class HermesWindowIcon:
-    """Use an optional local icon on Hermes windows without modifying the package."""
-    def __init__(self, path):
-        import win32con
-        import win32gui
-        self.path = path
-        self.handles = {kind: win32gui.LoadImage(0, str(path), win32con.IMAGE_ICON, size, size,
-                                                 win32con.LR_LOADFROMFILE)
-                        for kind, size in ((win32con.ICON_SMALL, 16), (win32con.ICON_BIG, 48))}
-        self.original = {}
-
-    def sync(self, restore=False):
-        import psutil
-        import pythoncom
-        import win32con
-        import win32gui
-        import win32process
-        live = {}
-
-        def visit(hwnd, _):
-            try:
-                if win32gui.GetClassName(hwnd) != "Chrome_WidgetWin_1":
-                    return True
-                pid = win32process.GetWindowThreadProcessId(hwnd)[1]
-                if not restore and not win32gui.IsWindowVisible(hwnd):
-                    if (pid, hwnd) in self.original:
-                        live[pid, hwnd] = self.original[pid, hwnd]
-                    return True
-                if restore and (pid, hwnd) not in self.original:
-                    return True
-                exe = psutil.Process(pid).exe().lower()
-                if "\\windowsapps\\nousresearchinc.hermesagent_" not in exe or not exe.endswith("\\app\\hermes agent.exe"):
-                    return True
-                old = live[pid, hwnd] = self.original.get((pid, hwnd), {})
-                for kind, icon in self.handles.items():
-                    current = win32gui.SendMessageTimeout(hwnd, win32con.WM_GETICON, kind, 0,
-                                                          win32con.SMTO_ABORTIFHUNG, 150)[1]
-                    if restore:
-                        if current != icon or kind not in old:
-                            continue
-                        icon = old[kind]
-                    elif current == icon:
-                        continue
-                    else:
-                        old[kind] = current
-                    win32gui.SendMessageTimeout(hwnd, win32con.WM_SETICON, kind, icon,
-                                                win32con.SMTO_ABORTIFHUNG, 150)
-                if not win32gui.GetWindow(hwnd, win32con.GW_OWNER):
-                    hermes_taskbar_icon(hwnd, self.path, restore)
-            except (OSError, psutil.Error, win32gui.error, pythoncom.com_error):
-                pass
-            return True
-
-        win32gui.EnumWindows(visit, None)
-        self.original = live
-
-
 def play_wave(data):
     import winsound
     winsound.PlaySound(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT)
@@ -371,7 +211,7 @@ def startup_command():
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}"'
     pythonw = Path(sys.executable).with_name("pythonw.exe")
-    return f'"{pythonw}" -B "{Path(__file__).resolve().parent.parent.parent / "legacy" / "inbox.pyw"}"'
+    return f'"{pythonw}" -B "{Path(__file__).resolve().parent.parent.parent / "panel" / "app.py"}"'
 
 
 def current_startup():

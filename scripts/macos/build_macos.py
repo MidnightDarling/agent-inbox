@@ -55,7 +55,7 @@ BUNDLED = ("pywebview", "bottle", "proxy_tools", "typing_extensions", "pyobjc-co
            "pyobjc-framework-UniformTypeIdentifiers", "pyobjc-framework-WebKit", "pyinstaller")
 # The packaging tool and the hooks it comes with count as one.
 TOOL = ("pyinstaller", "pyinstaller-hooks-contrib")
-# Only Ming's Qt panel and the Windows backend use these. Left out even where they happen to be installed.
+# Windows-only or unused desktop packages left out even where they happen to be installed.
 EXCLUDED = ("PySide6", "shiboken6", "psutil")
 # The sizes of picture an app icon holds, in points; each also at twice the size.
 SIZES = (16, 32, 128, 256, 512)

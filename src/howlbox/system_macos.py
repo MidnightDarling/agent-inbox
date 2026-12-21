@@ -1,10 +1,9 @@
-"""macOS desktop integration. AppKit loads on first use, so tests can import this anywhere.
+"""macOS desktop integration.
 
 Selecting an exact conversation and noticing which one is in front need the
 Accessibility API. Until that support exists, those functions report nothing.
 """
 import getpass
-import logging
 import os
 from pathlib import Path
 import plistlib
@@ -14,12 +13,12 @@ import sys
 import tempfile
 
 __all__ = [
-    "client_data", "data_dir", "user", "ui_font", "app_started", "panel_shown",
+    "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
-    "select_conversation", "open_antigravity", "maintain_topmost", "play_wave",
+    "select_conversation", "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
-    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data",
+    "hermes_data",
 ]
 
 LABEL = "io.github.dunsberg.agent-inbox"
@@ -47,54 +46,6 @@ def hermes_data():
 
 def user():
     return getpass.getuser()
-
-
-def ui_font():
-    from PySide6.QtGui import QFontDatabase
-    return QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).family()
-
-
-def _cocoa():
-    # Under any other Qt platform plugin, a window id is not an NSView pointer.
-    from PySide6.QtGui import QGuiApplication
-    return QGuiApplication.platformName() == "cocoa"
-
-
-def app_started():
-    """Stay out of the Dock. The menu bar icon represents the panel."""
-    if not _cocoa():
-        return
-    import AppKit
-    AppKit.NSApplication.sharedApplication().setActivationPolicy_(
-        AppKit.NSApplicationActivationPolicyAccessory)
-
-
-def panel_shown(window, pinned):
-    """Pinned, follow the user to every Space and stay visible beside full-screen apps."""
-    if not _cocoa():
-        return
-    import ctypes
-    import AppKit
-    import objc
-    native = objc.objc_object(c_void_p=ctypes.c_void_p(window)).window()
-    if native is None:
-        return
-    everywhere = (AppKit.NSWindowCollectionBehaviorCanJoinAllSpaces |
-                  AppKit.NSWindowCollectionBehaviorFullScreenAuxiliary)
-    behavior = native.collectionBehavior()
-    try:
-        if pinned:
-            # Qt asks a window that stays on top to move to the active Space,
-            # which AppKit refuses together with joining every Space.
-            behavior &= ~AppKit.NSWindowCollectionBehaviorMoveToActiveSpace
-            native.setCollectionBehavior_(behavior | everywhere)
-        else:
-            # Qt keeps a tool window floating after its stay-on-top flag is cleared.
-            native.setCollectionBehavior_(behavior & ~everywhere)
-            native.setLevel_(AppKit.NSNormalWindowLevel)
-    except objc.error as error:
-        # The panel still works on its current Space.
-        logging.warning("Window placement: %s", error)
 
 
 def _property_list(path):
@@ -128,21 +79,8 @@ def _bundle(app):
 
 
 def app_files():
-    """One app bundle per app, or None. The panel takes its icons from them."""
+    """One app bundle per app, or None."""
     return [_bundle(app) for app in range(len(APPS))]
-
-
-def extract_icon(executable):
-    # The panel then asks the system for the bundle's icon instead.
-    raise OSError("Icons are not read out of app bundles")
-
-
-def hermes_window_icon(path):
-    return None  # A custom Hermes window icon is a Windows taskbar feature.
-
-
-def hermes_taskbar_icon(window, path, restore=False):
-    pass
 
 
 def _open(*arguments):
@@ -173,10 +111,6 @@ def open_antigravity(conversation):
     return False
 
 
-def maintain_topmost(window):
-    pass  # panel_shown already keeps a pinned panel above other windows on every Space.
-
-
 def play_wave(data):
     # The caller plays one sound at a time, so wait for this one to finish.
     handle, name = tempfile.mkstemp(suffix=".wav")
@@ -202,7 +136,7 @@ def _startup_arguments():
     # Use the persistent executable, never a bundle's temporary folder.
     if getattr(sys, "frozen", False):
         return [sys.executable]
-    return [sys.executable, "-B", str(Path(__file__).resolve().parent.parent.parent / "legacy" / "inbox.pyw")]
+    return [sys.executable, "-B", str(Path(__file__).resolve().parent.parent.parent / "panel" / "app.py")]
 
 
 def startup_command():

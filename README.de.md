@@ -78,8 +78,8 @@ Ist das Disk-Image unversehrt, steht da `OK`. Das zeigt, dass der Download volls
 Willst du das Disk-Image lieber selbst bauen, brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
 ```bash
-git clone https://github.com/MidnightDarling/agent-inbox.git
-cd agent-inbox
+git clone https://github.com/MidnightDarling/howlbox.git
+cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
 panel/.venv/bin/python -B scripts/macos/build_macos.py
@@ -105,9 +105,7 @@ Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das We
 
 ### Windows
 
-[AgentInbox.exe herunterladen](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) und doppelklicken. Das ist das ursprüngliche Einzeldatei-Panel von Ming (getestet unter Windows 11 x64; Grok Bot ist in diesem Download noch nicht enthalten). Im [Handbuch](docs/original-panel.de.md) steht alles, was es kann.
-
-Es zeigt die Antworten. Abo-Nutzung, Startbild und Galerie gehören zum neuen Panel, das ebenfalls für Windows geschrieben ist. Aus dem Quellcode gestartet, läuft es unter Windows 11 mit Beispieldaten; mit echten Daten ist es dort noch nicht erprobt, und einen Windows-Download davon gibt es noch nicht.
+Das Panel von Howlbox ist ebenfalls für Windows geschrieben ([`panel/README.md`](panel/README.md#quick-start)): Aus dem Quellcode unter Windows 11 mit Beispieldaten gestartet, erscheinen Erststart, Startbild, Galerie und Panel auf durchsichtigem Grund, ohne den Tastaturfokus zu übernehmen. Mit echten Daten ist es dort noch nicht erprobt, und einen fertigen Windows-Download von Howlbox gibt es noch nicht. Mings ursprüngliches Einzeldatei-Panel für Windows (`AgentInbox.exe`, nur Antworten) liegt im Upstream-Repository [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
 
 ## Ein dunkler Gang ohne Größenmauern
 
@@ -140,8 +138,7 @@ Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und
 - [Das Startbild, die Galerie und wie du ein Werk dalässt](docs/gallery.de.md)
 - [Abo-Nutzung](docs/usage.de.md)
 - [Datenschutz](PRIVACY.md) und [Mitwirken](CONTRIBUTING.md) (Englisch)
-- [Handbuch des ursprünglichen Panels](docs/original-panel.de.md), mit Einschränkungen und Deinstallation
-- [Notizen zum neuen Panel](panel/README.md) (Englisch): Optionen, Dateien und Tests
+- [Notizen zum Panel](panel/README.md) (Englisch): Optionen, Dateien und Tests
 - [`howl`](plugins/howl/README.md) (Englisch): das Atelier-Plugin (`/howl`), das einen Agenten zu einem Werk aus Zeichen einlädt
 
 ## Mit Ming fing es an

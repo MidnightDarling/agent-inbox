@@ -22,7 +22,7 @@ SHARED_READERS = {"alerts", "desktop_feeds", "feeds", "grok", "languages", "ques
 
 
 # Where the shared modules lie, those of them that work something out from where they lie, and how many lines of each do so.
-# Neither needs a file in the app: system_macos names the Qt panel's own file, and only when it is not packaged;
+# Neither needs a extra file in the app: system_macos names panel/app.py only when it is not packaged;
 # system_windows names the Windows helpers and is never loaded on a Mac.
 SHARED = PANEL.parent / "src" / "howlbox"
 KNOWN = {"system_macos": 1, "system_windows": 3}
@@ -32,6 +32,8 @@ class Places(unittest.TestCase):
     def test_no_shared_module_finds_a_file_from_where_it_lies_but_the_ones_known(self):
         found = {}
         for path in SHARED.glob("*.py"):
+            if path.name.startswith("._"):
+                continue
             lines = sum("__file__" in line for line in path.read_text("utf8").splitlines())
             if lines:
                 found[path.stem] = lines
@@ -41,7 +43,7 @@ class Places(unittest.TestCase):
     def test_every_place_worked_out_from_where_a_file_lies_is_listed(self):
         found = Counter()
         for path in PANEL.glob("*.py"):
-            if path.name != "packaged.py":
+            if path.name != "packaged.py" and not path.name.startswith("._"):
                 found[path.stem] = sum("__file__" in line for line in path.read_text("utf8").splitlines())
         listed = Counter(module for module, _ in packaged.PLACES) + Counter(packaged.SHARED)
         self.assertEqual(+found, listed, "a module finds something from where it lies: list it in packaged.py, "

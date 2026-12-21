@@ -2,7 +2,7 @@
 
 [English](usage.md) · [简体中文](usage.zh-CN.md) · **[Deutsch](usage.de.md)** · [Zurück zur README](../README.de.md)
 
-Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Werte erscheinen in der Ansicht **USAGE** des [neuen Panels](../README.de.md#macos). Das ursprüngliche Panel zeigt sie nicht an.
+Howlbox kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Werte erscheinen in der Ansicht **USAGE** des [Panels](../README.de.md#macos).
 
 | App | Zeiträume | Herkunft der Werte | Geht online |
 | --- | --- | --- | --- |
@@ -14,13 +14,13 @@ Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Wer
 
 Für Claude und die lokale GPT-Nutzung werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy` oder `codex` verwendet, bekommt Agent Inbox nie zu sehen. Ist die Rücksetzzeit eines Werts vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nicht enthalten. Kimi, ZCode, Hermes und Grok werden noch nicht unterstützt.
 
-Für die neueren Werte aus Claude Code startest du Agent Inbox aus dem Quellcode und lässt Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein. Unter Windows liegt Python in `.venv\Scripts\python.exe`. Wenn du nur das neue Panel installiert hast, nimm stattdessen das Python in `panel/.venv`.
+Für die neueren Werte aus Claude Code lässt du Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein (unter Windows liegt Python in `panel\.venv\Scripts\python.exe`):
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/src/howlbox/usage.py'"
+    "command": "'/path/to/howlbox/panel/.venv/bin/python' -B '/path/to/howlbox/src/howlbox/usage.py'"
   }
 }
 ```

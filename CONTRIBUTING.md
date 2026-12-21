@@ -2,13 +2,13 @@
 
 How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
 
-Howlbox is a desktop panel, for macOS and for Windows, that shows two things in one place: what your AI agents said, and how much of your plans is used. It is our version of Ming's Agent Inbox. This repository is `MidnightDarling/agent-inbox`, a fork of his [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). It goes its own way (macOS first, a new web panel as the main interface) and still sends small changes back to Ming; see [Sending a change upstream](#sending-a-change-upstream).
+Howlbox is a desktop panel, for macOS and for Windows, that shows two things in one place: what your AI agents said, and how much of your plans is used. It grew out of Ming's [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). This repository is `MidnightDarling/howlbox`, the standalone home for Howlbox (macOS first, with the web panel as its sole interface); `MidnightDarling/agent-inbox` stays beside it when sending small changes back to Ming (see [Sending a change upstream](#sending-a-change-upstream)).
 
 ## Names
 
-- Our version is called **Howlbox**. The project it grew from is Ming's **Agent Inbox**, and that name stays his. Howlbox is an independent fork: wherever the two could be confused, say so, and credit Agent Inbox and its author plainly.
+- Our version is called **Howlbox**. The project it grew from is Ming's **Agent Inbox**, and that name stays his. Wherever the two could be confused, say so, and credit Agent Inbox and its author plainly.
 - `LICENSE` keeps Ming's original copyright line.
-- The renaming has not happened yet. The repository is still `MidnightDarling/agent-inbox`, and the program, its data folder and its Windows build still carry the name Agent Inbox. What is renamed, and when, is settled in the restructure described under [Repository layout](#repository-layout), not before it. Until then call each thing by the name it has today.
+- The repository is `MidnightDarling/howlbox`, while the data folder still carries `AgentInbox` so existing history loads unchanged until a migration step renames it. Until then call each thing by the name it has today.
 - A change sent to Ming carries none of the new name.
 
 ## Product rules
@@ -32,14 +32,13 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
-| Ming's Qt panel and the modules only it uses | `legacy/`: `inbox.pyw`, `preferences.py`, `heads.py` |
+| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_days.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
-| Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl/tests/` |
-| Build and start scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt`. `scripts/windows/`: `build_windows.py`, `Start.cmd`. `requirements.txt`, which the Qt panel and its tests are installed from, stays in the root |
+| Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/` |
+| Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |
 | Gallery | `gallery/` |
 | Plugins | `plugins/howl/` |
-| Documents | `*.md` in the root, `docs/screenshots/`, `licenses/` |
+| Documents | `*.md` in the root, `docs/`, `docs/screenshots/` |
 
 Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
 
@@ -54,14 +53,12 @@ Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test i
 ├── CLAUDE.md  AGENTS.md  GEMINI.md
 ├── pyproject.toml
 ├── src/howlbox/     shared readers and platform layer
-├── panel/           the web panel, the main interface
-├── legacy/          Ming's Qt panel
-├── tests/           tests of the shared package and of the Qt panel
-├── scripts/         build and helper scripts, per platform in scripts/windows/ and scripts/macos/
+├── panel/           the web panel
+├── tests/           tests of the shared package and macOS build
+├── scripts/         build scripts, per platform in scripts/macos/
 ├── gallery/         text-art pieces
 ├── plugins/         one folder per plugin
-├── docs/            screenshots and longer documents
-└── licenses/        third-party license texts
+└── docs/            screenshots and longer documents
 ```
 
 `COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
@@ -69,8 +66,8 @@ Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test i
 The rules behind the tree:
 
 - **The root holds documents and project-wide configuration only.** No code, no tests, no scripts. A new top-level entry needs a pull request that says why nothing existing fits.
-- **Shared or not decides where code lives.** A module both panels use belongs to the shared package. A module only one panel uses lives with that panel.
-- **Tests live with what they test**: `tests/` for the shared package and the Qt panel, `panel/tests/` for the web panel, `plugins/<name>/tests/` for a plugin.
+- **Readers and platform integration live in `src/howlbox/`**; panel UI and windowing live in `panel/`.
+- **Tests live with what they test**: `tests/` for the shared package and packaging scripts, `panel/tests/` for the web panel, `plugins/<name>/tests/` for a plugin.
 - **A plugin is self-contained.** Its folder holds its own README, manifests, scripts and tests, so it can be installed by pointing a host at that folder.
 - **A gallery piece is plain text first**: `<slug>.howl.txt`, with an optional `<slug>.html` and, when a program drew it, that program beside it.
 - **Names**: documents in the root are uppercase (`README.md`, `CHANGELOG.md`); everything under `docs/` is lowercase with hyphens.
@@ -80,26 +77,17 @@ A pull request that is still open when the move lands has to be rebased onto the
 
 ## Tests
 
-Run every suite your change can reach before you say it works, and say in the pull request what you ran and what you saw. There are four suites. They only use made-up records in throwaway folders.
+Run every suite your change can reach before you say it works, and say in the pull request what you ran and what you saw. There are four suites. They only use made-up records in throwaway folders, and the three Python suites need only the Python 3.14 standard library.
 
-Set up the project's environment once, from the repository root (Python 3.14):
-
-```bash
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
-
-**Shared readers and the Qt panel**, from the root:
+**Shared readers, platform layer and macOS build logic**, from the root:
 
 ```bash
-.venv/bin/python -B -m unittest
+python3 -B -m unittest
 ```
 
-Run it from the root: the tests are in `tests/` and find the code they test from there. One file alone is `.venv/bin/python -B -m unittest tests.test_feeds`.
+Run it from the root: the tests are in `tests/` and find the code they test from there. One file alone is `python3 -B -m unittest tests.test_feeds`.
 
-On macOS the Windows-only tests of the Qt panel are reported as skipped.
-
-**Web panel**, from `panel/`. The JavaScript tests need Node.js with its built-in test runner (22 was used); the Python tests need only the standard library:
+**Web panel**, from `panel/`. The JavaScript tests need Node.js with its built-in test runner (22 or later); the Python tests need only the standard library:
 
 ```bash
 node --test
@@ -118,9 +106,9 @@ What to know about them:
 
 - A bug fix comes with a test that fails before the fix and passes after it. New behaviour comes with tests for its main path and its edges.
 - Python tests are `unittest` files named `test_*.py`. JavaScript tests use `node:test` and are named `*.test.js`.
-- There are two workflows. [`.github/workflows/windows.yml`](.github/workflows/windows.yml) is started by hand and runs only the root suite on Windows before it builds the executable. [`.github/workflows/macos.yml`](.github/workflows/macos.yml) starts when a version tag is pushed, or by hand, and runs all four suites on macOS before it builds the disk image. Neither runs on a pull request, so local runs are the check that counts.
+- [`.github/workflows/macos.yml`](.github/workflows/macos.yml) starts when a version tag is pushed, or by hand, and runs all four suites on macOS before it builds the disk image. It does not run on a pull request, so local runs are the check that counts.
 - `tests/test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
-- To try a panel by hand without touching your real history, use the web panel's `--mock` or `--data=FOLDER` options ([panel/README.md](panel/README.md#options)). The Qt panel has a single-instance guard tied to the operating-system account, so quit the running one first and point its data at a temporary folder.
+- To try the panel by hand without touching your real history, use `--mock` or `--data=FOLDER` ([panel/README.md](panel/README.md#options)).
 - A later step of the move that changes these commands updates this section in the same pull request.
 
 ## Branches and commits

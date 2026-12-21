@@ -2,7 +2,7 @@
 
 **[English](usage.md)** · [简体中文](usage.zh-CN.md) · [Deutsch](usage.de.md) · [Back to the README](../README.md)
 
-The project can also read how much of your subscription you have used. The figures appear in the **USAGE** view of [the new panel](../README.md#macos). The original panel doesn’t show them.
+Howlbox can also read how much of your subscription you have used. The figures appear in the **USAGE** view of [the panel](../README.md#macos).
 
 | App | Periods | Where the figures come from | Goes online |
 | --- | --- | --- | --- |
@@ -14,13 +14,13 @@ The project can also read how much of your subscription you have used. The figur
 
 Reading Claude and local GPT usage opens no login or token. Agent Inbox never sees the login that `agy` or `codex` uses. Once a figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model isn’t included. Kimi, ZCode, Hermes and Grok aren’t covered yet.
 
-To get the newer Claude Code figures, run Agent Inbox from source and let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths. On Windows, Python is in `.venv\Scripts\python.exe`. If you installed only the new panel, use the Python in `panel/.venv` instead.
+To get the newer Claude Code figures, let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths (on Windows, Python is in `panel\.venv\Scripts\python.exe`):
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/src/howlbox/usage.py'"
+    "command": "'/path/to/howlbox/panel/.venv/bin/python' -B '/path/to/howlbox/src/howlbox/usage.py'"
   }
 }
 ```

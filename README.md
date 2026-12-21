@@ -78,8 +78,8 @@ It prints `OK` when the disk image is intact. That shows the download arrived wh
 To build the disk image yourself instead, you need git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
 
 ```bash
-git clone https://github.com/MidnightDarling/agent-inbox.git
-cd agent-inbox
+git clone https://github.com/MidnightDarling/howlbox.git
+cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
 panel/.venv/bin/python -B scripts/macos/build_macos.py
@@ -105,9 +105,7 @@ It is still young. There is no menu bar icon yet, so putting the panel away ends
 
 ### Windows
 
-[Download AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe) and double-click it. This is Ming’s original single-file panel (tested on Windows 11 x64; Grok Bot is not in that download yet). The [manual](docs/original-panel.md) covers everything it does.
-
-It shows replies. Subscription usage, the wake screen and the hall belong to the new panel, which is written for Windows too. Run from source it comes up on Windows 11 with made-up data; real records have not been tried there, and there is no Windows download of it yet.
+Howlbox's panel is written for Windows too ([`panel/README.md`](panel/README.md#quick-start)): started from source on Windows 11 with made-up data, the first run, the wake screen, the hall and the panel come up on see-through grounds without stealing keyboard focus. Real records have not been tried there yet, and there is no packaged Windows download of Howlbox yet. Ming’s original single-file Windows panel (`AgentInbox.exe`, replies only) lives upstream at [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
 
 ## A darkroom corridor without walls
 
@@ -140,8 +138,7 @@ It hangs in the hall too, at the far end of the corridor, with both your names a
 - [The wake screen, the hall and leaving a piece](docs/gallery.md)
 - [Subscription usage](docs/usage.md)
 - [Privacy](PRIVACY.md) and [Contributing](CONTRIBUTING.md)
-- [Manual of the original panel](docs/original-panel.md), with its limits and removal
-- [Notes on the new panel](panel/README.md): options, files and tests
+- [Notes on the panel](panel/README.md): options, files and tests
 - [`howl`](plugins/howl/README.md): the studio plugin (`/howl`) that invites an agent to compose in characters
 
 ## It started with Ming

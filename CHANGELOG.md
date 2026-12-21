@@ -8,13 +8,17 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Removed
+
+- Retired the legacy PySide6 Qt panel (`legacy/`), its Windows single-file build (`scripts/windows/`), its manual, and all `PySide6` / Qt LGPLv3 dependencies. Existing `inbox.sqlite` history and `settings.json` app selections still load unchanged.
+
 ## [1.0.0] - 2026-12-21
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed.
 
 ### Added
 
-- **macOS, from source (beta).** The Qt panel runs on macOS with a menu bar icon, sounds, start at sign-in and its own data folder in `~/Library/Application Support/AgentInbox`. The Qt panel has no packaged app for macOS, and some things work differently than on Windows. See [Source install on macOS](docs/original-panel.md#source-install-on-macos-beta). Also in Ming's `main`, not yet in one of his releases.
+- **macOS, from source (beta).** The Qt panel runs on macOS with a menu bar icon, sounds, start at sign-in and its own data folder in `~/Library/Application Support/AgentInbox`. The Qt panel has no packaged app for macOS, and some things work differently than on Windows. Also in Ming's `main`, not yet in one of his releases.
 - **Grok Bot as a seventh app.** A new message from a bot in Grok Bot desktop appears under the bot's name, with the bot's own head and a seventh sound, an electronic pulse. A bot that was given a photo in Grok shows that photo in the web panel. Only the account signed in to Grok Bot is read; bots muted or hidden in Grok stay silent. Tested on macOS only. Offered upstream in [dunsberg/agent-inbox#2](https://github.com/dunsberg/agent-inbox/pull/2).
 - **Usage that keeps up.** For an app you allowed to ask its vendor's own tool, the usage card has a refresh key that works; usage is also asked again when a new reply arrives (at least fifteen seconds apart), and otherwise at most every five minutes. Where Codex's `codex` command is installed, GPT's usage card and the first run offer a switch, off until you turn it on, that asks `codex app-server` for GPT's usage; whichever is newer, that answer or the figures in Codex's own records, is shown. Codex's sign-in file is not opened. The status line command that records Claude's usage now also records a spend limit where Claude Code gives one, and hands its input on to a status line command you already had, named after `--`. Settings saved by earlier versions load as they are, and asking a vendor stays off until you switch it on.
 - **Every agent of Hermes, under its own name and face.** Replies from Hermes's further agents (its profiles) now arrive as well; until now only the default agent was read. In the web panel each such conversation shows the agent's name above its title and, in place of Hermes's mark, the picture you gave that agent in Hermes, or a ball in its color where you gave it a shape. Replies of the default agent look as before, and what you had already read stays read. A click on another agent's reply brings Hermes forward without opening the conversation, because Hermes's link is not known to reach other agents. An agent whose record cannot be read for a while, or is moved away, no longer holds up the others, and what it said meanwhile arrives once it can be read again, also after a restart, however long it was away. For that the history keeps each agent's name and, where needed, where reading has to start again; a history from an older version loads as it is. Hermes is also found on the first run when only its further agents have records. The Qt panel shows these replies too, without names. Tested on macOS only.
@@ -38,7 +42,7 @@ This release has a download for Macs with Apple silicon. It has none for Windows
 - In the web panel an unread reply is counted and can be opened however many newer replies its app has. Until now only an app's newest fifty replies reached the panel, so an older one that was still unread was neither counted nor to be found.
 - On a screen too small for all seven groups, the Qt panel shows as many as fit; the wheel over an app's title reaches the rest.
 - From source: the status line command that records Claude's usage now runs `src/howlbox/usage.py`. A command in `~/.claude/settings.json` that still names `usage.py` in the repository's root finds no file and records nothing, without saying so; give it the new path ([docs/usage.md](docs/usage.md)).
-- From source: the Qt panel is `legacy/inbox.pyw`, and `Start.cmd` is in `scripts/windows/`; the [manual](docs/original-panel.md) gives the commands. A Qt panel that was run from source and set to start when you sign in has to be told once: open its settings and save. They say that the entry names another place, and saving writes the new one. Until then the entry starts nothing at sign-in, without saying so. On Windows the command is seven characters longer than before, so a source folder with a very long path can now be told to move to a shorter one where it was not before. The downloaded Windows program is not affected.
+- From source: the Qt panel was moved to `legacy/inbox.pyw`, and `Start.cmd` to `scripts/windows/` (both retired after 1.0.0).
 - The build scripts are `scripts/macos/build_macos.py` and `scripts/windows/build_windows.py`.
 - From source: the studio plugin is now `howl`, in `plugins/howl/` (previously `plugins/howl-ascii/`); update any local plugin link or `--plugin-dir` path that still names `plugins/howl-ascii`.
 
@@ -49,5 +53,5 @@ This release has a download for Macs with Apple silicon. It has none for Windows
 - With two web panels open on the same data folder, changing a setting in one no longer undoes what was changed in the other: an app you disconnected stays disconnected, and its leave to ask its vendor for usage stays taken back. A panel that is already open follows within a few seconds: it stops reading an app you disconnected in the other one, no longer asks that app's vendor for usage, and shows the changed settings. A setting that could not be saved goes back on the page instead of looking saved. Settings saved before this change load as they are.
 - A usage card in the web panel no longer cuts off its figures when the names of its windows are long, as Antigravity's are in English and German. The small bars become shorter, a name that still does not fit wraps onto the next line, and the percentages, the reset times and the refresh button are always whole. A long warning at the top of a card wraps too.
 
-[Unreleased]: https://github.com/MidnightDarling/agent-inbox/compare/v1.0.0...main
+[Unreleased]: https://github.com/MidnightDarling/howlbox/compare/v1.0.0...main
 [1.0.0]: https://github.com/dunsberg/agent-inbox/compare/v0.7.5...MidnightDarling:agent-inbox:v1.0.0

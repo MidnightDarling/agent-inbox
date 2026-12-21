@@ -2,7 +2,6 @@
 import os
 from pathlib import Path
 import plistlib
-import runpy
 import shlex
 import stat
 import subprocess
@@ -10,7 +9,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import desktop_feeds
 import feeds
@@ -77,33 +76,6 @@ class Folders(unittest.TestCase):
             os.environ.pop("LOCALAPPDATA", None)
             self.assertEqual(system_windows.hermes_data(), self.home / "AppData/Local/hermes")
 
-    def test_icons_are_not_read_out_of_programs_and_hermes_windows_are_left_alone(self):
-        with self.assertRaises(OSError):
-            mac.extract_icon(self.home / "Applications/Hermes.app")
-        self.assertIsNone(mac.hermes_window_icon(self.home / "Hermes.ico"))
-        self.assertIsNone(mac.hermes_taskbar_icon(1, self.home / "Hermes.ico", restore=True))
-
-    def test_app_bundles_are_folders_and_still_give_the_panel_its_icons(self):
-        from PySide6.QtCore import Qt
-        from PySide6.QtGui import QIcon, QPixmap
-        from PySide6.QtWidgets import QApplication
-        app = QApplication.instance() or QApplication(["AgentInboxTest", "-platform", "offscreen"])
-        load = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))["Panel"].load_missing_icons
-        bundle = self.bundle(self.home / "Applications", "Claude", "com.anthropic.claudefordesktop")
-        pixels = QPixmap(48, 48)
-        pixels.fill(Qt.red)
-        provider = MagicMock()
-        provider.return_value.icon.return_value = QIcon(pixels)
-        panel = MagicMock(icons=[QIcon() for _ in feeds.NAMES])
-        files = [None, None, bundle] + [None]*(len(feeds.NAMES)-3)
-        with patch.dict(load.__globals__, DIR=self.home / "data", paths=lambda: files, QFileIconProvider=provider), \
-                patch.object(system, "extract_icon", side_effect=OSError("not on this system")):
-            load(panel)
-        # Qt reports paths with forward slashes on every system.
-        self.assertEqual(Path(provider.return_value.icon.call_args.args[0].filePath()), bundle)
-        self.assertEqual([icon.isNull() for icon in panel.icons], [True, True, False] + [True]*(len(feeds.NAMES)-3))
-        self.assertIsNotNone(app)
-
     def test_sign_in_writes_and_removes_only_our_launch_agent(self):
         agents = self.home / "Library/LaunchAgents"
         other = agents / "com.example.other.plist"
@@ -123,7 +95,7 @@ class Folders(unittest.TestCase):
             self.assertIn("Agent Inbox.app", mac.startup_command())
         # Started from source, the saved entry points at another program.
         self.assertNotEqual(mac.current_startup(), mac.startup_command())
-        self.assertEqual(Path(shlex.split(mac.startup_command())[-1]).name, "inbox.pyw")
+        self.assertEqual(Path(shlex.split(mac.startup_command())[-1]).name, "app.py")
         mac.set_startup(False)
         mac.set_startup(False)
         self.assertEqual(sorted(p.name for p in agents.iterdir()), [other.name])
@@ -207,50 +179,6 @@ class Commands(unittest.TestCase):
         self.assertIsNone(mac.claude_foreground())
         self.assertIsNone(mac.codex_foreground())
         self.assertEqual(mac.visible_questions(1, {"q": "Question"}), set())
-        mac.maintain_topmost(1)
-
-
-class Native(unittest.TestCase):
-    def test_app_leaves_the_dock_and_only_a_pinned_panel_follows_everywhere(self):
-        appkit, objc = MagicMock(), MagicMock()
-        appkit.NSApplicationActivationPolicyAccessory = 1
-        appkit.NSWindowCollectionBehaviorCanJoinAllSpaces = 1
-        appkit.NSWindowCollectionBehaviorFullScreenAuxiliary = 256
-        appkit.NSWindowCollectionBehaviorMoveToActiveSpace = 2
-        appkit.NSNormalWindowLevel = 0
-        objc.error = RuntimeError
-        with patch.dict(sys.modules, {"AppKit": appkit, "objc": objc}), \
-                patch.object(mac, "_cocoa", return_value=False):
-            # Under another Qt platform plugin a window id is not an NSView pointer.
-            mac.app_started()
-            mac.panel_shown(4096, True)
-            appkit.NSApplication.sharedApplication.assert_not_called()
-            objc.objc_object.assert_not_called()
-        with patch.dict(sys.modules, {"AppKit": appkit, "objc": objc}), \
-                patch.object(mac, "_cocoa", return_value=True):
-            mac.app_started()
-            appkit.NSApplication.sharedApplication.return_value.setActivationPolicy_.assert_called_once_with(1)
-            window = objc.objc_object.return_value.window.return_value
-            # Qt asks a window that stays on top to move to the active Space. AppKit
-            # refuses that together with joining every Space. Other bits must survive.
-            window.collectionBehavior.return_value = 8 | 2
-            mac.panel_shown(4096, True)
-            self.assertEqual(objc.objc_object.call_args.kwargs["c_void_p"].value, 4096)
-            window.setCollectionBehavior_.assert_called_once_with(8 | 257)
-            window.setLevel_.assert_not_called()  # Qt already floats a window that stays on top
-            # Unpinned, it is an ordinary window again, on the Space where it was left.
-            window.collectionBehavior.return_value = 8 | 257
-            mac.panel_shown(4096, False)
-            window.setCollectionBehavior_.assert_called_with(8)
-            window.setLevel_.assert_called_once_with(0)
-            # A refusal from AppKit is logged. It must not stop the panel from showing.
-            window.setCollectionBehavior_.side_effect = objc.error("refused")
-            with self.assertLogs(level="WARNING"):
-                mac.panel_shown(4096, True)
-            window.setCollectionBehavior_.side_effect = None
-            objc.objc_object.return_value.window.return_value = None
-            mac.panel_shown(4096, True)
-            self.assertEqual(window.setCollectionBehavior_.call_count, 3)
 
 
 class Wiring(unittest.TestCase):
@@ -261,16 +189,6 @@ class Wiring(unittest.TestCase):
 
     def test_the_hermes_source_reads_where_the_backend_points(self):
         self.assertEqual(desktop_feeds.HERMES_DB, system.hermes_data() / "state.db")
-
-    def test_every_backend_names_a_font(self):
-        import system_other
-        import system_windows
-        self.assertEqual(system_windows.ui_font(), "Microsoft YaHei UI")
-        from PySide6.QtWidgets import QApplication
-        app = QApplication.instance() or QApplication(["AgentInboxTest", "-platform", "offscreen"])
-        for backend in (mac, system_other):
-            self.assertTrue(backend.ui_font())
-        self.assertIsNotNone(app)
 
     def test_wording_follows_the_system(self):
         tray = "隐藏到系统托盘"

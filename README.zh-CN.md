@@ -78,8 +78,8 @@ shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
 如果想自己构建磁盘映像，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
 ```bash
-git clone https://github.com/MidnightDarling/agent-inbox.git
-cd agent-inbox
+git clone https://github.com/MidnightDarling/howlbox.git
+cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
 panel/.venv/bin/python -B scripts/macos/build_macos.py
@@ -105,9 +105,7 @@ open /Applications/Howlbox.app --args --mock
 
 ### Windows
 
-[下载 AgentInbox.exe](https://github.com/dunsberg/agent-inbox/releases/latest/download/AgentInbox.exe)，双击即可运行。这是 Ming 制作的原版单文件面板（已在 Windows 11 x64 上测试，当前下载版暂未包含 Grok Bot）。[原版面板手册](docs/original-panel.zh-CN.md)里有它的全部功能说明。
-
-它负责展示各家回复；订阅用量、开机画与展馆位于新面板中，代码已兼顾 Windows。从源码启动时，它已经能在 Windows 11 上用演示数据跑起来；真实记录还没有在那里试过，目前也还没有它的 Windows 下载。
+Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#quick-start)）：从源码在 Windows 11 上启动时，首次引导、开机画、展馆与面板都能在透明底上正常运行且不抢占键盘焦点；真实记录尚未在 Windows 上实测，目前也还没有打包好的 Howlbox Windows 安装包。Ming 制作的原版 Windows 单文件面板（`AgentInbox.exe`，仅显示回复）位于上游仓库 [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox)。
 
 ## 没有尺寸高墙的暗房长廊
 
@@ -140,8 +138,7 @@ open /Applications/Howlbox.app --args --mock
 - [开机画、展馆，以及怎么留下一幅画](docs/gallery.zh-CN.md)
 - [订阅用量](docs/usage.zh-CN.md)
 - [隐私说明](PRIVACY.md) 与 [贡献约定](CONTRIBUTING.md)（英文）
-- [原版面板使用手册](docs/original-panel.zh-CN.md)（含限制与卸载）
-- [新面板说明](panel/README.md)（英文）：选项、文件与测试
+- [面板说明](panel/README.md)（英文）：选项、文件与测试
 - [`howl`](plugins/howl/README.md)（英文）：邀请 Agent 用字符创作的画室插件（`/howl`）
 
 ## 从 Ming 开始

@@ -2,18 +2,14 @@
 import json
 import os
 from pathlib import Path
-import runpy
 import sqlite3
 import tempfile
-import threading
-import time
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
 import feeds
 import grok
 from receipts import Receipts
-import system
 
 ACCOUNT, SAVED_AS = "some.one+x@example|1", "some%2Eone%2Bx%40example%7C1"
 SECOND, SECOND_SAVED_AS = "other@example|2", "other%40example%7C2"
@@ -51,16 +47,6 @@ class GrokPanel(unittest.TestCase):
         store = feeds.Store(":memory:")
         self.addCleanup(store.c.close)
         return store
-
-    def panel(self, files=lambda: [None]*len(feeds.NAMES), **saved):
-        from PySide6.QtWidgets import QApplication
-        self.app = QApplication.instance() or QApplication(["AgentInboxTest", "-platform", "offscreen"])
-        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
-        (self.root / "settings.json").write_text(json.dumps(saved))
-        with patch.dict(ns["Panel"].__init__.__globals__, DIR=self.root, PREF=self.root / "settings.json",
-                        HERMES_DB=self.root / "none", paths=files), \
-                patch("alerts.Player"), patch.object(ns["QSystemTrayIcon"], "show"):
-            return ns["Panel"](self.store(), ns["Monitor"]())
 
 
 class GrokTests(GrokPanel):
@@ -301,113 +287,6 @@ class GrokTests(GrokPanel):
         self.assertFalse(Receipts().sync(store, 6))
         path.unlink()
         self.assertFalse(Receipts().sync(store, 6))
-
-
-    def test_upgrading_shows_grok_once_and_only_when_it_is_in_use(self):
-        before = dict(visible=["GPT"], tones=["wood"]*6)
-        self.sign_in(None)
-        self.assertEqual(self.panel(**before).visible_ids, [0])
-        self.sign_in(ACCOUNT)
-        self.assertEqual(self.panel(**before).visible_ids, [0, 6])
-        self.assertEqual(self.panel(**{**before, "tones": ["wood"]*5}).visible_ids, [0, 6])
-        # Seven saved tones mean the choice was made with Grok in the list.
-        self.assertEqual(self.panel(visible=["GPT"], tones=["wood"]*7).visible_ids, [0])
-
-    def test_a_fresh_profile_starts_without_grok_installed(self):
-        def files():
-            # This system's own lookup, so that an app it doesn't know yet is noticed here.
-            found = system.app_files()
-            found[6:7] = [None] * len(found[6:7])
-            return found
-        panel = self.panel(files=files)
-        self.assertEqual(len(panel.icons), len(feeds.NAMES))
-        self.assertTrue(panel.icons[6].isNull())
-
-    def test_seven_apps_fit_both_layouts(self):
-        panel = self.panel(compact=True)
-        self.assertFalse(panel.grab().isNull())
-        tiles = [rect for rect, key, _ in panel.hits if isinstance(key, tuple) and key[0] == "agent"]
-        self.assertEqual(len(tiles), 7)
-        self.assertGreater(tiles[0].left(), 0)
-        self.assertEqual(tiles[0].left(), panel.width()-1-tiles[-1].right())
-        self.assertGreaterEqual(min(tile.width() for tile in tiles), 42)
-        self.screen(panel, 1080)
-        panel.layout_change(3, persist=False)
-        self.assertEqual(self.groups(panel), list(range(7)))
-
-    def screen(self, panel, height):
-        from PySide6.QtCore import QRect
-        panel.screen = lambda: Mock(availableGeometry=lambda: QRect(0, 0, 1366, height))
-
-    def groups(self, panel):
-        """The apps on show, each with its whole group inside the panel."""
-        self.assertFalse(panel.grab().isNull())
-        found = [(rect, key[1]) for rect, key, _ in panel.hits if isinstance(key, tuple) and key[0] == "agent"]
-        for rect, _ in found:
-            self.assertGreaterEqual(rect.top(), 0)
-            self.assertLess(rect.top() + panel.block, panel.height())
-        return [app for _, app in found]
-
-    def test_a_touchpad_event_without_vertical_movement_scrolls_nothing(self):
-        from PySide6.QtCore import QPoint, QPointF
-        panel = self.panel()
-        self.screen(panel, 720)
-        panel.layout_change(1, persist=False)
-        panel.items[0] = [feeds.Note(0, f"g:{i}", "", "Title", "Text", 100 - i) for i in range(3)]
-        for y in (66, 116):  # The title, then the replies.
-            panel.wheelEvent(Mock(position=lambda: QPointF(100, y), angleDelta=lambda: QPoint(0, 0),
-                                  pixelDelta=lambda: QPoint(5, 0)))
-        self.assertEqual((panel.first, panel.offsets[0]), (0, 0))
-
-    def wheel(self, panel, slot, down=True, header=True):
-        from PySide6.QtCore import QPoint, QPointF
-        top = slot*panel.block + (10 if header else 60)
-        panel.wheelEvent(Mock(position=lambda: QPointF(100, 56 + top),
-                              angleDelta=lambda: QPoint(0, -120 if down else 120)))
-
-    def test_every_group_can_be_reached_on_a_small_screen(self):
-        panel = self.panel()
-        self.screen(panel, 720)  # 1366 x 768 with a taskbar.
-        panel.layout_change(3, persist=False)
-        self.assertLessEqual(panel.height(), 720)
-        self.assertEqual(self.groups(panel), [0, 1, 2, 3, 4])
-        for _ in range(4):
-            self.wheel(panel, 0)
-        self.assertEqual(self.groups(panel), [2, 3, 4, 5, 6])
-        self.wheel(panel, 4, down=False)
-        self.assertEqual(self.groups(panel), [1, 2, 3, 4, 5])
-        # Hiding apps can't leave an empty place at the end.
-        panel.visible_ids = [0, 1, 6]
-        panel.layout_change(3, persist=False)
-        self.assertEqual(self.groups(panel), [0, 1, 6])
-
-    def test_the_wheel_reads_replies_first_and_then_moves_on(self):
-        panel = self.panel()
-        self.screen(panel, 720)
-        panel.layout_change(1, persist=False)
-        panel.items[0] = [feeds.Note(0, f"g:{i}", "", "Title", "Text", 100 - i) for i in range(2)]
-        self.wheel(panel, 0, header=False)
-        self.assertEqual((panel.offsets[0], self.groups(panel)[0]), (1, 0))
-        self.wheel(panel, 0, header=False)
-        self.assertEqual((panel.offsets[0], self.groups(panel)[0]), (1, 1))
-
-    def test_the_panel_polls_grok(self):
-        self.write(bot(at=time.time()))
-        ns = runpy.run_path(str(Path(__file__).resolve().parent.parent / "legacy" / "inbox.pyw"))
-        monitor = ns["Monitor"]()
-        monitor.sync_reads = False
-        monitor.stop = threading.Event()
-        monitor.scanned.connect(lambda app, changed, error: results.update({app: (changed, error)}))
-        results, missing = {}, Mock(side_effect=FileNotFoundError())
-        others = dict(gpt=missing, antigravity=missing, zcode=missing, hermes=missing,
-                      Claude=Mock(return_value=Mock(scan=missing)), Kimi=Mock(return_value=Mock(scan=missing)),
-                      Questions=Mock(return_value=Mock(poll=Mock(return_value=False))))
-        with patch.dict(monitor.run.__globals__, DATA=self.root / "inbox.sqlite", **others), \
-                patch.object(monitor.stop, "wait", side_effect=lambda seconds: monitor.stop.set()), \
-                patch("logging.warning"):
-            monitor.run()
-        self.assertEqual(results.pop(6), (True, ""))
-        self.assertEqual(results, {app: (False, "FileNotFoundError") for app in range(6)})
 
 
 if __name__ == "__main__":

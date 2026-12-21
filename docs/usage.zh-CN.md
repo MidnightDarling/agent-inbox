@@ -2,7 +2,7 @@
 
 [English](usage.md) · **[简体中文](usage.zh-CN.md)** · [Deutsch](usage.de.md) · [返回 README](../README.zh-CN.md)
 
-本项目还能读取订阅用量。这些数字显示在[新面板](../README.zh-CN.md#macos)的 **USAGE** 页中。原版面板不显示用量。
+Howlbox 还能读取订阅用量。这些数字显示在[面板](../README.zh-CN.md#macos)的 **USAGE** 页中。
 
 | 应用 | 统计周期 | 数字来源 | 是否联网 |
 | --- | --- | --- | --- |
@@ -14,13 +14,13 @@
 
 读取 Claude 和本地 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 与 `codex` 使用的登录信息，Agent Inbox 也接触不到。数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Kimi、ZCode、Hermes 和 Grok 暂不支持。
 
-如需读取 Claude Code 较新的数字，请从源代码运行本程序，并让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径。Windows 上的 Python 位于 `.venv\Scripts\python.exe`。如果你只装了新面板，请改用 `panel/.venv` 里的 Python。
+如需读取 Claude Code 较新的数字，请让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径（Windows 上的 Python 位于 `panel\.venv\Scripts\python.exe`）：
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "'/path/to/agent-inbox/.venv/bin/python' -B '/path/to/agent-inbox/src/howlbox/usage.py'"
+    "command": "'/path/to/howlbox/panel/.venv/bin/python' -B '/path/to/howlbox/src/howlbox/usage.py'"
   }
 }
 ```

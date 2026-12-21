@@ -1,4 +1,4 @@
-"""Original notification sounds. Playback and sign-in settings come from the system backend."""
+"""Original notification sounds. Playback comes from the system backend."""
 from array import array
 from functools import lru_cache
 from io import BytesIO
@@ -8,8 +8,7 @@ from threading import Thread
 import logging
 import wave
 
-# The preferences dialog reaches the three sign-in functions as alerts.<name>.
-from system import current_startup, play_wave, set_startup, startup_command
+from system import play_wave
 
 VERSION = "1.0.0"
 TONE_NAMES = {

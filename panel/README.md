@@ -1,6 +1,6 @@
 # Panel
 
-Agent Inbox's own front-end: the panel drawn with web technology and shown by the system's own web engine (WKWebView on macOS, WebView2 on Windows, through `pywebview`), with no bundled browser and no network use.
+Howlbox's front-end: the panel drawn with web technology and shown by the system's own web engine (WKWebView on macOS, WebView2 on Windows, through `pywebview`), with no bundled browser and no network use.
 
 It replaces an earlier experiment, no longer in the repository, which showed a snapshot exported from the design canvas. Here the page, the styles and the scripts are written by hand and every control works.
 
@@ -8,7 +8,7 @@ It shows the real records, through the project's own readers (`service.py`). An 
 
 ## Quick start
 
-The panel has its own environment, separate from the project's.
+The panel runs in its own virtual environment inside `panel/`:
 
 ```bash
 python3 -m venv .venv
@@ -167,8 +167,6 @@ Measured on an M4 MacBook Air on 2026-12-18, idle, summed over the program and t
 | Economy | 0.3 % | 172 MB |
 | Rich | 40 % | 329 MB |
 
-The existing Qt panel uses about 61 MB.
-
 ## Files
 
 - `index.html`: the page's skeleton only.
@@ -204,7 +202,7 @@ node --test
 python3 -B -m unittest discover -s tests
 ```
 
-The Python tests use made-up records in throwaway folders; they read nothing real. The macOS workflow runs them before it builds the disk image; the Windows workflow does not run them yet.
+The Python tests use made-up records in throwaway folders; they read nothing real. The macOS workflow runs them before it builds the disk image.
 
 ## The Dock picture
 

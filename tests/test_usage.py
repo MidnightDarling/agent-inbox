@@ -314,7 +314,7 @@ class TestTheCommandTheManualGives(unittest.TestCase):
 
     ROOT = Path(__file__).resolve().parent.parent
     MANUALS = ("docs/usage.md", "docs/usage.de.md", "docs/usage.zh-CN.md")
-    NAMED = re.compile(r"-B '/path/to/agent-inbox/([^']+)'")
+    NAMED = re.compile(r"-B '/path/to/howlbox/([^']+)'")
 
     def named(self, manual):
         return self.NAMED.findall((self.ROOT / manual).read_text("utf8"))

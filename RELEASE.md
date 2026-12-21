@@ -22,15 +22,15 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 ## What every release keeps working
 
-**Both systems.** Every release is built and tested on macOS and on Windows, and a change made for one must not break the other. One machine cannot show this: on macOS the Windows-only tests of the Qt panel are skipped, so each system needs its own run. Two tests in `tests/test_system.py` keep the platform backends in step (`test_every_backend_offers_the_same_names`, `test_windows_backend_has_no_top_level_windows_imports`); they do not replace a run on the other system.
+**Both systems.** A change made for one system must not break the other. Two tests in `tests/test_system.py` keep the platform backends in step (`test_every_backend_offers_the_same_names`, `test_windows_backend_has_no_top_level_windows_imports`); they do not replace a run on the other system.
 
 **What the user already has.** An upgrade keeps the history and the settings that are on the computer, also for someone coming from Ming's Agent Inbox. As the code stands:
 
-- Both panels, and Agent Inbox, keep their data in the same folder, with the history in `inbox.sqlite` and the Qt panel's settings in `settings.json`. The history has the same two tables it had in Agent Inbox v0.7.5.
-- The web panel opens that same history. It reads `settings.json` once, at its first start, never writes it, and keeps its own settings in `panel.json` beside it.
-- An upgrade never asks the user to connect their apps again. What was connected stays connected, also for someone coming from the Qt panel: the web panel takes over which apps were shown there when it reads `settings.json` at its first start.
+- Howlbox and Agent Inbox keep their data in the same folder, with the history in `inbox.sqlite`, Howlbox's settings in `panel.json`, and any earlier Agent Inbox settings in `settings.json`. The history has the same two tables it had in Agent Inbox v0.7.5.
+- Howlbox opens that same history. If `panel.json` does not exist yet, it reads `settings.json` once at its first start and never writes it.
+- An upgrade never asks the user to connect their apps again. What was connected stays connected, also for someone coming from Agent Inbox: Howlbox takes over which apps were shown there when it reads `settings.json` at its first start.
 - Only a major change in what is read from an app, or in how it is read, asks again, and then only for the app it concerns, never for all of them.
-- Permission to ask a vendor for usage is separate. It is never taken over or assumed: it stays off until the user switches it on for that app, and the Qt panel's settings hold no such permission.
+- Permission to ask a vendor for usage is separate. It is never taken over or assumed: it stays off until the user switches it on for that app, and `settings.json` holds no such permission.
 - Neither the history nor the settings carry a version mark, and there is no code that converts an older shape. A change to the shape of either therefore has to bring its own way of reading the old shape, with a test that loads it. If old data cannot be carried over, that is a MAJOR version and the changelog says so.
 - Renaming the program is part of this: a version that keeps its data under a new folder name still has to find what is in the old one.
 
@@ -45,10 +45,9 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 
 | Platform | Files | State |
 | --- | --- | --- |
-| Windows x64 | `AgentInbox.exe` and `AgentInbox.exe.sha256` | Built by the [Windows workflow](.github/workflows/windows.yml), which is started by hand and does not yet start from a tag |
 | macOS | `Howlbox-<version>-<kind of Mac>.dmg`, which holds `Howlbox.app`, and its `.sha256` | Built by the [macOS workflow](.github/workflows/macos.yml) on Apple silicon, when a version tag is pushed or when it is started by hand. It runs `build_macos.py`, which also checks them, and keeps both files for 14 days as the run's artifact `Howlbox-macos-arm64` |
 
-The file names are today's; the program has not been renamed yet. Neither build is signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
+The build is not signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
 ### The exception for v1.0.0
 
@@ -81,7 +80,7 @@ What a machine can check is left to a machine; the written list holds what needs
 - [CHANGELOG.md](CHANGELOG.md) has a section for this version with its date, an empty `Unreleased` stays on top, and the links at the bottom of the file point at the new tag.
 - The four suites in [CONTRIBUTING.md](CONTRIBUTING.md#tests) pass on macOS and on Windows, at the commit that is tagged.
 - The version and the download links in the three READMEs point at this release.
-- `THIRD_PARTY.md` and `licenses/` cover everything that is bundled.
+- `THIRD_PARTY.md` covers everything that is bundled.
 - Each installer is built from the tag and has its SHA-256 file beside it.
 
 ### Checked by a person
@@ -93,10 +92,8 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
 - **The download is intact.** Its checksum is the one in its checksum file. On macOS:
 
   ```bash
-  shasum -a 256 AgentInbox.exe
+  shasum -a 256 -c Howlbox-<version>-<kind of Mac>.dmg.sha256
   ```
-
-  The 64 characters it prints have to be the ones in `AgentInbox.exe.sha256`. Compare them this way, not with `shasum -c`: that fails on a checksum file whose line ends the Windows way. The checksum file of the macOS disk image ends the Unix way, so there `shasum -a 256 -c Howlbox-<version>-<kind of Mac>.dmg.sha256` works. The original panel's manual gives the Windows command under [Download verification](docs/original-panel.md#download-verification).
 - **An upgrade keeps what was there.** Started over the data of the previous version, and over the data of Ming's Agent Inbox, it shows the same history, the same read and unread replies and the same settings.
 - **Connected apps stay connected.** After the upgrade no app has to be connected again, and no vendor is asked for usage that was not switched on before.
 - **A first start is clean.** With no data folder, the web panel starts and reads none of the apps' records until an app is ticked.

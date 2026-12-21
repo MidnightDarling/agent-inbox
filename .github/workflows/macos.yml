@@ -34,12 +34,8 @@ jobs:
             echo "::error::The tag $TAG names version $named, but alerts.py says $version."
             exit 1
           fi
-      - name: Test the shared readers and the Qt panel
-        # In an environment of its own, outside the checkout, so the build below sees only what it asks for.
-        run: |
-          python -m venv "$RUNNER_TEMP/qt"
-          "$RUNNER_TEMP/qt/bin/python" -m pip install --only-binary=:all: -r requirements.txt
-          "$RUNNER_TEMP/qt/bin/python" -B -m unittest
+      - name: Test the shared readers and platform layer
+        run: python -B -m unittest
       - name: Test the web panel
         working-directory: panel
         run: |
