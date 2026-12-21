@@ -126,6 +126,7 @@ class Service(Kept):
         self.follow()
         prefs, settings = self.for_page(snapshot=True)
         connected = _on(_connected(prefs))
+        self._let_go(connected)
         with closing(self.store().c) as connection:
             rows = [connection.execute(HANDED, (app, NEWEST)).fetchall() for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
@@ -261,12 +262,19 @@ class Service(Kept):
         threading.Thread(target=jump, args=(note,), daemon=True).start()
         return True
 
-    def _being_read(self, key):
-        """The reply open on the page, if `key` is its key and its app is connected. One whose app is not is let go of."""
-        connected = _on(_connected(self.prefs()))
+    def _let_go(self, connected):
+        """Forget the reply open on the page if its app is not among the `connected`: connected again, it is not back.
+
+        Called wherever the settings are saved or followed, so that it does not wait for someone to ask for the reply.
+        """
         with self._reading:
             if self._open and self._open.app not in connected:
                 self._open = None
+
+    def _being_read(self, key):
+        """The reply open on the page, if `key` is its key and its app is connected."""
+        self._let_go(_on(_connected(self.prefs())))
+        with self._reading:
             return self._open if self._open and self._open.key == key else None
 
     def save(self, settings):
@@ -276,6 +284,7 @@ class Service(Kept):
         what the page shows; that is why the page is answered.
         """
         self.change(lambda prefs: merged(prefs, settings))
+        self._let_go(_on(_connected(self.prefs())))
         return self.for_page()[1]
 
     def _attempt(self, app, step, call):
@@ -325,6 +334,7 @@ class Service(Kept):
         prefs, sure = self.follow()
         sync = prefs.get("sync_reads", True) is not False
         connected = _on(_connected(prefs))
+        self._let_go(connected)
         self._reconnect(store, connected, now, sure)
         changed = False
         fresh = set()

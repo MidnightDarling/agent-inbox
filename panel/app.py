@@ -183,8 +183,9 @@ class Bridge:
             self._keep(size[2])
             return True
         given = panel_frame.on_gui(lambda: self._stand(size, hidden)) is True
-        if given:
-            self._size = size
+        # Not given whole, the window may have the new height with the old width, or be given the size yet: it is
+        # not known to have any size, and the next one asked for is passed on, whichever it is.
+        self._size = size if given else None
         return given
 
     def _belongs(self, right, panel, level, slack=0):

@@ -212,6 +212,21 @@ class BridgeTest(unittest.TestCase):
             self.assertIs(bridge.fit(124, app.WIDTH, 254), True)
             self.assertEqual(window.stands(), (1376 + 334 - app.WIDTH, app.WIDTH, 124), "let go: asked again, it widens")
 
+    def test_a_size_given_only_in_part_is_not_taken_for_the_size_the_window_had_before(self):
+        # Refusing a width the window still takes the height. Asked then for the size it had before, it must be given
+        # that size, not be taken to have it still.
+        down = [False]
+        bridge, window = app.Bridge(), Standing(1238, 472)
+        bridge._attach(window, 900)
+        with on("darwin", pressed=lambda: down[0]):
+            self.assertIs(bridge.fit(700, app.WIDTH, app.PANEL_WIDTH), True)
+            down[0] = True
+            self.assertIs(bridge.fit(90, 194, 114), False)
+            self.assertEqual(window.stands(), (1238, 472, 90))
+            down[0] = False
+            self.assertIs(bridge.fit(700, app.WIDTH, app.PANEL_WIDTH), True)
+            self.assertEqual(window.stands(), (1238, 472, 700))
+
     def test_a_press_that_comes_after_the_request_was_handed_on_and_before_it_is_carried_out_still_holds_the_window(self):
         # The button is looked at by the thread that draws the windows, in the step that moves the window: a look
         # taken when the request came in would have found the button up.
@@ -299,10 +314,15 @@ class BridgeTest(unittest.TestCase):
     def test_a_request_the_drawing_thread_never_got_to_counts_as_not_given(self):
         bridge, window = app.Bridge(), Standing(1238, 472)
         bridge._attach(window, 900)
+        with on("darwin"):
+            bridge.fit(700, app.WIDTH)
         with on("darwin"), patch.object(app.panel_frame, "on_gui", lambda act: None):
             self.assertIs(bridge.fit(124, 357), False)
-            self.assertEqual(window.sized, [])
+            self.assertEqual(len(window.sized), 1)
         with on("darwin"):
+            # That thread may get to it yet: what the window has by now is not known, and nothing is taken for given.
+            self.assertIs(bridge.fit(700, app.WIDTH), True)
+            self.assertEqual(len(window.sized), 2, "the size it had before is given anew")
             self.assertIs(bridge.fit(124, 357), True, "asked again, it is given")
 
 

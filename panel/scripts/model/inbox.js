@@ -135,10 +135,19 @@ export function receive(state, reply) {
   return { ...state, replies: [reply, ...state.replies.filter((known) => known.id !== reply.id)] };
 }
 
-/** The state with other settings. An app that is hidden in them cannot stay the chosen one. */
+/**
+ * The reply that can stay open where `hidden` says which apps are: the open one, or none (null) if its app is
+ * hidden. A reply that is not among the state's replies is left open: nothing says its app is gone.
+ */
+export function openUnder(state, hidden) {
+  const open = state.replies.find((reply) => reply.id === state.ui.openReply);
+  return open && hidden[open.app] ? null : state.ui.openReply;
+}
+
+/** The state with other settings. An app that is hidden in them cannot stay the chosen one, nor a reply of it the open one. */
 export function goBySettings(state, settings) {
   const chosen = settings.hidden[state.ui.app] ? ALL : state.ui.app;
-  return { ...state, settings, ui: { ...state.ui, app: chosen } };
+  return { ...state, settings, ui: { ...state.ui, app: chosen, openReply: openUnder(state, settings.hidden) } };
 }
 
 /** The state after an app was shown or hidden. */

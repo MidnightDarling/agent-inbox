@@ -303,12 +303,28 @@ class Reading(Folder):
         self.assertEqual(self.jumped(subject, "a:0"), (False, []))
         self.assertEqual(self.jumped(subject, "b:0"), (True, [("b:0", "target", 2)]))
 
-    def test_and_when_its_app_is_disconnected_even_if_that_is_connected_again(self):
+    def test_and_when_its_app_is_disconnected(self):
         subject = self.backlog()
         self.arrive(subject)
         subject.save({"hidden": {"claude": True}})
         self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_an_app_connected_again_does_not_bring_the_way_back(self):
+        # Nothing asks for the conversation while the app is disconnected: it is let go of as the settings change.
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.save({"hidden": {"claude": True}})
         subject.save({"hidden": {"claude": False}})
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_nor_does_one_that_another_panel_disconnected_and_connected_again_between_two_looks(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        other = self.service()
+        other.save({"hidden": {"claude": True}})
+        subject.snapshot()
+        other.save({"hidden": {"claude": False}})
+        subject.snapshot()
         self.assertEqual(self.jumped(subject, "a:0"), (False, []))
 
     def test_said_open_once_more_after_the_store_dropped_it_the_reply_keeps_its_way(self):
