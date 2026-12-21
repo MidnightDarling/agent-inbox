@@ -9,6 +9,12 @@ import uuid
 
 os.environ.setdefault("APPDATA", ".")
 import desktop_feeds as feeds
+from feeds import Note
+
+
+def said(found):
+    """The words of the replies a reader found, without what it says of its parts."""
+    return {n.body for n in found if isinstance(n, Note)}
 
 
 class TestDesktopFeeds(unittest.TestCase):
@@ -33,7 +39,7 @@ class TestDesktopFeeds(unittest.TestCase):
             (7,'local-abc','assistant','Removed',13,'stop',0,NULL);
         """)
         with patch.object(feeds,'HERMES_DB',path):
-            self.assertEqual({n.body for n in feeds.hermes(12)}, {'Next','Other'})
+            self.assertEqual(said(feeds.hermes(12)), {'Next','Other'})
             store = Store(':memory:')
             self.addCleanup(store.c.close)
             reader = receipts.Receipts()
@@ -74,7 +80,7 @@ class TestDesktopFeeds(unittest.TestCase):
         (self.root / "profiles/empty").mkdir()
         (self.root / "profiles/scout.zip").write_bytes(b"")
         with patch.object(feeds, "HERMES_DB", path):
-            notes = {n.body: n for n in feeds.hermes(0)}
+            notes = {n.body: n for n in feeds.hermes(0) if isinstance(n, Note)}
             self.assertEqual(set(notes), {"From the default", "From scout", "Same id elsewhere"})
             # The default profile's replies keep the key and target they always had, so nothing read turns unread.
             self.assertEqual((notes["From the default"].key, notes["From the default"].target), ("h:local-root:1", "local-root"))
@@ -119,7 +125,7 @@ class TestDesktopFeeds(unittest.TestCase):
         old.commit()
         with patch.object(feeds, "HERMES_DB", path), self.assertLogs(level="WARNING") as logs:
             found = list(feeds.hermes(0, {"old": -5}))
-            self.assertEqual({n.body for n in found if not isinstance(n, Missed)}, {"From the default", "From scout"})
+            self.assertEqual(said(found), {"From the default", "From scout"})
             # Each record that could not be read is missed from where it had to start.
             self.assertEqual({n for n in found if isinstance(n, Missed)}, {Missed("empty", 0), Missed("old", -5)})
             # Said once for each, not at every look.
@@ -181,7 +187,90 @@ class TestDesktopFeeds(unittest.TestCase):
             # Once only: looking again brings no second copy, and nothing is held back any more.
             look(400, store)
             self.assertEqual(len(store.items(5)), 2)
-            self.assertEqual(store.c.execute("select count(*) from parts").fetchone()[0], 0)
+            self.assertEqual(store.c.execute("select count(*) from parts where since is not null").fetchone()[0], 0)
+
+    def test_a_record_moved_away_for_a_while_loses_nothing_said_meanwhile(self):
+        from feeds import Store
+        for agent in ("default", "scout"):
+            with self.subTest(agent=agent):
+                root = self.root / agent
+                path = root / "state.db"
+                self.hermes_db(path, [])
+                scout = root / "profiles/scout/state.db"
+                self.hermes_db(scout, [])
+                record = path if agent == "default" else scout
+                store = Store(root / "inbox.sqlite")
+                self.addCleanup(store.c.close)
+
+                def look(at):
+                    with patch("feeds.time.time", return_value=at):
+                        store.collect(5, feeds.hermes, 100)
+
+                with patch.object(feeds, "HERMES_DB", path):
+                    look(150)
+                    self.replies(record, [("s1", 1, "Said at 171", 171)])
+                    record.rename(record.with_suffix(".away"))
+                    for at in (200, 260, 330):
+                        look(at)
+                    record.with_suffix(".away").rename(record)
+                    look(340)
+                    look(400)
+                self.assertEqual([n.body for n in store.items(5)], ["Said at 171"])
+
+    def test_an_agent_gone_for_a_week_is_forgotten(self):
+        from feeds import Gone, Missed
+        path = self.root / "state.db"
+        self.hermes_db(path, [])
+        day = 86400
+        with patch.object(feeds, "HERMES_DB", path):
+            self.assertIn(Missed("scout", 5 * day), list(feeds.hermes(7 * day, {"scout": 5 * day})))
+            self.assertIn(Gone("scout"), list(feeds.hermes(9 * day, {"scout": day})))
+
+    def test_an_agent_not_read_because_the_list_could_not_be_read_keeps_its_place(self):
+        from feeds import Store
+        path = self.root / "state.db"
+        self.hermes_db(path, [])
+        scout = self.root / "profiles/scout/state.db"
+        self.hermes_db(scout, [])
+        store = Store(self.root / "inbox.sqlite")
+        self.addCleanup(store.c.close)
+        real = feeds.hermes_replies
+        taken = sqlite3.OperationalError("unable to open database file")
+        taken.sqlite_errorcode = 14
+        state = {"scout": False, "list": False}
+
+        def replies(where, since, profile=None):
+            if profile and state["scout"]:
+                raise taken
+            return real(where, since, profile)
+
+        real_list = feeds.hermes_profiles
+
+        def listing(strict=False):
+            if strict and state["list"]:
+                raise PermissionError("no")
+            return real_list(strict)
+
+        def look(at):
+            with patch("feeds.time.time", return_value=at):
+                store.collect(5, feeds.hermes, 100)
+
+        with patch.object(feeds, "HERMES_DB", path), patch.object(feeds, "hermes_replies", replies), \
+                patch.object(feeds, "hermes_profiles", listing), self.assertLogs(level="WARNING"):
+            look(150)
+            self.replies(scout, [("s1", 1, "Said at 171", 171)])
+            state["scout"] = True
+            for at in (200, 260, 330):
+                look(at)
+            held = dict(store.c.execute("select part,since from parts where since is not null"))
+            state["list"] = True
+            look(340)
+            # Scout was not read in that look, so it keeps where it has to start again.
+            self.assertEqual(dict(store.c.execute("select part,since from parts where since is not null"))["scout"], held["scout"])
+            state["scout"] = state["list"] = False
+            look(400)
+        self.assertEqual([n.body for n in store.items(5)], ["Said at 171"])
+        self.assertEqual(store.c.execute("select count(*) from parts where since is not null").fetchone()[0], 0)
 
     def test_a_list_of_agents_that_cannot_be_read_is_not_taken_for_no_agents(self):
         from feeds import Missed
@@ -192,15 +281,15 @@ class TestDesktopFeeds(unittest.TestCase):
             with patch.object(Path, "iterdir", side_effect=PermissionError("no")):
                 found = list(feeds.hermes(0))
             self.assertEqual([n for n in found if isinstance(n, Missed)], [Missed("*", 0)])
-            self.assertEqual({n.body for n in found if not isinstance(n, Missed)}, {"From the default"})
+            self.assertEqual(said(found), {"From the default"})
             # Listed again, an agent starts where the list stopped; the default agent goes on from where it is.
-            self.assertEqual({n.body for n in feeds.hermes(50, {"*": 0})}, {"From scout"})
+            self.assertEqual(said(feeds.hermes(50, {"*": 0})), {"From scout"})
 
     def test_the_other_agents_are_read_without_the_default_record_but_not_with_no_record_at_all(self):
         path = self.root / "state.db"
         self.hermes_db(self.root / "profiles/scout/state.db", [("s1", "From scout")])
         with patch.object(feeds, "HERMES_DB", path):
-            self.assertEqual({n.body for n in feeds.hermes(0)}, {"From scout"})
+            self.assertEqual(said(feeds.hermes(0)), {"From scout"})
         with patch.object(feeds, "HERMES_DB", self.root / "elsewhere/state.db"), self.assertRaises(FileNotFoundError):
             list(feeds.hermes(0))
 
@@ -222,6 +311,8 @@ class TestDesktopFeeds(unittest.TestCase):
                 list(feeds.hermes(0))
 
     def setUp(self):
+        # Each test hears of every record that cannot be read, whatever an earlier test was told.
+        feeds._told.clear()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)

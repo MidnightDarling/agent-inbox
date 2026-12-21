@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-from feeds import db, clean, Missed, Note, UUID
+from feeds import db, clean, Gone, Missed, Note, Read, UUID
 import system
 
 Z_DB = Path.home() / ".zcode/cli/db/db.sqlite"
@@ -28,6 +28,8 @@ PASSING = (5, 6)
 # The parts Hermes is read in: the default agent's record, the folder that lists the other agents, and then
 # each other agent's record under its own name, which can never be one of these two.
 DEFAULT, LISTING = "", "*"
+# How long a record that was there and is no longer is waited for before it is taken to be gone for good.
+WAITED = 7 * 86400
 # The parts that could not be read, already written down, so each is said once and not at every look.
 _told = set()
 
@@ -113,29 +115,44 @@ def hermes_replies(path, since, profile=None):
 def hermes(since, held=None):
     """The replies of every agent in Hermes: the default one first, then each profile.
 
-    Each record is a part of its own (see `feeds.Missed`). A record that cannot be read now (taken away, damaged,
-    or from an older Hermes without the columns read here) is said to be missed: the store keeps where it has to
-    start again, `held` hands that back, and the other agents go on meanwhile. A record held by Hermes for a moment
-    fails the whole look instead, as it always did, so that it is simply looked at again. With no record of Hermes
-    at all there is nothing to read, and the look fails as before.
+    Each record is a part of its own (see `feeds.Missed`), and `held` holds the parts read before: None for one read
+    at its last look, or where it has to start again. A record that cannot be read now (taken away, moved, damaged,
+    or from an older Hermes without the columns read here) is missed from where it had to start, and the other agents
+    go on meanwhile; a record that was there and is not waits a week before it is forgotten. When the list of agents
+    cannot be read, the agents are not looked at, and so keep what they had. A record held by Hermes for a moment
+    fails the whole look instead, as it always did. With no record of Hermes at all, the look fails as before.
     """
     held = held or {}
 
     def start(*parts):
-        return min([since, *(held[part] for part in parts if part in held)])
+        return min([since, *(held[part] for part in parts if held.get(part) is not None)])
+
+    def away(part, begin):
+        # A record that was read before and is not there: missed, unless it has been away for a week.
+        return Gone(part) if begin < since - WAITED else Missed(part, begin)
 
     there = HERMES_DB.exists()
     if not there and not (HERMES_DB.parent / "profiles").exists():
         raise FileNotFoundError(HERMES_DB)
-    parts = [(DEFAULT, HERMES_DB, None, start(DEFAULT))] if there else []
+    parts = []
+    if there:
+        parts.append((DEFAULT, HERMES_DB, None, start(DEFAULT)))
+    elif DEFAULT in held:
+        yield away(DEFAULT, start(DEFAULT))
     try:
         profiles = hermes_profiles(strict=True)
     except OSError as error:
         hermes_broken(LISTING, error)
         yield Missed(LISTING, start(LISTING))
-        profiles = {}
-    # An agent listed again after the list could not be read starts where the list stopped.
-    parts += [(name, folder / "state.db", name, start(name, LISTING)) for name, folder in profiles.items()]
+        profiles = None
+    if profiles is not None:
+        if LISTING in held:
+            yield Gone(LISTING)
+        # An agent listed again after the list could not be read starts where the list stopped.
+        parts += [(name, folder / "state.db", name, start(name, LISTING)) for name, folder in profiles.items()]
+        for name in held:
+            if name not in (DEFAULT, LISTING) and name not in profiles:
+                yield away(name, start(name, LISTING))
     for part, path, profile, begin in parts:
         try:
             # Read whole before handing on: a record that fails halfway gives nothing rather than half.
@@ -147,6 +164,7 @@ def hermes(since, held=None):
             yield Missed(part, begin)
             continue
         yield from found
+        yield Read(part)
 
 
 # The store hands this reader where each part it missed has to start again.
