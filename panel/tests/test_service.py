@@ -640,8 +640,12 @@ class AskedTest(unittest.TestCase):
 
 class Usage(unittest.TestCase):
     def test_a_window_with_a_length_of_its_own_keeps_it(self):
-        windows = [service.usage.Window("window", 5.0, 1000.0, None, 2592000)]
-        self.assertEqual(service.usage_entry(windows)["windows"], [{"kind": "window", "used": 5.0, "span": 2592000, "resetsAt": None, "group": None}])
+        windows = [service.usage.Window("window", 5.0, 1000.0, None, 2592000),
+                   service.usage.Window("spend_limit", 105.0, 1000.0, 5000.0, None)]
+        self.assertEqual(service.usage_entry(windows)["windows"], [
+            {"kind": "window", "used": 5.0, "span": 2592000, "resetsAt": None, "group": None},
+            {"kind": "spend_limit", "used": 105.0, "span": None, "resetsAt": 5000.0, "group": None},
+        ])
 
     def test_claudes_windows_take_the_shape_the_page_draws(self):
         windows = [service.usage.Window("five_hour", 62.0, 1000.0, 5000.0), service.usage.Window("seven_day", 38.0, 900.0)]

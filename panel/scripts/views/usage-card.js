@@ -26,7 +26,7 @@ function drawPills(holder, others) {
     const [name, bar, figureText] = holder.children[at].children;
     say(name, window.label);
     mark(bar, 'aria-label', window.aria);
-    bar.firstElementChild.style.width = `${window.percent}%`;
+    bar.firstElementChild.style.width = `${window.fill ?? window.percent}%`;
     say(figureText, `${window.percent}%`);
   });
 }
@@ -123,8 +123,9 @@ export function quotaCard(appId, env) {
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
     liveAsk.hidden = !card.canAsk;
-    say(liveWords, text.askLive);
-    mark(liveSwitch, 'aria-label', `${text.askLive} (${card.app.name})`);
+    const tool = text.tools?.[card.app.id];
+    say(liveWords, text.askOnline(tool));
+    mark(liveSwitch, 'aria-label', text.askOnlineOf(card.app.name, tool));
     drawer.inert = !card.open;
   };
   return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, drawer)], update };
@@ -153,8 +154,9 @@ export function askCard(appId, env) {
   const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const node = el('div', { class: 'uask' }, el('span', { class: 'gslot' }, face.node), words, flip);
   const update = (card, text) => {
-    say(words, text.showUsage);
-    mark(flip, 'aria-label', text.showUsageOf(card.app.name));
+    const tool = text.tools?.[card.app.id];
+    say(words, text.askOnline(tool));
+    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, tool));
   };
   return { nodes: [node], update };
 }

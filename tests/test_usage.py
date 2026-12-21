@@ -100,13 +100,33 @@ class TestClaudeStatus(unittest.TestCase):
     def test_recorded_limits_are_read_back_with_their_reset_times(self):
         text = self.payload(five_hour={"used_percentage": 62.4, "resets_at": NOW + HOUR},
                             seven_day={"used_percentage": 38, "resets_at": NOW + 3 * DAY},
-                            spend_limit={"used_percentage": 15.5, "resets_at": NOW + 20 * DAY})
+                            spend_limit={"used_percentage": 15.5, "resets_at": NOW + 20 * DAY, "period": "monthly"})
         self.assertTrue(usage.record_status(text, self.path, NOW))
         self.assertEqual(usage.claude_status(self.path), (
             usage.Window("five_hour", 62.4, NOW, NOW + HOUR),
             usage.Window("seven_day", 38.0, NOW, NOW + 3 * DAY),
-            usage.Window("month", 15.5, NOW, NOW + 20 * DAY),
+            usage.Window("spend_month", 15.5, NOW, NOW + 20 * DAY, 31 * DAY),
         ))
+
+    def test_spend_limits_keep_their_period_accept_overage_above_100_and_never_guess_a_span_when_period_is_absent(self):
+        # Consecutive daily spend updates: 92% then 105% overage must overwrite 92%, not leave it behind.
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 92, "resets_at": NOW + HOUR, "period": "daily"}), self.path, NOW))
+        self.assertEqual(usage.claude(NOW, history=self.folder / "none.json", status=self.path),
+                         (usage.Window("spend_day", 92.0, NOW, NOW + HOUR, DAY),))
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 105, "resets_at": NOW + HOUR, "period": "daily"}), self.path, NOW + 10))
+        self.assertEqual(usage.claude(NOW + 10, history=self.folder / "none.json", status=self.path),
+                         (usage.Window("spend_day", 105.0, NOW + 10, NOW + HOUR, DAY),))
+        # Weekly period gets a weekly span; omitted period keeps span=None instead of guessing 31 days.
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 40, "resets_at": NOW + 2 * DAY, "period": "weekly"}), self.path, NOW + 20))
+        self.assertEqual(usage.claude_status(self.path),
+                         (usage.Window("spend_week", 40.0, NOW + 20, NOW + 2 * DAY, 7 * DAY),))
+        self.assertTrue(usage.record_status(
+            self.payload(spend_limit={"used_percentage": 112.4, "resets_at": NOW + HOUR}), self.path, NOW + 30))
+        self.assertEqual(usage.claude(NOW + 30, history=self.folder / "none.json", status=self.path),
+                         (usage.Window("spend_limit", 112.4, NOW + 30, NOW + HOUR, None),))
 
     def test_only_the_limit_figures_are_kept_on_disk(self):
         usage.record_status(self.payload(five_hour={"used_percentage": 1, "resets_at": NOW + HOUR}), self.path, NOW)

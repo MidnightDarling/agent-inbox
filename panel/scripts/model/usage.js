@@ -24,6 +24,8 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 /** A usage figure from outside, as a whole percentage between 0 and 100. */
 export const percent = (used) => (Number.isFinite(used) ? clamp(Math.round(used), 0, 100) : 0);
+const SPEND_KINDS = new Set(['spend_day', 'spend_week', 'spend_month', 'spend_limit']);
+const shownPercent = (window) => (SPEND_KINDS.has(window.kind) && Number.isFinite(window.used) ? Math.max(0, Math.round(window.used)) : percent(window.used));
 
 /** How much of a window's time has run, from 0 to 1, or null when its reset time is not known. */
 export function elapsedShare(window, now) {
@@ -91,8 +93,10 @@ function updated(entry, now, words) {
   return age < 60 ? words.updatedNow : words.updatedAgo(span(age / 3600, words));
 }
 
-/** The one warning a card may carry: a window that is used up, else the one that will run out before it resets. */
+/** The one warning a card may carry: a window that exceeded its cap, is used up, or will run out before it resets. */
 function warning(windows, words) {
+  const over = windows.find((window) => window.used > 100);
+  if (over) return words.exceeded(over.label);
   const spent = windows.find((window) => window.used >= 100);
   if (spent) return words.usedUp(spent.label);
   const soonest = pace(windows);
@@ -115,14 +119,15 @@ function nameOf(window, words) {
  */
 function note(entry, first, now, words) {
   const old = Number.isFinite(entry.updatedAt) && now - entry.updatedAt > FRESH;
-  return first.share === null || old ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
+  return !Number.isFinite(first.resetsAt) || old ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
 }
 
 /** Everything a quota card shows, ready to draw. */
 export function quota(entry, now, words, language) {
   const windows = entry.windows.map((window) => ({
     ...window,
-    used: percent(window.used),
+    used: shownPercent(window),
+    fill: percent(window.used),
     label: nameOf(window, words),
     share: elapsedShare(window, now),
   }));
@@ -132,14 +137,14 @@ export function quota(entry, now, words, language) {
     label: first.label,
     chip: warning(windows, words),
     reset: note(entry, first, now, words),
-    ruler: ruler(first.used, first.share),
+    ruler: ruler(first.fill, first.share),
     barLabel: words.used(first.label, first.used),
-    others: others.map((window) => ({ label: window.label, percent: window.used, aria: words.used(window.label, window.used) })),
+    others: others.map((window) => ({ label: window.label, percent: window.used, fill: window.fill, aria: words.used(window.label, window.used) })),
     pills: others.length * 19 + 2,
     days: entry.week ? days(entry.week, words) : null,
     resets: windows.map((window) => ({
       label: window.label,
-      clock: window.share === null ? '—' : clock(window.resetsAt, now, language),
+      clock: Number.isFinite(window.resetsAt) ? clock(window.resetsAt, now, language) : '—',
       degrees: window.share === null ? 0 : Math.round(360 * window.share),
     })),
     onRequest: entry.onRequest === true,

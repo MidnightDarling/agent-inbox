@@ -6,7 +6,7 @@ The project can also read how much of your subscription you have used. The figur
 
 | App | Periods | Where the figures come from | Goes online |
 | --- | --- | --- | --- |
-| Claude | 5 hours, week, month | The usage history that Claude desktop saves. It can be a day or more behind and has no reset times. Command-line Claude Code can pass on newer figures with reset times (including gateway spend limits) through its status line. | No |
+| Claude | 5 hours, week, spend limit | The usage history that Claude desktop saves. It can be a day or more behind and has no reset times. Command-line Claude Code can pass on newer figures with reset times (including gateway spend limits) through its status line. | No |
 | GPT | 5 hours, week | The limits that Codex writes to its local session logs, as of its latest local reply; plus optional live queries via `codex app-server` (`account/rateLimits/read`) if `codex` is installed. | Only if you switch on live usage: on start, after a new reply or manual refresh, and otherwise at most every five minutes |
 | Antigravity | 5 hours, week | Google’s own `agy usage --json`, if the tool is installed. | Yes, only after you allow it: on start, after a new reply or manual refresh, and otherwise at most every five minutes |
 

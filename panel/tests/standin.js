@@ -27,6 +27,17 @@ class Node {
 
   removeAttribute(name) { this.attributes.delete(name); }
 
+  get parentElement() { return this.parent; }
+
+  get firstElementChild() { return this.children[0] ?? null; }
+
+  get lastElementChild() { return this.children.at(-1) ?? null; }
+
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
+    this.parent = null;
+  }
+
   append(...nodes) {
     for (const node of nodes) {
       if (node.parent) node.parent.children = node.parent.children.filter((child) => child !== node);
@@ -78,6 +89,8 @@ export function page() {
     if (tag === 'template') Object.defineProperty(node, 'innerHTML', { set() { node.content = { firstElementChild: new Node('svg', made) }; } });
     return node;
   };
+  made.createElementNS = (_, tag) => made.createElement(tag);
+  made.createTextNode = (data = '') => Object.assign(new Node('#text', made), { data: String(data) });
   made.body = new Node('body', made);
   return made;
 }

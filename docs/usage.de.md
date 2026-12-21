@@ -6,7 +6,7 @@ Das Projekt kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Wer
 
 | App | Zeiträume | Herkunft der Werte | Geht online |
 | --- | --- | --- | --- |
-| Claude | 5 Stunden, Woche, Monat | Der Nutzungsverlauf, den die Claude-Desktop-App speichert. Er kann einen Tag oder länger zurückliegen und enthält keine Rücksetzzeiten. Claude Code im Terminal kann über seine Statuszeile neuere Werte mit Rücksetzzeiten (einschließlich Gateway-Ausgabenlimits) liefern. | Nein |
+| Claude | 5 Stunden, Woche, Ausgabenlimit | Der Nutzungsverlauf, den die Claude-Desktop-App speichert. Er kann einen Tag oder länger zurückliegen und enthält keine Rücksetzzeiten. Claude Code im Terminal kann über seine Statuszeile neuere Werte mit Rücksetzzeiten (einschließlich Gateway-Ausgabenlimits) liefern. | Nein |
 | GPT | 5 Stunden, Woche | Die Limits, die Codex in seine lokalen Sitzungsprotokolle schreibt (Stand der letzten lokalen Antwort), sowie optional Live-Abfragen über `codex app-server` (`account/rateLimits/read`), sofern `codex` installiert ist. | Nur nach Freigabe der Live-Abfrage: beim Start, nach einer neuen Antwort oder beim Aktualisieren, sonst höchstens alle fünf Minuten |
 | Antigravity | 5 Stunden, Woche | Googles eigener Befehl `agy usage --json`, sofern das Werkzeug installiert ist. | Ja, nur mit deiner Erlaubnis: beim Start, nach einer neuen Antwort oder beim Aktualisieren, sonst höchstens alle fünf Minuten |
 
