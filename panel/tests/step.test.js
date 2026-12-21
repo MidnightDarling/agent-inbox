@@ -22,9 +22,10 @@ const at = (revision, fields = {}) => ({ ...raw, settings: { ...raw.settings, ..
  */
 function panel(t, first, whole, file = raw.settings) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const world = { saved: [], read: [], file, refuse: false, meanwhile: () => {} };
+  const world = { saved: [], read: [], reading: [], file, refuse: false, meanwhile: () => {} };
   const host = {
     read: (id) => world.read.push(id),
+    reading: (id) => world.reading.push(id),
     save: async (made) => {
       world.saved.push(made);
       if (!world.refuse) world.file = { ...applied(world.file, made), revision: world.file.revision + 1 };
@@ -193,24 +194,40 @@ test('an older reply that was opened stays on the page while it is open, though 
   assert.equal(ui.openReply, 'c:old');
 });
 
-test('shut, it leaves the page with the next snapshot, as any reply does that is no longer handed', (t) => {
+test('shut, it leaves the page: the window keeps the way to its conversation no longer', (t) => {
   const world = panel(t, older('c:new', 'c:old'), true);
   world.store.set((state) => toggleReply(state, 'c:old'));
   world.receive(older('c:new'));
   world.store.set((state) => toggleReply(state, 'c:old'));
-  assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new', 'c:old'], 'its row shuts as every row does');
-  world.receive(older('c:new'));
   assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new']);
-  assert.deepEqual(world.read, ['c:old'], 'and nothing more was told to the window');
+  assert.deepEqual(world.read, ['c:old'], 'and nothing more is told to the window as read');
 });
 
-test('so it does once another reply was opened in its place', (t) => {
+test('so it does when another reply is opened in its place', (t) => {
   const world = panel(t, older('c:new', 'c:old'), true);
   world.store.set((state) => toggleReply(state, 'c:old'));
   world.receive(older('c:new'));
   world.store.set((state) => toggleReply(state, 'c:new'));
-  world.receive(older('c:new'));
   assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new']);
+});
+
+test('a reply the window still hands is not let go of when it is shut', (t) => {
+  const world = panel(t, older('c:new', 'c:old'), true);
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  world.receive(older('c:new'));
+  world.receive(older('c:new', 'c:old'));
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  assert.deepEqual(world.store.get().replies.map((reply) => reply.id), ['c:new', 'c:old']);
+});
+
+test('the window is told which reply is open, and when none is: it keeps the way to that one', (t) => {
+  const world = panel(t, older('c:new', 'c:old'), true);
+  world.store.set((state) => toggleReply(state, 'c:old'));
+  world.receive(older('c:new'));
+  world.store.set((state) => toggleReply(state, 'c:new'));
+  world.store.set((state) => toggleReply(state, 'c:new'));
+  world.set({ volume: 30 });
+  assert.deepEqual(world.reading, ['c:old', 'c:new', null]);
 });
 
 test('an open reply whose app was disconnected meanwhile goes with its app', (t) => {
@@ -239,8 +256,24 @@ test('with 51 and with 105 replies: an old unread one is opened, a new one arriv
     assert.deepEqual(replies.filter((reply) => reply.unread).map((reply) => reply.id), ['c:fresh'], `${count}: only the new one is unread`);
     assert.equal(replies.length, 51, `${count}: the newest fifty and the open one`);
     world.store.set((state) => toggleReply(state, oldest));
-    world.receive(handed(later));
     assert.equal(world.store.get().replies.some((reply) => reply.id === oldest), false, `${count}: shut, it has left`);
+    assert.deepEqual(world.reading, [oldest, null], `${count}: the window was told both`);
     t.mock.timers.reset();
   }
+});
+
+test('one press reads a whole backlog: the open reply is named to the window apart from the 49 read with it', (t) => {
+  // Conversation A has 50 old unread replies, B has newer read ones. The window hands the newest fifty and what is unread.
+  const a = Array.from({ length: 50 }, (_, at) => ({ id: `a:${at}`, app: 'claude', thread: 'A', at: 1000 - at, unread: true, body: `A ${at}` }));
+  const b = Array.from({ length: 50 }, (_, at) => ({ id: `b:${at}`, app: 'claude', thread: 'B', at: 5000 - at, unread: false, body: `B ${at}` }));
+  const world = panel(t, { ...raw, replies: [...b, ...a] }, true);
+  world.store.set((state) => toggleReply(state, 'a:0'));
+  assert.deepEqual(world.reading, ['a:0']);
+  assert.equal(world.read.length, 50, 'all of A is read with it');
+  const fresh = { id: 'c:fresh', app: 'claude', thread: 'other', at: 9000, unread: true, body: 'new' };
+  world.receive({ ...raw, replies: [fresh, ...b.slice(0, 49)] });
+  const { replies, ui } = world.store.get();
+  assert.deepEqual([ui.openReply, replies.find((reply) => reply.id === 'a:0')?.body], ['a:0', 'A 0'], 'still open, still there');
+  assert.equal(replies.some((reply) => reply.id === 'a:1'), false, 'the others read with it have left');
+  assert.deepEqual(world.reading, ['a:0'], 'and the window was not told anything else is open');
 });

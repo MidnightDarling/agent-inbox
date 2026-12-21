@@ -31,6 +31,8 @@ export const host = {
   snapshot: () => ask('snapshot'),
   /** Mark one reply read in the panel's history. */
   read: (id) => ask('read', id),
+  /** Say which reply is open on the page, or null: the window keeps the way to its conversation while it is. */
+  reading: (id) => ask('reading', id),
   /** Open a reply's conversation in its own app. */
   open: (id) => ask('open', id),
   /** Keep what was changed in the settings; answers all of them as they are kept now. */

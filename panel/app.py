@@ -268,6 +268,10 @@ class Bridge:
         """Mark one reply read."""
         return self._service.read(key) if self._service else None
 
+    def reading(self, key):
+        """Say which reply is open on the page, or None: the way to its conversation is kept for as long as it is."""
+        return self._service.reading(key) if self._service else None
+
     def open(self, key):
         """Open a reply's conversation in its own app."""
         return self._service.open(key) if self._service else None

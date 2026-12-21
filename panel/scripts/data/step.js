@@ -28,6 +28,8 @@ export function inStep(store, host, whole) {
   });
   if (whole) keeper.given(store.get().settings);
   store.subscribe((state, before) => {
+    // Told before the replies read with it: the window's history may drop a read reply, and the open one must still lead to its conversation.
+    if (state.ui.openReply !== before.ui.openReply) host.reading(state.ui.openReply);
     if (state.replies !== before.replies) {
       const unread = new Set(before.replies.filter((reply) => reply.unread).map((reply) => reply.id));
       for (const reply of state.replies) {

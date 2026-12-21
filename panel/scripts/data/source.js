@@ -44,14 +44,15 @@ export function pendingReads() {
  * The replies of `next`, a state made from a snapshot, with the reply that is open on the page
  * still among them. Beyond its newest replies the window hands over only what is unread, and
  * opening a reply reads it: the next snapshot would take it away under the reader's eyes. It is
- * kept as `before` has it for as long as it is open and its app is connected: `hidden` says
- * which apps the snapshot left out. Shut, it leaves with the next snapshot, as any reply does
- * that the window hands no longer.
+ * kept as `before` has it, marked `kept`, for as long as it is open and its app is connected:
+ * `hidden` says which apps the snapshot left out. Shut, it leaves the page at once
+ * (model/inbox.js): the window keeps the way to its conversation only while it is open. A
+ * snapshot that hands it again brings it unmarked.
  */
 export function withOpen(next, before, hidden) {
   const id = next.ui.openReply;
   if (id === null || next.replies.some((reply) => reply.id === id)) return next.replies;
   const open = before.replies.find((reply) => reply.id === id);
   const shown = open && next.apps.some((app) => app.id === open.app) && !hidden[open.app];
-  return shown ? [...next.replies, open].sort((a, b) => b.at - a.at) : next.replies;
+  return shown ? [...next.replies, { ...open, kept: true }].sort((a, b) => b.at - a.at) : next.replies;
 }

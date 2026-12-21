@@ -218,29 +218,51 @@ class Reading(Folder):
     """An older reply is opened and read, and a new one arrives while it is still open on the page."""
 
     def opened(self, count):
-        """A service with `count` replies of one conversation of which only the oldest is unread, and that one read through the page."""
+        """A service with `count` replies of one conversation of which only the oldest is unread, and that one opened on the page."""
         now = time.time()
         for at in range(count):
             self.note(2, f"c:{at}", now - 10 * at - 200, unread=at == count - 1, title="one conversation")
         subject = self.service(visible=["Claude Code"])
         oldest = f"c:{count - 1}"
         self.assertIn(oldest, [reply["id"] for reply in subject.snapshot()["replies"]])
+        # As the page does it: it says which reply is open, and that it was read.
+        subject.reading(oldest)
         subject.read(oldest)
         return subject, oldest
 
-    def arrive(self, subject):
+    def backlog(self):
+        """Two conversations of one app: A with 50 old unread replies, B with 110 newer read ones. A's newest is opened.
+
+        Opening it reads all 50, and the 49 others are told to the service after the open one.
+        """
+        now = time.time()
+        for at in range(110):
+            self.note(2, f"b:{at}", now - 200 - at, unread=False, title="B")
+        for at in range(50):
+            store = service.feeds.Store(self.folder / "inbox.sqlite")
+            with store.c:
+                store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (2, f"a:{at}", "talk A", "A", "body", now - 1000 - at, 1))
+            store.c.close()
+        subject = self.service(visible=["Claude Code"])
+        self.assertEqual(len([reply for reply in subject.snapshot()["replies"] if reply["unread"]]), 50)
+        subject.reading("a:0")
+        for at in range(50):
+            subject.read(f"a:{at}")
+        return subject
+
+    def arrive(self, subject, key="c:fresh"):
         """A new reply in another conversation of the same app, taken in as every look takes one in."""
-        fresh = Note(2, "c:fresh", "another conversation", "title", "body", time.time(), 1)
+        fresh = Note(2, key, "another conversation", "title", "body", time.time(), 1)
         self.assertIs(self.store(subject).collect(2, lambda since: [fresh], subject.started), True)
 
     def jumped(self, subject, key):
-        """Ask for a reply's conversation as the page does. Answers what the service said, and the reply it went to."""
+        """Ask for a reply's conversation as the page does. Answers what the service said, and the replies it went to."""
         went, done = [], service.threading.Event()
         with unittest.mock.patch.object(service, "jump", lambda note: (went.append(note), done.set())):
             answer = subject.open(key)
             if answer:
                 self.assertTrue(done.wait(5))
-        return answer, went
+        return answer, [(note.key, note.target, note.app) for note in went]
 
     def kept(self, subject, key):
         with service.closing(subject.store().c) as connection:
@@ -256,30 +278,55 @@ class Reading(Folder):
                 handed = [reply["id"] for reply in subject.snapshot()["replies"]]
                 self.assertEqual((oldest in handed, "c:fresh" in handed), (False, True))
                 self.assertIs(self.kept(subject, oldest), still_kept)
-                answer, went = self.jumped(subject, oldest)
-                self.assertIs(answer, True)
-                self.assertEqual([(note.key, note.target, note.app) for note in went], [(oldest, "target", 2)])
+                self.assertEqual(self.jumped(subject, oldest), (True, [(oldest, "target", 2)]))
                 self.assertEqual([reply["id"] for reply in subject.snapshot()["replies"] if reply["unread"]], ["c:fresh"], "and nothing is unread again")
 
-    def test_a_reply_the_store_has_dropped_is_not_opened_once_its_app_is_disconnected(self):
-        subject, oldest = self.opened(105)
+    def test_the_many_replies_read_with_it_do_not_cost_the_open_one_its_way(self):
+        # One press on a reply reads what its conversation said before it: here 49 more, told after the open one.
+        subject = self.backlog()
+        self.arrive(subject)
+        self.assertIs(self.kept(subject, "a:0"), False, "the store has dropped it")
+        self.assertEqual(self.jumped(subject, "a:0"), (True, [("a:0", "talk A", 2)]))
+        self.assertEqual(self.jumped(subject, "a:0"), (True, [("a:0", "talk A", 2)]), "and again, for as long as it is open")
+        self.assertEqual(self.jumped(subject, "a:1"), (False, []), "only the open one: the others read with it are gone")
+
+    def test_shut_it_is_let_go_of(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.reading(None)
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+
+    def test_so_it_is_when_another_reply_is_opened_in_its_place(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.reading("b:0")
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+        self.assertEqual(self.jumped(subject, "b:0"), (True, [("b:0", "target", 2)]))
+
+    def test_and_when_its_app_is_disconnected_even_if_that_is_connected_again(self):
+        subject = self.backlog()
         self.arrive(subject)
         subject.save({"hidden": {"claude": True}})
-        self.assertEqual(self.jumped(subject, oldest), (False, []))
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
+        subject.save({"hidden": {"claude": False}})
+        self.assertEqual(self.jumped(subject, "a:0"), (False, []))
 
-    def test_only_the_replies_read_last_are_remembered_for_that(self):
+    def test_said_open_once_more_after_the_store_dropped_it_the_reply_keeps_its_way(self):
+        subject = self.backlog()
+        self.arrive(subject)
+        subject.reading("a:0")
+        self.assertEqual(self.jumped(subject, "a:0"), (True, [("a:0", "talk A", 2)]))
+
+    def test_a_reply_that_is_neither_open_nor_in_the_store_is_not_opened(self):
         subject = self.service(visible=["Claude Code"])
-        now = time.time()
-        for at in range(service.REMEMBERED + 1):
-            self.note(2, f"c:{at}", now - at)
-            subject.read(f"c:{at}")
-        with service.closing(subject.store().c) as connection, connection:
-            connection.execute("delete from notes")
-        self.assertEqual(self.jumped(subject, "c:0"), (False, []))
-        self.assertIs(self.jumped(subject, "c:1")[0], True)
+        self.assertEqual(self.jumped(subject, "c:unknown"), (False, []))
+        subject.reading("c:unknown")
+        self.assertEqual(self.jumped(subject, "c:unknown"), (False, []))
 
-    def test_a_reply_that_was_never_read_through_the_page_and_is_not_in_the_store_is_not_opened(self):
-        self.assertEqual(self.jumped(self.service(visible=["Claude Code"]), "c:unknown"), (False, []))
+    def test_a_key_that_is_not_text_is_refused_there_too(self):
+        for key in (7, "", "x" * 600, ["c:one"]):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.service().reading(key)
 
 
 class Ringing(Folder):
