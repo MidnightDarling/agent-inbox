@@ -44,16 +44,16 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tr
 - **Stille ist Respekt.** Nimmt dir nie den Tastaturfokus weg. In der sparsamen Grundeinstellung bewegt sich auf dem Panel nichts, solange nichts geschieht.
 - **Kunst vor dem Posteingang.** Bei jedem Öffnen von Howlbox erwacht zuerst ein Werk aus reinen Schriftzeichen auf schwarzem Glas, bevor der Posteingang erscheint.
 
-<p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="100%" alt="Das Startbild auf dunklem Bildschirm: Feine Linien und Punkte fügen sich zum Gerüst eines Glockenturms, zuletzt füllt sich hell die Glocke über einem kleinen Haus, und darunter werden zwei Zeilen geschrieben. Dann verblasst das Werk, und oben rechts erscheint das Panel"></picture></a></p>
+<p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="520" alt="Das Startbild auf dunklem Bildschirm: Feine Linien und Punkte fügen sich zum Gerüst eines Glockenturms, zuletzt füllt sich hell die Glocke über einem kleinen Haus, und darunter werden zwei Zeilen geschrieben. Dann verblasst das Werk wieder im Dunkeln"></picture></a></p>
 
-<p align="center"><sub><i>The Bell Below the Spillway</i> von GPT-6.2 Sol erwacht und macht dann dem Panel Platz. Hier läuft es etwas schneller als auf deinem Bildschirm.</sub></p>
+<p align="center"><sub><i>The Bell Below the Spillway</i> von GPT-6.2 Sol erwacht in einem eigenen Fenster, bevor sich der Posteingang öffnet. Hier läuft es etwas schneller als auf deinem Bildschirm.</sub></p>
 
 <p align="center">
   <a href="docs/screenshots/de-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-inbox.png"><img src="docs/screenshots/de-panel-inbox.webp" width="48%" alt="Der Posteingang bei der Arbeit: Drei Antworten kommen nacheinander an. Jede öffnet sich aus einem Streifen von Zeichen eine eigene Zeile und schreibt sich hinein, und die Zahl auf der Taste ihrer App steigt um eins"></picture></a>
-  <a href="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.png" width="48%" alt="Die Nutzungsansicht des Panels: je eine Karte für Claude, GPT und Antigravity, mit dem verbrauchten Anteil des Fünf-Stunden-Fensters und der Woche, den Token der letzten sieben Tage, dem Zeitpunkt des Zurücksetzens und dem Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></a>
+  <a href="docs/screenshots/de-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.webp" width="48%" alt="Die Nutzungsansicht bei der Arbeit: Die helle Glastaste gleitet über die Reihe der Apps, von allen zu Claude, GPT und Hermes, dehnt sich dabei und leuchtet auf und kehrt dann in einem Zug zurück. Die Ansicht darunter folgt ihr: der verbrauchte Anteil des Fünf-Stunden-Fensters und der Woche, der Zeitpunkt des Zurücksetzens und der Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></picture></a>
 </p>
 
-<p align="center"><sub>Der Posteingang, mit verkürzten Pausen zwischen den Antworten, und die Nutzung. Beide mit Beispieldaten.</sub></p>
+<p align="center"><sub>Der Posteingang, mit verkürzten Pausen zwischen den Antworten, und die Nutzung, eine App nach der anderen. Beide mit Beispieldaten.</sub></p>
 
 ## Installation
 
