@@ -35,7 +35,7 @@ class Folders(unittest.TestCase):
 
     def test_client_records_and_our_data_live_in_application_support(self):
         self.assertEqual(mac.client_data(), self.home / "Library/Application Support")
-        self.assertEqual(mac.data_dir(), self.home / "Library/Application Support/AgentInbox")
+        self.assertEqual(mac.data_dir(), self.home / "Library/Application Support/Howlbox")
         self.assertTrue(mac.user())
 
     def test_apps_are_recognised_by_identifier_not_by_name(self):
@@ -47,7 +47,6 @@ class Folders(unittest.TestCase):
             self.assertEqual(mac.app_files(), [None]*len(feeds.NAMES))
             codex = self.bundle(own, "ChatGPT", "com.openai.codex")
             claude = self.bundle(shared, "Claude", "com.anthropic.claudefordesktop")
-            kimi = self.bundle(own, "Kimi", "com.moonshot.kimichat")
             # A damaged bundle is skipped. It must not stop the panel from starting.
             for number, damaged in enumerate((b"not a property list", b"<?xml version='1.0'?><plist><dict><key>CFBundle",
                                               plistlib.dumps(["a list, not a dictionary"]))):
@@ -55,14 +54,13 @@ class Folders(unittest.TestCase):
                 contents.mkdir(parents=True)
                 (contents / "Info.plist").write_bytes(damaged)
                 with patch.object(mac, "_app_folders", return_value=[contents.parent.parent, shared, own]):
-                    self.assertEqual(mac.app_files(), [codex, None, claude, None, kimi, None, None])
+                    self.assertEqual(mac.app_files(), [codex, None, claude, None, None])
             antigravity = self.bundle(own, "Antigravity", "com.google.antigravity")
-            zcode = self.bundle(shared, "ZCode", "any.identifier")
             hermes = self.bundle(own, "Hermes", "any.identifier")
             # Grok is recognised by the identifier of its desktop app, not the browser or terminal version.
             self.bundle(shared, "Grok Bot", "ai.example.other")
             grok = self.bundle(own, "Grok Bot", "com.anysphere.sand")
-            self.assertEqual(mac.app_files(), [codex, antigravity, claude, zcode, kimi, hermes, grok])
+            self.assertEqual(mac.app_files(), [codex, antigravity, claude, hermes, grok])
             self.assertEqual(len(mac.app_files()), len(feeds.NAMES))
 
     def test_hermes_records_are_found_where_each_system_keeps_them(self):
@@ -82,7 +80,7 @@ class Folders(unittest.TestCase):
         agents.mkdir(parents=True)
         other.write_bytes(plistlib.dumps({"Label": "com.example.other"}))
         self.assertEqual(mac.current_startup(), "")
-        exe = "/Applications/Agent Inbox.app/Contents/MacOS/AgentInbox"
+        exe = "/Applications/Howlbox.app/Contents/MacOS/Howlbox"
         with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", exe):
             mac.set_startup(True)
             ours = agents / (mac.LABEL + ".plist")
@@ -92,7 +90,7 @@ class Folders(unittest.TestCase):
                 # launchd ignores entries that group or others can write.
                 self.assertEqual(stat.S_IMODE(ours.stat().st_mode), 0o644)
             self.assertEqual(mac.current_startup(), mac.startup_command())
-            self.assertIn("Agent Inbox.app", mac.startup_command())
+            self.assertIn("Howlbox.app", mac.startup_command())
         # Started from source, the saved entry points at another program.
         self.assertNotEqual(mac.current_startup(), mac.startup_command())
         self.assertEqual(Path(shlex.split(mac.startup_command())[-1]).name, "app.py")
@@ -137,8 +135,7 @@ class Commands(unittest.TestCase):
                 mac.foreground(app)
         self.assertEqual([command for command, _ in seen], [
             ["/usr/bin/open", "-b", "com.openai.codex"], ["/usr/bin/open", "-b", "com.google.antigravity"],
-            ["/usr/bin/open", "-b", "com.anthropic.claudefordesktop"], ["/usr/bin/open", "-a", "ZCode"],
-            ["/usr/bin/open", "-b", "com.moonshot.kimichat"], ["/usr/bin/open", "-a", "Hermes"],
+            ["/usr/bin/open", "-b", "com.anthropic.claudefordesktop"], ["/usr/bin/open", "-a", "Hermes"],
             ["/usr/bin/open", "-b", "com.anysphere.sand"]])
         seen, runner = self.run_with(returncode=1)
         with runner, self.assertRaises(FileNotFoundError):
@@ -174,7 +171,6 @@ class Commands(unittest.TestCase):
             self.assertFalse(Path(seen[0][0][-1]).exists())
 
     def test_exact_selection_and_view_checks_wait_for_accessibility_support(self):
-        self.assertIs(mac.select_conversation("Kimi", "A title"), False)
         self.assertIs(mac.open_antigravity("an-id"), False)
         self.assertIsNone(mac.claude_foreground())
         self.assertIsNone(mac.codex_foreground())

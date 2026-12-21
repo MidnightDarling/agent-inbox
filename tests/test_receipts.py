@@ -18,8 +18,7 @@ class ReadSync(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = root = Path(tmp.name)
-        paths = patch.multiple(receipts, CODEX=root, AG=root/"ag.db", DESKTOP=root,
-                               TASKS=root/"tasks.db", K_DB=root/"kimi.db", KIMI_AGENT=root)
+        paths = patch.multiple(receipts, CODEX=root, AG=root/"ag.db", DESKTOP=root)
         paths.start()
         self.addCleanup(paths.stop)
         self.store = Store(":memory:")
@@ -121,44 +120,6 @@ class ReadSync(unittest.TestCase):
         self.seed(2)
         with patch("receipts.claude_foreground", return_value=(42, "Same title")):
             self.check("abc", False)
-
-    def test_zcode_badge_cleared_only_through_known_reply(self):
-        self.seed(3, "sess_")
-        index = self.client(receipts.TASKS, """CREATE TABLE tasks(task_id,unread_at,last_unread_at,
-            cli_updated_at,task_status,deleted,archived)""")
-        with index:
-            index.execute("INSERT INTO tasks VALUES (?,11000,11000,12000,'completed',0,0)", (self.target,))
-        self.check("abc", False)
-        with index:
-            index.execute("UPDATE tasks SET unread_at=NULL")
-        self.check("bc")
-        with index:
-            index.execute("UPDATE tasks SET cli_updated_at=21000")
-        with patch("receipts.time.time", return_value=22):
-            self.check("bc", False)
-        with patch("receipts.time.time", return_value=27):
-            self.check("c")
-
-    def test_kimi_unread_list_and_freshness(self):
-        self.seed(4)
-        index = self.client(receipts.K_DB, """CREATE TABLE conversations(
-            conversation_id,conversation_key,updated_at_ms,origin)""")
-        name = "agent:main:main:demo:"+self.id
-        with index:
-            index.execute("INSERT INTO conversations VALUES (?,?,21000,'client')", (self.id, name))
-        path = self.root/"conversation-unread.json"
-        (self.root/"conversation-statuses.json").write_text(json.dumps({name: "completed"}))
-        for bad in ["[", "{}", "[null]", '["unknown"]']:
-            path.write_text(bad)
-            self.check("abc", False)
-        path.write_text("[]")
-        os.utime(path, (15, 15))
-        self.check("bc")
-        for key in (self.id, name):
-            path.write_text(json.dumps([key]))
-            self.check("bc", False)
-        path.write_text(json.dumps([self.other]))
-        self.check("c")
 
     def test_missing_clients_and_manual_read(self):
         self.seed(0)

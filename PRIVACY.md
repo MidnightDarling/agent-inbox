@@ -2,8 +2,6 @@
 
 Howlbox shows you what your own AI agents said and how much of your own plans you have used, on your own computer. This page says what it reads, what it keeps and where, as the code does it today.
 
-The program has not been renamed yet, so its folder and files still say `AgentInbox`.
-
 ## In short
 
 - **Nothing is collected about you.** No statistics, no crash reports, no install number. We run no server, so there is nowhere for anything to be sent.
@@ -16,7 +14,7 @@ The program has not been renamed yet, so its folder and files still say `AgentIn
 
 ## What is read
 
-Howlbox reads the records that these desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, ZCode, Kimi desktop, Hermes and Grok Bot. On Windows those records sit in your home folder, `%APPDATA%` and `%LOCALAPPDATA%`; on macOS they sit in your home folder and in `~/Library/Application Support`.
+Howlbox reads the records that these five desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, Hermes and Grok Bot. On Windows those records sit in your home folder, `%APPDATA%` and `%LOCALAPPDATA%`; on macOS they sit in your home folder and in `~/Library/Application Support`.
 
 - The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
 - It reads no password, token, keychain entry or browser cookie.
@@ -30,7 +28,7 @@ Howlbox reads the records that these desktop apps already keep on your computer,
 
 ## Upgrading from Agent Inbox
 
-If `settings.json` from Ming's Agent Inbox (or the retired Qt panel) is already in the data folder and `panel.json` does not exist yet, Howlbox reads `settings.json` once at its first start so the apps that were shown there stay connected without making you connect them again. It never writes `settings.json`. Permission to ask a vendor's tool for usage is never taken over; it stays off until you switch it on.
+If an earlier `AgentInbox` data folder sits beside `Howlbox` when Howlbox opens for the first time with no history or settings of its own yet, Howlbox copies your existing `inbox.sqlite` history and settings (`panel.json` or `settings.json`) into `Howlbox` without altering the old folder, remaps Hermes and Grok history to the five-app numbering, and drops any legacy ZCode or Kimi rows. If `settings.json` is present and `panel.json` is not, Howlbox reads `settings.json` once so previously connected apps stay connected, and never writes `settings.json`. Permission to ask a vendor's tool for usage is never taken over; it stays off until you switch it on.
 
 ## Usage figures
 
@@ -47,8 +45,8 @@ Everything Howlbox keeps is in one folder:
 
 | System | Folder |
 | --- | --- |
-| macOS | `~/Library/Application Support/AgentInbox` |
-| Windows | `%LOCALAPPDATA%\AgentInbox` |
+| macOS | `~/Library/Application Support/Howlbox` |
+| Windows | `%LOCALAPPDATA%\Howlbox` |
 
 | File | What is in it |
 | --- | --- |

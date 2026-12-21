@@ -5,13 +5,11 @@ import re
 import sqlite3
 import time
 
-from feeds import AG, CODEX, DESKTOP, HOME, UUID, db
-from desktop_feeds import K_DB, KIMI, hermes_profiles, hermes_record
+from feeds import AG, CODEX, DESKTOP, UUID, db
+from desktop_feeds import hermes_profiles, hermes_record
 import grok
 from system import claude_foreground
 
-TASKS = HOME / ".zcode/v2/tasks-index.sqlite"
-KIMI_AGENT = KIMI / "kimi-agent"
 VIEW_TIME = re.compile(r"\blast_user_view_time\s*:\s*\{([^{}]*)\}")
 SECONDS = re.compile(r"\bseconds\s*:\s*(\d+)\b")
 NANOS = re.compile(r"\bnanos\s*:\s*(\d+)\b")
@@ -120,66 +118,14 @@ def hermes(groups):
 
 
 class Receipts:
-    def __init__(self):
-        self.badges = {3: set(), 4: set()}
-
-    def zcode(self, groups):
-        with db(TASKS) as index:
-            for target, notes in groups.items():
-                row = index.execute("""SELECT unread_at,last_unread_at,cli_updated_at,task_status
-                    FROM tasks WHERE task_id=? AND deleted=0 AND archived=0""", (target,)).fetchone()
-                if not row:
-                    continue
-                unread, last, updated, status = row
-                if unread is not None:
-                    self.badges[3].update(key for key, at in notes if updated and at <= updated/1000)
-                    continue
-                if type(updated) is not int or status != "completed":
-                    continue
-                for key, at in notes:
-                    # A conversation left in view may not get a new badge.
-                    # Let the task index settle before trusting that absence.
-                    if at <= updated/1000 and (key in self.badges[3] or
-                            (type(last) is int and last > 0 and
-                             (at <= last/1000 or time.time() >= updated/1000 + 5))):
-                        yield key
-
-    def kimi(self, groups):
-        path = KIMI_AGENT / "conversation-unread.json"
-        saved = path.stat().st_mtime
-        unread = json.loads(path.read_bytes())
-        if not isinstance(unread, list) or not all(
-                isinstance(k, str) and re.fullmatch(UUID, k.split(":")[-1]) for k in unread):
-            return
-        states = json.loads((KIMI_AGENT / "conversation-statuses.json").read_bytes())
-        if not isinstance(states, dict):
-            return
-        with db(K_DB) as index:
-            for target, notes in groups.items():
-                row = index.execute("""SELECT conversation_key,updated_at_ms FROM conversations
-                    WHERE conversation_id=? AND origin='client'""", (target,)).fetchone()
-                if not row or not isinstance(row[0], str) or not row[0].endswith(":"+target) or not row[1]:
-                    continue
-                name, updated = row
-                if any(k in (target, name) or k.endswith(":"+target) for k in unread):
-                    self.badges[4].update(key for key, at in notes if at <= updated/1000)
-                    continue
-                if states.get(name) != "completed":
-                    continue
-                for key, at in notes:
-                    if at <= updated/1000 and (key in self.badges[4] or at <= saved):
-                        yield key
-
     def sync(self, store, app):
         groups = defaultdict(list)
         for key, target, at in store.c.execute(
                 "SELECT k,target,at FROM notes WHERE app=? AND unread=1", (app,)):
             groups[target].append((key, at))
-        if app in self.badges:
-            self.badges[app].intersection_update(k for notes in groups.values() for k, _ in notes)
         if not groups:
             return False
-        reader = (codex, antigravity, claude, self.zcode, self.kimi, hermes, grok.viewed)[app]
+        reader = (codex, antigravity, claude, hermes, grok.viewed)[app]
         try:
             keys = list(reader(groups))
         except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):

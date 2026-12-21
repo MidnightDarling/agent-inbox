@@ -9,7 +9,7 @@ from pathlib import Path
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
-    "select_conversation", "open_antigravity", "play_wave",
+    "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
     "hermes_data",
@@ -21,7 +21,7 @@ def client_data():
 
 
 def data_dir():
-    return Path.home() / ".local/share/AgentInbox"
+    return Path.home() / ".local/share/Howlbox"
 
 
 def hermes_data():
@@ -34,7 +34,7 @@ def user():
 
 def app_files():
     # One entry per app, in the order of feeds.NAMES.
-    return [None] * 7
+    return [None] * 5
 
 
 def foreground(app):
@@ -43,10 +43,6 @@ def foreground(app):
 
 def open_uri(uri):
     raise OSError("No handler for " + uri.split(":", 1)[0] + " links on this system")
-
-
-def select_conversation(app, title):
-    return False
 
 
 def open_antigravity(conversation):

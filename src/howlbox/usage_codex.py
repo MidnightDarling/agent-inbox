@@ -231,7 +231,7 @@ def ask(now=None, popen=subprocess.Popen, tool=find):
     timer.start()
     try:
         init = {"id": 1, "method": "initialize",
-                "params": {"clientInfo": {"name": "agent-inbox", "title": "Agent Inbox", "version": alerts.VERSION}}}
+                "params": {"clientInfo": {"name": "howlbox", "title": "Howlbox", "version": alerts.VERSION}}}
         process.stdin.write(json.dumps(init) + "\n")
         process.stdin.flush()
         if not isinstance(_await_reply(process.stdout, 1), dict):

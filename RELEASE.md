@@ -26,7 +26,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 
 **What the user already has.** An upgrade keeps the history and the settings that are on the computer, also for someone coming from Ming's Agent Inbox. As the code stands:
 
-- Howlbox and Agent Inbox keep their data in the same folder, with the history in `inbox.sqlite`, Howlbox's settings in `panel.json`, and any earlier Agent Inbox settings in `settings.json`. The history has the same two tables it had in Agent Inbox v0.7.5.
+- Howlbox keeps its data in `Howlbox` (`~/Library/Application Support/Howlbox` on macOS, `%LOCALAPPDATA%\Howlbox` on Windows). When started for the first time with no history or settings in `Howlbox` yet and an earlier `AgentInbox` folder beside it, Howlbox copies `inbox.sqlite`, `panel.json`, `settings.json`, and wake/first-run state over without altering `AgentInbox`, and upgrades 7-app `inbox.sqlite` / `tones` records to the five supported apps.
 - Howlbox opens that same history. If `panel.json` does not exist yet, it reads `settings.json` once at its first start and never writes it.
 - An upgrade never asks the user to connect their apps again. What was connected stays connected, also for someone coming from Agent Inbox: Howlbox takes over which apps were shown there when it reads `settings.json` at its first start.
 - Only a major change in what is read from an app, or in how it is read, asks again, and then only for the app it concerns, never for all of them.

@@ -99,22 +99,22 @@ class Shown(unittest.TestCase):
         (self.folder / "settings.json").write_text(json.dumps({"visible": list(names)}), "utf8")
 
     def test_it_tells_figures_and_never_what_a_reply_says(self):
-        self.connect("Kimi", "Hermes")
-        self.note(4, "kimi-1", True)
-        self.note(4, "kimi-2", False)
-        self.note(5, "hermes-1", True)
+        self.connect("Claude Code", "Hermes")
+        self.note(2, "claude-1", True)
+        self.note(2, "claude-2", False)
+        self.note(3, "hermes-1", True)
         shown = packaged.shown(self.folder)
-        self.assertEqual(shown["connected"], ["kimi", "hermes"])
-        self.assertEqual((shown["replies"], shown["unread"]), ({"kimi": 2, "hermes": 1}, {"kimi": 1, "hermes": 1}))
+        self.assertEqual(shown["connected"], ["claude", "hermes"])
+        self.assertEqual((shown["replies"], shown["unread"]), ({"claude": 2, "hermes": 1}, {"claude": 1, "hermes": 1}))
         said = json.dumps(shown, ensure_ascii=False)
         self.assertNotIn("made-up", said)
-        self.assertNotIn("kimi-1", said)
+        self.assertNotIn("claude-1", said)
 
     def test_what_it_says_depends_on_the_folder_alone_and_not_on_the_faces_hermes_keeps(self):
         self.connect("Hermes")
         store = service.feeds.Store(self.folder / "inbox.sqlite")
         with store.c:
-            store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (5, "h:scout:s1:1", "scout/s1", "a made-up title", "a made-up reply", 1000.0, 1))
+            store.c.execute("insert into notes values(?,?,?,?,?,?,?)", (3, "h:scout:s1:1", "scout/s1", "a made-up title", "a made-up reply", 1000.0, 1))
         store.c.close()
         asked = []
         with unittest.mock.patch.object(service, "Faces", lambda: lambda names: asked.append(names) or {"scout": {"color": "#123456"}}):
@@ -123,21 +123,21 @@ class Shown(unittest.TestCase):
         self.assertEqual(shown["replies"], {"hermes": 1})
 
     def test_an_app_that_is_not_connected_is_not_counted(self):
-        self.connect("Kimi")
-        self.note(5, "hermes-1", True)
+        self.connect("Claude Code")
+        self.note(3, "hermes-1", True)
         self.assertEqual(packaged.shown(self.folder)["replies"], {})
 
     def test_the_fingerprint_is_the_same_for_the_same_records_and_changes_with_one_reply(self):
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         first = packaged.shown(self.folder)["fingerprint"]
         self.assertEqual(packaged.shown(self.folder)["fingerprint"], first)
-        self.note(4, "kimi-2", True, body="another made-up reply")
+        self.note(2, "claude-2", True, body="another made-up reply")
         self.assertNotEqual(packaged.shown(self.folder)["fingerprint"], first)
 
     def test_looking_leaves_the_folder_as_it_was(self):
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         before = {path.name: path.read_bytes() for path in self.folder.iterdir()}
         packaged.shown(self.folder)
         self.assertEqual({path.name: path.read_bytes() for path in self.folder.iterdir()}, before)
@@ -149,21 +149,21 @@ class Shown(unittest.TestCase):
 
     def writing(self):
         """A connection that keeps the history open with a reply written beside it, not yet folded into the file."""
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         writer = service.feeds.Store(self.folder / "inbox.sqlite").c
         self.addCleanup(writer.close)
         writer.execute("pragma journal_mode=wal")
         writer.execute("pragma wal_autocheckpoint=0")
         with writer:
-            writer.execute("insert into notes values(?,?,?,?,?,?,?)", (4, "kimi-2", "target", "a made-up title", "a made-up reply", 1001.0, 1))
+            writer.execute("insert into notes values(?,?,?,?,?,?,?)", (2, "claude-2", "target", "a made-up title", "a made-up reply", 1001.0, 1))
         self.assertGreater((self.folder / "inbox.sqlite-wal").stat().st_size, 0)
         return writer
 
     def test_a_reply_written_but_not_yet_folded_into_the_history_file_is_counted(self):
         writer = self.writing()
         self.assertEqual(writer.execute("select count(*) from notes").fetchone()[0], 2)
-        self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+        self.assertEqual(packaged.shown(self.folder)["replies"], {"claude": 2})
 
     def test_looking_at_a_history_that_is_being_written_changes_nothing_in_the_folder(self):
         self.writing()
@@ -174,7 +174,7 @@ class Shown(unittest.TestCase):
     def test_the_count_is_the_same_once_the_writer_has_folded_its_replies_in(self):
         writer = self.writing()
         writer.execute("pragma wal_checkpoint(truncate)")
-        self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+        self.assertEqual(packaged.shown(self.folder)["replies"], {"claude": 2})
 
     def test_a_history_that_may_only_be_read_is_looked_at_in_a_copy_that_can_be_written(self):
         # Folding in what lies beside the history writes to the copy. The copy is ours, whatever the folder allows.
@@ -191,17 +191,17 @@ class Shown(unittest.TestCase):
         with patch.object(service, "Service", side_effect=watching):
             shown = packaged.shown(self.folder)
         self.assertEqual(writable, [{path.name: True for path in kept}])
-        self.assertEqual(shown["replies"], {"kimi": 2})
+        self.assertEqual(shown["replies"], {"claude": 2})
         self.assertEqual([os.access(path, os.W_OK) for path in kept], [False] * len(kept), "the folder's own files are as they were")
 
     def test_a_history_rewritten_at_the_same_size_and_time_while_it_was_copied_is_copied_again(self):
         # Some disks keep the time of a change only to two seconds, so size and time cannot tell that a file was
         # rewritten. Here the history gains a reply right after it was copied and keeps both its size and its time.
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         history = self.folder / "inbox.sqlite"
         before, first = history.read_bytes(), history.stat()
-        self.note(4, "kimi-2", True)
+        self.note(2, "claude-2", True)
         after = history.read_bytes()
         history.write_bytes(before)
         os.utime(history, ns=(first.st_atime_ns, first.st_mtime_ns))
@@ -219,20 +219,20 @@ class Shown(unittest.TestCase):
             return then
         with patch.object(shutil, "copyfile", side_effect=copy(shutil.copyfile)):
             shown = packaged.shown(self.folder)
-        self.assertEqual(shown["replies"], {"kimi": 2}, "the check told of a history that was no longer there")
+        self.assertEqual(shown["replies"], {"claude": 2}, "the check told of a history that was no longer there")
         self.assertEqual(copied.count("inbox.sqlite"), 2)
 
     def test_a_history_that_changes_every_time_it_is_copied_is_not_reported_as_settled(self):
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         with patch.object(packaged, "same", return_value=False) as compared:
             with self.assertRaises(packaged.Unsettled):
                 packaged.shown(self.folder)
         self.assertEqual(compared.call_count, packaged.TRIES)
 
     def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_makes_the_copy_be_taken_again(self):
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         real, real_copy, asked, copied = packaged.present, shutil.copyfile, [], []
 
         def present(folder):
@@ -245,10 +245,10 @@ class Shown(unittest.TestCase):
             copied.append(Path(source).name)
             if copied == ["inbox.sqlite"]:
                 # The first copy is behind from here on. Going on with it would tell of one reply.
-                self.note(4, "kimi-2", True)
+                self.note(2, "claude-2", True)
             return result
         with patch.object(packaged, "present", side_effect=present), patch.object(packaged.shutil, "copyfile", side_effect=copy):
-            self.assertEqual(packaged.shown(self.folder)["replies"], {"kimi": 2})
+            self.assertEqual(packaged.shown(self.folder)["replies"], {"claude": 2})
         self.assertEqual(copied.count("inbox.sqlite"), 2)
 
     def closed(self, path, mode):
@@ -259,21 +259,21 @@ class Shown(unittest.TestCase):
         self.addCleanup(path.chmod, 0o700 if path.is_dir() else 0o600)
 
     def test_a_folder_that_may_not_be_looked_into_is_not_taken_for_an_empty_one(self):
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         self.closed(self.folder, 0o600)
         with self.assertRaises(PermissionError):
             packaged.shown(self.folder)
 
     def test_a_history_that_may_not_be_read_is_not_taken_for_no_history(self):
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         self.closed(self.folder / "inbox.sqlite", 0o000)
         with self.assertRaises(PermissionError):
             packaged.shown(self.folder)
 
-    def test_settings_that_may_not_be_read_are_not_taken_for_no_settings(self):
-        self.connect("Kimi")
+    def test_settings_that_may_not_be_read_is_not_taken_for_no_settings(self):
+        self.connect("Claude Code")
         self.closed(self.folder / "settings.json", 0o000)
         with self.assertRaises(PermissionError):
             packaged.shown(self.folder)
@@ -289,8 +289,8 @@ class Shown(unittest.TestCase):
         with patch.object(packaged.shutil, "copyfile", side_effect=lambda source, target: seen.append(Path(source).name)):
             packaged.shown(self.folder)
         self.assertEqual(seen, [])
-        self.connect("Kimi")
-        self.note(4, "kimi-1", True)
+        self.connect("Claude Code")
+        self.note(2, "claude-1", True)
         with patch.object(packaged.shutil, "copyfile", wraps=packaged.shutil.copyfile) as copied:
             packaged.shown(self.folder)
         self.assertEqual(sorted(Path(call.args[0]).name for call in copied.call_args_list), ["inbox.sqlite", "settings.json"])

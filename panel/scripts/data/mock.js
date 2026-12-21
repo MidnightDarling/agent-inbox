@@ -8,7 +8,7 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
-// The five apps we use ourselves. Kimi and ZCode can still be read, but are not shown off.
+// The five apps Howlbox reads.
 const APPS = [
   { id: 'claude', name: 'Claude Code' },
   { id: 'gpt', name: 'GPT' },

@@ -17,8 +17,8 @@ import panel_wake
 import service
 
 SCREEN = Mock(x=0, y=0, width=1440, height=900)
-ALL = [True] * 7
-NONE = [False] * 7
+ALL = [True] * 5
+NONE = [False] * 5
 
 
 class Folder(unittest.TestCase):
@@ -66,7 +66,7 @@ class Seen(Folder):
 
 class Found(unittest.TestCase):
     def places(self, folder, there):
-        names = ("gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok")
+        names = ("gpt", "ag", "claude", "hermes", "grok")
         for name in there:
             (folder / name).mkdir()
         return tuple((folder / name,) for name in names)
@@ -74,7 +74,7 @@ class Found(unittest.TestCase):
     def test_an_app_is_found_where_its_records_are_and_nowhere_else(self):
         with tempfile.TemporaryDirectory() as tmp:
             places = self.places(Path(tmp), ("claude", "hermes"))
-            self.assertEqual(first.found(places), [False, False, True, False, False, True, False])
+            self.assertEqual(first.found(places), [False, False, True, True, False])
 
     def test_hermes_is_found_by_its_other_agents_alone(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,7 +95,7 @@ class Found(unittest.TestCase):
             (Path(tmp) / "claude" / "session.jsonl").write_text("{}", "utf8")
             with patch.object(builtins, "open", refuse), patch.object(sqlite3, "connect", refuse), \
                     patch.object(Path, "open", refuse), patch.object(Path, "iterdir", refuse):
-                self.assertEqual(first.found(places), [True, False, True, False, False, False, False])
+                self.assertEqual(first.found(places), [True, False, True, False, False])
 
     def test_a_place_that_cannot_be_looked_at_counts_as_not_there(self):
         place = Mock(exists=Mock(side_effect=PermissionError()))
@@ -112,14 +112,13 @@ class Found(unittest.TestCase):
         feeds = service.feeds
         # Where each app's records are looked for, and what stands there when it has some.
         own = {"gpt": (feeds, "CODEX", "gpt/thread_history_1.sqlite"), "ag": (feeds, "AG", "ag"), "claude": (feeds, "CLAUDE", "claude"),
-               "zcode": (desktop_feeds, "Z_DB", "zcode"), "kimi": (desktop_feeds, "KIMI", "kimi"),
                "hermes": (desktop_feeds, "HERMES_DB", "hermes"), "grok": (grok, "RECORDS", "grok")}
         self.assertEqual(sorted(own), sorted(service.IDS))
         for name, (_, _, record) in [*own.items(), ("claude", (feeds, "DESKTOP", "desktop"))]:
             with self.subTest(app=name), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 with patch.multiple(feeds, CODEX=root / "gpt", AG=root / "ag", CLAUDE=root / "claude", DESKTOP=root / "desktop"), \
-                        patch.multiple(desktop_feeds, Z_DB=root / "zcode", KIMI=root / "kimi", HERMES_DB=root / "hermes"), \
+                        patch.object(desktop_feeds, "HERMES_DB", root / "hermes"), \
                         patch.object(grok, "RECORDS", root / "grok"):
                     self.assertEqual(first.found(), NONE)
                     (root / record).parent.mkdir(exist_ok=True)
@@ -128,8 +127,8 @@ class Found(unittest.TestCase):
 
 
 class Offered(unittest.TestCase):
-    def test_the_everyday_three_come_first_and_the_two_carried_along_last(self):
-        self.assertEqual([entry["id"] for entry in first.offered({}, ALL)], ["claude", "gpt", "ag", "grok", "hermes", "kimi", "zcode"])
+    def test_the_everyday_three_come_first_and_grok_and_hermes_after(self):
+        self.assertEqual([entry["id"] for entry in first.offered({}, ALL)], ["claude", "gpt", "ag", "grok", "hermes"])
 
     def test_an_app_with_no_record_on_this_computer_is_not_offered(self):
         there = [name in ("gpt", "hermes") for name in service.IDS]
@@ -166,10 +165,10 @@ class Bridge(Folder):
         self.assertEqual(self.bridge(None, poem=text).first()["poem"], text)
 
     def test_the_page_is_told_the_language_the_motion_and_the_apps(self):
-        given = self.bridge(self.service(language="de", motion="rich", visible=["Kimi"]), there=[True] * 5 + [False] * 2).first()
+        given = self.bridge(self.service(language="de", motion="rich", visible=["Hermes"]), there=[True] * 4 + [False]).first()
         self.assertEqual((given["language"], given["motion"]), ("de", "rich"))
         self.assertEqual([(entry["id"], entry["connected"]) for entry in given["apps"]],
-                         [("claude", False), ("gpt", False), ("ag", False), ("kimi", True), ("zcode", False)])
+                         [("claude", False), ("gpt", False), ("ag", False), ("hermes", True)])
 
     def test_connecting_an_app_is_saved_and_is_what_the_panel_then_reads(self):
         live = self.service()
@@ -294,7 +293,7 @@ class Bridge(Folder):
 
     def test_with_made_up_data_the_page_speaks_as_the_made_up_panel_does(self):
         given = first.FirstBridge(None, "", lambda: ALL, lambda: None, lambda: None, motion="rich").first()
-        self.assertEqual((given["language"], given["motion"], len(given["apps"])), ("zh-CN", "rich", 7))
+        self.assertEqual((given["language"], given["motion"], len(given["apps"])), ("zh-CN", "rich", 5))
         self.assertEqual(self.bridge(None).first()["motion"], "calm")
 
     def test_apps_that_cannot_be_looked_for_leave_the_poem_and_offer_none(self):

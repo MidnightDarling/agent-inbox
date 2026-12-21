@@ -8,8 +8,13 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Changed
+
+- Moved Howlbox's data folder to `~/Library/Application Support/Howlbox` on macOS and `%LOCALAPPDATA%\Howlbox` on Windows, and updated window titles, sign-in entries and Codex `app-server` client identity to Howlbox. On first start with no state in `Howlbox` yet, existing `inbox.sqlite` history and settings from a sibling `AgentInbox` folder are copied over automatically (even when `Howlbox/gallery` already exists), without altering `AgentInbox`.
+
 ### Removed
 
+- Removed the unused Kimi and ZCode readers, marks and sidebar helpers, keeping the five supported apps (Claude Code, GPT, Antigravity, Hermes and Grok). Earlier 7-app `inbox.sqlite` databases and saved tone lists migrate automatically on load, preserving Hermes and Grok history and custom sounds.
 - Retired the legacy PySide6 Qt panel (`legacy/`), its Windows single-file build (`scripts/windows/`), its manual, and all `PySide6` / Qt LGPLv3 dependencies. Existing `inbox.sqlite` history and `settings.json` app selections still load unchanged.
 
 ## [1.0.0] - 2026-12-21

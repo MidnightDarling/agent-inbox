@@ -34,7 +34,7 @@ Die meisten „Multi-Agenten-Werkzeuge“ sind wie Schaltzentralen oder Käfige 
 
 **Diese Kiste hat keinen Deckel.** Die kleine weiße Figur tanzt *oben auf* der schwarzen Kiste, niemals in ihr eingesperrt. Howlbox sitzt nicht als Aufseher auf deinem Schreibtisch, sondern damit das, was sie wirklich zu sagen beschlossen haben, nicht ins Dunkel fällt, während du den Blick abwendest — **denn auch ein leises Heulen ist ein Heulen.**
 
-Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden. Vorerst tragen Fenster und Ordner noch diesen Namen. Wie Agent Inbox liest es auch weiterhin **Kimi** und **ZCode**: Dieser Teil ist so übernommen, wie Ming ihn geschrieben hat, und wir selbst benutzen diese beiden Apps nicht.
+Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und übernimmt beim ersten Start vorhandenen Verlauf und Einstellungen automatisch in seinen eigenen Ordner `Howlbox`.
 
 ## Wofür es steht (und was du bekommst)
 

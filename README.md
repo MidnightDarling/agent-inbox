@@ -34,7 +34,7 @@ Most "multi-agent" tools are built like switchboards or cages. **Howlbox takes t
 
 **This box has no lid.** The little figure dances *on top* of the black box, never locked inside it. Howlbox sits on your desktop not to police your agents, but so what they actually chose to say does not fall into the dark while your back is turned — **because a quiet howl is still a howl.**
 
-Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming). For now, its windows and folders still carry that name. It also still reads **Kimi** and **ZCode**, as Agent Inbox does: that part is carried over as Ming wrote it, and we do not use those two apps ourselves.
+Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forward existing history automatically into its own `Howlbox` folder on first start.
 
 ## Where it stands (and what you get)
 

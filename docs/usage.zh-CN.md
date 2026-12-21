@@ -12,7 +12,7 @@ Howlbox 还能读取订阅用量。这些数字显示在[面板](../README.zh-CN
 
 **近 7 天。** 展开 Claude 和 GPT 的卡片，还能看到最近七天每天用掉的 token（最右边是今天）和总数。它们由 Claude Code 和 Codex 写在本机会话记录里的数字加总得来，不联网，也不算从缓存里重复读的部分。在别的电脑或网页上的用量不在这些记录里，所以这个总数不等于订阅额度的计算口径。Antigravity 不提供每天的用量。
 
-读取 Claude 和本地 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 与 `codex` 使用的登录信息，Agent Inbox 也接触不到。数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Kimi、ZCode、Hermes 和 Grok 暂不支持。
+读取 Claude 和本地 GPT 的用量时，不会打开任何登录信息或令牌。`agy` 与 `codex` 使用的登录信息，Howlbox 也接触不到。数字过了重置时间就不再显示。Claude 针对单个模型的每周额度不包含在内。Hermes 和 Grok 暂不支持。
 
 如需读取 Claude Code 较新的数字，请让 Claude Code（2.1.80 或更高版本）把状态栏数据交给 `usage.py`。在 `~/.claude/settings.json` 中加入以下内容，并换成你自己的路径（Windows 上的 Python 位于 `panel\.venv\Scripts\python.exe`）：
 

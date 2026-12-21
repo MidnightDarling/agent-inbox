@@ -1,19 +1,11 @@
-"""Local reply events from ZCode desktop, Hermes and Kimi desktop's agent sessions."""
-from collections import Counter
-import json
+"""Local reply events from Hermes agent sessions."""
 import logging
 from pathlib import Path
 import re
 import sqlite3
 
-from feeds import db, clean, Gone, Missed, Note, Read, UUID
+from feeds import db, clean, Gone, Missed, Note, Read
 import system
-
-Z_DB = Path.home() / ".zcode/cli/db/db.sqlite"
-KIMI = system.client_data() / "kimi-desktop"
-DAIMON = KIMI / "daimon-share/daimon"
-K_DB = DAIMON / "agents/main/sessions/hosted-logical/conversations.sqlite"
-K_ROOT = DAIMON / "runtime/kimi-code/home/sessions"
 
 
 HERMES_DB = system.hermes_data() / "state.db"
@@ -105,9 +97,9 @@ def hermes_replies(path, since, profile=None):
             if not body:
                 continue
             if profile:
-                yield Note(5, f"h:{profile}:{sid}:{mid}", f"{profile}/{sid}", clean(title, 96), body, at)
+                yield Note(3, f"h:{profile}:{sid}:{mid}", f"{profile}/{sid}", clean(title, 96), body, at)
             else:
-                yield Note(5, f"h:{sid}:{mid}", sid, clean(title, 96), body, at)
+                yield Note(3, f"h:{sid}:{mid}", sid, clean(title, 96), body, at)
 
 
 def hermes(since, held=None):
@@ -164,135 +156,3 @@ def hermes(since, held=None):
 
 # The store hands this reader where each part it missed has to start again.
 hermes.parts = True
-
-
-def zcode(since):
-    cutoff = int(since * 1000)
-    with db(Z_DB) as c:
-        sessions = c.execute("""
-            SELECT id,title FROM session WHERE parent_id IS NULL
-            AND time_deleted IS NULL AND time_archived IS NULL
-            AND task_type='interactive' AND time_updated>=?""", (cutoff,))
-        for sid, title in sessions:
-            if not re.fullmatch("sess_" + UUID, sid):
-                continue
-            messages = c.execute("""
-                SELECT id,data FROM message WHERE session_id=? AND time_updated>=?
-                ORDER BY sequence DESC""", (sid, cutoff))
-            for mid, message in messages:
-                d = json.loads(message)
-                if d.get("role") != "assistant" or d.get("finish") != "stop" or d.get("error"):
-                    continue
-                when = d.get("time", {}).get("completed")
-                if not when or when < cutoff:
-                    continue
-                parts = c.execute("""
-                    SELECT data FROM part WHERE message_id=? AND session_id=?
-                    ORDER BY sequence""", (mid, sid))
-                texts = []
-                for raw, in parts:
-                    part = json.loads(raw)
-                    if part.get("type") == "text" and not part.get("synthetic") and not part.get("ignored"):
-                        texts.append(part.get("text", ""))
-                body = clean(" ".join(texts))
-                if body:
-                    yield Note(3, "z:"+sid+":"+mid, sid, clean(title, 96), body, when/1000)
-
-
-def kimi_events(records, v2):
-    """Only use the final text step of a successful main-agent turn."""
-    step, chunks, ready = None, [], None
-    for line in records:
-        if not line.endswith(b"\n"):
-            break
-        if b"context.append_loop_event" not in line and b"turn.ended" not in line:
-            continue
-        try:
-            row = json.loads(line)
-        except (ValueError, UnicodeDecodeError):
-            continue
-        if not isinstance(row, dict) or row.get("agentId", "main") != "main":
-            continue
-        if row.get("type") == "turn.ended":
-            if v2 and ready and row.get("reason") == "completed" and str(row.get("turnId")) == ready[0]:
-                yield ready
-            ready = None
-            continue
-        ev = row.get("event") or {}
-        if not isinstance(ev, dict) or row.get("type") != "context.append_loop_event":
-            continue
-        current = str(ev.get("turnId")), ev.get("step")
-        if ev.get("type") == "step.begin":
-            step, chunks, ready = current, [], None
-        elif ev.get("type") == "content.part":
-            part = ev.get("part") or {}
-            if part.get("type") == "text" and isinstance(part.get("text"), str):
-                if step != current:
-                    step, chunks = current, []
-                chunks.append(part["text"])
-        elif ev.get("type") == "step.end":
-            if step == current and ev.get("finishReason") == "end_turn" and chunks:
-                body = clean("".join(chunks))
-                if body and row.get("time"):
-                    ready = (current[0], row["time"] / 1000, body)
-                    if not v2:
-                        yield ready
-            step, chunks = None, []
-
-
-class Kimi:
-    def __init__(self):
-        self.cache = {}
-
-    def scan(self, since):
-        root = K_ROOT.resolve()
-        with db(K_DB) as c:
-            rows = c.execute("""
-                SELECT conversation_id,title,kernel_records_path,kernel_type FROM conversations
-                WHERE origin='client' AND kernel_type IN ('kimi-code','kimi-code-v2')
-                AND updated_at_ms>=? ORDER BY updated_at_ms DESC""", (int(since*1000),)).fetchall()
-        for cid, title, raw, kernel in rows:
-            if not raw or not re.fullmatch(UUID, cid or ""):
-                continue
-            path = Path(raw)
-            if not path.is_absolute() or path.name != "wire.jsonl" or path.parent.name != "main":
-                continue
-            # Windows can store the same directory in long or 8.3 form.
-            if path.drive.casefold() != root.drive.casefold():
-                continue
-            if not path.resolve().is_relative_to(root):
-                continue
-            try:
-                stat = path.stat()
-                marker = (stat.st_mtime_ns, stat.st_size)
-                if self.cache.get(path) == marker:
-                    continue
-                with path.open("rb") as f:
-                    # Re-read a bounded tail so partial writes can complete on the next poll.
-                    f.seek(max(0, stat.st_size-2*1024*1024))
-                    events = list(kimi_events(f, kernel == "kimi-code-v2"))
-            except FileNotFoundError:
-                continue
-            for turn, at, body in events:
-                if at >= since:
-                    yield Note(4, "k:"+cid+":"+turn+":"+str(at), cid,
-                               clean(title, 96), body, at)
-            self.cache[path] = marker
-
-
-def sidebar_title(note):
-    """Never select an ambiguous, renamed or missing conversation by guesswork."""
-    if note.app == 3:
-        path = Z_DB
-        query = """SELECT id,title FROM session WHERE parent_id IS NULL
-                   AND time_deleted IS NULL AND task_type='interactive'"""
-    elif note.app == 4:
-        path = K_DB
-        query = "SELECT conversation_id,title FROM conversations WHERE origin='client'"
-    else:
-        return None
-    with db(path) as c:
-        titles = {key: (title or "").strip() for key, title in c.execute(query)}
-    title = titles.get(note.target)
-    if title and len(title) <= 160 and Counter(titles.values())[title] == 1:
-        return title

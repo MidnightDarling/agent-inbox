@@ -1,9 +1,8 @@
-// The apps the first run offers, and how near each one stands: the everyday three in front, two more behind
-// them, and the two that are carried along at the back.
+// The apps the first run offers, and how near each one stands: the everyday three in front, and two more behind them.
 
-export const TIERS = [['claude', 'gpt', 'ag'], ['grok', 'hermes'], ['kimi', 'zcode']];
+export const TIERS = [['claude', 'gpt', 'ag'], ['grok', 'hermes']];
 /** The name each app is called by on this page. */
-export const LABELS = { claude: 'Claude Code', gpt: 'ChatGPT', ag: 'Antigravity', grok: 'Grok', hermes: 'Hermes', kimi: 'Kimi', zcode: 'Zcode' };
+export const LABELS = { claude: 'Claude Code', gpt: 'ChatGPT', ag: 'Antigravity', grok: 'Grok', hermes: 'Hermes' };
 /** How an app's usage is had: from what it leaves on this computer, by asking its vendor's own tool, or both. */
 const ROUTES = ['here', 'asks', 'both'];
 

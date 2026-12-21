@@ -25,7 +25,7 @@ import usage  # noqa: E402
 import usage_antigravity  # noqa: E402
 import usage_codex  # noqa: E402
 import usage_days  # noqa: E402
-from desktop_feeds import Kimi, hermes, zcode  # noqa: E402
+from desktop_feeds import hermes  # noqa: E402
 from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
 
@@ -34,11 +34,11 @@ from panel_asking import Asked  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
-from panel_keeping import Kept  # noqa: E402
+from panel_keeping import Kept, migrate_from_legacy  # noqa: E402
 from panel_prefs import IDS, RECENT, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
-SHOWN = ("claude", "gpt", "ag", "kimi", "zcode", "hermes", "grok")
+SHOWN = ("claude", "gpt", "ag", "hermes", "grok")
 GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
@@ -88,7 +88,7 @@ def _new_reply(before, after, started):
 
 def readers():
     """What finds each app's replies, in the order of feeds.NAMES."""
-    return (feeds.gpt, feeds.antigravity, feeds.Claude().scan, zcode, Kimi().scan, hermes, grok.Grok().scan)
+    return (feeds.gpt, feeds.antigravity, feeds.Claude().scan, hermes, grok.Grok().scan)
 
 
 def _key(value):
@@ -118,8 +118,11 @@ class Service(Kept):
 
     def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None, faces=None,
                  photos=None, days=None):
+        default_folder = folder is None
         folder = Path(folder) if folder else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
+        if default_folder:
+            migrate_from_legacy(folder)
         super().__init__(folder)
         self._errors = {}
         self._usage = None

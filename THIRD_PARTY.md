@@ -14,4 +14,4 @@ What each packaged program carries besides our own code, and under which licence
 - The panel's typefaces, Workbench, Inter and JetBrains Mono, are under the SIL Open Font License; the texts are beside them in `panel/fonts/` and in the app.
 - The pieces in `gallery/` are in the app. Each carries its author's name.
 
-No recordings are distributed. The app's icon is our own figure. The small marks of the other apps in `panel/app-marks/` (Claude, ChatGPT, Antigravity, Kimi, ZCode, Hermes and Grok) are in the app only to name those apps beside their replies; they belong to their makers, who neither made nor endorse Howlbox.
+No recordings are distributed. The app's icon is our own figure. The small marks of the other apps in `panel/app-marks/` (Claude, ChatGPT, Antigravity, Hermes and Grok) are in the app only to name those apps beside their replies; they belong to their makers, who neither made nor endorse Howlbox.

@@ -12,7 +12,7 @@ Howlbox can also read how much of your subscription you have used. The figures a
 
 **The last 7 days.** Unfolded, the cards of Claude and GPT also show the tokens used on each of the last seven days, today last, and their sum. They are added up from the counts that Claude Code and Codex write into their session records on this computer, without going online. What was read again from the cache is left out. Use on another computer or on the web is not in these records, so the sum is not the figure your plan goes by. Antigravity reports no usage by day.
 
-Reading Claude and local GPT usage opens no login or token. Agent Inbox never sees the login that `agy` or `codex` uses. Once a figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model isn’t included. Kimi, ZCode, Hermes and Grok aren’t covered yet.
+Reading Claude and local GPT usage opens no login or token. Howlbox never sees the login that `agy` or `codex` uses. Once a figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model isn’t included. Hermes and Grok aren’t covered yet.
 
 To get the newer Claude Code figures, let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths (on Windows, Python is in `panel\.venv\Scripts\python.exe`):
 

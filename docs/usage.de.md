@@ -12,7 +12,7 @@ Howlbox kann auch auslesen, wie viel deines Abos du verbraucht hast. Die Werte e
 
 **Die letzten 7 Tage.** Aufgeklappt zeigen die Karten von Claude und GPT auch die Token, die an jedem der letzten sieben Tage verbraucht wurden (heute ganz rechts), und ihre Summe. Sie werden aus den Zahlen zusammengezählt, die Claude Code und Codex in ihre Sitzungsaufzeichnungen auf diesem Computer schreiben, ohne online zu gehen. Was erneut aus dem Cache gelesen wurde, zählt nicht mit. Nutzung auf einem anderen Computer oder im Web steht nicht in diesen Aufzeichnungen; die Summe ist also nicht der Wert, nach dem dein Abo rechnet. Antigravity gibt keine Nutzung pro Tag an.
 
-Für Claude und die lokale GPT-Nutzung werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy` oder `codex` verwendet, bekommt Agent Inbox nie zu sehen. Ist die Rücksetzzeit eines Werts vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nicht enthalten. Kimi, ZCode, Hermes und Grok werden noch nicht unterstützt.
+Für Claude und die lokale GPT-Nutzung werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy` oder `codex` verwendet, bekommt Howlbox nie zu sehen. Ist die Rücksetzzeit eines Werts vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nicht enthalten. Hermes und Grok werden noch nicht unterstützt.
 
 Für die neueren Werte aus Claude Code lässt du Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein (unter Windows liegt Python in `panel\.venv\Scripts\python.exe`):
 

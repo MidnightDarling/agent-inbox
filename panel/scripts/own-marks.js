@@ -3,7 +3,7 @@
 // it. The packaged app is sealed and has no such folder, so there it is always ours that show.
 
 /** The file each app's mark is kept under, in both folders. */
-export const FILES = { claude: 'claude.png', gpt: 'gpt.png', kimi: 'kimi.png', ag: 'ag.png', zcode: 'zcode.png', hermes: 'hermes-girl.png', grok: 'grok.png' };
+export const FILES = { claude: 'claude.png', gpt: 'gpt.png', ag: 'ag.png', hermes: 'hermes-girl.png', grok: 'grok.png' };
 
 /** The style property that carries an app's own mark; styles/marks.css falls back to ours where it is not set. */
 export const property = (id) => `--own-${id}`;

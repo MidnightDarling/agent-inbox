@@ -65,12 +65,12 @@ class Settings(Folder):
         self.assertEqual(hidden, {name: True for name in service.IDS})
 
     def test_the_first_run_takes_over_what_the_old_panel_saved(self):
-        settings = self.service(visible=["Claude Code", "Kimi"], language="de", volume=30, sound=False,
+        settings = self.service(visible=["Claude Code", "Kimi", "Hermes"], language="de", volume=30, sound=False,
                                 tones=["off", "water", "glass", "drum", "glass"], sync_reads=False).snapshot()["settings"]
-        self.assertEqual([name for name, off in settings["hidden"].items() if not off], ["claude", "kimi"])
+        self.assertEqual([name for name, off in settings["hidden"].items() if not off], ["claude", "hermes"])
         self.assertEqual((settings["language"], settings["volume"], settings["sound"], settings["sync"]), ("de", 30, False, False))
         self.assertEqual(settings["tones"]["gpt"], "off")
-        self.assertEqual(settings["tones"]["hermes"], "flute", "an app the old list did not reach keeps its default")
+        self.assertEqual(settings["tones"]["grok"], "glass")
         self.assertEqual(settings["motion"], "calm")
 
     def test_the_old_panels_settings_are_left_as_they_were(self):
@@ -109,11 +109,11 @@ class Settings(Folder):
     def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()
-        subject.save({"tones": {"claude": "wood", "gpt": "off", "kimi": "drum"}})
+        subject.save({"tones": {"claude": "wood", "gpt": "off", "hermes": "drum"}})
         subject.save({"tones": {"claude": None, "gpt": None}})
         saved = service.Service(self.folder, figures={}, asking={}).snapshot()
-        self.assertEqual({name: saved["settings"]["tones"][name] for name in ("claude", "gpt", "kimi")},
-                         {"claude": saved["defaults"]["tones"]["claude"], "gpt": saved["defaults"]["tones"]["gpt"], "kimi": "drum"})
+        self.assertEqual({name: saved["settings"]["tones"][name] for name in ("claude", "gpt", "hermes")},
+                         {"claude": saved["defaults"]["tones"]["claude"], "gpt": saved["defaults"]["tones"]["gpt"], "hermes": "drum"})
         subject.save({"tones": {name: None for name in service.IDS}})
         self.assertEqual(subject.snapshot()["settings"]["tones"], subject.snapshot()["defaults"]["tones"])
 
@@ -131,14 +131,14 @@ class Settings(Folder):
         self.assertEqual(subject.snapshot()["settings"]["tones"]["claude"], "wood")
 
     def test_values_that_make_no_sense_are_not_saved(self):
-        subject = self.service(visible=["Kimi"], volume=30, language="de")
+        subject = self.service(visible=["Hermes"], volume=30, language="de")
         subject.save({"language": "klingon", "motion": 3, "sync": "yes", "sound": None, "volume": 900,
-                      "tones": {"claude": "siren", "nobody": "wood", "kimi": "drum"}, "hidden": {"kimi": "no", "nobody": False}})
+                      "tones": {"claude": "siren", "nobody": "wood", "hermes": "drum"}, "hidden": {"hermes": "no", "nobody": False}})
         settings = subject.snapshot()["settings"]
         self.assertEqual((settings["language"], settings["motion"], settings["sync"], settings["sound"], settings["volume"]),
                          ("de", "calm", True, True, 30))
-        self.assertEqual((settings["tones"]["claude"], settings["tones"]["kimi"]), ("strings", "drum"))
-        self.assertEqual(settings["hidden"]["kimi"], False)
+        self.assertEqual((settings["tones"]["claude"], settings["tones"]["hermes"]), ("strings", "drum"))
+        self.assertEqual(settings["hidden"]["hermes"], False)
         self.assertNotIn("nobody", settings["hidden"])
 
     def test_what_is_not_a_set_of_settings_is_refused(self):
@@ -429,7 +429,7 @@ class Ringing(Folder):
         super().setUp()
         Quiet.rung.clear()
 
-    def arrives(self, subject, app=4):
+    def arrives(self, subject, app=3):
         def read(since):
             yield Note(app, f"k{app}", "target", "title", "body", time.time())
         readers = tuple(read if index == app else (lambda since: iter(())) for index in range(len(service.IDS)))
@@ -440,20 +440,20 @@ class Ringing(Folder):
         self.assertIsInstance(self.service()._player, Quiet)
 
     def test_a_new_reply_rings_once_in_its_apps_own_tone_at_the_saved_volume(self):
-        subject = self.service(visible=["Kimi"], volume=30, sync_reads=False)
+        subject = self.service(visible=["Hermes"], volume=30, sync_reads=False)
         self.assertTrue(self.arrives(subject))
-        self.assertEqual(Quiet.rung, [(service.alerts.DEFAULT_TONES[4], 30)])
+        self.assertEqual(Quiet.rung, [(service.alerts.DEFAULT_TONES[3], 30)])
         self.arrives(subject)
         self.assertEqual(len(Quiet.rung), 1, "the same reply found again does not ring again")
 
     def test_with_the_sound_switched_off_nothing_rings(self):
-        subject = self.service(visible=["Kimi"], sound=False, sync_reads=False)
+        subject = self.service(visible=["Hermes"], sound=False, sync_reads=False)
         self.assertTrue(self.arrives(subject))
         self.assertEqual(Quiet.rung, [])
 
     def test_a_reply_from_an_app_that_is_not_connected_does_not_ring(self):
-        subject = self.service(visible=["Hermes"], sync_reads=False)
-        self.arrives(subject, app=4)
+        subject = self.service(visible=["Claude Code"], sync_reads=False)
+        self.arrives(subject, app=3)
         self.assertEqual(Quiet.rung, [])
 
 
@@ -468,25 +468,25 @@ class Scan(Folder):
 
     def test_an_app_that_is_not_connected_is_never_read(self):
         called = []
-        subject = self.service(visible=["Kimi", "Hermes"], sync_reads=False)
+        subject = self.service(visible=["Claude Code", "Hermes"], sync_reads=False)
         changed = subject.scan(self.store(subject), self.readers(called), None, None)
         self.assertTrue(changed)
-        self.assertEqual(called, [4, 5])
-        self.assertEqual({reply["app"] for reply in subject.snapshot()["replies"]}, {"kimi", "hermes"})
+        self.assertEqual(called, [2, 3])
+        self.assertEqual({reply["app"] for reply in subject.snapshot()["replies"]}, {"claude", "hermes"})
 
     def test_a_reader_that_fails_does_not_stop_the_others(self):
         def broken(since):
             raise OSError("locked")
         called = []
         readers = list(self.readers(called))
-        readers[4] = broken
-        subject = self.service(visible=["Kimi", "Hermes"], sync_reads=False)
+        readers[2] = broken
+        subject = self.service(visible=["Claude Code", "Hermes"], sync_reads=False)
         with self.assertLogs(level="WARNING"):
             self.assertTrue(subject.scan(self.store(subject), tuple(readers), None, None))
-        self.assertEqual(called, [5])
+        self.assertEqual(called, [3])
 
     def test_nothing_new_means_nothing_changed(self):
-        subject = self.service(visible=["Kimi"], sync_reads=False)
+        subject = self.service(visible=["Hermes"], sync_reads=False)
         store = self.store(subject)
         readers = self.readers([])
         self.assertTrue(subject.scan(store, readers, None, None))
@@ -521,15 +521,15 @@ class Boundaries(Scan):
         self.assertEqual(subject.snapshot()["replies"], [])
 
     def test_the_checks_beside_the_readers_also_leave_unconnected_apps_alone(self):
-        (self.folder / "settings.json").write_text(json.dumps({"visible": ["Kimi"]}), "utf8")
+        (self.folder / "settings.json").write_text(json.dumps({"visible": ["Hermes"]}), "utf8")
         called, receipts, questions, figures = [], Recorder(), Recorder(), []
         asked = lambda: figures.append(1) or []
         subject = service.Service(self.folder, figures={0: asked, 2: asked}, asking={1: asked})
         subject.scan(self.store(subject), self.readers(called), receipts, questions)
-        self.assertEqual((called, receipts.asked, questions.asked, figures), ([4], [4], [], []))
+        self.assertEqual((called, receipts.asked, questions.asked, figures), ([3], [3], [], []))
 
     def test_a_check_that_fails_does_not_lose_the_reply_that_was_found(self):
-        subject = self.service(visible=["Kimi"])
+        subject = self.service(visible=["Hermes"])
         with self.assertLogs(level="WARNING"):
             self.assertTrue(subject.scan(self.store(subject), self.readers([]), Recorder(fails=True), None))
         self.assertEqual(len(subject.snapshot()["replies"]), 1)
@@ -537,21 +537,21 @@ class Boundaries(Scan):
     def test_an_app_connected_again_does_not_flood_in_what_it_said_meanwhile(self):
         said = []
 
-        def kimi(since):
+        def claude(since):
             yield from said
 
         readers = list(self.readers([]))
-        readers[4] = kimi
-        subject = self.service(visible=["Kimi", "Hermes"], sync_reads=False)
+        readers[2] = claude
+        subject = self.service(visible=["Claude Code", "Hermes"], sync_reads=False)
         store = self.store(subject)
         subject.scan(store, tuple(readers), None, None)
-        subject.save({"hidden": {"kimi": True}})
+        subject.save({"hidden": {"claude": True}})
         subject.scan(store, tuple(readers), None, None)
-        said.append(Note(4, "k:meanwhile", "target", "title", "body", time.time() - 5))
-        subject.save({"hidden": {"kimi": False}})
+        said.append(Note(2, "c:meanwhile", "target", "title", "body", time.time() - 5))
+        subject.save({"hidden": {"claude": False}})
         subject.scan(store, tuple(readers), None, None)
-        self.assertEqual([(reply["id"], reply["unread"]) for reply in subject.snapshot()["replies"] if reply["app"] == "kimi"],
-                         [("k:meanwhile", False)])
+        self.assertEqual([(reply["id"], reply["unread"]) for reply in subject.snapshot()["replies"] if reply["app"] == "claude"],
+                         [("c:meanwhile", False)])
 
 
 class Watch(Folder):
@@ -581,9 +581,9 @@ class Bots(Folder):
 
     def test_a_reply_from_a_bot_carries_the_look_grok_gave_it_under_the_pages_names(self):
         now = time.time()
-        self.note(6, "x:bot-a:m1", now, title="A")
-        self.note(6, "x:bot-b:m2", now - 1)
-        self.note(6, "x:bot-c:m3", now - 2)
+        self.note(4, "x:bot-a:m1", now, title="A")
+        self.note(4, "x:bot-b:m2", now - 1)
+        self.note(4, "x:bot-c:m3", now - 2)
         for key, target in (("x:bot-a:m1", "bot-a"), ("x:bot-b:m2", "bot-b"), ("x:bot-c:m3", "bot-c")):
             store = service.feeds.Store(self.folder / "inbox.sqlite")
             with store.c:
@@ -597,7 +597,7 @@ class Bots(Folder):
     def test_a_bot_list_that_cannot_be_read_still_leaves_every_reply_its_bot(self):
         def broken():
             raise ValueError("unknown format")
-        self.note(6, "x:bot-a:m1", time.time())
+        self.note(4, "x:bot-a:m1", time.time())
         with self.assertLogs(level="WARNING"):
             replies = self.grok(broken).snapshot()["replies"]
         self.assertEqual([reply["bot"] for reply in replies], [{"id": "target"}])
@@ -610,7 +610,7 @@ class Bots(Folder):
                 raise ValueError("half written")
             return rows.pop()
 
-        self.note(6, "x:target:m1", time.time())
+        self.note(4, "x:target:m1", time.time())
         subject = self.grok(roster)
         self.assertEqual([reply["bot"] for reply in subject.snapshot()["replies"]], [{"id": "target", "shape": "heart"}])
         with self.assertLogs(level="WARNING"):
@@ -625,7 +625,7 @@ class Bots(Folder):
         subject = service.Service(self.folder, figures={}, roster=lambda: rows, asking={},
                                   photos=lambda names: asked.append(set(names)) or {name: {"picture": "data:"} for name in names})
         for at, name in enumerate("aabcd"):
-            self.note(6, f"x:bot-{name}:m{at}", now - at)
+            self.note(4, f"x:bot-{name}:m{at}", now - at)
             with closing(subject.store().c) as connection, connection:
                 connection.execute("update notes set target=? where k=?", (f"bot-{name}", f"x:bot-{name}:m{at}"))
         snapshot = subject.snapshot()
@@ -635,12 +635,12 @@ class Bots(Folder):
 
     def test_the_bot_list_is_not_read_while_grok_is_not_connected(self):
         asked = []
-        self.grok(lambda: asked.append(1) or [], visible=("Kimi",)).snapshot()
+        self.grok(lambda: asked.append(1) or [], visible=("Hermes",)).snapshot()
         self.assertEqual(asked, [])
 
     def test_only_replies_of_grok_carry_a_bot(self):
-        self.note(4, "k:one", time.time())
-        replies = self.grok(lambda: self.ROSTER, visible=("Kimi",)).snapshot()["replies"]
+        self.note(3, "h:one", time.time())
+        replies = self.grok(lambda: self.ROSTER, visible=("Hermes",)).snapshot()["replies"]
         self.assertEqual([reply["bot"] for reply in replies], [None])
 
 
@@ -664,7 +664,7 @@ class Agents(Folder):
         now = time.time()
         for key, target, at in (("h:scout:s1:1", "scout/s1", now), ("h:scout:s1:2", "scout/s1", now - 1),
                                 ("h:muse:s2:3", "muse/s2", now - 2), ("h:s3:4", "s3", now - 3)):
-            self.note(5, key, at)
+            self.note(3, key, at)
             self.target(key, target)
         asked = []
         snapshot = self.hermes(asked).snapshot()
@@ -675,7 +675,7 @@ class Agents(Folder):
         self.assertEqual(snapshot["faces"], self.FACES)
 
     def test_without_another_agent_no_face_is_looked_for(self):
-        self.note(5, "h:s3:4", time.time())
+        self.note(3, "h:s3:4", time.time())
         asked = []
         self.assertEqual(self.hermes(asked).snapshot()["faces"], {})
         self.assertEqual(asked, [])
@@ -683,7 +683,7 @@ class Agents(Folder):
     def test_faces_that_cannot_be_read_leave_the_replies_and_their_names(self):
         def broken(names):
             raise OSError("gone")
-        self.note(5, "h:scout:s1:1", time.time())
+        self.note(3, "h:scout:s1:1", time.time())
         self.target("h:scout:s1:1", "scout/s1")
         (self.folder / "settings.json").write_text(json.dumps({"visible": ["Hermes"]}), "utf8")
         subject = service.Service(self.folder, figures={}, roster=list, asking={}, faces=broken)
@@ -1003,14 +1003,14 @@ class Links(unittest.TestCase):
         uuid = "01234567-89ab-cdef-0123-456789abcdef"
         self.assertEqual(service.address(Note(0, "g:x", uuid, "", "", 0)), "codex://threads/" + uuid)
         self.assertEqual(service.address(Note(2, "c:x", "local_" + uuid, "", "", 0)), "claude://claude.ai/epitaxy/local_" + uuid)
-        self.assertEqual(service.address(Note(5, "h:x", "session_1", "", "", 0)), "hermes://open/session_1")
+        self.assertEqual(service.address(Note(3, "h:x", "session_1", "", "", 0)), "hermes://open/session_1")
         # Whether Hermes's link can open another agent's conversation is not known, so Hermes is only brought forward.
-        self.assertIsNone(service.address(Note(5, "h:scout:session_1:1", "scout/session_1", "", "", 0)))
+        self.assertIsNone(service.address(Note(3, "h:scout:session_1:1", "scout/session_1", "", "", 0)))
         self.assertIsNone(service.address(Note(0, "g:x", "../../etc", "", "", 0)))
         self.assertIsNone(service.address(Note(2, "c:x", uuid, "", "", 0)))
         self.assertIsNone(service.address(Note(1, "a:x", uuid, "", "", 0)))
-        self.assertEqual(service.address(Note(6, "x:b:m", "bot_1-a", "", "", 0)), "grokbot://app/v1/agent?id=bot_1-a")
-        self.assertIsNone(service.address(Note(6, "x:b:m", "bot 1&x=y", "", "", 0)))
+        self.assertEqual(service.address(Note(4, "x:b:m", "bot_1-a", "", "", 0)), "grokbot://app/v1/agent?id=bot_1-a")
+        self.assertIsNone(service.address(Note(4, "x:b:m", "bot 1&x=y", "", "", 0)))
 
 
 if __name__ == "__main__":

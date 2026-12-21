@@ -15,18 +15,17 @@ import tempfile
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
-    "select_conversation", "open_antigravity", "play_wave",
+    "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
-LABEL = "io.github.dunsberg.agent-inbox"
+LABEL = "io.github.midnightdarling.howlbox"
 # Bundle name and identifier, in the app order of feeds.NAMES. Codex desktop
 # ships as ChatGPT.app, so its name alone would also match the ordinary ChatGPT app.
 APPS = (("ChatGPT", "com.openai.codex"), ("Antigravity", "com.google.antigravity"),
-        ("Claude", "com.anthropic.claudefordesktop"), ("ZCode", None),
-        ("Kimi", "com.moonshot.kimichat"), ("Hermes", None),
+        ("Claude", "com.anthropic.claudefordesktop"), ("Hermes", None),
         ("Grok Bot", "com.anysphere.sand"))
 
 
@@ -37,7 +36,7 @@ def client_data():
 
 def data_dir():
     """Where this panel keeps its own history, settings and log."""
-    return client_data() / "AgentInbox"
+    return client_data() / "Howlbox"
 
 
 def hermes_data():
@@ -101,10 +100,6 @@ def foreground(app):
 def open_uri(uri):
     if not _open(uri):
         raise OSError("No app opened " + uri.split(":", 1)[0] + " links")
-
-
-def select_conversation(app, title):
-    return False
 
 
 def open_antigravity(conversation):

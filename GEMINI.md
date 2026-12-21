@@ -23,8 +23,8 @@ If any shared document becomes inaccurate because of your change, update it in t
 *(Shared architecture notes stay here until the `HCG88-22` layout move extracts them into `docs/` and updates module paths.)*
 
 - **Shared readers, usage & local store**:
-  - `feeds.py`, `desktop_feeds.py`, `grok.py`: incremental read-only reply scanners across the seven sources (`gpt`, `antigravity`, `Claude.scan`, `zcode`, `Kimi.scan`, `hermes`, `grok.Grok.scan`) and the local SQLite `Store` (`notes` and `sync` tables). Always open external client SQLite databases via read-only URI (`?mode=ro` with a short timeout, as in `feeds.db()`).
-  - `receipts.py`: one-way read-receipt synchronization (`Receipts.sync`) across all seven sources (`codex`, `antigravity`, `claude`, `Receipts.zcode`, `Receipts.kimi`, `hermes`, `grok.viewed`).
+  - `feeds.py`, `desktop_feeds.py`, `grok.py`: incremental read-only reply scanners across the five sources (`gpt`, `antigravity`, `Claude.scan`, `hermes`, `grok.Grok.scan`) and the local SQLite `Store` (`notes`, `sync`, and `parts` tables, with `PRAGMA user_version = 1` upgrade migration from 7-app schemas). Always open external client SQLite databases via read-only URI (`?mode=ro` with a short timeout, as in `feeds.db()`).
+  - `receipts.py`: one-way read-receipt synchronization (`Receipts.sync`) across all five sources (`codex`, `antigravity`, `claude`, `hermes`, `grok.viewed`).
   - `questions.py`: structured pending-question detection for in-progress local Codex turns (`请选择` / `Choose an option`).
   - `usage.py`, `usage_codex.py`, `usage_antigravity.py`: local usage limit readers for Claude (including status-line `-- <command>` passthrough and gateway `spend_limit`) and Codex, plus explicit opt-in CLI usage polling via `codex app-server` (`account/rateLimits/read`) and `agy usage --json`.
   - `alerts.py`, `languages.py`: `VERSION`, pure-Python PCM WAV synthesis for the seven built-in tones, trilingual localization (`zh-CN`, `en`, `de`, plus macOS overrides in `languages.MACOS`).
@@ -33,9 +33,9 @@ If any shared document becomes inaccurate because of your change, update it in t
 - **Gallery & studio plugin (`gallery/`, `plugins/howl/`)**:
   - Built-in `.howl.txt` (and optional `.html`) works in `gallery/`, paired with the zero-dependency tri-host `howl` plugin (`/howl` — `show`, `deposit`, `preview`, `validate`, `sync`, `list`) writing plain-text works to the user's `Howlbox/gallery` folder.
 - **Platform integration seam (`system.py`)**:
-  - Dispatches to `system_windows.py` (`win32`, paired with runtime UI Automation helpers `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support`, `/usr/bin/open` bundle activation, `/usr/bin/afplay`, `~/Library/LaunchAgents`), or `system_other.py` (inert fallback).
+  - Dispatches to `system_windows.py` (`win32`, paired with runtime UI Automation helpers `antigravity.ps1`, `question_view.ps1`), `system_macos.py` (`darwin`: `~/Library/Application Support/Howlbox`, `/usr/bin/open` bundle activation, `/usr/bin/afplay`, `~/Library/LaunchAgents`), or `system_other.py` (inert fallback).
   - **No top-level OS-specific imports**: defer `win32*`, `winsound`, `winreg`, and `psutil` inside functions so every backend module imports cleanly on any OS.
-  - **Identical backend exports**: keep `__all__` (all 16 callables, signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
+  - **Identical backend exports**: keep `__all__` (all 15 callables, signatures, return contracts, and `OSError` / `FileNotFoundError` / `RuntimeError` boundaries) strictly synchronized across `system_windows.py`, `system_macos.py`, and `system_other.py`.
 
 ---
 

@@ -53,7 +53,7 @@ class GrokTests(GrokPanel):
     def test_a_bot_message_becomes_a_note_named_after_the_bot(self):
         self.write(bot())
         self.assertEqual(list(grok.Grok().scan(0)),
-                         [feeds.Note(6, f"x:{BOT}:t3s1", BOT, "Helper", "Done with it", 100)])
+                         [feeds.Note(4, f"x:{BOT}:t3s1", BOT, "Helper", "Done with it", 100)])
 
     def test_own_messages_offers_and_muted_or_hidden_bots_stay_out(self):
         self.write(bot(message="t4u"), bot(message="t4ua1"), bot(message="usage-offer:weekly:17"),
@@ -209,50 +209,50 @@ class GrokTests(GrokPanel):
         store, source = self.store(), grok.Grok()
         self.write(*(bot(f"bot{i}", at=1000+i) for i in range(6)))
         with patch("feeds.time.time", return_value=5000):
-            self.assertTrue(store.collect(6, source.scan, 5000))
-            self.assertFalse(store.collect(6, source.scan, 5000))
-        self.assertEqual([(n.target, n.unread) for n in store.items(6)], [("bot5", 0), ("bot4", 0), ("bot3", 0)])
+            self.assertTrue(store.collect(4, source.scan, 5000))
+            self.assertFalse(store.collect(4, source.scan, 5000))
+        self.assertEqual([(n.target, n.unread) for n in store.items(4)], [("bot5", 0), ("bot4", 0), ("bot3", 0)])
 
     def test_a_message_survives_a_failed_database_write(self):
         store, source = self.store(), grok.Grok()
         self.write(bot(at=100))
         with patch("feeds.time.time", return_value=150):
-            store.collect(6, source.scan, 60)
+            store.collect(4, source.scan, 60)
         self.write(bot(message="t4s1", at=160))
         locked = Mock(c=MagicMock(execute=store.c.execute))
         locked.c.__enter__.side_effect = sqlite3.OperationalError("database is locked")
         with patch("feeds.time.time", return_value=170):
             with self.assertRaises(sqlite3.OperationalError):
-                feeds.Store.collect(locked, 6, source.scan, 60)
-            self.assertTrue(store.collect(6, source.scan, 60))
+                feeds.Store.collect(locked, 4, source.scan, 60)
+            self.assertTrue(store.collect(4, source.scan, 60))
 
     def test_an_older_unread_message_of_a_new_bot_survives_failed_writes(self):
         store, source = self.store(), grok.Grok()
         self.write(bot(at=1000, viewed=1000))
         with patch("feeds.time.time", return_value=5000):
-            store.collect(6, source.scan, 1000)
+            store.collect(4, source.scan, 1000)
         self.write(bot(at=1000, viewed=1000), bot(OTHER, at=2000, viewed=1))
         locked = Mock(c=MagicMock(execute=store.c.execute))
         locked.c.__enter__.side_effect = sqlite3.OperationalError("database is locked")
         for clock in (5010, 5100):
             with patch("feeds.time.time", return_value=clock), patch("grok.time.time", return_value=clock):
                 with self.assertRaises(sqlite3.OperationalError):
-                    feeds.Store.collect(locked, 6, source.scan, 1000)
+                    feeds.Store.collect(locked, 4, source.scan, 1000)
         with patch("feeds.time.time", return_value=5200), patch("grok.time.time", return_value=5200):
-            self.assertTrue(store.collect(6, source.scan, 1000))
-        self.assertEqual([n.target for n in store.items(6)], [OTHER, BOT])
+            self.assertTrue(store.collect(4, source.scan, 1000))
+        self.assertEqual([n.target for n in store.items(4)], [OTHER, BOT])
 
     def test_a_message_that_syncs_late_is_delivered_once(self):
         # Bots work on Grok's servers. After the app was closed, its list catches up with older times.
         store, source = self.store(), grok.Grok()
         self.write(bot(at=1000, viewed=1000))
         with patch("feeds.time.time", return_value=2000):
-            store.collect(6, source.scan, 1000)
+            store.collect(4, source.scan, 1000)
         self.write(bot(message="t4s1", at=1200, viewed=1000))
         with patch("feeds.time.time", return_value=9000):
-            self.assertTrue(store.collect(6, source.scan, 1000))
-            self.assertFalse(store.collect(6, source.scan, 1000))
-        self.assertEqual([(n.key, n.unread) for n in store.items(6)],
+            self.assertTrue(store.collect(4, source.scan, 1000))
+            self.assertFalse(store.collect(4, source.scan, 1000))
+        self.assertEqual([(n.key, n.unread) for n in store.items(4)],
                          [(f"x:{BOT}:t4s1", 1), (f"x:{BOT}:t3s1", 1)])
 
     def test_a_failed_scan_does_not_lose_the_message(self):
@@ -271,22 +271,22 @@ class GrokTests(GrokPanel):
         store, source = self.store(), grok.Grok()
         self.write(bot(), bot(OTHER))
         with patch("feeds.time.time", return_value=150):
-            store.collect(6, source.scan, 60)
+            store.collect(4, source.scan, 60)
         receipts = Receipts()
-        self.assertFalse(receipts.sync(store, 6))
+        self.assertFalse(receipts.sync(store, 4))
         self.write(bot(viewed=100), bot(OTHER))
-        self.assertTrue(receipts.sync(store, 6))
-        self.assertEqual([n.target for n in store.items(6) if n.unread], [OTHER])
+        self.assertTrue(receipts.sync(store, 4))
+        self.assertEqual([n.target for n in store.items(4) if n.unread], [OTHER])
 
     def test_a_view_time_in_the_future_or_missing_list_marks_nothing(self):
         store = self.store()
         self.write(bot())
         with patch("feeds.time.time", return_value=150):
-            store.collect(6, grok.Grok().scan, 60)
+            store.collect(4, grok.Grok().scan, 60)
         path = self.write(bot(viewed=10**11))
-        self.assertFalse(Receipts().sync(store, 6))
+        self.assertFalse(Receipts().sync(store, 4))
         path.unlink()
-        self.assertFalse(Receipts().sync(store, 6))
+        self.assertFalse(Receipts().sync(store, 4))
 
 
 if __name__ == "__main__":

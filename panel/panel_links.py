@@ -5,14 +5,15 @@ import re
 import feeds
 import grok
 import system
-from desktop_feeds import HERMES_ID, sidebar_title
+from desktop_feeds import HERMES_ID
 
 GROK = feeds.NAMES.index("Grok")
+HERMES = feeds.NAMES.index("Hermes")
 
 
 def address(note):
     """The link that opens a reply's conversation in its own app, or None. Only a well-formed target makes a link."""
-    if note.app == 5 and re.fullmatch(HERMES_ID, note.target):
+    if note.app == HERMES and re.fullmatch(HERMES_ID, note.target):
         return "hermes://open/" + note.target
     if note.app == GROK and re.fullmatch(grok.BOT_ID, note.target):
         return "grokbot://app/v1/agent?id=" + note.target
@@ -33,10 +34,6 @@ def _bring_forward(note):
             logging.warning("The link for %s could not be opened", feeds.NAMES[note.app])
     system.foreground(note.app)
     if not note.target:
-        return
-    # Only ZCode and Kimi have a sidebar title to select.
-    title = sidebar_title(note)
-    if title and system.select_conversation(feeds.NAMES[note.app], title):
         return
     if note.app == 1 and re.fullmatch(feeds.UUID, note.target):
         system.open_antigravity(note.target)

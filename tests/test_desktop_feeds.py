@@ -44,14 +44,14 @@ class TestDesktopFeeds(unittest.TestCase):
             self.addCleanup(store.c.close)
             reader = receipts.Receipts()
             with patch('feeds.time.time',return_value=15):
-                self.assertTrue(store.collect(5, feeds.hermes, 9))
-                self.assertFalse(store.collect(5, feeds.hermes, 9))
-            self.assertEqual(len(store.items(5)), 3)
-            self.assertFalse(reader.sync(store,5))
+                self.assertTrue(store.collect(3, feeds.hermes, 9))
+                self.assertFalse(store.collect(3, feeds.hermes, 9))
+            self.assertEqual(len(store.items(3)), 3)
+            self.assertFalse(reader.sync(store,3))
             with c:
                 c.execute("UPDATE sessions SET last_read_at=12 WHERE id='local-abc'")
-            self.assertTrue(reader.sync(store,5))
-            self.assertEqual({n.body for n in store.items(5) if n.unread}, {'Next','Other'})
+            self.assertTrue(reader.sync(store,3))
+            self.assertEqual({n.body for n in store.items(3) if n.unread}, {'Next','Other'})
 
     def hermes_db(self, path, rows):
         """A made-up Hermes record: one finished reply in each listed session, at time 20."""
@@ -94,11 +94,11 @@ class TestDesktopFeeds(unittest.TestCase):
             store = Store(":memory:")
             self.addCleanup(store.c.close)
             with patch("feeds.time.time", return_value=30):
-                store.collect(5, feeds.hermes, 0)
+                store.collect(3, feeds.hermes, 0)
             with scout:
                 scout.execute("UPDATE sessions SET last_read_at=25")
-            self.assertTrue(receipts.Receipts().sync(store, 5))
-            self.assertEqual({n.body for n in store.items(5) if not n.unread}, {"From scout"})
+            self.assertTrue(receipts.Receipts().sync(store, 3))
+            self.assertEqual({n.body for n in store.items(3) if not n.unread}, {"From scout"})
 
     def replies(self, path, rows):
         """Add finished replies, each (session, message id, text, time), to a made-up Hermes record."""
@@ -133,13 +133,13 @@ class TestDesktopFeeds(unittest.TestCase):
             store = Store(":memory:")
             self.addCleanup(store.c.close)
             with patch("feeds.time.time", return_value=30):
-                store.collect(5, feeds.hermes, 0)
-            store.c.execute("INSERT INTO notes VALUES (5,'h:old:s9:1','old/s9','t','b',20,1)")
+                store.collect(3, feeds.hermes, 0)
+            store.c.execute("INSERT INTO notes VALUES (3,'h:old:s9:1','old/s9','t','b',20,1)")
             with default:
                 default.execute("UPDATE sessions SET last_read_at=25")
             # The old record cannot say what was read; the default agent's record still can.
-            self.assertTrue(receipts.Receipts().sync(store, 5))
-        self.assertEqual({n.body for n in store.items(5) if not n.unread}, {"From the default"})
+            self.assertTrue(receipts.Receipts().sync(store, 3))
+        self.assertEqual({n.body for n in store.items(3) if not n.unread}, {"From the default"})
         self.assertEqual(len([line for line in logs.output if "agent empty" in line]), 1)
 
     def test_a_reply_said_while_an_agent_could_not_be_read_arrives_once_it_can_even_after_a_restart(self):
@@ -161,7 +161,7 @@ class TestDesktopFeeds(unittest.TestCase):
 
         def look(at, store):
             with patch("feeds.time.time", return_value=at):
-                store.collect(5, feeds.hermes, 100)
+                store.collect(3, feeds.hermes, 100)
 
         with patch.object(feeds, "HERMES_DB", path), patch.object(feeds, "hermes_replies", replies), \
                 self.assertLogs(level="WARNING"):
@@ -173,20 +173,20 @@ class TestDesktopFeeds(unittest.TestCase):
             for at in (200, 260, 330):
                 look(at, store)
             # The default agent went on; scout's reply is not there yet, and the sync moved far past it.
-            self.assertEqual({n.body for n in store.items(5)}, {"Default at 185"})
-            self.assertGreater(store.c.execute("select last from sync where app=5").fetchone()[0] - 120, 171)
+            self.assertEqual({n.body for n in store.items(3)}, {"Default at 185"})
+            self.assertGreater(store.c.execute("select last from sync where app=3").fetchone()[0] - 120, 171)
             store.c.close()
             # Scout can be read again, and the panel was started anew meanwhile.
             away["scout"] = False
             store = Store(history)
             self.addCleanup(store.c.close)
             look(335, store)
-            notes = {n.body: n for n in store.items(5)}
+            notes = {n.body: n for n in store.items(3)}
             self.assertEqual(set(notes), {"Default at 185", "Said at 171"})
             self.assertTrue(notes["Said at 171"].unread)
             # Once only: looking again brings no second copy, and nothing is held back any more.
             look(400, store)
-            self.assertEqual(len(store.items(5)), 2)
+            self.assertEqual(len(store.items(3)), 2)
             self.assertEqual(store.c.execute("select count(*) from parts where since is not null").fetchone()[0], 0)
 
     def test_a_record_moved_away_for_a_while_loses_nothing_said_meanwhile(self):
@@ -205,7 +205,7 @@ class TestDesktopFeeds(unittest.TestCase):
 
                 def look(at):
                     with patch("feeds.time.time", return_value=at):
-                        store.collect(5, feeds.hermes, 100)
+                        store.collect(3, feeds.hermes, 100)
 
                 with patch.object(feeds, "HERMES_DB", path):
                     look(150)
@@ -216,7 +216,7 @@ class TestDesktopFeeds(unittest.TestCase):
                     record.with_suffix(".away").rename(record)
                     look(340)
                     look(400)
-                self.assertEqual([n.body for n in store.items(5)], ["Said at 171"])
+                self.assertEqual([n.body for n in store.items(3)], ["Said at 171"])
 
     def test_an_agent_moved_away_after_the_panel_was_closed_for_days_still_keeps_its_place(self):
         from feeds import Store
@@ -229,7 +229,7 @@ class TestDesktopFeeds(unittest.TestCase):
 
         def look(store, at):
             with patch("feeds.time.time", return_value=at):
-                store.collect(5, feeds.hermes, 100)
+                store.collect(3, feeds.hermes, 100)
 
         with patch.object(feeds, "HERMES_DB", path):
             store = Store(history)
@@ -249,7 +249,7 @@ class TestDesktopFeeds(unittest.TestCase):
             self.addCleanup(store.c.close)
             look(store, day + 335)
             look(store, day + 500)
-        notes = {n.body: n for n in store.items(5)}
+        notes = {n.body: n for n in store.items(3)}
         self.assertEqual(set(notes), {"Scout, day 8", "Default, day 8"})
         self.assertTrue(notes["Scout, day 8"].unread)
 
@@ -280,7 +280,7 @@ class TestDesktopFeeds(unittest.TestCase):
 
         def look(at):
             with patch("feeds.time.time", return_value=at):
-                store.collect(5, feeds.hermes, 100)
+                store.collect(3, feeds.hermes, 100)
 
         with patch.object(feeds, "HERMES_DB", path), patch.object(feeds, "hermes_replies", replies), \
                 patch.object(feeds, "hermes_profiles", listing), self.assertLogs(level="WARNING"):
@@ -296,7 +296,7 @@ class TestDesktopFeeds(unittest.TestCase):
             self.assertEqual(dict(store.c.execute("select part,since from parts where since is not null"))["scout"], held["scout"])
             state["scout"] = state["list"] = False
             look(400)
-        self.assertEqual([n.body for n in store.items(5)], ["Said at 171"])
+        self.assertEqual([n.body for n in store.items(3)], ["Said at 171"])
         self.assertEqual(store.c.execute("select count(*) from parts where since is not null").fetchone()[0], 0)
 
     def test_a_list_of_agents_that_cannot_be_read_is_not_taken_for_no_agents(self):
@@ -343,67 +343,6 @@ class TestDesktopFeeds(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-
-    def test_zcode_excludes_tools_nested_and_errors(self):
-        db = self.root / "db.sqlite"
-        sid = "sess_" + str(uuid.uuid4())
-        nested = "sess_" + str(uuid.uuid4())
-        c = sqlite3.connect(db)
-        self.addCleanup(c.close)
-        c.executescript("""
-            CREATE TABLE session(id,title,parent_id,time_deleted,time_archived,task_type,time_updated);
-            CREATE TABLE message(session_id,id TEXT,time_updated,sequence,data);
-            CREATE TABLE part(session_id,message_id TEXT,sequence,data);
-        """)
-        for session,parent in [(sid,None),(nested,sid)]:
-            c.execute("INSERT INTO session VALUES (?, 'Demo',?,NULL,NULL,'interactive',2000)",(session,parent))
-            for mid, finish in enumerate(["stop","tool-calls","error"]):
-                data = {"role":"assistant","finish":finish,"time":{"completed":2000}}
-                c.execute("INSERT INTO message VALUES (?,?,2000,?,?)",(session,mid,mid,json.dumps(data)))
-                for idx, kind in enumerate(["reasoning","text"]):
-                    data = {"type":kind,"text":kind}
-                    c.execute("INSERT INTO part VALUES (?,?,?,?)",(session,mid,idx,json.dumps(data)))
-        c.commit()
-        with patch.object(feeds,"Z_DB",db):
-            notes = list(feeds.zcode(1))
-            self.assertEqual([(n.app,n.body,n.at) for n in notes],[(3,"text",2)])
-            self.assertEqual(feeds.sidebar_title(notes[0]), "Demo")
-            c.execute("UPDATE session SET parent_id=NULL")
-            c.commit()
-            self.assertIsNone(feeds.sidebar_title(notes[0]))
-            self.assertEqual(list(feeds.zcode(3)),[])
-
-    def test_kimi_waits_for_completed_turn_and_partial_lines(self):
-        root = self.root / "sessions"
-        file = root / "example/agents/main/wire.jsonl"
-        file.parent.mkdir(parents=True)
-        db = self.root / "conversations.sqlite"
-        c = sqlite3.connect(db)
-        self.addCleanup(c.close)
-        c.execute("CREATE TABLE conversations(conversation_id,title,kernel_records_path,kernel_type,origin,updated_at_ms)")
-        c.execute("INSERT INTO conversations VALUES (?,'Demo',?,'kimi-code-v2','client',5000)",
-                  (str(uuid.uuid4()),str(file)))
-        c.commit()
-        def event(kind, **values):
-            return json.dumps({"type":"context.append_loop_event","time":4000,
-                               "event":dict(type=kind,turnId="3",step=1,**values)}) + "\n"
-        text = event("content.part",part={"type":"think","think":"ignored"})
-        text += event("content.part",part={"type":"text","text":"Example"})
-        text += event("step.end",finishReason="end_turn")
-        end = json.dumps({"type":"turn.ended","time":4100,"turnId":3,"reason":"completed"})
-        file.write_text(text+end,encoding="utf8")
-        with patch.object(feeds,"K_DB",db), patch.object(feeds,"K_ROOT",root):
-            source = feeds.Kimi()
-            self.assertFalse(list(source.scan(0)))
-            with file.open("ab") as f:
-                f.write(b"\n")
-            notes = list(source.scan(0))
-            self.assertEqual([(n.app,n.body,n.at) for n in notes],[(4,"Example",4)])
-            self.assertEqual(list(source.scan(0)),[])
-            file.write_text(text+end.replace("completed","cancelled")+"\n",encoding="utf8")
-            self.assertEqual(list(source.scan(0)),[])
-            with patch.object(feeds, "K_ROOT", self.root / "elsewhere"):
-                self.assertEqual(list(feeds.Kimi().scan(0)),[])
 
 
 if __name__ == "__main__":

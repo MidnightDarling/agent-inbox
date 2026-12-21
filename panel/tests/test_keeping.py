@@ -17,7 +17,7 @@ import service
 import panel_lock as lock
 from test_first_keeping import AG, GPT, Keeping
 
-KIMI = service.feeds.NAMES[service.IDS.index("kimi")]
+HERMES = service.feeds.NAMES[service.IDS.index("hermes")]
 # A program of its own that keeps one fact after another, each under a name nobody else uses.
 WRITER = """
 import sys
@@ -37,7 +37,7 @@ class TwoPanels(Keeping):
 
     def setUp(self):
         super().setUp()
-        self.saved(visible=[AG, KIMI], usage_allowed=[AG], volume=55)
+        self.saved(visible=[AG, HERMES], usage_allowed=[AG], volume=55)
         self.other, self.mine = self.panel(), self.panel()
 
     def panel(self):
@@ -53,13 +53,13 @@ class TwoPanels(Keeping):
     def test_saving_another_setting_does_not_bring_back_what_was_taken_away(self):
         self.taken_away()
         self.mine.save({"volume": 20})
-        self.assert_away([KIMI], [])
+        self.assert_away([HERMES], [])
         self.assertEqual(self.mine.on_file()["volume"], 20)
 
     def test_pinning_the_window_does_not_bring_it_back(self):
         self.taken_away()
         self.mine.remember("pinned", False)
-        self.assert_away([KIMI], [])
+        self.assert_away([HERMES], [])
         self.assertIs(self.mine.on_file()["pinned"], False)
 
     def test_allowing_another_app_does_not_bring_it_back(self):
@@ -68,7 +68,7 @@ class TwoPanels(Keeping):
         self.taken_away()
         self.assertTrue(self.mine.allow("gpt"))
         self.assertEqual(self.mine.on_file()["usage_allowed"], [GPT])
-        self.assertEqual(self.mine.on_file()["visible"], [GPT, KIMI])
+        self.assertEqual(self.mine.on_file()["visible"], [GPT, HERMES])
         self.mine.snapshot()
         self.assertEqual(len(self.wanted), 1, "GPT, just allowed, is asked; Antigravity is not")
 
@@ -76,12 +76,12 @@ class TwoPanels(Keeping):
         self.taken_away()
         with self.assertRaises(ValueError):
             self.mine.allow("ag")
-        self.assert_away([KIMI], [])
+        self.assert_away([HERMES], [])
 
     def test_what_the_first_run_took_away_is_not_brought_back_by_the_other_panel(self):
         self.assertEqual(self.bridge(self.other).connect("ag", False), {"connected": False, "asking": False, "saved": True})
         self.mine.remember("pinned", True)
-        self.assert_away([KIMI], [])
+        self.assert_away([HERMES], [])
 
     def test_after_its_own_write_this_panel_no_longer_asks_either(self):
         self.taken_away()
@@ -92,14 +92,14 @@ class TwoPanels(Keeping):
     def test_the_page_is_answered_with_the_settings_as_they_were_kept(self):
         self.other.save({"hidden": {"ag": True}, "language": "de"})
         kept = self.mine.save({"volume": 20})
-        self.assertEqual((kept["volume"], kept["language"], kept["hidden"]["ag"], kept["hidden"]["kimi"]), (20, "de", True, False))
+        self.assertEqual((kept["volume"], kept["language"], kept["hidden"]["ag"], kept["hidden"]["hermes"]), (20, "de", True, False))
         self.assertEqual(kept, self.mine.snapshot()["settings"])
 
     def test_one_apps_sound_leaves_the_sound_the_other_panel_gave_another_app(self):
-        self.other.save({"tones": {"kimi": "drum"}})
+        self.other.save({"tones": {"hermes": "drum"}})
         self.mine.save({"tones": {"claude": "wood"}})
         tones = self.panel().snapshot()["settings"]["tones"]
-        self.assertEqual((tones["kimi"], tones["claude"]), ("drum", "wood"))
+        self.assertEqual((tones["hermes"], tones["claude"]), ("drum", "wood"))
 
     def test_settings_that_cannot_be_read_are_not_written_over(self):
         text = (self.folder / "panel.json").read_text("utf8")
@@ -212,6 +212,41 @@ class OneAtATime(Keeping):
     def test_the_lock_file_says_nothing(self):
         self.panel().remember("pinned", False)
         self.assertEqual((self.folder / lock.LOCK).read_bytes(), b"")
+
+
+class LegacyFolderMigration(unittest.TestCase):
+    def test_default_start_carries_over_agent_inbox_data_even_when_gallery_subfolder_exists(self):
+        import sqlite3
+        import tempfile
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        old = root / "AgentInbox"
+        new = root / "Howlbox"
+        old.mkdir()
+        (new / "gallery").mkdir(parents=True)
+        (new / "gallery" / "piece.howl.txt").write_text("# title: Kept\n---\n*\n", "utf8")
+        db = sqlite3.connect(old / "inbox.sqlite")
+        with db:
+            db.execute("create table notes (app integer,k text primary key,target text,title text,body text,at real,unread integer)")
+            db.execute("create table sync(app integer primary key, last real, born real)")
+            db.execute("insert into notes values (4,'k:1','t','Kimi','Dropped',10,1)")
+            db.execute("insert into notes values (5,'h:1','s1','Hermes','Carried',20,1)")
+            db.execute("insert into notes values (6,'x:1','b1','Grok','Carried Grok',30,1)")
+        db.close()
+        (old / "panel.json").write_text(json.dumps({"visible": ["Hermes", "Kimi", "Grok"],
+                                                    "tones": ["wood", "water", "strings", "drum", "glass", "glass", "wood"]}), "utf8")
+        (old / "first-run-seen.txt").write_text("seen\n", "utf8")
+        with patch.object(service.system, "data_dir", return_value=new):
+            live = service.Service(figures={}, roster=list, asking={}, faces=lambda names: {})
+            snap = live.snapshot()
+        self.assertTrue((new / "gallery" / "piece.howl.txt").is_file())
+        self.assertTrue((new / "first-run-seen.txt").is_file())
+        self.assertEqual([r["body"] for r in snap["replies"]], ["Carried Grok", "Carried"])
+        self.assertEqual((snap["settings"]["tones"]["hermes"], snap["settings"]["tones"]["grok"]), ("glass", "wood"))
+        # Modifying the old folder afterwards is ignored once Howlbox has its own files.
+        (old / "panel.json").write_text(json.dumps({"visible": ["GPT"], "volume": 12}), "utf8")
+        with patch.object(service.system, "data_dir", return_value=new):
+            again = service.Service(figures={}, roster=list, asking={}, faces=lambda names: {})
+        self.assertEqual(again.snapshot()["settings"]["volume"], 55)
 
 
 if __name__ == "__main__":

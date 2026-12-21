@@ -26,7 +26,7 @@ def open_window(page, bridge, size, screen, over, patience, stuck=lambda: True, 
     timer = threading.Timer(patience, lambda: end() if stuck() else None)
     timer.daemon = True
     window = panel_windows.create_window(
-        "Agent Inbox", url=page.as_uri(), js_api=bridge(end), width=size[0], height=size[1], screen=screen,
+        "Howlbox", url=page.as_uri(), js_api=bridge(end), width=size[0], height=size[1], screen=screen,
         frameless=True, transparent=True, on_top=not focus, focus=focus, easy_drag=False, shadow=False,
         # macOS gives the whole screen only to a window that may change its size.
         fullscreen=full, resizable=full,

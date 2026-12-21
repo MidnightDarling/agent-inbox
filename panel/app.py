@@ -338,7 +338,7 @@ def create(arguments):
     bridge = Bridge(live)
     pinned = live.prefs().get("pinned", True) is not False if live else True
     window = panel_windows.create_window(
-        "Agent Inbox", url=address(arguments), js_api=bridge, width=WIDTH, height=900, hidden=True,
+        "Howlbox", url=address(arguments), js_api=bridge, width=WIDTH, height=900, hidden=True,
         frameless=True, transparent=True, on_top=pinned, focus=False, easy_drag=False, resizable=False,
         shadow=False,
     )

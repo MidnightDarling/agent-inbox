@@ -18,8 +18,8 @@ POEM = Path(__file__).resolve().parent.parent / "HOWL.md"
 # The file, beside the panel's settings, that says the first run has been seen, and the options that ask for it again or go past it.
 SEEN = "first-run-seen.txt"
 AGAIN, PAST = "--first", "--no-wake"
-# The order the apps are offered in: the everyday three, then two more, then the two that are carried along.
-ORDER = ("claude", "gpt", "ag", "grok", "hermes", "kimi", "zcode")
+# The order the apps are offered in: the everyday three, then Grok and Hermes.
+ORDER = ("claude", "gpt", "ag", "grok", "hermes")
 # The largest the page's window is, in points; the most of the screen it takes; the seconds it is given to show itself.
 WIDEST, TALLEST, SHARE, PATIENCE = 1080, 800, .92, 12
 # The language of the made-up panel (`scripts/data/mock.js`), and the option that asks for the rich motion with it.
@@ -57,8 +57,8 @@ def places():
     import feeds
     import grok
 
-    return ((feeds.CODEX / "thread_history_1.sqlite",), (feeds.AG,), (feeds.CLAUDE, feeds.DESKTOP), (desktop_feeds.Z_DB,),
-            (desktop_feeds.KIMI,), (desktop_feeds.HERMES_DB, desktop_feeds.HERMES_DB.parent / "profiles"), (grok.RECORDS,))
+    return ((feeds.CODEX / "thread_history_1.sqlite",), (feeds.AG,), (feeds.CLAUDE, feeds.DESKTOP),
+            (desktop_feeds.HERMES_DB, desktop_feeds.HERMES_DB.parent / "profiles"), (grok.RECORDS,))
 
 
 def _there(path):

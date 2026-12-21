@@ -142,14 +142,6 @@
   animation: clawd-leg-b 10s steps(1) var(--beat, 0s) infinite;
 }
 
-[data-motion='rich'] .talk .orb:not(.off) {
-  animation: orb-say 10s cubic-bezier(.4, 0, .3, 1) var(--beat, 0s) infinite;
-}
-
-[data-motion='rich'] .talk .orb:not(.off) i {
-  animation: orb-eyes 10s steps(1) var(--beat, 0s) infinite;
-}
-
 [data-motion='rich'] .talk .gem:not(.off) {
   animation: gem-say 10s cubic-bezier(.5, 0, .2, 1) var(--beat, 0s) infinite;
 }
@@ -164,10 +156,6 @@
 
 [data-motion='rich'] .talk .g3:not(.off) .mk.m-hermes {
   animation: hermes-say 10s steps(1) var(--beat, 0s) infinite;
-}
-
-[data-motion='rich'] .talk .g3:not(.off) .mk.m-zcode {
-  animation: zcode-say 10s steps(1) var(--beat, 0s) infinite;
 }
 
 [data-motion='rich'] .talk .head:not(.off) .he {
@@ -213,37 +201,6 @@
   17%, 21%, 25%, 29%, 91%, 95%, 99% { transform: translateY(-.7px); }
 }
 
-@keyframes orb-say {
-  0%, 13% { transform: translateY(0) scale(1, 1); }
-  15% { transform: translateY(0) scale(1.12, .86); }
-  18% { transform: translateY(-3px) scale(.92, 1.1); }
-  21% { transform: translateY(0) scale(1.1, .88); }
-  24% { transform: translateY(-1.5px) scale(.97, 1.04); }
-  27% { transform: translateY(0) scale(1.04, .96); }
-  30%, 54% { transform: translateY(0) scale(1, 1); }
-  58% { transform: translateY(-.8px) scale(1, 1); }
-  62%, 87% { transform: translateY(0) scale(1, 1); }
-  89% { transform: translateY(0) scale(1.12, .86); }
-  92% { transform: translateY(-3px) scale(.92, 1.1); }
-  95% { transform: translateY(0) scale(1.1, .88); }
-  98% { transform: translateY(-1px) scale(.98, 1.03); }
-  100% { transform: translateY(0) scale(1, 1); }
-}
-
-@keyframes orb-eyes {
-  0%, 15% { transform: translateX(0) scaleY(1); }
-  16% { transform: translateX(0) scaleY(.15); }
-  17%, 22% { transform: translateX(0) scaleY(1); }
-  23% { transform: translateX(0) scaleY(.15); }
-  24%, 44% { transform: translateX(0) scaleY(1); }
-  45%, 59% { transform: translateX(3.4px) scaleY(1); }
-  60% { transform: translateX(3.4px) scaleY(.15); }
-  61%, 70% { transform: translateX(3.4px) scaleY(1); }
-  71%, 89% { transform: translateX(0) scaleY(1); }
-  90% { transform: translateX(0) scaleY(.15); }
-  91%, 100% { transform: translateX(0) scaleY(1); }
-}
-
 @keyframes gem-say {
   0%, 13% { transform: scale(1) rotate(0deg); }
   18% { transform: scale(.86) rotate(0deg); }
@@ -278,10 +235,4 @@
   14%, 18%, 22%, 26%, 88%, 92%, 96% { transform: rotate(-7deg); }
   16%, 20%, 24%, 28%, 90%, 94%, 98% { transform: rotate(6deg); }
   30% { transform: rotate(2deg); }
-}
-
-@keyframes zcode-say {
-  0%, 14%, 23%, 88%, 95%, 100% { transform: translateX(0); }
-  15%, 16%, 19%, 20%, 89%, 90%, 93%, 94% { transform: translateX(-1px); }
-  17%, 18%, 21%, 22%, 91%, 92% { transform: translateX(1px); }
 }

@@ -11,7 +11,7 @@ CODEX = HOME / '.codex'
 AG = HOME / '.gemini/antigravity/conversation_summaries.db'
 CLAUDE = HOME / '.claude/projects'
 DESKTOP = system.client_data() / 'Claude/claude-code-sessions'
-NAMES = ['GPT','Antigravity','Claude Code','ZCode','Kimi','Hermes','Grok']
+NAMES = ['GPT','Antigravity','Claude Code','Hermes','Grok']
 UUID = r'[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}'
 
 def clean(s, n=220):
@@ -192,6 +192,15 @@ class Store:
         self.c.execute("create table if not exists sync(app integer primary key, last real, born real)")
         # The parts of a reader that reads in parts: each one known, and where it has to start again if it was missed.
         self.c.execute("create table if not exists parts(app integer, part text, since real, primary key(app, part))")
+        if self.c.execute("pragma user_version").fetchone()[0] == 0:
+            # Earlier databases numbered ZCode and Kimi at 3 and 4, with Hermes at 5 and Grok at 6.
+            with self.c:
+                self.c.execute("delete from notes where app in (3, 4) or k like 'z:%' or k like 'k:%'")
+                self.c.execute("delete from sync where app in (3, 4)")
+                self.c.execute("delete from parts where app in (3, 4)")
+                for table in ("notes", "sync", "parts"):
+                    self.c.execute(f"update {table} set app = app - 2 where app in (5, 6)")
+                self.c.execute("pragma user_version = 1")
     def items(self,app):
         return [Note(*r) for r in self.c.execute("select * from notes where app=? order by at desc,rowid desc",(app,))]
     def read(self,app,key=None):

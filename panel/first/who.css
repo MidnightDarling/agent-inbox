@@ -94,8 +94,6 @@
 .who-name[data-app='claude'] { --own: #d97757; }
 .who-name[data-app='grok'] { --own: #f2f1ee; }
 .who-name[data-app='hermes'] { --own: #3a48ff; }
-.who-name[data-app='kimi'] { --own: #3c7df2; }
-.who-name[data-app='zcode'] { --own: #8669ff; }
 
 /* GPT's own colour is white, so it is chromatic silver; Antigravity is the star's run of colours, kept restrained. */
 .who-name.on[data-app='gpt'],

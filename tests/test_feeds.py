@@ -170,8 +170,13 @@ class FeedTests(unittest.TestCase):
         with old:
             old.execute("create table notes (app integer,k text primary key,target text,title text,body text,at real,unread integer)")
             old.execute("create table sync(app integer primary key, last real, born real)")
+            old.execute("insert into notes values (3,'z:s:1','s','Z','Dropped ZCode',8,1)")
+            old.execute("insert into notes values (4,'k:s:1','s','K','Dropped Kimi',9,1)")
             old.execute("insert into notes values (5,'h:s:1','s','Talk','Kept',10,1)")
+            old.execute("insert into notes values (6,'x:b:1','b','Bot','Kept Grok',11,1)")
+            old.execute("insert into sync values (4,90,1)")
             old.execute("insert into sync values (5,100,1)")
+            old.execute("insert into sync values (6,110,1)")
         old.close()
 
         def reader(since, held):
@@ -180,8 +185,9 @@ class FeedTests(unittest.TestCase):
 
         db = feeds.Store(path)
         with closing(db.c):
-            self.assertEqual([n.body for n in db.items(5)], ["Kept"])
-            db.collect(5, reader, 1)
+            self.assertEqual([n.body for n in db.items(3)], ["Kept"])
+            self.assertEqual([n.body for n in db.items(4)], ["Kept Grok"])
+            db.collect(3, reader, 1)
             self.assertEqual(db.c.execute("select part,since from parts").fetchall(), [("scout", -20.0)])
 
 

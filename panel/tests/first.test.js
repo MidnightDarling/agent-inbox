@@ -113,11 +113,11 @@ test('moving on goes to the start of the next stanza, and from the last one to t
   assert.equal(next(parts, times, times.at(-1).at), whole(times));
 });
 
-test('the apps stand in their order: the everyday three, then two, then the two carried along', () => {
-  const given = ['zcode', 'kimi', 'hermes', 'grok', 'ag', 'gpt', 'claude'].map((id) => ({ id, name: id.toUpperCase(), connected: false }));
+test('the apps stand in their order: the everyday three, then Grok and Hermes', () => {
+  const given = ['hermes', 'grok', 'ag', 'gpt', 'claude'].map((id) => ({ id, name: id.toUpperCase(), connected: false }));
   const apps = arrange(given);
-  assert.deepEqual(apps.map((app) => app.id), ['claude', 'gpt', 'ag', 'grok', 'hermes', 'kimi', 'zcode']);
-  assert.deepEqual(apps.map((app) => app.tier), [0, 0, 0, 1, 1, 2, 2]);
+  assert.deepEqual(apps.map((app) => app.id), ['claude', 'gpt', 'ag', 'grok', 'hermes']);
+  assert.deepEqual(apps.map((app) => app.tier), [0, 0, 0, 1, 1]);
 });
 
 test('an app the window did not offer is not there, and nothing the window says is taken on trust', () => {
@@ -130,7 +130,7 @@ test('an app the window did not offer is not there, and nothing the window says 
 test('every app is called by the name it has on this page, whatever the window calls it', () => {
   assert.deepEqual(Object.keys(LABELS).sort(), TIERS.flat().sort());
   const names = arrange(TIERS.flat().map((id) => ({ id, name: 'something else' }))).map((app) => app.label);
-  assert.deepEqual(names, ['Claude Code', 'ChatGPT', 'Antigravity', 'Grok', 'Hermes', 'Kimi', 'Zcode']);
+  assert.deepEqual(names, ['Claude Code', 'ChatGPT', 'Antigravity', 'Grok', 'Hermes']);
 });
 
 test('only an app whose usage can be asked for can be asking', () => {

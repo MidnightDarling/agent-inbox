@@ -18,7 +18,7 @@ TONE_NAMES = {
 }
 AVAILABLE_TONES = tuple(key for key in TONE_NAMES if key != "off")
 # Match the app order in feeds.NAMES. Saved choices take precedence.
-DEFAULT_TONES = ("wood", "water", "strings", "drum", "glass", "flute", "pulse")
+DEFAULT_TONES = ("wood", "water", "strings", "flute", "pulse")
 TONE_LEVELS = {  # Duration in seconds and peak level at full volume.
     "wood": (.39, .86), "water": (.49, .53), "strings": (.78, .65),
     "drum": (.47, .89), "glass": (.82, .53), "flute": (.52, .48),
@@ -31,6 +31,9 @@ def read_options(prefs):
     stored = prefs.get("tones")
     if not isinstance(stored, list):
         stored = []
+    elif len(stored) in (6, 7):
+        # Earlier profiles saved tones with ZCode and Kimi at places 3 and 4.
+        stored = stored[:3] + stored[5:7]
     stored = stored + list(DEFAULT_TONES[len(stored):])
     tones = [t if isinstance(t, str) and t in TONE_NAMES else d
              for t, d in zip(stored, DEFAULT_TONES)]

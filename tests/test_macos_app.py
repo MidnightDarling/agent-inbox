@@ -119,7 +119,7 @@ class InsideTheApp(unittest.TestCase):
     def test_the_marks_the_style_sheet_names_are_in_the_app(self):
         sheet = (self.resources / "panel" / "styles" / "marks.css").read_text("utf8")
         named = set(re.findall(r"url\(\.\./app-marks/([\w-]+\.png)\)", sheet))
-        self.assertEqual(len(named), 7)
+        self.assertEqual(len(named), 5)
         self.assertEqual({path.name for path in (self.resources / "panel" / "app-marks").iterdir()}, named)
 
     def test_the_folder_for_a_users_own_marks_is_not_in_the_app(self):
@@ -179,7 +179,7 @@ class WhatWasThereBefore(unittest.TestCase):
     """An upgrade: the app is shown the history and the settings an earlier version left. All of it is made up."""
 
     def setUp(self):
-        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "AgentInbox"
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "Howlbox"
         self.folder.mkdir()
         store = feeds.Store(self.folder / "inbox.sqlite")
         with store.c:
@@ -199,26 +199,25 @@ class WhatWasThereBefore(unittest.TestCase):
         shutil.copytree(self.folder, copy)
         return from_source(f"--data={self.folder}")["shown"], ask([program(APP)], f"--data={copy}")["shown"]
 
-    def test_history_and_settings_of_the_qt_panel_load_as_they_do_from_source(self):
-        # The Qt panel, and Ming's Agent Inbox, save every app as shown.
+    def test_history_and_settings_of_an_earlier_install_load_as_they_do_from_source(self):
         self.keep("settings.json", {"pos": [40, 60], "compact": False, "pinned": False, "rows": 5, "sound": True, "volume": 30,
                                     "tones": ["off", "water", "glass", "drum", "glass", "flute", "pulse"],
-                                    "visible": list(feeds.NAMES), "sync_reads": False, "language": "zh-CN"})
+                                    "visible": [*feeds.NAMES, "ZCode", "Kimi"], "sync_reads": False, "language": "zh-CN"})
         source, app = self.both()
         self.assertEqual(app, source)
-        self.assertEqual(app["connected"], ["gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok"])
-        self.assertEqual(app["replies"], {"gpt": 1, "ag": 2, "claude": 3, "zcode": 4, "kimi": 5, "hermes": 6, "grok": 7})
-        self.assertEqual(app["unread"], {"gpt": 0, "ag": 1, "claude": 1, "zcode": 2, "kimi": 2, "hermes": 3, "grok": 3})
+        self.assertEqual(app["connected"], ["gpt", "ag", "claude", "hermes", "grok"])
+        self.assertEqual(app["replies"], {"gpt": 1, "ag": 2, "claude": 3, "hermes": 4, "grok": 5})
+        self.assertEqual(app["unread"], {"gpt": 0, "ag": 1, "claude": 1, "hermes": 2, "grok": 2})
         self.assertEqual((app["settings"]["language"], app["settings"]["volume"], app["settings"]["sync"], app["pinned"]), ("zh-CN", 30, False, False))
 
     def test_the_web_panels_own_settings_load_as_they_do_from_source(self):
         self.keep("settings.json", {"visible": list(feeds.NAMES), "language": "en"})
-        self.keep("panel.json", {"visible": ["Claude Code", "Kimi"], "usage_allowed": [], "language": "de", "motion": "rich",
+        self.keep("panel.json", {"visible": ["Claude Code", "Hermes"], "usage_allowed": [], "language": "de", "motion": "rich",
                                  "wake": False, "pinned": True, "welcomed": True})
         source, app = self.both()
         self.assertEqual(app, source)
-        self.assertEqual(app["connected"], ["claude", "kimi"])
-        self.assertEqual(app["replies"], {"claude": 3, "kimi": 5})
+        self.assertEqual(app["connected"], ["claude", "hermes"])
+        self.assertEqual(app["replies"], {"claude": 3, "hermes": 4})
         self.assertEqual((app["settings"]["language"], app["settings"]["motion"], app["settings"]["wake"]), ("de", "rich", False))
 
     def test_looking_at_the_folder_changes_nothing_in_it(self):

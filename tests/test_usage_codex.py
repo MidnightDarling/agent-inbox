@@ -282,7 +282,7 @@ class AppServer(unittest.TestCase):
         self.assertTrue(process.killed)
         written = [json.loads(line) for line in sent.getvalue().splitlines()]
         self.assertEqual([item.get("method") for item in written], ["initialize", "initialized", "account/rateLimits/read"])
-        self.assertEqual(written[0]["params"]["clientInfo"]["name"], "agent-inbox")
+        self.assertEqual(written[0]["params"]["clientInfo"]["name"], "howlbox")
 
     def test_ask_reports_server_errors_and_missing_tools_cleanly(self):
         self.assertEqual(usage_codex.ask(NOW, popen=self.popen_with([]), tool=None), ())

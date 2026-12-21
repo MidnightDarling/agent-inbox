@@ -10,16 +10,16 @@ import sys
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
-    "select_conversation", "open_antigravity", "play_wave",
+    "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-START_NAME = "AgentInbox"
+START_NAME = "Howlbox"
 # Both follow the app order in feeds.NAMES.
-PROCESSES = ("chatgpt.exe", "antigravity.exe", "claude.exe", "zcode.exe", "kimi.exe")
+PROCESSES = ("chatgpt.exe", "antigravity.exe", "claude.exe")
 AUMIDS = ("OpenAI.Codex_2p2nqsd0c76g0!App", None, "Claude_pzs8sxrjxfjjc!Claude")
 HELPERS = Path(__file__).resolve().parent
 
@@ -31,7 +31,7 @@ def client_data():
 
 def data_dir():
     """Where this panel keeps its own history, settings and log."""
-    return _local() / "AgentInbox"
+    return _local() / "Howlbox"
 
 
 def hermes_data():
@@ -52,18 +52,6 @@ def _powershell():
 
 def _antigravity():
     return _local() / "Programs/antigravity/Antigravity.exe"
-
-
-def _desktop_apps():
-    programs = Path(os.environ["ProgramFiles"])
-    return {
-        3: (programs / "ZCode/ZCode.exe", _local() / "Programs/ZCode/ZCode.exe"),
-        4: (_local() / "Programs/kimi-desktop/Kimi.exe", programs / "Kimi/Kimi.exe"),
-    }
-
-
-def _installed(app):
-    return next((p for p in _desktop_apps()[app] if p.is_file()), None)
 
 
 def _grok():
@@ -88,9 +76,9 @@ def _on_this_computer(path):
 
 
 def app_files():
-    """One executable per app, or None. The panel takes its icons from them."""
+    """One executable per app, or None."""
     import psutil
-    files = [None, _antigravity(), None, _installed(3), _installed(4), None, _grok()]
+    files = [None, _antigravity(), None, None, _grok()]
     for p in psutil.process_iter(["exe", "name"]):
         path = p.info["exe"] or ""
         if "windowsapps" not in path.lower():
@@ -98,11 +86,11 @@ def app_files():
         if "openai.codex_" in path.lower() and path.lower().endswith("chatgpt.exe"):
             files[0] = Path(path)
         if "nousresearchinc.hermesagent_" in path.lower() and path.lower().endswith("hermes agent.exe"):
-            files[5] = Path(path)
+            files[3] = Path(path)
         if "claude_" in path.lower() and path.lower().endswith("claude.exe"):
             files[2] = Path(path)
-    # Keep the icon available even if the Store app hasn't started yet.
-    if any(files[i] is None for i in (0, 2, 5)):
+    # Keep the entry available even if the Store app hasn't started yet.
+    if any(files[i] is None for i in (0, 2, 3)):
         _packaged(files)
     return files
 
@@ -111,7 +99,7 @@ def _packaged(files):
     """Fill missing Store apps from the per-user package list."""
     import winreg
     packages = {0: ("OpenAI.Codex_", "ChatGPT.exe"), 2: ("Claude_", "Claude.exe"),
-                5: ("NousResearchInc.HermesAgent_", "Hermes Agent.exe")}
+                3: ("NousResearchInc.HermesAgent_", "Hermes Agent.exe")}
     key = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages"
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as root:
@@ -136,13 +124,13 @@ def foreground(app):
     import psutil
     import win32gui
     import win32process
-    if app == 5:
+    if app == 3:
         os.startfile(r"shell:AppsFolder\NousResearchInc.HermesAgent_sznbd6dv1j3v4!HermesBundled")
         return
-    if app == 6:
+    if app == 4:
         os.startfile("grokbot://app/v1/open")
         return
-    antigravity, desktop = _antigravity(), _desktop_apps()
+    antigravity = _antigravity()
     found = []
 
     def enum(h, unused):
@@ -152,8 +140,6 @@ def foreground(app):
             p = psutil.Process(win32process.GetWindowThreadProcessId(h)[1])
             if p.name().lower() == PROCESSES[app]:
                 if app == 1 and Path(p.exe()) != antigravity:
-                    return True
-                if app in desktop and Path(p.exe()) not in desktop[app]:
                     return True
                 x, y, r, b = win32gui.GetWindowRect(h)
                 found.append(((r-x)*(b-y), h))
@@ -170,11 +156,6 @@ def foreground(app):
             win32gui.SetForegroundWindow(h)
         except Exception:
             win32gui.FlashWindow(h, True)
-    elif app in desktop:
-        executable = _installed(app)
-        if not executable:
-            raise FileNotFoundError()
-        os.startfile(str(executable))
     elif app == 1:
         os.startfile(str(antigravity))
     else:
@@ -183,15 +164,6 @@ def foreground(app):
 
 def open_uri(uri):
     os.startfile(uri)
-
-
-def select_conversation(app, title):
-    """Select the unique sidebar entry with this title in ZCode or Kimi."""
-    result = subprocess.run([str(_powershell()), "-NoProfile", "-NonInteractive", "-File",
-                             str(HELPERS / "sidebar.ps1"), "-App", app], timeout=10,
-                            input=base64.b64encode(title.encode("utf8")) + b"\n",
-                            creationflags=subprocess.CREATE_NO_WINDOW)
-    return result.returncode == 0
 
 
 def open_antigravity(conversation):

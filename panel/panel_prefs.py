@@ -10,7 +10,7 @@ import feeds
 import languages
 
 # The panel's name for each app, in the order of feeds.NAMES.
-IDS = ("gpt", "ag", "claude", "zcode", "kimi", "hermes", "grok")
+IDS = ("gpt", "ag", "claude", "hermes", "grok")
 MOTIONS = ("calm", "rich")
 # How many days back the conversations of a chosen app are shown; None is for as long as there are any.
 RECENT = {"1d": 1, "3d": 3, "7d": 7, "30d": 30, "all": None}

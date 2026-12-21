@@ -8,7 +8,7 @@ Howlbox is a desktop panel, for macOS and for Windows, that shows two things in 
 
 - Our version is called **Howlbox**. The project it grew from is Ming's **Agent Inbox**, and that name stays his. Wherever the two could be confused, say so, and credit Agent Inbox and its author plainly.
 - `LICENSE` keeps Ming's original copyright line.
-- The repository is `MidnightDarling/howlbox`, while the data folder still carries `AgentInbox` so existing history loads unchanged until a migration step renames it. Until then call each thing by the name it has today.
+- The repository is `MidnightDarling/howlbox`, and the data folder is `Howlbox` (carrying over history and settings automatically on first start from a sibling `AgentInbox` folder when `Howlbox` has none yet).
 - A change sent to Ming carries none of the new name.
 
 ## Product rules
@@ -32,7 +32,7 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_days.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_days.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |

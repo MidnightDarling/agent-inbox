@@ -59,16 +59,16 @@ class SystemSeam(unittest.TestCase):
 
     def test_sign_in_uses_installed_exe_and_only_our_value(self):
         registry = MagicMock()
-        exe = r"C:\Example Folder\AgentInbox.exe"
+        exe = r"C:\Example Folder\Howlbox.exe"
         with patch.dict(sys.modules, {"winreg": registry}), patch.object(sys, "frozen", True, create=True), \
                 patch.object(sys, "executable", exe):
             system_windows.set_startup(True)
             key = registry.CreateKeyEx.return_value.__enter__.return_value
             registry.CreateKeyEx.assert_called_once_with(registry.HKEY_CURRENT_USER, system_windows.START_KEY,
                                                          0, registry.KEY_SET_VALUE)
-            registry.SetValueEx.assert_called_once_with(key, "AgentInbox", 0, registry.REG_SZ, f'"{exe}"')
+            registry.SetValueEx.assert_called_once_with(key, "Howlbox", 0, registry.REG_SZ, f'"{exe}"')
             system_windows.set_startup(False)
-            registry.DeleteValue.assert_called_once_with(key, "AgentInbox")
+            registry.DeleteValue.assert_called_once_with(key, "Howlbox")
 
     def grok_path(self, command, drive=3, exists=True):
         """What the lookup returns for a registered command, and whether it touched the file."""
@@ -91,12 +91,12 @@ class SystemSeam(unittest.TestCase):
             self.assertIsNone(system_windows._grok())
         windows = {name: MagicMock() for name in ("psutil", "win32gui", "win32process")}
         with patch.dict(sys.modules, windows), patch.object(system_windows.os, "startfile", create=True) as start:
-            system_windows.foreground(6)
+            system_windows.foreground(4)
         start.assert_called_once_with("grokbot://app/v1/open")
 
     def test_windows_looks_for_every_app(self):
         with patch.dict(sys.modules, psutil=Mock(process_iter=Mock(return_value=[]))), \
-                patch.multiple(system_windows, _antigravity=Mock(), _installed=Mock(), _grok=Mock(), _packaged=Mock()):
+                patch.multiple(system_windows, _antigravity=Mock(), _grok=Mock(), _packaged=Mock()):
             self.assertEqual(len(system_windows.app_files()), len(feeds.NAMES))
 
     def test_a_grok_handler_on_the_network_is_never_probed(self):

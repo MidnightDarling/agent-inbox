@@ -1,5 +1,5 @@
-// The small figure that stands for each app beside a reply: Clawd for Claude, a blue ball for
-// Kimi, the four-point star for Antigravity, the head or photo of the bot that spoke for Grok, the face of
+// The small figure that stands for each app beside a reply: Clawd for Claude,
+// the four-point star for Antigravity, the head or photo of the bot that spoke for Grok, the face of
 // the agent that spoke for Hermes, and the app's own mark for the rest.
 
 import { el, picture } from './dom.js';
@@ -17,7 +17,6 @@ const CLAWD = `
 
 const OWN = {
   claude: () => picture(CLAWD),
-  kimi: () => el('span', { class: 'orb' }, el('i'), el('i')),
   ag: () => el('span', { class: 'gem' }, el('i', { class: 'gw' }, el('b')), el('i', { class: 'gm' }, el('b')), el('b', { class: 'gs' })),
 };
 

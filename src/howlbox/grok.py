@@ -84,7 +84,7 @@ def _note(bot):
     if not isinstance(message, str) or not message or at is None or NOT_A_REPLY.fullmatch(message):
         return None
     preview = (bot.get("lastEntry") or {}).get("text")
-    return Note(6, f"x:{bot['id']}:{message}", bot["id"], clean(bot.get("name"), 96), clean(preview), at)
+    return Note(4, f"x:{bot['id']}:{message}", bot["id"], clean(bot.get("name"), 96), clean(preview), at)
 
 
 def _silenced(bot):
