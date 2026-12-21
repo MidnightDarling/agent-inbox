@@ -11,27 +11,28 @@ const stageBox = (height) => ({ width: 472, height, right: 472 });
 const panelBox = (width) => ({ left: 472 - MARGIN - width });
 
 test('at rest the window is cropped at its left to the panel and the margin around it', () => {
-  assert.deepEqual(windowSize(stageBox(124), panelBox(240), MARGIN, false), { height: 124, width: 320 });
-  assert.deepEqual(windowSize(stageBox(124), panelBox(240.4), MARGIN, false), { height: 124, width: 321 });
+  assert.deepEqual(windowSize(stageBox(124), panelBox(240), MARGIN, false), { height: 124, width: 320, panel: 240 });
+  assert.deepEqual(windowSize(stageBox(124), panelBox(240.4), MARGIN, false), { height: 124, width: 321, panel: 241 });
 });
 
 test('while it is kept wide, and for the full panel, the window has the whole width', () => {
-  assert.deepEqual(windowSize(stageBox(124), panelBox(240), MARGIN, true), { height: 124, width: 472 });
-  assert.deepEqual(windowSize(stageBox(700.2), panelBox(392), MARGIN, false), { height: 701, width: 472 });
+  assert.deepEqual(windowSize(stageBox(124), panelBox(240), MARGIN, true), { height: 124, width: 472, panel: 240 });
+  assert.deepEqual(windowSize(stageBox(700.2), panelBox(392), MARGIN, false), { height: 701, width: 472, panel: 392 });
 });
 
 /** A page with a stage and a panel of a given width, and a window that notes every size it is asked for. */
 function world(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const made = { width: 392, height: 700, asked: [], heard: {}, observed: [], over: false };
+  const made = { width: 392, height: 700, asked: [], panels: [], heard: {}, observed: [], over: false };
   const part = (box, listen) => ({ getBoundingClientRect: box, addEventListener: listen, matches: () => made.over });
   made.stage = part(() => stageBox(made.height));
   made.panel = part(() => panelBox(made.width), (name, listener) => { made.heard[name] = listener; });
   globalThis.ResizeObserver = class { constructor(listener) { made.resized = listener; } observe(node) { made.observed.push(node); } };
   globalThis.getComputedStyle = () => ({ paddingLeft: `${MARGIN}px` });
   globalThis.window = { innerWidth: 472, addEventListener: (name, listener) => { made.heard[`window ${name}`] = listener; } };
-  t.mock.method(host, 'fit', async (height, width) => {
+  t.mock.method(host, 'fit', async (height, width, panel) => {
     made.asked.push([height, width]);
+    made.panels.push(panel);
     const wait = made.slow;
     made.slow = null;
     // A slow request may reach the window before its answer reaches the page: `early` says so.
@@ -183,6 +184,19 @@ test('a letting go that was never heard is noticed when the pointer next moves w
   page.heard.mousemove({ buttons: 0 });
   await page.settle();
   assert.deepEqual(page.asked.at(-1), [124, 472]);
+});
+
+test('the window is told how wide the panel itself is, also when nothing else about its size changes', async (t) => {
+  // A window that keeps its panel on the screen has to know the panel's width while the window is still whole.
+  const page = world(t);
+  keepFitted(page.stage, page.panel);
+  page.resized();
+  await page.settle();
+  page.width = 300;
+  page.resized();
+  await page.settle();
+  assert.deepEqual(page.asked, [[700, 472], [700, 472]]);
+  assert.deepEqual(page.panels, [392, 300]);
 });
 
 test('the full panel asks for nothing new when it rests', async (t) => {

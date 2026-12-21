@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { host } from '../scripts/host.js';
 import { mountKeys } from '../scripts/keys.js';
 import { createStore, withUi } from '../scripts/store.js';
 import { stringsFor } from '../scripts/strings.js';
@@ -95,12 +96,41 @@ test('a second press that was meant for the lights reaches no key: they answer o
   // The lights lie where the key that puts the panel away comes to stand.
   const made = keys(t, state({ ui: { compact: true } }));
   made.gather.click();
-  made.clock.at += 449;
+  made.clock.at += 699;
   made.three[1].children[0].click();
   assert.equal(made.store.get().ui.compact, true);
   made.clock.at += 1;
   made.three[1].children[0].click();
   assert.equal(made.store.get().ui.compact, false);
+});
+
+test('pressing the lights twice never puts the panel away: the key that does is still on its way when the second press lands', (t) => {
+  // Put away ends the program. The rightmost key starts 60 ms after the first and slides for 520 ms.
+  const made = keys(t, state({ ui: { compact: true } }));
+  const away = t.mock.method(host, 'putAway', () => true);
+  const key = made.three[2].children[0];
+  const hear = (name) => key.listeners.get(name).forEach((listener) => listener({ target: key }));
+  for (const wait of [120, 276, 490, 579, 699]) {
+    made.store.set((before) => withUi(before, { keys: false }));
+    made.gather.click();
+    made.clock.at += wait;
+    hear('mousedown');
+    hear('click');
+    assert.equal(away.mock.callCount(), 0, `${wait} ms after the first press`);
+  }
+  // Pressed before the keys were there and let go once they stood: not answered either.
+  made.store.set((before) => withUi(before, { keys: false }));
+  made.gather.click();
+  made.clock.at += 300;
+  hear('mousedown');
+  made.clock.at += 900;
+  hear('click');
+  assert.equal(away.mock.callCount(), 0);
+  // Once the keys stand, the key alone does what it says.
+  made.clock.at += 100;
+  hear('mousedown');
+  hear('click');
+  assert.equal(away.mock.callCount(), 1);
 });
 
 test('a press that began before the keys stood is not answered, however late it is let go', (t) => {

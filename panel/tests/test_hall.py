@@ -91,7 +91,7 @@ class Visit(unittest.TestCase):
         self.page().here()
         self.assertTrue(self.bridge.fit(500))
         self.panel.resize.assert_not_called()
-        with patch.object(app, "corner", lambda platform: "corner"):
+        with patch.object(app.sys, "platform", "win32"), patch.object(app, "corner", lambda platform: "corner"):
             self.page().leave()
         self.panel.resize.assert_called_once_with(app.WIDTH, 500, "corner")
 

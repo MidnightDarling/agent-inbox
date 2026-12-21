@@ -22,8 +22,11 @@ export const host = {
   putAway: () => ask('put_away'),
   /** End the program. */
   quit: () => ask('quit'),
-  /** Make the window as tall as the panel and as wide as it needs, in px. Answers true once the window has done it. */
-  fit: (height, width) => ask('fit', height, width),
+  /**
+   * Make the window as tall as the panel and as wide as it needs, in px; `panel` is how wide the panel itself is,
+   * for a window that keeps its panel on the screen. Answers true once the window has done it.
+   */
+  fit: (height, width, panel) => ask('fit', height, width, panel),
   /** Everything the panel shows, from the real records; null when the page is to use made-up data. */
   snapshot: () => ask('snapshot'),
   /** Mark one reply read in the panel's history. */
@@ -72,12 +75,13 @@ const DWELL = 150;
 /**
  * The size the window is to have, in px: as tall as the stage and, while `wide`, as wide as it.
  * Otherwise it is cropped at its left to what `panel` takes up, with the stage's margin around it:
- * the panel hangs from the stage's right end, and may be much shorter than the stage.
+ * the panel hangs from the stage's right end, and may be much shorter than the stage. `panel` in
+ * the answer is how wide the panel itself is.
  */
 export function windowSize(stage, panel, margin, wide) {
   const whole = Math.ceil(stage.width);
-  const cropped = Math.ceil(stage.right - panel.left + margin);
-  return { height: Math.ceil(stage.height), width: wide ? whole : Math.min(whole, cropped) };
+  const taken = Math.ceil(stage.right - margin - panel.left);
+  return { height: Math.ceil(stage.height), width: wide ? whole : Math.min(whole, taken + 2 * margin), panel: taken };
 }
 
 /**
@@ -113,7 +117,8 @@ export function keepFitted(stage, panel) {
       // One request at a time, and always the latest size: answers can arrive out of order otherwise.
       for (;;) {
         const size = wanted();
-        if ((sent && size.height === sent.height && size.width === sent.width) || !(await host.fit(size.height, size.width))) break;
+        const same = sent && size.height === sent.height && size.width === sent.width && size.panel === sent.panel;
+        if (same || !(await host.fit(size.height, size.width, size.panel))) break;
         sent = size;
       }
     } finally {

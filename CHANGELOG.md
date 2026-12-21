@@ -29,6 +29,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Changed
 
+- In the web panel an unread reply is counted and can be opened however many newer replies its app has. Until now only an app's newest fifty replies reached the panel, so an older one that was still unread was neither counted nor to be found.
 - On a screen too small for all seven groups, the Qt panel shows as many as fit; the wheel over an app's title reaches the rest.
 - From source: the status line command that records Claude's usage now runs `src/howlbox/usage.py`. A command in `~/.claude/settings.json` that still names `usage.py` in the repository's root finds no file and records nothing, without saying so; give it the new path ([docs/usage.md](docs/usage.md)).
 - From source: the Qt panel is `legacy/inbox.pyw`, and `Start.cmd` is in `scripts/windows/`; the [manual](docs/original-panel.md) gives the commands. A Qt panel that was run from source and set to start when you sign in has to be told once: open its settings and save. They say that the entry names another place, and saving writes the new one. Until then the entry starts nothing at sign-in, without saying so. On Windows the command is seven characters longer than before, so a source folder with a very long path can now be told to move to a shorter one where it was not before. The downloaded Windows program is not affected.

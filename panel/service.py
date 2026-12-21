@@ -41,8 +41,11 @@ GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
-# How many replies of one app are handed to the page.
+# How many of an app's newest replies are handed to the page. Every reply that is still unread is handed over
+# besides, however old: the page counts the unread ones, and what it counts must be there to be opened.
 NEWEST = 50
+HANDED = ("select * from notes where app=?1 and (unread or rowid in "
+          "(select rowid from notes where app=?1 order by at desc,rowid desc limit ?2)) order by at desc,rowid desc")
 LONGEST_KEY = 400
 
 
@@ -122,8 +125,7 @@ class Service(Kept):
         prefs, settings = self.for_page(snapshot=True)
         connected = _on(_connected(prefs))
         with closing(self.store().c) as connection:
-            rows = [connection.execute("select * from notes where app=? order by at desc,rowid desc limit ?", (app, NEWEST)).fetchall()
-                    for app in sorted(connected)]
+            rows = [connection.execute(HANDED, (app, NEWEST)).fetchall() for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         replies = sorted((reply(feeds.Note(*row), bots) for group in rows for row in group), key=lambda item: -item["at"])
         # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.

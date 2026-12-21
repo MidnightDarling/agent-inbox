@@ -11,11 +11,13 @@ import { withUi } from './store.js';
 /** How long, in ms, the pointer may be off the folded panel before its keys are lights again. */
 const LINGER = 1400;
 /**
- * How long, in ms, the keys take to stand where they belong once the lights were pressed. Until
- * then they answer nothing: the key that comes to lie under the pointer puts the panel away, and a
- * second press that was meant for the lights must not reach it.
+ * How long, in ms, the keys take to stand where they belong once the lights were pressed, and a
+ * little longer: the last of them starts 60 ms after the first and slides for 520 ms (fold.css).
+ * Until then they answer nothing. The key that comes to lie under the pointer puts the panel away,
+ * which ends the program, and a second press that was meant for the lights must not reach it
+ * while it is still on its way.
  */
-const SETTLE = 450;
+const SETTLE = 700;
 
 const stroke = 'fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"';
 const SIGNS = {

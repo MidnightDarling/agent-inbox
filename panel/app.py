@@ -91,6 +91,34 @@ def window_width(asked, platform):
     return max(NARROWEST, min(WIDTH, round(asked)))
 
 
+def panel_width(asked):
+    """The width of the panel itself for a width the page says it has, in points; the full panel's where it says none."""
+    if asked is None:
+        return PANEL_WIDTH
+    if isinstance(asked, bool) or not isinstance(asked, (int, float)) or not math.isfinite(asked):
+        raise ValueError(f"not a width: {asked!r}")
+    return max(NARROWEST - 2 * MARGIN, min(PANEL_WIDTH, round(asked)))
+
+
+def right_edge(home, panel, screens):
+    """Where the window's right edge belongs, in points across all screens, for a panel `panel` wide.
+
+    `home` is where that edge is when nothing stands in the way. The panel hangs from the window's right end, with
+    the margin beside it, and grows to its left. Where the screen it is on has no room for that, the panel is kept
+    on the screen and grows to its right instead: its left edge stops at the screen's. Shrinking again it comes home.
+    """
+    end = home - MARGIN
+    on = next((screen for screen in screens if screen.x <= end - 1 < screen.x + screen.width), None)
+    return home if on is None else max(home, on.x + panel + MARGIN)
+
+
+def screens():
+    """The screens, as the window library knows them."""
+    import webview
+
+    return webview.screens
+
+
 def corner(platform):
     """The corner of the window that stays where it is when its size changes.
 
@@ -100,6 +128,13 @@ def corner(platform):
     from webview.window import FixPoint
 
     return FixPoint.NORTH | (FixPoint.EAST if platform == "darwin" else FixPoint.WEST)
+
+
+def left_corner():
+    """The top left corner of the window, for moving its right edge alone."""
+    from webview.window import FixPoint
+
+    return FixPoint.NORTH | FixPoint.WEST
 
 
 def data_folder(arguments):
@@ -124,30 +159,56 @@ class Bridge:
         self._asked = None
         # The size the page last got for the window: asking for it again changes nothing, and is not passed on.
         self._size = None
+        # Where the window's right edge belongs, and where it was last put to keep the panel on its screen.
+        self._home = None
         self._turn = threading.Lock()
 
     def _attach(self, window, tallest):
         self._window = window
         self._tallest = tallest
 
-    def fit(self, height, width=None):
-        """Make the window as tall as the panel has become and as wide as it needs. Answers False until the window is in place."""
+    def fit(self, height, width=None, panel=None):
+        """Make the window as tall as the panel has become and as wide as it needs. Answers False until the window is in place.
+
+        `panel` is how wide the panel itself is: on macOS a panel with no room to grow to its left is kept on its screen.
+        """
         if self._window is None:
             return False
-        size = window_width(width, sys.platform), window_height(height, self._tallest)
+        size = window_width(width, sys.platform), window_height(height, self._tallest), panel_width(panel)
         with self._turn:
             if self._aside:
                 # On Windows a new size would also bring the panel back on screen.
                 self._asked = size
             elif size != self._size:
-                self._window.resize(*size, corner(sys.platform))
-                self._size = size
+                self._resize(size)
         return True
+
+    def _resize(self, size):
+        """Give the window the size the page asked for, and on macOS the place that keeps its panel on the screen."""
+        width, height, panel = size
+        window = self._window
+        self._size = size
+        if sys.platform != "darwin":
+            window.resize(width, height, corner(sys.platform))
+            return
+        left = window.x
+        right = left + window.width
+        # The edge was put somewhere else than it belongs, and is still there: it belongs where it did. Anywhere
+        # else, the user has dragged the window, and where it is now is where it belongs.
+        home = self._home[0] if self._home and self._home[1] == right else right
+        wanted = right_edge(home, panel, screens())
+        self._home = (home, wanted)
+        if wanted != right and wanted - left >= 1:
+            # The right edge moves first, alone; then the window takes its width from that edge. Done with two
+            # changes of size because a size is counted the same on every screen, and a place is not.
+            window.resize(wanted - left, height, left_corner())
+        window.resize(width, height, corner(sys.platform))
 
     def _place(self, size):
         """Give the window a size the page did not ask for, and know that it has it."""
         self._window.resize(*size)
-        self._size = size
+        self._size = (*size, None)
+        self._home = None
 
     def _step_aside(self):
         with self._turn:
@@ -157,8 +218,7 @@ class Bridge:
     def _come_back(self):
         with self._turn:
             if self._asked is not None:
-                self._window.resize(*self._asked, corner(sys.platform))
-                self._size = self._asked
+                self._resize(self._asked)
             self._aside, self._asked = False, None
             self._window.show()
 

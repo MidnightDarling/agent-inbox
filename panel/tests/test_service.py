@@ -168,6 +168,40 @@ class Replies(Folder):
     def test_the_page_is_told_which_sounds_this_program_can_play(self):
         self.assertEqual(self.service().snapshot()["tones"], list(service.alerts.TONE_NAMES))
 
+    def unread_shown(self, subject):
+        return [reply["id"] for reply in subject.snapshot()["replies"] if reply["unread"]]
+
+    def test_an_unread_reply_is_handed_over_however_many_newer_ones_there_are(self):
+        # The page counts the unread replies it is handed, and opens only those: one left out is neither counted nor found.
+        now = time.time()
+        for count in (50, 51, 105):
+            with self.subTest(replies=count):
+                self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                for at in range(count):
+                    self.note(2, f"c:{at}", now - at, unread=at == count - 1, title=f"conversation {at}")
+                subject = self.service(visible=["Claude Code"])
+                self.assertEqual(self.unread_shown(subject), [f"c:{count - 1}"])
+                self.assertEqual(len(subject.snapshot()["replies"]), min(count, service.NEWEST) + (count > service.NEWEST))
+
+    def test_every_unread_reply_is_counted_when_there_are_more_than_the_newest_handed_over(self):
+        now = time.time()
+        for at in range(105):
+            self.note(2, f"c:{at}", now - at, title=f"conversation {at}")
+        subject = self.service(visible=["Claude Code"])
+        self.assertEqual(len(self.unread_shown(subject)), 105)
+        self.assertEqual(len({reply["id"] for reply in subject.snapshot()["replies"]}), 105, "each once")
+
+    def test_an_old_unread_reply_that_is_read_is_no_longer_handed_over_and_nothing_is_left_to_count(self):
+        now = time.time()
+        for at in range(51):
+            self.note(2, f"c:{at}", now - at, unread=at == 50, title=f"conversation {at}")
+        self.note(0, "g:other", now - 400, title="another app")
+        subject = self.service(visible=["Claude Code", "GPT"])
+        self.assertEqual(sorted(self.unread_shown(subject)), ["c:50", "g:other"])
+        subject.read("c:50")
+        self.assertEqual(self.unread_shown(subject), ["g:other"])
+        self.assertEqual(len([reply for reply in subject.snapshot()["replies"] if reply["app"] == "claude"]), service.NEWEST)
+
     def test_a_read_reply_stays_read(self):
         self.note(2, "c:one", time.time())
         subject = self.service(visible=["Claude Code"])

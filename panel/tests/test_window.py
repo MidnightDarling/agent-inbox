@@ -1,5 +1,6 @@
 """The parts of the window that can be checked without opening one."""
 import math
+from contextlib import ExitStack
 from pathlib import Path
 import re
 import sys
@@ -10,6 +11,38 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app
 import panel_closing
 import panel_guest
+
+
+class Standing:
+    """A window that knows where it stands: sized from its top left or its top right corner, as the real one is."""
+
+    def __init__(self, x, width):
+        self.x, self.y, self.width, self.sized = x, 34, width, []
+
+    def resize(self, width, height, corner="west"):
+        if corner == "east":
+            self.x += self.width - width
+        self.width = width
+        self.sized.append((width, height, corner))
+
+    def show(self):
+        pass
+
+    def hide(self):
+        pass
+
+    def move(self, x, y):
+        self.x, self.y = x, y
+
+
+def on(platform, screens=None):
+    """As on `platform`, with one screen 1710 wide unless others are given, and the window's corners called by their sides."""
+    stack = ExitStack()
+    stack.enter_context(patch.object(app.sys, "platform", platform))
+    stack.enter_context(patch.object(app, "corner", lambda system: "east" if system == "darwin" else "west"))
+    stack.enter_context(patch.object(app, "left_corner", lambda: "west"))
+    stack.enter_context(patch.object(app, "screens", lambda: screens or [Mock(x=0, width=1710)]))
+    return stack
 
 
 class AddressTest(unittest.TestCase):
@@ -126,44 +159,43 @@ class BridgeTest(unittest.TestCase):
         self.assertIs(app.Bridge().fit(700, 300), False)
 
     def fitted(self, platform, *asked):
-        bridge, window = app.Bridge(), Mock()
+        bridge, window = app.Bridge(), Standing(1238, 472)
         bridge._attach(window, 900)
-        with patch.object(app.sys, "platform", platform), patch.object(app, "corner", lambda platform: f"corner of {platform}"):
+        with on(platform):
             self.assertIs(bridge.fit(*asked), True)
-        return window.resize.call_args.args
+        return window.sized[-1]
 
     def test_on_a_mac_the_window_takes_the_width_asked_for_and_keeps_its_top_right_corner(self):
-        self.assertEqual(self.fitted("darwin", 124, 357), (357, 124, "corner of darwin"))
-        self.assertEqual(self.fitted("darwin", 700), (app.WIDTH, 700, "corner of darwin"))
+        self.assertEqual(self.fitted("darwin", 124, 357), (357, 124, "east"))
+        self.assertEqual(self.fitted("darwin", 700), (app.WIDTH, 700, "east"))
 
     def test_on_windows_the_window_keeps_its_width(self):
-        self.assertEqual(self.fitted("win32", 124, 357), (app.WIDTH, 124, "corner of win32"))
+        self.assertEqual(self.fitted("win32", 124, 357), (app.WIDTH, 124, "west"))
 
     def test_a_size_the_window_already_has_is_not_given_again(self):
         # Where the window is never cropped, the page still asks for its whole and its cropped width in turn.
-        bridge, window = app.Bridge(), Mock()
+        bridge, window = app.Bridge(), Standing(1238, 472)
         bridge._attach(window, 900)
-        with patch.object(app.sys, "platform", "win32"), patch.object(app, "corner", lambda platform: "corner"):
+        with on("win32"):
             for width in (472, 320, 472, 320):
                 self.assertIs(bridge.fit(124, width), True)
-            self.assertEqual(window.resize.call_count, 1)
+            self.assertEqual(len(window.sized), 1)
             bridge.fit(700, 472)
-        self.assertEqual(window.resize.call_args_list[-1].args, (app.WIDTH, 700, "corner"))
-        self.assertEqual(window.resize.call_count, 2)
+        self.assertEqual(window.sized, [(app.WIDTH, 124, "west"), (app.WIDTH, 700, "west")])
 
     def test_a_window_placed_anew_gets_the_size_its_page_had_before_when_the_page_asks_for_it_again(self):
         # After the first run the panel's page is loaded again and its window placed while the page is still
         # empty, so by a small measure. The page then asks for the height it had before it was loaded again.
-        bridge, window = app.Bridge(), Mock()
-        window.evaluate_js.side_effect = lambda script: 195 if script == app.MEASURE else None
+        bridge, window = app.Bridge(), Standing(1238, 472)
+        window.evaluate_js = lambda script: 195 if script == app.MEASURE else None
         bridge._attach(window, 900)
-        with patch.object(app.sys, "platform", "darwin"), patch.object(app, "corner", lambda platform: "corner"):
+        with on("darwin"):
             bridge.fit(700, 472)
             app.place(window, bridge, Mock(width=1440, height=924), left=False)
-            self.assertEqual(window.resize.call_args.args, (app.WIDTH, 195))
+            self.assertEqual(window.sized[-1], (app.WIDTH, 195, "west"))
             bridge.fit(700, 472)
-        self.assertEqual(window.resize.call_args.args, (app.WIDTH, 700, "corner"))
-        self.assertEqual(window.resize.call_count, 3)
+        self.assertEqual(window.sized[-1], (app.WIDTH, 700, "east"))
+        self.assertEqual(len(window.sized), 3)
 
     def test_the_corner_that_stays_is_the_right_one_only_where_the_window_is_cropped(self):
         point = Mock(NORTH=1, WEST=2, EAST=4)
@@ -171,14 +203,97 @@ class BridgeTest(unittest.TestCase):
             self.assertEqual((app.corner("darwin"), app.corner("win32")), (1 | 4, 1 | 2))
 
     def test_a_size_asked_for_while_the_panel_stepped_aside_is_given_when_it_comes_back(self):
-        bridge, window = app.Bridge(), Mock()
+        bridge, window = app.Bridge(), Standing(1238, 472)
         bridge._attach(window, 900)
-        with patch.object(app.sys, "platform", "darwin"), patch.object(app, "corner", lambda platform: "corner"):
+        with on("darwin"):
             bridge._step_aside()
             bridge.fit(124, 357)
-            window.resize.assert_not_called()
+            self.assertEqual(window.sized, [])
             bridge._come_back()
-        window.resize.assert_called_once_with(357, 124, "corner")
+        self.assertEqual(window.sized, [(357, 124, "east")])
+
+
+class OnScreenTest(unittest.TestCase):
+    """A panel that has no room to grow to its left stays on its screen. Widths are the panel's own; the window has a margin of 40 on either side."""
+
+    def panel(self, window, width):
+        """Where a panel `width` wide lies on the screen, its left and right edge: it hangs from the window's right end."""
+        right = window.x + window.width - app.MARGIN
+        return right - width, right
+
+    def folded_at(self, left, row):
+        """A folded panel `row` wide whose left edge the user has dragged to `left`, with its window cropped to it."""
+        bridge, window = app.Bridge(), Standing(left - app.MARGIN, row + 2 * app.MARGIN)
+        bridge._attach(window, 900)
+        bridge.fit(90, row + 2 * app.MARGIN, row)
+        self.assertEqual(self.panel(window, row), (left, left + row))
+        return bridge, window
+
+    def test_a_row_near_the_left_of_the_screen_opens_into_a_panel_that_is_all_on_the_screen(self):
+        # One app: the row is 114 wide. Five apps: 254. Before, the open panel's left edge came to lie at -254 and -114.
+        for row in (114, 254):
+            with self.subTest(row=row), on("darwin"):
+                bridge, window = self.folded_at(24, row)
+                bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+                self.assertEqual(self.panel(window, app.PANEL_WIDTH), (0, app.PANEL_WIDTH))
+
+    def test_it_stays_on_the_screen_all_the_way_while_it_opens(self):
+        with on("darwin"):
+            bridge, window = self.folded_at(24, 114)
+            for width in (150, 230, 310, 392):
+                bridge.fit(873, app.WIDTH, width)
+                self.assertGreaterEqual(self.panel(window, width)[0], 0, width)
+                self.assertGreaterEqual(self.panel(window, width)[1], 138, "never left of where the row ended")
+
+    def test_folded_again_the_row_is_back_where_the_user_had_put_it(self):
+        with on("darwin"):
+            bridge, window = self.folded_at(24, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            bridge.fit(90, app.WIDTH, 114)
+            bridge.fit(90, 114 + 2 * app.MARGIN, 114)
+            self.assertEqual(self.panel(window, 114), (24, 138))
+
+    def test_a_panel_the_user_has_dragged_meanwhile_stays_where_it_was_dragged_to(self):
+        with on("darwin"):
+            bridge, window = self.folded_at(24, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            window.x += 500
+            bridge.fit(90, 114 + 2 * app.MARGIN, 114)
+            right = 500 + app.PANEL_WIDTH
+            self.assertEqual(self.panel(window, 114), (right - 114, right))
+
+    def test_with_room_to_its_left_a_panel_opens_as_before_from_its_right_edge(self):
+        with on("darwin"):
+            bridge, window = self.folded_at(1400, 254)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1654 - app.PANEL_WIDTH, 1654))
+            self.assertEqual([corner for *_, corner in window.sized], ["east", "east"], "only ever sized from its right edge")
+
+    def test_a_folded_row_whose_window_is_whole_for_the_pointer_does_not_move(self):
+        # The window widens for the pointer; the row itself is no wider, and is on the screen already.
+        with on("darwin"):
+            bridge, window = self.folded_at(24, 114)
+            bridge.fit(90, app.WIDTH, 114)
+            self.assertEqual(self.panel(window, 114), (24, 138))
+
+    def test_on_a_second_screen_the_panel_stops_at_that_screens_left_edge(self):
+        with on("darwin", screens=[Mock(x=0, width=1710), Mock(x=1710, width=1920)]):
+            bridge, window = self.folded_at(1730, 114)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual(self.panel(window, app.PANEL_WIDTH), (1710, 1710 + app.PANEL_WIDTH))
+
+    def test_elsewhere_the_window_is_never_moved(self):
+        with on("win32"):
+            bridge, window = app.Bridge(), Standing(-16, 472)
+            bridge._attach(window, 900)
+            bridge.fit(873, app.WIDTH, app.PANEL_WIDTH)
+            self.assertEqual((window.x, window.sized), (-16, [(app.WIDTH, 873, "west")]))
+
+    def test_a_panel_width_that_makes_no_sense_is_refused_or_kept_within_the_panels_own(self):
+        self.assertEqual([app.panel_width(asked) for asked in (None, 0, 5000, 240.4)], [app.PANEL_WIDTH, app.NARROWEST - 2 * app.MARGIN, app.PANEL_WIDTH, 240])
+        for value in ("300", True, math.nan, math.inf):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                app.panel_width(value)
 
 
 class OnceTest(unittest.TestCase):
