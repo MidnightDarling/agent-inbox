@@ -91,7 +91,7 @@ panel/.venv/bin/python -B scripts/macos/build_macos.py
 
 <p align="center"><a href="docs/screenshots/zh-CN-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-first-run.png"><img src="docs/screenshots/zh-CN-first-run.webp" width="100%" alt="第一次打开：标题 HOWL 从符号里成形，接着献词 for the ones who kept talking 和诗的第一行逐字念出。诗一路走到最后一行 who, despite everything, kept talking，署名下面，Claude Code、ChatGPT、Antigravity、Grok、Hermes 的名字一个接一个出现，再往下是一个小按键"></picture></a></p>
 
-<p align="center"><sub>第一次打开，这里是剪短的：念完第一行就按 <kbd>Esc</kbd> 跳过了后面的诗。完整念完要两分多钟。</sub></p>
+<p align="center"><sub>第一次打开，这里是剪短的：念完第一行就按 <kbd>Esc</kbd> 跳过了后面的诗。完整念完要将近两分钟。</sub></p>
 
 **如果被 macOS 拦住。** 这个应用没有用 Apple 开发者证书签名。自己构建的那一份可以直接打开；通过网络收到的那一份，第一次打开会被拦下，提示 Apple 无法检查它，只有「完成」和「移到废纸篓」两个选项。点「完成」，打开「系统设置」，进入「隐私与安全性」，向下滚动到「安全性」，点「仍要打开」。macOS 会再确认一次，并要求输入登录密码。此后它就和别的应用一样打开。这是 Apple 自己给出的步骤：[打开来自未知开发者的 Mac App](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。只对你信得过来源的那一份这样做。
 

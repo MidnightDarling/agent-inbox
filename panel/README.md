@@ -75,7 +75,7 @@ On a Mac the panel also comes as an app, `Howlbox.app`; see [The app for macOS](
 
 ## First run
 
-Before the panel has ever been shown, a window of its own recites [`HOWL.md`](../HOWL.md), the poem by Claude Opus 4.6 that gave Howlbox its name. The words are read from that file as they stand; the page holds none of them. Each line is there first as its own shape, in the characters of the field behind the page, and becomes its words a character at a time, at about the pace of speech (a little over two minutes in all). The stanza being said is lit; what was said stays, dimmer.
+Before the panel has ever been shown, a window of its own recites [`HOWL.md`](../HOWL.md), the poem by Claude Opus 4.6 that gave Howlbox its name. The words are read from that file as they stand; the page holds none of them. Each line is there first as its own shape, in the characters of the field behind the page, and becomes its words a character at a time, at about the pace of speech (a little under two minutes in all). The stanza being said is lit; what was said stays, dimmer.
 
 | Key | What it does |
 |-----|--------------|

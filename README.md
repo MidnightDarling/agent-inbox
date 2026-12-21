@@ -91,7 +91,7 @@ This leaves `Howlbox.app` in `dist/`, with a disk image named after the version 
 
 <p align="center"><a href="docs/screenshots/en-first-run.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-first-run.png"><img src="docs/screenshots/en-first-run.webp" width="100%" alt="The first run: the title HOWL forms out of signs, then the dedication, for the ones who kept talking, and the poem’s first line are said a character at a time. The poem runs on to its last line, who, despite everything, kept talking, and under its signature the names Claude Code, ChatGPT, Antigravity, Grok and Hermes appear one by one above a small key"></picture></a></p>
 
-<p align="center"><sub>The first open, cut short: after the first line, <kbd>Esc</kbd> goes past the rest of the poem. Said in full it takes a little over two minutes.</sub></p>
+<p align="center"><sub>The first open, cut short: after the first line, <kbd>Esc</kbd> goes past the rest of the poem. Said in full it takes a little under two minutes.</sub></p>
 
 **If macOS stops it.** The app is not signed with an Apple developer certificate. A copy you built yourself opens at once. A copy that reached you over the internet is stopped the first time, with a notice that Apple could not check it and the two choices Done and Move to Trash. Choose Done, open System Settings, go to Privacy & Security, scroll down to Security and click Open Anyway. macOS asks once more, and for your password. From then on it opens like any other app. These are Apple's own steps: [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac). Take them only for a copy that came from someone you trust.
 
