@@ -1,0 +1,184 @@
+/* The sign for a newer version. Its dots lie under the header's black glass: with nothing to tell nobody sees them, and with
+   something to tell a word is lit among them. The header gets no box and no badge for it. */
+.news {
+  flex: none;
+  transition: opacity .3s ease .14s, visibility 0s;
+}
+
+/* What is lit runs out of sight before the glass is bare. */
+.news.none {
+  visibility: hidden;
+  transition: opacity .3s ease .14s, visibility 0s .42s;
+}
+
+.news-key {
+  display: grid;
+  align-items: center;
+  height: 30px;
+  margin-right: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: rgb(var(--ink-rgb) / .62);
+  transition: color .2s ease, transform .12s ease;
+}
+
+.news-key:hover,
+.news-key:focus-visible,
+.news-key[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.news-key:active {
+  transform: scale(.97);
+}
+
+.news-key:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 1px;
+}
+
+/* The unlit dots have to be there: they make the word one that is lit, not one that is printed. They fade out towards
+   both ends, so the glass has no edge. --wide is the window's width and --steps how many steps the strip takes to run on
+   by one window, two dots each (scripts/news.js). */
+.news-glass {
+  display: block;
+  width: var(--wide, 84px);
+  height: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 1px 1px, rgb(var(--ink-rgb) / .13) .46px, transparent .64px) 0 0 / 2px 2px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent);
+  transition: opacity .3s ease;
+}
+
+.news.none .news-glass {
+  opacity: 0;
+  transition: opacity .2s ease .24s;
+}
+
+/* The strip holds the word and, one window further on, the version. It comes in from the right when there is something to
+   tell, runs on under the pointer, and goes back the way it came. */
+.news-run {
+  display: block;
+  max-width: none;
+  transition: transform .42s steps(var(--steps, 21));
+}
+
+.news.none .news-run {
+  transform: translateX(var(--wide, 84px));
+}
+
+.news-key:hover .news-run,
+.news-key:focus-visible .news-run,
+.news-key[aria-expanded='true'] .news-run {
+  transform: translateX(calc(-1 * var(--wide, 84px)));
+}
+
+/* ---- the sheet: solid, like the list of sounds, for there is nothing to blur what lies behind it */
+.news-sheet {
+  position: absolute;
+  right: 10px;
+  top: 47px;
+  z-index: 7;
+  width: max-content;
+  min-width: 248px;
+  max-width: 330px;
+  box-sizing: border-box;
+  padding: 14px 12px 12px 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #262629, #131315);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 0 1px 0 rgba(255, 255, 255, .16), 0 30px 60px -18px rgba(0, 0, 0, .95), 0 10px 22px -10px rgba(0, 0, 0, .7);
+  opacity: 0;
+  transform: translateY(-10px) scale(.96);
+  transform-origin: calc(100% - 90px) 0;
+  filter: blur(8px);
+  pointer-events: none;
+  transition: opacity .18s ease, transform .22s ease, filter .22s ease;
+}
+
+.news-sheet.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  pointer-events: auto;
+  transition: opacity .28s ease, transform .46s var(--out), filter .4s ease;
+}
+
+.news-sheet::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .4), transparent);
+}
+
+/* The number stands in dots right above the sheet, so here it is only said, once and in plain letters. */
+.news-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+.news-say {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 20px;
+  color: rgb(var(--ink-rgb) / .76);
+}
+
+.news-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.news-foot .tl {
+  height: 30px;
+  color: rgb(var(--ink-rgb) / .62);
+}
+
+.news-foot .tl:hover {
+  color: var(--ink);
+}
+
+/* The one white key on the panel while the sheet is down. */
+.news-go {
+  height: 30px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--white-key);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, .16), 0 8px 18px -8px rgba(255, 255, 255, .4);
+  color: var(--night);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform .12s ease;
+}
+
+.news-go:active {
+  transform: scale(.97);
+}
+
+.news-go:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ---- folded, the row tells who has spoken and nothing else: the sign leaves with the name and takes no room */
+.shell.small .news {
+  position: absolute;
+  right: 61px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}

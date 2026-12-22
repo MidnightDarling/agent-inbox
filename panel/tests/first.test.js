@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { LETTER, span, spell } from '../first/dots.js';
+import { LETTER, span, spell } from '../scripts/dots.js';
 import { field, noise, strip } from '../first/field.js';
 import { KEY, LINGER, SPELLS, TIMES, hash, kept as pressKept, lively, locks, said } from '../first/gate.js';
 import { LABELS, TIERS, anyConnected, arrange, asksLine, pressed, withApp } from '../first/order.js';

@@ -86,9 +86,31 @@
   padding: 0 6px;
 }
 
+.sfoot > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
 .ver {
   font-size: 12px;
   color: rgb(var(--ink-rgb) / .34);
+}
+
+/* Said to a reader of the screen and not drawn: what a key's words have changed to. */
+.heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A newer version is out: the key beside ours is the way to it. */
+.tl.out {
+  color: rgb(var(--ink-rgb) / .86);
 }
 
 /* ---- a choice among a few: a white key slides to the chosen one */

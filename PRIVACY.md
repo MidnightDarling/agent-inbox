@@ -5,12 +5,10 @@ Howlbox shows you what your own AI agents said and how much of your own plans yo
 ## In short
 
 - **Nothing is collected about you.** No statistics, no crash reports, no install number. We run no server, so there is nowhere for anything to be sent.
-- **This version does not go online.** No part of the program opens a network connection, and the web panel carries its own fonts instead of fetching them. It does not look for updates either.
+- **It goes online for one thing: to learn whether a newer version is out.** Once a day it asks GitHub for the number of the newest release, and tells nothing about you. This is on until you switch it off in setup; see [Looking for a newer version](#looking-for-a-newer-version). No other part of the program opens a network connection, and the web panel carries its own fonts instead of fetching them.
 - **Connect before read.** The web panel reads an app's records only after you connect that app, on its first run or in its setup view.
 - **Asking a vendor is off until you switch it on, app by app.** Where a usage figure exists only on the vendor's side, the vendor's own tool is run for it, and only after you allowed it for that app. Howlbox never reads another program's saved login and never presents itself as another program.
 - **Your data stays on your computer**, in one folder that you can open, copy or delete.
-
-**Planned, not built yet: a notice for new versions.** The panel will look at this repository's public release page on GitHub, at most once a day, to learn the newest version number. It will be on unless you switch it off. It will send nothing about you or your computer; as with any visit to that page, GitHub sees that a request was made. This page changes in the same pull request that adds it.
 
 ## What is read
 
@@ -29,6 +27,15 @@ Howlbox reads the records that these five desktop apps already keep on your comp
 ## Upgrading from Agent Inbox
 
 If an earlier `AgentInbox` data folder sits beside `Howlbox` when Howlbox opens for the first time with no history or settings of its own yet, Howlbox copies your existing `inbox.sqlite` history and settings (`panel.json` or `settings.json`) into `Howlbox` without altering the old folder, remaps Hermes and Grok history to the five-app numbering, and drops any legacy ZCode or Kimi rows. If `settings.json` is present and `panel.json` is not, Howlbox reads `settings.json` once so previously connected apps stay connected, and never writes `settings.json`. Permission to ask a vendor's tool for usage is never taken over; it stays off until you switch it on.
+
+## Looking for a newer version
+
+Once a day, while it is running, the panel asks GitHub where this address leads: `https://github.com/MidnightDarling/agent-inbox/releases/latest`. It is the public address of Howlbox's newest release, and it leads to a page whose own address ends in the version's number. That number is all the panel takes from it; the page itself is not fetched.
+
+- **What GitHub is told.** Which address is asked for, and that a program called Howlbox asks. The request names neither your version of Howlbox nor your language, holds nothing that would tell you from anybody else, and neither brings a cookie nor keeps one. Because a Mac and a Windows computer each ask in the way of their own system, GitHub could tell those two apart. As with any visit to a page, it also sees the internet address the request comes from, and when.
+- **When.** For the first time a day after the first start, so that there is time to switch it off. After an answer the panel lets a day go by before it asks again, however often it is started. Where GitHub could not be reached, it tries again every hour until it has an answer. At the foot of setup you can also look for yourself: that asks at once, though not again within fifteen seconds of an answer.
+- **What comes of it.** Where a newer version is out, a small word lights up at the top of the open panel. Nothing is downloaded and nothing is installed. From there you can open the address above in your browser, or skip that version: the word then goes out, and lights up again only for the version after it. At the foot of setup a newer version that is known stays named, and a press there opens the same address.
+- **Switching it off.** The switch is in setup, under General. Switched off, the panel never looks by itself, and no word lights up at its top. At the foot of setup you can still look for yourself.
 
 ## Usage figures
 
@@ -51,9 +58,10 @@ Everything Howlbox keeps is in one folder:
 | File | What is in it |
 | --- | --- |
 | `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. The panel drops a read reply once it is older than 30 days and its app has 100 newer ones; with "All" chosen in setup it drops none. Unread ones are kept. The reply that is open in the panel is also held in memory, and written nowhere else, until you shut it, open another or disconnect its app, so that it leads to its conversation after it was dropped. For Hermes, also the name of each agent whose record it has read and, while one cannot be read or is not there, the time from which it has to be read again. An agent's name stays there after its record is gone, until you delete the folder |
-| `panel.json` | Your settings (if an older `settings.json` from Agent Inbox is present, it is read once when `panel.json` does not exist yet and is never written) |
-| `panel.lock` | Always empty. Held for a moment while the settings are written, so that two open panels do not write them at once |
+| `panel.json` | Your settings, with the version you chose to skip, if any (if an older `settings.json` from Agent Inbox is present, it is read once when `panel.json` does not exist yet and is never written) |
+| `panel.lock` | Always empty. Held for a moment while the settings, `update.json` or what a vendor's tool told last are written, so that two open panels do not write them at once |
 | `panel.log` | Warnings and errors: when, which app, what kind of error |
+| `update.json` | When to look for a newer version next, and the number of the newest one known |
 | `wake-last.txt` | The name of the piece the wake screen showed last |
 | `wake-seen.json` | Which of your own gallery pieces the wake screen has shown, each as a fingerprint of the file's content (the art itself is not copied) |
 | `first-run-seen.txt` | A note that the first run was seen |

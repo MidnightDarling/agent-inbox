@@ -7,13 +7,15 @@ import re
 import subprocess
 import sys
 
+from landing import leads_to
+
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
-    "hermes_data",
+    "hermes_data", "leads_to",
 ]
 
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"

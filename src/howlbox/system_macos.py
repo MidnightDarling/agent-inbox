@@ -13,7 +13,10 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+
+from landing import PATIENCE, SAID
 
 __all__ = [
     "client_data", "data_dir", "user",
@@ -21,7 +24,7 @@ __all__ = [
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
-    "hermes_data",
+    "hermes_data", "leads_to",
 ]
 
 LABEL = "io.github.midnightdarling.howlbox"
@@ -104,6 +107,44 @@ def foreground(app):
 def open_uri(uri):
     if not _open(uri):
         raise OSError("No app opened " + uri.split(":", 1)[0] + " links")
+
+
+def leads_to(address):
+    """Where an address on the web leads, as `landing.leads_to` answers it, asked through the system's own networking.
+
+    That one goes through the proxy the user has set for the system and trusts what the system trusts. Python brings
+    no list of whom to trust into the packaged app, so there it could not ask at all.
+    """
+    import Foundation
+    import objc
+
+    ended, told = threading.Event(), []
+
+    def answered(_, response, error):
+        told.append((response, error))
+        ended.set()
+
+    with objc.autorelease_pool():
+        # A session that keeps nothing: no cookie, no copy of an answer, and nothing on the disk.
+        setup = Foundation.NSURLSessionConfiguration.ephemeralSessionConfiguration()
+        setup.setHTTPAdditionalHeaders_(SAID)
+        setup.setHTTPShouldSetCookies_(False)
+        setup.setURLCache_(None)
+        setup.setTimeoutIntervalForRequest_(PATIENCE)
+        request = Foundation.NSMutableURLRequest.requestWithURL_(Foundation.NSURL.URLWithString_(address))
+        request.setHTTPMethod_("HEAD")
+        session = Foundation.NSURLSession.sessionWithConfiguration_(setup)
+        try:
+            session.dataTaskWithRequest_completionHandler_(request, answered).resume()
+            # An address may lead on to another: together they get no longer than twice the time of one.
+            if not ended.wait(2 * PATIENCE):
+                raise TimeoutError("no answer in time")
+            response, error = told[0]
+            if error is not None:
+                raise OSError("no answer")
+            return str(response.URL().absoluteString())
+        finally:
+            session.invalidateAndCancel()
 
 
 def open_antigravity(conversation):
