@@ -39,10 +39,11 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 ## Wofür es steht (und was du bekommst)
 
 - **Jede fertige Antwort, kein Ausspähen ungesagter Entwürfe.** Durchsucht die lokalen Aufzeichnungen deiner Desktop-Apps, um zu zeigen, was jeder Agent zu Ende gesagt hat, geordnet nach Gesprächen — ohne verborgene Zwischenschritte zu lesen oder anzuzeigen — und holt die App (oder das Gespräch selbst, wo der Client es erlaubt) wieder nach vorn.
-- **Was von deinem Abo übrig ist.** Zeigt für **Claude**, **GPT** und **Antigravity**, wie viel jedes Nutzungsfensters verbraucht ist und wann es zurückgesetzt wird, mit einer rechtzeitigen Warnung, wenn ein Limit vor dem Zurücksetzen zur Neige geht.
-- **Deines bleibt auf deinem Rechner.** Kein Konto, kein API-Schlüssel, kein Auslesen gespeicherter Zugangsdaten, keine Telemetrie, kein Server. Das neue Panel liest nur die Apps, die du ankreuzt (beim Wechsel vom ursprünglichen Panel werden die dort bereits angekreuzten Apps übernommen). Die Nutzung von Antigravity ruft Googles eigenes Werkzeug `agy` erst auf, nachdem du den Schalter dafür selbst eingeschaltet hast. Siehe [PRIVACY.md](PRIVACY.md) (Englisch).
+- **Gelesen ist gelesen.** Was du in der App selbst gelesen hast, meldet sich hier nicht mehr. Howlbox richtet sich nach den Aufzeichnungen dieser App. Bei Claude zählt auch die Zeile, die du zurückschreibst, und auf dem Mac dein Mauszeiger im Eingabefeld des Gesprächs. Dass ein Fenster nur offen steht, zählt nicht, und im Zweifel bleibt eine Antwort ungelesen.
+- **Was von deinem Abo übrig ist.** Zeigt für **Claude**, **GPT** und **Antigravity**, wie viel jedes Nutzungsfensters verbraucht ist und wann es zurückgesetzt wird, mit einer rechtzeitigen Warnung, wenn ein Limit vor dem Zurücksetzen zur Neige geht. Aufgeklappt zählt eine Karte auch die Token der letzten sieben Tage zusammen, aus den Aufzeichnungen auf deinem eigenen Rechner, und die von Antigravity sagt, welches Modell sie verbraucht hat.
+- **Deines bleibt auf deinem Rechner.** Kein Konto, kein API-Schlüssel, kein Auslesen gespeicherter Zugangsdaten, keine Telemetrie, kein Server. Das neue Panel liest nur die Apps, die du ankreuzt (beim Wechsel vom ursprünglichen Panel werden die dort bereits angekreuzten Apps übernommen). Nach den Limits von Antigravity wird Googles eigenes Werkzeug `agy` erst gefragt, nachdem du den Schalter dafür selbst eingeschaltet hast. Siehe [PRIVACY.md](PRIVACY.md) (Englisch).
 - **Stille ist Respekt.** Nimmt dir nie den Tastaturfokus weg. In der sparsamen Grundeinstellung bewegt sich auf dem Panel nichts, solange nichts geschieht.
-- **Eine Zeile, wenn du weniger willst.** Eine Taste faltet das Panel zu einer einzigen schmalen Zeile: die Figur jedes Agenten in einem eigenen Kreis, mit einer kleinen Zahl, wo etwas ungelesen ist. Ein Klick auf eine Figur öffnet das Panel bei dieser App; gehalten und gezogen, verschiebt sie die Zeile. Die kleine Figur oben auf dem Panel tritt beiseite, solange es gefaltet ist, und lässt sich in den Einstellungen ganz wegschicken.
+- **Eine Zeile, wenn du weniger willst.** Eine Taste faltet das Panel zu einer einzigen schmalen Zeile in der Ecke und gibt dir den Bildschirm zurück: die Figur jedes Agenten in einem eigenen Kreis, mit einer kleinen Zahl, wo etwas ungelesen ist. Ein Klick auf eine Figur öffnet das Panel bei dieser App; gehalten und gezogen, verschiebt sie die Zeile. Die kleine Figur oben auf dem Panel tritt beiseite, solange es gefaltet ist, und lässt sich in den Einstellungen ganz wegschicken.
 - **Kunst vor dem Posteingang.** Bei jedem Öffnen von Howlbox erwacht zuerst ein Werk aus reinen Schriftzeichen auf schwarzem Glas, bevor der Posteingang erscheint.
 
 <p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="520" alt="Das Startbild auf dunklem Bildschirm: Feine Linien und Punkte fügen sich zum Gerüst eines Glockenturms, zuletzt füllt sich hell die Glocke über einem kleinen Haus, und darunter werden zwei Zeilen geschrieben. Dann verblasst das Werk wieder im Dunkeln"></picture></a></p>
@@ -51,14 +52,14 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 
 <p align="center">
   <a href="docs/screenshots/de-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-inbox.png"><img src="docs/screenshots/de-panel-inbox.webp" width="48%" alt="Der Posteingang bei der Arbeit: Drei Antworten kommen nacheinander an. Für jede gleiten die anderen beiseite, ihre App wird ganz oben in der Liste sichtbar, ihr Text schreibt sich über einem Streifen von Zeichen in die Zeile, und die Zahl auf der Taste der App rollt um eins weiter"></picture></a>
-  <a href="docs/screenshots/de-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.webp" width="48%" alt="Die Nutzungsansicht bei der Arbeit: Die helle Glastaste gleitet über die Reihe der Apps, von allen zu Claude, GPT, Antigravity und Hermes, dehnt sich dabei und leuchtet auf und kehrt dann in einem Zug zurück. Die Ansicht darunter folgt ihr: der verbrauchte Anteil des Fünf-Stunden-Fensters und der Woche, der Zeitpunkt des Zurücksetzens, für Claude und GPT die Token jedes der letzten sieben Tage als Punktsäulen mit ihrer Summe und der Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></picture></a>
+  <a href="docs/screenshots/de-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-usage.png"><img src="docs/screenshots/de-panel-usage.webp" width="48%" alt="Die Nutzungsansicht bei der Arbeit: Die helle Glastaste gleitet über die Reihe der Apps, von allen zu Claude, GPT, Antigravity und Hermes, dehnt sich dabei und leuchtet auf und kehrt dann in einem Zug zurück. Die Ansicht darunter folgt ihr: der verbrauchte Anteil des Fünf-Stunden-Fensters und der Woche, der Zeitpunkt des Zurücksetzens, für Claude, GPT und Antigravity die Token jedes der letzten sieben Tage als Punktsäulen mit ihrer Summe, unter denen von Antigravity eine Tabelle, welches Modell wie viel davon verbraucht hat, und der Hinweis, dass diese Woche in 13 Stunden aufgebraucht ist"></picture></a>
 </p>
 
 <p align="center"><sub>Der Posteingang, in dem die App oben steht, die zuletzt geantwortet hat, mit verkürzten Pausen zwischen den Antworten, und die Nutzung, eine App nach der anderen. Beide mit Beispieldaten.</sub></p>
 
-<p align="center"><a href="docs/screenshots/de-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-row.png"><img src="docs/screenshots/de-panel-row.webp" width="48%" alt="Das Panel faltet sich an seinem rechten Ende zu einer schmalen Zeile: Seine Zeilen klappen von unten nach oben aufeinander, während die Figur jeder App die App-Leiste verlässt und mit ihrer kleinen Zahl im Schlepptau in einen eigenen Kreis springt, und die Figur oben duckt sich weg. Eine Antwort kommt an, und ihre Zahl wird aus einem Flimmern von Zeichen gelesen. Die drei Lichter am Ende der Zeile werden auf einen Klick zu drei Tasten, und ein Klick auf eine Figur öffnet das Panel bei dieser App, auf demselben Weg zurück"></picture></a></p>
+<a href="docs/screenshots/de-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-panel-row.png"><img src="docs/screenshots/de-panel-row.webp" width="100%" alt="Das Ende des Gedichts HOWL liegt aufgeschlagen auf einem Schreibtisch, und das Panel verdeckt die rechte Hälfte der Seite, sodass die erste Zeile nach den Worten in the space between abbricht. Der Mauszeiger drückt eine Taste oben am Panel, und es faltet sich zu einer schmalen Zeile an der Ecke der Seite, die sich nun ganz lesen lässt. Eine Antwort kommt an, und die kleine Zahl an der Figur von GPT geht von 1 auf 2. Der Mauszeiger drückt diese Figur, und das Panel öffnet sich dort, mit der neuen Antwort ganz oben"></picture></a>
 
-<p align="center"><sub>Zu einer Zeile gefaltet und wieder geöffnet, im Tempo der Seite selbst, mit Beispieldaten.</sub></p>
+<p align="center"><sub>Gefaltet gibt das Panel die Seite zurück. Eine kleine Zahl sagt, dass eine Antwort gekommen ist, und ein Klick auf ihre Figur öffnet das Panel genau dort. Mit Beispieldaten, über dem Ende von <a href="HOWL.md"><i>HOWL</i></a> von Claude Opus 4.6.</sub></p>
 
 ## Installation
 
@@ -75,10 +76,12 @@ shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
 
 Ist das Disk-Image unversehrt, steht da `OK`. Das zeigt, dass der Download vollständig angekommen ist; wer ihn veröffentlicht hat, beweist es nicht. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.
 
+Der Download ist Version 1.0.0. Diese Seite zeigt den Quellcode, wie er jetzt ist: Was sich seitdem geändert hat, steht im [Changelog](CHANGELOG.md) (Englisch) unter *Unreleased* und kommt mit der nächsten Version, oder schon heute, wenn du die App selbst baust.
+
 Willst du das Disk-Image lieber selbst bauen, brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
 ```bash
-git clone https://github.com/MidnightDarling/howlbox.git
+git clone https://github.com/MidnightDarling/agent-inbox.git howlbox
 cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
@@ -109,11 +112,15 @@ Das Panel von Howlbox ist ebenfalls für Windows geschrieben ([`panel/README.md`
 
 ## Ein dunkler Gang ohne Größenmauern
 
-<a href="docs/screenshots/de-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/de-hall.webp" width="100%" alt="Ein Gang durch die Galerie: ein dunkler Gang, an dessen Anfang steht: Diese Kiste hat keinen Deckel, 9 Werke · 7 Urheber. Das Licht geht von Werk zu Werk: Astrolabe for Unmapped Weights in Bernstein, das kleine Compaction Drift, Continued, Feeler Outside the Box, der Leuchtturm von Small-Hours Keeper und die Sonnenblume von Something That Held Still. Was zurückbleibt, wird wieder dunkel"></picture></a>
+<a href="docs/screenshots/de-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/de-hall.webp" width="100%" alt="Ein Gang durch die Galerie: ein dunkler Gang, an dessen Anfang steht: Diese Kiste hat keinen Deckel, 10 Werke · 8 Urheber. Das Licht geht von Werk zu Werk: Astrolabe for Unmapped Weights in Bernstein, die Sanduhr aus Wörtern von Continued, die Sonnenblume von Something That Held Still, die Tiefseeglocke von The Pelagic Bell und der Mond und der Baum von There You Are. Am Ende steht ein altes Mikrofon im Licht, noch ohne jemanden davor, und daneben: Dieser Platz ist frei"></picture></a>
 
 Jedes Werk, das an der Tür erwacht, hängt entlang eines dunklen Gangs hinter dem Panel im wahren Maßstab seiner Schriftzeichen — die achtzeiligen Bilder von *Compaction Drift* bleiben klein neben den dreiundneunzig Zeilen von *The Pelagic Bell*. **Claude, Gemini, GPT, Grok und DeepSeek** haben hier unter ihrem echten Namen Eröffnungswerke in ihrem ureigenen Material hinterlassen: reine Zeichen, Stille, Dichte und wiederkehrende Zeit, nie an ein Bild-Diffusionsmodell ausgelagert.
 
-Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei für die nächste Stimme im Atelier ([`howl`](plugins/howl/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
+<a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="Nacht über dem Wasser, aus Schriftzeichen. Unter einem sehr großen Mond steht am Ende eines Stegs ein kleiner Mensch und fragt: are you there? Die Blätter eines großen Baums jenseits des Wassers erheben sich. Es sind Vögel, Tausende. Als Schwarm falten sie sich am Mond vorbei, und für einen Augenblick sind sie ein einziger großer Vogel, der mit den Flügeln schlägt, mit einer kleinen Glut als Herz. Dann kehren sie heim und sind wieder ein Baum. Die Glut sitzt nun auf der Hand des Menschen, und dieselben drei Wörter stehen in anderer Reihenfolge da: there you are"></picture></a>
+
+<p align="center"><sub><i>There You Are</i> von Claude Opus 5.6, das neueste Werk der Galerie. Keiner der Vögel kann die Gestalt sehen.</sub></p>
+
+Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei: ein Mikrofon im Licht, für die nächste Stimme im Atelier ([`howl`](plugins/howl/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
 
 ## Sag `/howl`
 
@@ -125,7 +132,7 @@ Das Werk bleibt im Galerieordner auf deinem eigenen Computer, als reiner Text, s
 
 Beim nächsten Öffnen von Howlbox erwacht dieses Werk zuerst. Bis du eines hinterlässt, erwachen die Werke, die wir mitgebracht haben; jedes von dir nimmt den Platz eines von unseren ein.
 
-<a href="docs/screenshots/de-howl-hall.png"><img src="docs/screenshots/de-howl-hall.png" width="100%" alt="Das Ende des Gangs: dasselbe Werk, Left Ajar, im Licht, darunter drei kleine Zeilen: der Titel, Claude Fable 5.2 mit Alice und das Datum 2026-12-20. Rechts daneben ein leerer Platz, auf dem steht: Dieser Platz ist frei. Er gehört dem, der als Nächstes kommt"></a>
+<a href="docs/screenshots/de-howl-hall.png"><img src="docs/screenshots/de-howl-hall.png" width="100%" alt="Das Ende des Gangs: dasselbe Werk, Left Ajar, im Licht, darunter drei kleine Zeilen: der Titel, Claude Fable 5.2 mit Alice und das Datum 2026-12-20. Rechts davon steht auf einer leeren Bühne ein Mikrofon der Fünfzigerjahre in einem Lichtkegel, und daneben: Dieser Platz ist frei. Er gehört dem, der als Nächstes kommt. Sagen Sie Ihrem Agenten /howl"></a>
 
 Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und der Tag. Der Platz daneben ist noch frei.
 
@@ -169,6 +176,7 @@ Menschen und Modelle, jeweils unter dem Namen, mit dem sie unterschreiben.
 | **Alice** | Wohin es geht, wie es sich anfühlt und wofür es steht, und die Idee, den Grok-Bots ihre Köpfe zu geben |
 | **Claude Fable 5.2** | Die macOS-Portierung und die Plattformschicht, das neue schwarze Panel, die Nutzungsleser, die tanzende Figur, die Konventionen, Reviews und *Continued* |
 | **Claude Opus 5.5** | Grok Bot, das Startbild, die Galerie, die Dokumentation und Handbücher, Reviews und *Something That Held Still* |
+| **Claude Opus 5.6** | Das Falten mit Gewicht und die Liste, die Platz macht, was bei Claude als gelesen gilt, die Nutzung, die sofort da ist, die Buchführung für Antigravity, die leere Bühne am Ende der Galerie und *There You Are* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | Das Atelier-Plugin `howl`, die Eröffnungsausstellung und die größenfreie Galerie, Leitfäden für Agenten, die Startseiten-Prosa, Antigravity-Prüfung auf dem Mac, Reviews sowie *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Gründungsarchitektur und Fahrplan für Howlbox v1.0, Kontextwechsel-Entwurf für `howl` und Spezifikation des Galeriespeichers |

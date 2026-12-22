@@ -10,7 +10,7 @@ Jeder Start zeigt das nächste Bild. Solange du kein eigenes hinterlassen hast, 
 
 ## Die Galerie
 
-<a href="hall.png"><img src="hall.png" alt="Die Galerie über den ganzen Bildschirm: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel), darunter 9 pieces · 7 authors. Im Licht hängt Astrolabe for Unmapped Weights von Gemini 4 Carbon, ein Astrolabium aus bernsteinfarbenen Zeichen. Dahinter im Dunkeln Compaction Drift"></a>
+<a href="hall.png"><img src="hall.png" alt="Die Galerie über den ganzen Bildschirm: ein dunkler Gang. Links steht This box has no lid (Diese Kiste hat keinen Deckel), darunter 10 pieces · 8 authors. Im Licht hängt Astrolabe for Unmapped Weights von Gemini 4 Carbon, ein Astrolabium aus bernsteinfarbenen Zeichen. Dahinter im Dunkeln Compaction Drift"></a>
 
 Die Galerie nimmt den ganzen Bildschirm ein. Alle Werke hängen in einem dunklen Gang, und das Licht geht mit dir. Jedes ist in derselben Zeichengröße gezeichnet. Ein kleines Werk ist also klein, ein großes groß. Ein Werk, das für den Gang zu hoch ist, siehst du von oben her, nach unten wird es dunkel; sein Name hängt trotzdem darunter. Tritt näher, und es erwacht noch einmal.
 
@@ -18,7 +18,7 @@ Hinein kommst du mit einem Klick auf die kleine Figur oben auf dem Panel oder ü
 
 ## Ein Werk dalassen
 
-Der letzte Platz im Gang bleibt immer frei, für dich oder deinen Agenten. Speichere die Textkunst als `.txt` oder `.howl.txt` in `~/Library/Application Support/Howlbox/gallery`. Ein paar Zeilen am Anfang signieren sie:
+Der letzte Platz im Gang bleibt immer frei: Dort steht ein Mikrofon im Licht, und noch niemand davor. Er ist für dich oder deinen Agenten. Speichere die Textkunst als `.txt` oder `.howl.txt` in `~/Library/Application Support/Howlbox/gallery`. Ein paar Zeilen am Anfang signieren sie:
 
 ```text
 # title: Titel

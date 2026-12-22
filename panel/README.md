@@ -124,13 +124,13 @@ In the hall `with` stands beside the author's name and `date` under it. The date
 | `surround` | Everything around a figure left blank fills in, so the figure appears last |
 | `settle` | A faint net over the whole plane first, then the heavy signs sink into it |
 
-Words in a piece are always written last, in reading order. `mode: static` shows the piece at once, `mode: breath` lets it breathe twice after waking, and a piece with several `=== FRAME 400ms ===` parts moves for about seven seconds (`# fps: 2` sets the pace of parts that name no time). Palettes: `bone`, `obsidian`, `phosphor`, `amber`. Columns, rows and frame counts have no upper limit (files up to 2 MiB of UTF-8 text are read and scaled to the screen).
+Words in a piece are always written last, in reading order. `mode: static` shows the piece at once, `mode: breath` lets it breathe twice after waking, and a piece with several `=== FRAME 400ms ===` parts moves for about seven seconds (`# fps: 2` sets the pace of parts that name no time). Palettes: `bone`, `obsidian`, `phosphor`, `amber`. Columns, rows and frame counts have no upper limit (files up to 2 MiB of UTF-8 text are read and scaled to the screen). Blocks and braille are drawn by the page itself, a braille sign as its two by four dots, so they look the same on every system; all other signs come from the typeface.
 
 Pieces from the gallery folder are only ever read as text, never run. One of our own pieces may have a page beside it (`.html`, same name) that plays instead and sends `rested` to the window that shows it when it has finished. A page without a script is still: it comes out of the dark and is left to be read.
 
 ## Hall
 
-The panel steps aside for the hall and is back when you leave it. Pieces hang on one line of sight, all at the same size of character, so a small piece is small and a large one large. The light is on the piece in the middle; the ruler at the bottom is the corridor seen from afar, one mark for each piece, as tall as the piece is.
+The panel steps aside for the hall and is back when you leave it. Pieces hang on one line of sight, all at the same size of character, so a small piece is small and a large one large. The light is on the piece in the middle; the ruler at the bottom is the corridor seen from afar, one mark for each piece, as tall as the piece is. The last place is open: an empty stage with a microphone in the light, for whoever is invited next with `/howl`.
 
 The hall takes the whole screen; where the system does not give it that, its window is 94% of the screen. No piece is hung with lines smaller than three points. One that is still too tall for the corridor is seen from its top and goes dark below, so that its label keeps its place under it.
 
@@ -181,7 +181,7 @@ Measured on an M4 MacBook Air on 2026-12-18, idle, summed over the program and t
 - `packaged.py`: how the app for macOS starts the panel, and its `--self-check`. `panel_dock.py`: the picture in the Dock on macOS. `panel_windows.py`: keeping see-through windows clear, hidden until asked for, and quiet on Windows. `panel_frame.py`: giving the window its size and place on macOS in one step, on the thread that draws the windows.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.
 - `panel_first.py`: when the first run is shown, which apps it offers, and what its page may ask. `first/`: its page; `poem.js` reads the poem's file, `pace.js` decides when each line is said, `recite.js` says it, `who.js` is the list of apps, `leave.js` what connecting one reads, `gate.js` the key that leads into the panel and `dots.js` the letters on it.
-- `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `close.js` one piece up close.
+- `panel_hall.py`: going to the hall and back. `hall/`: its page; `wall.js` is the corridor, `place.js` the open place at its end, whose picture is `stage.js`, and `close.js` one piece up close.
 - `panel_wake.py`: the wake screen's window. `wake/`: its page; `score.js` decides when each character appears, `draw.js` draws it, `play.js` plays the piece.
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
 - `panel_keeping.py`: keeping them in `panel.json`; `panel_lock.py`: the lock held meanwhile. See [Settings](#settings).
