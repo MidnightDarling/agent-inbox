@@ -19,7 +19,7 @@ export function foot(store) {
   const press = async () => {
     if (came === 'looking') return;
     if (store.get().update) {
-      if ((await host.download()) === false) tell('notOpened');
+      tell((await host.download()) === false ? 'notOpened' : 'lookNow');
       return;
     }
     tell('looking');

@@ -15,13 +15,15 @@ const NEWER = { version: '1.1.0', skipped: false };
 
 const settled = () => new Promise((done) => { setImmediate(done); });
 
-/** The foot for a state on a stand-in page. `answer` is what comes of looking; it comes when the test says `come`. */
+/** The foot for a state on a stand-in page. `answer` is what comes of looking; it comes when the test says `come`. `opens` is
+ * whether the download page opens, or a list with one word on it for each press. */
 function made(t, overrides = {}, answer = null, opens = true) {
   globalThis.document = page();
   t.after(() => { delete globalThis.document; });
   let come = null;
   const look = t.mock.method(host, 'look', () => new Promise((resolve) => { come = () => resolve(answer); }));
-  const download = t.mock.method(host, 'download', () => Promise.resolve(opens));
+  const opening = [opens].flat();
+  const download = t.mock.method(host, 'download', () => Promise.resolve(opening.length > 1 ? opening.shift() : opening[0]));
   const store = createStore(state({ version: '1.0.0', ...overrides, ui: { view: 'setup' } }));
   const { node, update } = foot(store);
   store.subscribe((next) => update(next, text));
@@ -74,6 +76,17 @@ test('a download page that did not open is said in the place of the version, unt
   store.set((before) => withUi(before, { view: 'inbox' }));
   store.set((before) => withUi(before, { view: 'setup' }));
   assert.deepEqual([words(), heard.textContent], [text.isOut('1.1.0'), '']);
+});
+
+test('once the download page opens after all, the key names the version again', async (t) => {
+  const { key, words, heard } = made(t, { update: NEWER }, null, [false, true]);
+  key.click();
+  await settled();
+  assert.equal(words(), text.notOpened);
+  key.click();
+  await settled();
+  assert.deepEqual([words(), heard.textContent], [text.isOut('1.1.0'), '']);
+  assert.ok(key.classList.contains('out'));
 });
 
 test('an answer that makes no sense is no newer version', async (t) => {
