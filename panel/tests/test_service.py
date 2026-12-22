@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import unittest.mock
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import panel_first
 import service
 from feeds import Note
+from panel_asking import THREAD
 
 
 class Quiet:
@@ -37,11 +39,19 @@ def setUpModule():
     unittest.addModuleCleanup(silence.stop)
 
 
+def answered():
+    """Wait for every question that is still out. Its answer is kept in the test's folder, which must not be cleared meanwhile."""
+    for thread in threading.enumerate():
+        if thread.name == THREAD:
+            thread.join(5)
+
+
 class Folder(unittest.TestCase):
     """A test with a data folder of its own. `visible` names the connected apps, as the old panel saved them."""
 
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.addCleanup(answered)
 
     def service(self, **prefs):
         if prefs:
