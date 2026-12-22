@@ -249,5 +249,28 @@ class LegacyFolderMigration(unittest.TestCase):
         self.assertEqual(again.snapshot()["settings"]["volume"], 55)
 
 
+class LeaveFromTheOldFolder(Keeping):
+    """Howlbox 1.0.0 kept its own settings in the AgentInbox folder: leave to ask a vendor that is in them was given to Howlbox."""
+
+    def first_start(self, name, **saved):
+        """What the page is told at the first start beside an old folder that holds the settings `saved` in the file `name`."""
+        old = self.folder / "AgentInbox"
+        old.mkdir()
+        (old / name).write_text(json.dumps(saved), "utf8")
+        with patch.object(service.system, "data_dir", return_value=self.folder / "Howlbox"):
+            return service.Service(figures={}, roster=list, asking={1: tuple, 0: tuple}, tools={}).snapshot()
+
+    def test_an_app_the_user_had_allowed_stays_allowed_and_no_other_is(self):
+        snapshot = self.first_start("panel.json", visible=[GPT, AG], usage_allowed=[AG])
+        self.assertEqual(snapshot["usageAllowed"], {"ag": True})
+        self.assertEqual(snapshot["usage"], {"gpt": {"windows": [], "askable": True}}, "GPT still waits for its own switch")
+        self.assertEqual(len(self.wanted), 1, "only Antigravity is asked")
+
+    def test_the_settings_of_agent_inbox_allow_no_app(self):
+        snapshot = self.first_start("settings.json", visible=[GPT, AG])
+        self.assertEqual([name for name, hidden in snapshot["settings"]["hidden"].items() if not hidden], ["gpt", "ag"])
+        self.assertEqual((snapshot["usageAllowed"], self.wanted), ({}, []))
+
+
 if __name__ == "__main__":
     unittest.main()

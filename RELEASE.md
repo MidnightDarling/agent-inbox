@@ -30,7 +30,7 @@ Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`,
 - Howlbox opens that same history. If `panel.json` does not exist yet, it reads `settings.json` once at its first start and never writes it.
 - An upgrade never asks the user to connect their apps again. What was connected stays connected, also for someone coming from Agent Inbox: Howlbox takes over which apps were shown there when it reads `settings.json` at its first start.
 - Only a major change in what is read from an app, or in how it is read, asks again, and then only for the app it concerns, never for all of them.
-- Permission to ask a vendor for usage is separate. It is never taken over or assumed: it stays off until the user switches it on for that app, and `settings.json` holds no such permission.
+- Permission to ask a vendor for usage is separate, and never assumed: it stays off until the user switches it on for that app. Where they had switched it on in an earlier Howlbox, an upgrade keeps it on, also when `panel.json` is copied from the `AgentInbox` folder, where Howlbox 1.0.0 kept it. `settings.json` holds no such permission, so nothing from Agent Inbox switches it on.
 - Neither the history nor the settings carry a version mark, and there is no code that converts an older shape. A change to the shape of either therefore has to bring its own way of reading the old shape, with a test that loads it. If old data cannot be carried over, that is a MAJOR version and the changelog says so.
 - Renaming the program is part of this: a version that keeps its data under a new folder name still has to find what is in the old one.
 
