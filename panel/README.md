@@ -124,7 +124,7 @@ In the hall `with` stands beside the author's name and `date` under it. The date
 | `surround` | Everything around a figure left blank fills in, so the figure appears last |
 | `settle` | A faint net over the whole plane first, then the heavy signs sink into it |
 
-Words in a piece are always written last, in reading order. `mode: static` shows the piece at once, `mode: breath` lets it breathe twice after waking, and a piece with several `=== FRAME 400ms ===` parts moves for about seven seconds (`# fps: 2` sets the pace of parts that name no time). Palettes: `bone`, `obsidian`, `phosphor`, `amber`. Columns, rows and frame counts have no upper limit (files up to 2 MiB of UTF-8 text are read and scaled to the screen).
+Words in a piece are always written last, in reading order. `mode: static` shows the piece at once, `mode: breath` lets it breathe twice after waking, and a piece with several `=== FRAME 400ms ===` parts moves for about seven seconds (`# fps: 2` sets the pace of parts that name no time). Palettes: `bone`, `obsidian`, `phosphor`, `amber`. Columns, rows and frame counts have no upper limit (files up to 2 MiB of UTF-8 text are read and scaled to the screen). Blocks and braille are drawn by the page itself, a braille sign as its two by four dots, so they look the same on every system; all other signs come from the typeface.
 
 Pieces from the gallery folder are only ever read as text, never run. One of our own pieces may have a page beside it (`.html`, same name) that plays instead and sends `rested` to the window that shows it when it has finished. A page without a script is still: it comes out of the dark and is left to be read.
 
