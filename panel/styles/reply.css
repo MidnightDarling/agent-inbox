@@ -1,7 +1,8 @@
-/* The unfolded reply: the steps the agent took, then what it said, on one thread; and how a reply arrives. */
+/* The unfolded reply: the steps the agent took, then what it said, on one thread; and how a reply arrives. It unfolds at a
+   pace the eye can follow, and its arrow (inbox.css) turns with it: one gesture. */
 .dr {
   grid-template-rows: 0fr;
-  transition: grid-template-rows .46s var(--out);
+  transition: grid-template-rows .38s var(--soft);
 }
 
 .item.open .dr {
@@ -30,8 +31,8 @@
 
 .dr-in > * {
   opacity: 0;
-  transform: translateY(8px);
-  filter: blur(5px);
+  transform: translateY(5px);
+  filter: blur(3px);
   transition: opacity .16s ease, transform .2s ease, filter .2s ease;
 }
 
@@ -39,27 +40,27 @@
   opacity: 1;
   transform: translateY(0);
   filter: blur(0);
-  transition: opacity .34s ease, transform .5s var(--out), filter .4s ease;
+  transition: opacity .3s var(--soft), transform .38s var(--soft), filter .3s var(--soft);
 }
 
 .item.open .dr-in > *:nth-child(1) {
-  transition-delay: .06s;
+  transition-delay: .04s;
 }
 
 .item.open .dr-in > *:nth-child(2) {
-  transition-delay: .11s;
+  transition-delay: .075s;
 }
 
 .item.open .dr-in > *:nth-child(3) {
-  transition-delay: .16s;
+  transition-delay: .11s;
 }
 
 .item.open .dr-in > *:nth-child(4) {
-  transition-delay: .21s;
+  transition-delay: .145s;
 }
 
 .item.open .dr-in > *:nth-child(n + 5) {
-  transition-delay: .26s;
+  transition-delay: .18s;
 }
 
 .step {
@@ -178,15 +179,10 @@
   transform: translate(1.5px, -1.5px);
 }
 
-/* ---- a reply arrives: its row opens, its words are typed in, and the characters behind it
-   flare; the title line of a conversation that begins with it opens in the same way */
-.item.arrive {
-  animation: row-open .3s ease backwards;
-}
-
+/* ---- a reply arrives: the others make room for it (scripts/feel.js), and as they are out of its way its words are typed
+   in, the characters behind it flare and the title line of a conversation that begins with it comes into sight */
 .hd.opens {
-  overflow: hidden;
-  animation: row-open .3s ease backwards;
+  animation: head-in .3s var(--soft) .1s backwards;
 }
 
 .item.arrive .ty {
@@ -197,13 +193,9 @@
   animation: strip-glow 1.8s ease both;
 }
 
-@keyframes row-open {
+@keyframes head-in {
   from {
-    max-height: 0;
-  }
-
-  to {
-    max-height: 56px;
+    opacity: 0;
   }
 }
 
@@ -221,6 +213,10 @@
 
 @keyframes strip-glow {
   from {
+    opacity: 0;
+  }
+
+  10% {
     opacity: .36;
   }
 

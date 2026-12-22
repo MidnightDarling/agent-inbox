@@ -1,0 +1,157 @@
+/* The panel on its way from one of its two shapes into the other: how a line looks that folds, and what the figures wear that
+   ride between the app bar and the row. Where each of them is, and when, is worked out in scripts/fold-move.js; the two
+   shapes themselves are in fold.css. */
+
+/* While the panel turns from one shape into the other the script moves the app bar and the body. What a press on a figure
+   changes in the body as well, such as the app it shows, is in its place at once: it was folded away when it changed. */
+.shell.turning > .fold-y,
+.shell.turning .view,
+.shell.turning .grp,
+.shell.turning .mark {
+  transition: none;
+}
+
+/* Folded away, the app bar and the body are shut by their class. While the script gives them their height they are open to
+   it. The app bar that the setup view does without stays shut. */
+.shell.turning > .held {
+  grid-template-rows: 1fr;
+}
+
+/* A panel that changes its size is drawn anew in every frame. What lies on the same layer is drawn along with it, and whatever
+   has a layer of its own costs the web engine a wait of its own. So the lines turn on the panel's layer: they are moved by
+   plain numbers (scripts/fold-pleats.js) and not by a transform that is animated itself, which would lift each off it. The
+   lit rim and the line of light along the top lie on the ground of the panel instead of above all it holds, shut drawers and
+   the explanations beside the window keys are not there at all, and the figures go without the fine shadow that nobody sees
+   on something that moves. */
+@property --off {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --flat {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --sheet {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --dim {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* How far a rider has changed its look. Its two looks read it from there. */
+@property --worn {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.shell.turning #fold :is(.rule, .hd, .item, .uitem, .sect-head, .line, .sfoot) {
+  position: relative;
+  transform: translateY(calc(var(--off) * 1px)) scale(calc(.97 + .03 * var(--flat)), var(--flat));
+  transform-origin: 50% 0;
+}
+
+/* Light falls from above: on a line that faces up lies a little of it, on one that faces down shade. As it turns away a line
+   fades into the ground, which is laid over it. */
+.shell.turning #fold :is(.hd, .item) {
+  background-color: rgb(0 0 0 / var(--sheet));
+}
+
+.shell.turning #fold .up:is(.hd, .item) {
+  background-color: rgb(255 255 255 / var(--sheet));
+}
+
+.shell.turning #fold :is(.rule, .hd, .item, .uitem, .sect-head, .line, .sfoot)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(19 19 21 / var(--dim));
+  pointer-events: none;
+}
+
+/* What is folded together lies within the panel's round corners. */
+.shell.turning > #fold {
+  border-radius: 0 0 26px 26px;
+}
+
+.shell.turning::before,
+.shell.turning::after {
+  z-index: -1;
+}
+
+.shell.turning .tt,
+.shell.turning .item:not(.open) .dr {
+  display: none;
+}
+
+.shell.turning #fold :is(.g3, .clawd, .head, .face),
+.rider :is(.g3, .clawd, .head, .face) {
+  filter: none;
+}
+
+.shell.turning .tally {
+  will-change: opacity;
+}
+
+/* What is on its way between the app bar and the row rides over the panel and takes no press (scripts/fold-figures.js).
+   Meanwhile the app bar keeps the marks' places free, and tally.css the figures'. */
+.riders {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: 0;
+  pointer-events: none;
+}
+
+.rider {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Each look a rider wears sits with its middle on the rider's point, and has no life of its own. A figure wears two, one
+   over the other, and changes from the first to the last on its way. A web engine from before 2023 moves no plain numbers:
+   there the lines are covered up where they lie, and a figure wears its last look all the way. */
+.rider .worn {
+  position: absolute;
+  inset: auto;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  opacity: calc(var(--full, 1) * var(--worn, 1));
+  animation: none;
+  transition: none;
+}
+
+.rider .worn:first-child {
+  opacity: calc(var(--full, 1) * (1 - var(--worn, 1)));
+}
+
+.rider .worn:only-child {
+  opacity: 1;
+}
+
+/* A mark takes its colour from its tab (nav.css), and keeps it when it leaves. */
+.mark.worn {
+  color: rgba(255, 255, 255, .42);
+}
+
+.mark.worn.chosen {
+  color: #fff;
+}
+
+.shell.riding .ntab:not(:first-child) :is(.mark, .nb) {
+  visibility: hidden;
+}

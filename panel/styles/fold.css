@@ -1,6 +1,7 @@
 /* The panel folded into its compact row: one slim line, only as long as what it holds, hanging
    from its right end. The name gives way to the row (tally.css), the app bar folds up into it, and
-   the window keys stay. This sheet is the panel's alone: the first run and the hall share the
+   the window keys stay. How the panel gets from one shape into the other is worked out in
+   scripts/fold-move.js. This sheet is the panel's alone: the first run and the hall share the
    other sheets, and must not take these measures. */
 
 /* The dock keeps the full panel's width, so that the folded panel hangs from its right end. */
@@ -19,12 +20,11 @@
    with the room left above it the folded panel could not be dragged up to the top of the screen.
    app.py calls this distance FOLDED_TOP. */
 .stage {
-  transition: padding-top .45s var(--out);
+  transition: padding-top .46s cubic-bezier(.4, 0, .2, 1);
 }
 
 .stage:has(.shell.small) {
   padding-top: 6px;
-  transition: padding-top .52s cubic-bezier(.65, 0, .35, 1);
 }
 
 /* A window cropped to the folded panel is narrower than the stage: the stage keeps to its right. */
@@ -71,16 +71,7 @@ html[data-host='window'] .stage {
 }
 
 .rail {
-  transition: height .45s var(--out), box-shadow .3s ease;
-}
-
-/* Folding takes its time and starts slowly; opening answers at once, as before. */
-.shell.small .rail {
-  transition: height .52s var(--inout), box-shadow .3s ease;
-}
-
-.shell.small > .fold-y {
-  transition: grid-template-rows .52s var(--inout), opacity .3s ease;
+  transition: box-shadow .3s ease;
 }
 
 /* Folded, the panel hugs its row, and Clawd leaves its top edge. app.py calls its shortest width
@@ -200,34 +191,10 @@ html[data-host='window'] .stage {
   transform: scale(.988, .976);
 }
 
-/* The app bar leaves upward, into the row. */
-.nav {
-  transition: opacity .3s ease .08s, transform .45s var(--out);
-}
-
-.shell.small .nav {
-  opacity: 0;
-  transform: translateY(-9px) scale(.985);
-  transition: opacity .2s ease, transform .45s var(--out);
-}
-
-/* Folded into its row, the panel settles: a soft squash that swings back and dies away, as a
-   thing does that has come to rest. With its keys spread or gathered it gives the same way, less. */
-.dock.settle {
-  animation: dock-settle .82s linear .5s;
-}
-
+/* With its keys spread or gathered the folded panel gives a little: a soft squash that swings back and dies away, as a
+   thing does that has taken weight. */
 .dock.give {
   animation: dock-give .7s linear .46s;
-}
-
-@keyframes dock-settle {
-  0% { transform: scale(1, 1); animation-timing-function: ease-out; }
-  12% { transform: scale(1.0075, .9875); animation-timing-function: ease-in-out; }
-  36% { transform: scale(.9972, 1.0048); animation-timing-function: ease-in-out; }
-  60% { transform: scale(1.0011, .9982); animation-timing-function: ease-in-out; }
-  84% { transform: scale(.9996, 1.0007); animation-timing-function: ease-in-out; }
-  100% { transform: scale(1, 1); }
 }
 
 @keyframes dock-give {

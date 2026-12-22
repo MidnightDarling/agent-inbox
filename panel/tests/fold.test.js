@@ -7,31 +7,24 @@ import { foldAway, standOrDuck } from '../scripts/fold.js';
 import { state } from './helpers.js';
 import { page } from './standin.js';
 
-const FULL = 392;
-const ROW = 240;
-
-/** The parts that fold, on a stand-in page. The shell is as wide as the full panel, or as its row once folded. */
+/** The parts that fold, on a stand-in page. */
 function parts(t) {
   globalThis.document = page();
   t.after(() => { delete globalThis.document; });
-  const made = Object.fromEntries(['shell', 'dock', 'bar', 'fold', 'name'].map((name) => [name, document.createElement('div')]));
-  const glides = [];
-  Object.defineProperty(made.shell, 'offsetWidth', { get: () => (made.shell.classList.contains('small') ? ROW : FULL) });
-  made.shell.animate = (frames, timing) => {
-    const glide = [frames.map((frame) => frame.width), timing.duration];
-    glides.push(glide);
-    return { cancel: () => { glide.push('called off'); } };
-  };
-  // What is just changing its width inside the shell, as the page would report it: [from, to, the class of what changes] in px.
-  const changing = [];
-  made.shell.getAnimations = () => changing.map(([from, to, kind = 'light']) => (
-    { transitionProperty: 'width', effect: { target: { classList: { contains: (name) => name === kind } }, getKeyframes: () => [{ width: `${from}px` }, { width: `${to}px` }] } }
-  ));
-  made.shell.getAnimations.changing = changing;
-  return { made, glides };
+  return Object.fromEntries(['shell', 'dock', 'rail', 'tally', 'bar', 'fold', 'name'].map((name) => [name, document.createElement('div')]));
 }
 
 const classes = (node) => [...node.classes].sort().join(' ');
+
+/** Stands in for fold-move.js: notes what it is asked and what the shell looks like in that moment. */
+function mover(made) {
+  const asked = [];
+  const note = (what) => (_, folding, begun) => { asked.push([what, folding ? 'fold' : 'open', classes(made.shell), ...(begun ? [begun.number] : [])]); return { number: asked.length }; };
+  return { asked, begin: note('begin'), carryOut: note('carry out'), rest: () => { asked.push(['rest', classes(made.shell)]); } };
+}
+
+/** Until what was put off to the end of the turn has been done. */
+const drawn = () => new Promise((done) => { setTimeout(done, 0); });
 
 /** What is folded and what can be used, for a state. */
 function folded(made) {
@@ -43,7 +36,7 @@ function folded(made) {
 
 test('compact, the app bar and the views fold away and the name makes room for the row, whatever view was showing', (t) => {
   for (const view of ['inbox', 'usage', 'setup']) {
-    const { made } = parts(t);
+    const made = parts(t);
     foldAway(made, state({ ui: { compact: true, view } }), null);
     assert.deepEqual(folded(made), { shell: 'small tells', bar: 'shut', body: 'shut', inert: 'bar fold name' }, view);
   }
@@ -51,97 +44,94 @@ test('compact, the app bar and the views fold away and the name makes room for t
 
 test('open, only the setup view folds the app bar away, and the name can be used', (t) => {
   for (const [view, bar] of [['inbox', ''], ['usage', ''], ['setup', 'shut']]) {
-    const { made } = parts(t);
+    const made = parts(t);
     foldAway(made, state({ ui: { view } }), null);
     assert.deepEqual(folded(made), { shell: '', bar, body: '', inert: bar ? 'bar' : '' }, view);
   }
 });
 
 test('with no app shown the compact row has nothing to tell, and the name stays', (t) => {
-  const { made } = parts(t);
+  const made = parts(t);
   foldAway(made, state({ ui: { compact: true }, settings: { hidden: { claude: true, gpt: true, hermes: true } } }), null);
   assert.deepEqual(folded(made), { shell: 'small', bar: 'shut', body: 'shut', inert: 'bar fold' });
 });
 
-test('folded or opened, the panel glides from the width it had to the width it has, and settles once folded', (t) => {
-  const { made, glides } = parts(t);
-  const open = state();
+test('folded or opened, the panel is looked at before it takes its new shape and moved once the page is drawn in it', async (t) => {
+  const made = parts(t);
+  const move = mover(made);
+  const [open, small] = [state(), state({ ui: { compact: true } })];
+  foldAway(made, open, null, false, move);
+  foldAway(made, small, open, false, move);
+  assert.deepEqual(move.asked, [['begin', 'fold', '']], 'the rest of the page is not drawn yet');
+  await drawn();
+  // While it moves the script moves everything: the styles are told by a class of its own (fold-move.css).
+  assert.deepEqual(move.asked[1], ['carry out', 'fold', 'small tells turning', 1]);
+  made.shell.classList.remove('turning');
+  foldAway(made, open, small, false, move);
+  await drawn();
+  assert.deepEqual(move.asked.slice(2), [['begin', 'open', 'small tells'], ['carry out', 'open', 'turning', 3]]);
+});
+
+test('folded and opened again before the page is drawn, only the last of the two is carried out', async (t) => {
+  const made = parts(t);
+  const move = mover(made);
+  const [open, small] = [state(), state({ ui: { compact: true } })];
+  foldAway(made, small, open, false, move);
+  foldAway(made, open, small, false, move);
+  await drawn();
+  assert.deepEqual(move.asked.map(([what, way]) => `${what} ${way}`), ['begin fold', 'begin open', 'carry out open']);
+});
+
+test('nothing moves when the panel is first drawn, drawn again as it is, or changed in another way', async (t) => {
+  const made = parts(t);
+  const move = mover(made);
   const small = state({ ui: { compact: true } });
-  foldAway(made, open, null);
-  foldAway(made, small, open);
-  assert.deepEqual(glides, [[[`${FULL}px`, `${ROW}px`], 520]], 'folding takes its time');
-  assert.ok(made.dock.classList.contains('settle'));
-  foldAway(made, open, small);
-  assert.deepEqual(glides[1], [[`${ROW}px`, `${FULL}px`], 450], 'opening answers at once');
-  assert.ok(!made.dock.classList.contains('settle'), 'an open panel does not settle');
+  foldAway(made, small, null, false, move);
+  foldAway(made, small, small, false, move);
+  foldAway(made, state({ ui: { compact: true, pinned: false } }), small, false, move);
+  await drawn();
+  assert.deepEqual(move.asked, []);
+  assert.equal(classes(made.shell), 'small tells');
 });
 
-test('folded with a window key under the pointer, the panel glides to the width it will have once the keys are lights again', (t) => {
-  // The three keys are 24 px each under the pointer and shrink to 7 px while the panel glides.
-  const { made, glides } = parts(t);
-  made.shell.getAnimations.changing.push([24, 7], [24, 7], [24, 7]);
-  foldAway(made, state({ ui: { compact: true } }), state());
-  assert.deepEqual(glides, [[[`${FULL}px`, `${ROW - 51}px`], 520]]);
-});
-
-test('a badge whose number is just gaining a digit does not change the width the panel glides to', (t) => {
-  // A badge lies on its figure and takes no room in the row, however wide it grows.
-  const { made, glides } = parts(t);
-  made.shell.getAnimations.changing.push([0, 6, 'td']);
-  foldAway(made, state({ ui: { compact: true } }), state());
-  assert.deepEqual(glides, [[[`${FULL}px`, `${ROW}px`], 520]]);
-});
-
-test('turned again before its glide has ended, the panel calls that glide off and starts the new one from where it is', (t) => {
-  // A glide that went on would hold the width: the new width would be measured as the one just reached, and nothing would glide.
-  const { made, glides } = parts(t);
-  const open = state();
-  const small = state({ ui: { compact: true } });
-  foldAway(made, small, open);
-  assert.equal(glides[0].length, 2, 'the first glide runs');
-  foldAway(made, open, small);
-  assert.deepEqual(glides[0].at(-1), 'called off');
-  assert.deepEqual(glides[1], [[`${ROW}px`, `${FULL}px`], 450]);
-});
-
-test('nothing glides or settles when the panel is first drawn, drawn again as it is, or changed in another way', (t) => {
-  const { made, glides } = parts(t);
-  const small = state({ ui: { compact: true } });
-  foldAway(made, small, null);
-  foldAway(made, small, small);
-  foldAway(made, state({ ui: { compact: true, view: 'usage' } }), small);
-  assert.deepEqual(glides, []);
-  assert.ok(!made.dock.classList.contains('settle'));
+test('whoever goes on to something else while the panel still turns finds it at rest, and what they pressed goes on from there', (t) => {
+  const made = parts(t);
+  const move = mover(made);
+  const shows = { view: 'usage', app: 'gpt', keys: true, openReply: 'c1', openUsage: 'gpt', openTone: 'gpt' };
+  for (const [name, value] of Object.entries(shows)) {
+    const before = state({ ui: { compact: name === 'keys' } });
+    foldAway(made, { ...before, ui: { ...before.ui, [name]: value } }, before, false, move);
+    assert.deepEqual(move.asked.splice(0).map(([what]) => what), ['rest'], name);
+  }
+  // New records are no press: a reply that arrives does not cut the fold short.
+  foldAway(made, { ...state(), ui: { ...state().ui } }, state(), false, move);
+  assert.deepEqual(move.asked, []);
 });
 
 test('the folded panel gives a little when its keys are spread or gathered, and at no other time', (t) => {
-  const { made, glides } = parts(t);
-  const dock = () => classes(made.dock);
-  const small = state({ ui: { compact: true } });
-  const spread = state({ ui: { compact: true, keys: true } });
-  foldAway(made, small, state());
-  assert.equal(dock(), 'settle');
-  foldAway(made, spread, small);
-  assert.equal(dock(), 'give', 'the one movement makes way for the other');
+  const made = parts(t);
+  const move = mover(made);
+  const go = (next, before) => { foldAway(made, next, before, false, move); return classes(made.dock); };
+  const [open, small, spread] = [state(), state({ ui: { compact: true } }), state({ ui: { compact: true, keys: true } })];
+  assert.equal(go(small, open), '', 'how the fold lands is part of the fold');
+  assert.equal(go(spread, small), 'give');
   made.dock.classList.remove('give');
-  foldAway(made, spread, spread);
-  assert.equal(dock(), '');
-  foldAway(made, small, spread);
-  assert.equal(dock(), 'give');
-  foldAway(made, state(), small);
-  assert.equal(dock(), '', 'the open panel neither settles nor gives');
-  assert.equal(glides.length, 2, 'keys that spread do not start a glide of their own');
+  assert.equal(go(spread, spread), '');
+  assert.equal(go(small, spread), 'give');
+  assert.equal(go(open, small), '', 'the open panel does not give');
 });
 
-test('where nothing is to move the panel takes its new width at once', (t) => {
-  const { made, glides } = parts(t);
-  foldAway(made, state({ ui: { compact: true } }), state(), true);
-  assert.deepEqual(glides, []);
+test('where nothing is to move the panel takes its new shape at once', async (t) => {
+  const made = parts(t);
+  const move = mover(made);
+  foldAway(made, state({ ui: { compact: true } }), state(), true, move);
+  await drawn();
+  assert.deepEqual(move.asked, []);
   assert.equal(classes(made.shell), 'small tells');
 });
 
 test('Clawd leaves the panel that is folded and is back on the one that is opened, unless it was sent away for good', (t) => {
-  const { made } = parts(t);
+  const made = parts(t);
   const perch = made.name;
   const open = state();
   const small = state({ ui: { compact: true } });
@@ -158,7 +148,7 @@ test('Clawd leaves the panel that is folded and is back on the one that is opene
 });
 
 test('Clawd is away where the setting says so, and ducks or climbs only when the setting was just changed', (t) => {
-  const { made } = parts(t);
+  const made = parts(t);
   const perch = made.name;
   const on = state();
   const off = state({ settings: { perch: false } });

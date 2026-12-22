@@ -59,6 +59,16 @@
   transition: opacity .3s ease var(--forth), transform .56s var(--spring) var(--forth), background .3s ease;
 }
 
+/* While the figures ride to their seats or away from them (fold-move.css) the seats stand empty. They can be pressed all the
+   same. */
+.shell.riding .ti {
+  transition: none;
+}
+
+.shell.riding .ti > * {
+  visibility: hidden;
+}
+
 /* The rim: a ring one pixel wide, cut out of a wash of light that falls from above. */
 .ti::before {
   content: '';
@@ -95,6 +105,7 @@
 }
 
 .tf {
+  position: relative;
   display: grid;
   place-items: center;
   width: 20px;
@@ -184,7 +195,8 @@
    of them one after the other, and when it has run the digit stands: the badge gives a small
    start and one fine ring leaves it and is gone.
    It plays when the row comes on screen, each badge a moment after the one before, and again on a
-   badge whose number has changed. A later digit is read a moment later. --o says where in the
+   badge whose number has changed. A badge that rode into the row with its figure, or came out of it
+   on the way, is not read out as well. A later digit is read a moment later. --o says where in the
    strip a figure's flicker starts, three signs further for each, so that neighbours do not
    flicker alike; the strip is long enough for the last start, the second digit and the nine steps. */
 .td::after {
@@ -200,19 +212,19 @@
   pointer-events: none;
 }
 
-.shell.tells .td::after {
+.shell.tells:not(.brought) .td::after {
   animation: tally-signs calc(.36s + var(--k, 0) * .09s) steps(9) var(--forth) backwards, tally-over calc(.36s + var(--k, 0) * .09s) steps(1, end) var(--forth) backwards;
 }
 
-.shell.tells .tds {
+.shell.tells:not(.brought) .tds {
   animation: tally-under calc(.36s + var(--k, 0) * .09s) steps(1, end) var(--forth) backwards;
 }
 
-.shell.tells .tb {
+.shell.tells:not(.brought) .tb {
   animation: tally-lock .5s var(--spring) calc(var(--forth) + .36s);
 }
 
-.shell.tells .tb::after {
+.shell.tells:not(.brought) .tb::after {
   animation: tally-ring .55s var(--out) calc(var(--forth) + .36s);
 }
 
@@ -279,17 +291,6 @@
 @keyframes tally-ring-again {
   from { opacity: .9; transform: scale(1); }
   to { opacity: 0; transform: scale(1.75); }
-}
-
-/* Where the system asks for reduced motion nothing here moves. The page's own rule (tokens.css) does
-   not reach what is drawn before and after an element, so it is said for those here. */
-@media (prefers-reduced-motion: reduce) {
-  .ti::before,
-  .td::after,
-  .tb::after {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
 /* A reply arrived: the figure gives a small start. */

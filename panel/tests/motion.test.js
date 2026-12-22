@@ -37,6 +37,13 @@ test('no script starts a timer that repeats, except the demonstration', () => {
   assert.deepEqual(repeating, ['main.js']);
 });
 
+test('where the system asks for reduced motion nothing moves, nor does what is drawn before and after an element', () => {
+  // A star names every element, and not what is drawn before and after one: that has to be said.
+  const rule = /@media \(prefers-reduced-motion: reduce\)\s*\{\s*([^{]*?)\s*\{([^}]*)\}/.exec(read('styles/tokens.css'));
+  assert.deepEqual(rule[1].split(/,\s*/), ['*', '*::before', '*::after']);
+  assert.match(rule[2], /animation: none !important;\s*transition: none !important;/);
+});
+
 test('the page links every style sheet and stays a short skeleton', () => {
   const page = read('index.html');
   for (const name of sheets) assert.ok(page.includes(`href="styles/${name}"`), `${name} is not linked`);

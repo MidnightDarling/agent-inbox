@@ -77,10 +77,10 @@ test('a number that changes is read out of the flicker again, on its own badge a
   assert.deepEqual(again(), [true, false, false], 'a number that went down is read again too');
   store.set((before) => toggleReply({ ...before, ui: { ...before.ui, openReply: null } }, 'g1'));
   assert.deepEqual(again(), [true, false, false], 'a badge that is taken away is not');
-  // Opened, the panel reads nothing out: at the next fold every badge is read in its turn, this one too.
+  // Opened, the panel reads nothing out, and at the next fold this badge is treated like the others.
   store.set((before) => withUi(before, { compact: false }));
   assert.deepEqual(again(), [false, false, false]);
-  // Nor is a number that changes on the open panel read out again: folded afterwards, its badge takes its turn like the others.
+  // Nor is a number that changes on the open panel read out, then or when the panel is folded.
   store.set((before) => receive(before, { id: 'c9', app: 'claude', at: NOW, unread: true, title: 'new', body: 'here', full: null, steps: [], agent: null }));
   assert.deepEqual(again(), [false, false, false]);
   store.set((before) => withUi(before, { compact: true }));
@@ -151,18 +151,6 @@ test('a figure that is held and moved drags the window and opens nothing; let go
   hear('mousedown', { screenX: 640, screenY: 300 });
   hear('click', { screenX: 642, screenY: 301 });
   assert.deepEqual([store.get().ui.compact, store.get().ui.app], [false, 'gpt'], 'a hand is never quite still');
-});
-
-test('where motion is to be reduced, what is drawn before and after the badges and rounds does not move either', () => {
-  // The page's rule for reduced motion names every element, and that does not reach what is drawn before and after one.
-  const sheet = readFileSync(new URL('../styles/tally.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const moving = [...sheet.matchAll(/([^{}]*::(?:before|after))\s*\{[^}]*\b(?:animation|transition)\s*:/g)]
-    .flatMap(([, selector]) => selector.split(',').map((part) => part.trim().split(/\s+/).at(-1).replace(/^(\.[\w-]+)\S*::(\w+)$/, '$1::$2')));
-  const stilled = sheet.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([^}]*)\{[^}]*animation: none !important;[^}]*transition: none !important;/);
-  assert.ok(stilled, 'the sheet says nothing for reduced motion');
-  const named = stilled[1].split(',').map((part) => part.trim());
-  assert.ok(moving.length >= 3, 'the sheet was read');
-  for (const part of new Set(moving)) assert.ok(named.includes(part), `${part} still moves`);
 });
 
 test('a press on a figure opens the panel on that app, in the inbox', (t) => {

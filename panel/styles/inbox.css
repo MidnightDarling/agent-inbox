@@ -16,6 +16,11 @@
   color: rgb(var(--ink-rgb) / .5);
 }
 
+/* While its lines glide to their places a group does not cut them off at its end (scripts/make-room.js). */
+.grp.loose > .grp-in {
+  overflow: visible;
+}
+
 /* The line that parts a group from the one above it. */
 .rule {
   height: 1px;
@@ -26,9 +31,23 @@
   display: none;
 }
 
-/* The highlight that slides to the row under the pointer, and turns into a white key while pressed. */
+/* A line that is dropped fades where it stood, in a layer beside the list that takes no room and no press. */
+.ghosts {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+.ghosts > * {
+  left: 0;
+  right: 0;
+}
+
+/* The highlight that slides to the row under the pointer. It comes on where the pointer is, keeps up with it, and turns
+   into a white key while the row is pressed: at once, words and all. Let go, the key cools down. */
 .hov {
   position: absolute;
+  top: 0;
   left: 7px;
   right: 7px;
   border-radius: 12px;
@@ -36,12 +55,27 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .1);
   opacity: 0;
   pointer-events: none;
-  transition: top .34s var(--glide), height .34s var(--glide), opacity .22s ease;
+  transition: transform .24s var(--snap), height .24s var(--snap), opacity .18s ease;
 }
 
-.list:has(.row:active) .hov {
+.hov.placed {
+  transition: opacity .18s ease;
+}
+
+.hov::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: linear-gradient(180deg, #fff, #dedcd8);
   box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, .16), 0 10px 24px -10px rgba(255, 255, 255, .35);
+  opacity: 0;
+  transition: opacity .34s var(--soft);
+}
+
+.list:has(.row:active) .hov::after {
+  opacity: 1;
+  transition-duration: 0s;
 }
 
 .item {
@@ -78,11 +112,17 @@
   color: var(--ink);
   text-align: left;
   overflow: hidden;
-  transition: transform .12s ease;
+  transition: transform .34s var(--soft);
 }
 
 .row:active {
   transform: scale(.985);
+  transition-duration: .08s;
+}
+
+.row:active .rl,
+.row:active .chev2 {
+  transition-duration: 0s;
 }
 
 .row:active .rl {
@@ -196,7 +236,8 @@
   letter-spacing: -.005em;
   white-space: nowrap;
   color: rgb(var(--ink-rgb) / .56);
-  transition: color .2s ease;
+  /* A line lights up quickly and lets go of its light slowly. */
+  transition: color .9s ease;
 }
 
 /* What was said is set lighter than the title above it, so the title still names the conversation. */
@@ -207,14 +248,17 @@
 
 .hd.lit .rl {
   color: var(--ink);
+  transition-duration: .2s;
 }
 
 .item.lit .rl.body {
   color: rgb(var(--ink-rgb) / .86);
+  transition-duration: .2s;
 }
 
 .row:hover .rl.body {
   color: #fff;
+  transition-duration: .2s;
 }
 
 /* With the rich motion setting a band of characters crosses the line; otherwise it is not drawn. */
@@ -273,7 +317,7 @@
 .chev2 {
   flex: none;
   color: rgb(var(--ink-rgb) / .34);
-  transition: transform .42s var(--spring), color .2s ease;
+  transition: transform .38s var(--soft), color .2s ease;
 }
 
 .item.open .chev2 {
