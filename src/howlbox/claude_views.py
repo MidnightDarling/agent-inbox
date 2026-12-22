@@ -37,9 +37,16 @@ GLANCE = 2
 AGAIN = 60
 # How much of a transcript's end is looked through for what the user wrote last: as much as the reader of replies takes.
 TAIL = 524288
+# What Claude Code lets out of its queue within this many seconds did not have to wait there. Of 2322 lines that had no
+# reply to wait for, 96 in 100 were out by then, and the shortest wait for one was over two seconds.
+AT_ONCE = 1
 # How many lines of a transcript are looked through for who began it.
 HEAD = 200
 HUMAN = "human"
+# What versions 2.1.2xx of Claude Code wrote down under the user's name as well: what another conversation sent, and what
+# a scheduled task begins with.
+OTHERS = "others"
+OF_OTHERS = ("<cross-session-message", "<scheduled-task")
 # What the app writes into the record of a conversation that was not begun on the page for a new one: it was begun on
 # another device, out of another conversation, or as a copy of one.
 CAME_FROM = ("firstMessageFromElsewhere", "spawnedFrom", "forkedFromSessionId")
@@ -84,6 +91,14 @@ def _talk(target, record):
                 any(record.get(name) for name in CAME_FROM), _seconds(record.get("createdAt")), _seconds(record.get("lastFocusedAt")))
 
 
+def _of_others(said):
+    """Whether a line under the user's name is one of those that others wrote, as far as its beginning tells."""
+    content = said["prompt"] if "prompt" in said else (said.get("message") or {}).get("content")
+    if isinstance(content, list):
+        content = next((part["text"] for part in content if part.get("type") == "text"), None)
+    return isinstance(content, str) and content.lstrip().startswith(OF_OTHERS)
+
+
 def _writer(entry):
     """Who wrote a line on the user's side of a transcript, or None where it does not say.
 
@@ -96,7 +111,8 @@ def _writer(entry):
     if not isinstance(said, dict) or said.get("type") not in ("user", "queued_command"):
         return None
     origin = said.get("origin")
-    return origin.get("kind") if isinstance(origin, dict) else None
+    who = origin.get("kind") if isinstance(origin, dict) else None
+    return OTHERS if who == HUMAN and _of_others(said) else who
 
 
 def _first_writer(path, began):
@@ -122,9 +138,11 @@ class Transcript:
 
     def __init__(self, path):
         self._path, self._place = path, None
-        # What is typed goes through a queue, and waits there while Claude is at work. When something was put into it last,
-        # and whether something was let out since the last line on the user's side.
-        self._queued, self._let_out = 0, False
+        # What is typed goes through a queue, and waits there while Claude is at work. When those were put there that are
+        # still in it, and those that were let out and are not written down yet.
+        self._waiting, self._let_out = [], []
+        # The lines that were taken in. Claude Code may copy them to the end later, with their time and without the queue.
+        self._taken = set()
         self._last = 0
 
     def wrote(self, now):
@@ -132,7 +150,7 @@ class Transcript:
         try:
             size = self._path.stat().st_size
             if self._place is None or self._place > size:
-                self._place, self._queued, self._let_out = max(0, size - TAIL), 0, False
+                self._place, self._waiting, self._let_out = max(0, size - TAIL), [], []
             if self._place < size:
                 self._read(now)
         except OSError:
@@ -153,21 +171,39 @@ class Transcript:
                 try:
                     entry = json.loads(line)
                     self._take(entry, stamp(entry["timestamp"]), now)
-                except (ValueError, KeyError, TypeError):
+                except (ValueError, AttributeError, KeyError, TypeError):
                     continue
+
+    def _queue(self, what, at):
+        """Follow what is put into the queue and what leaves it. The first that was put in is the first that is let out."""
+        if what == "enqueue":
+            self._waiting = [*self._waiting, at]
+        elif what == "dequeue":
+            if self._waiting and at - self._waiting[-1] < AT_ONCE:
+                # It did not have to wait, so nothing else did. What still seems to was left behind when Claude was quit.
+                self._waiting, self._let_out = self._waiting[-1:], []
+            # One that is not known came with the one before it, or lies before the part that is looked through.
+            first, *self._waiting = self._waiting or self._let_out[-1:] or [0]
+            self._let_out = [*self._let_out, first]
+        elif what == "remove":
+            # Claude took it up at once, or the user took it back. Which one is not known: the earliest is kept.
+            self._waiting = self._waiting[:-1]
+        elif what == "popAll":
+            self._waiting = []
 
     def _take(self, entry, at, now):
         if entry.get("type") == "queue-operation":
-            if entry.get("operation") == "enqueue":
-                self._queued = at
-            elif entry.get("operation") == "dequeue":
-                self._let_out = True
+            self._queue(entry.get("operation"), at)
             return
-        if entry.get("type") == "user" and entry.get("origin"):
+        name = entry.get("uuid")
+        if name in self._taken:
+            return
+        if name:
+            self._taken.add(name)
+        if entry.get("origin") and self._let_out:
             # A line that had to wait for the reply is written down after it, with the time of that. It was typed before.
-            if self._let_out:
-                at = min(at, self._queued)
-            self._let_out = False
+            typed, *self._let_out = self._let_out
+            at = min(at, typed)
         # A line from the future was written while the computer's clock was ahead.
         if _writer(entry) == HUMAN and at <= now + 1:
             self._last = max(self._last, at)

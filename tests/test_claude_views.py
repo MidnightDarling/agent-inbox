@@ -129,14 +129,19 @@ class InFront(MadeUpClaude):
                 self.store.read(CLAUDE)
 
     def test_a_conversation_the_app_begins_by_itself_does_not_come_in_front(self):
-        self.turn("here")
-        self.now += 50
-        self.record("by itself", createdAt=self.now)
-        self.line("by itself", origin="task-notification")
-        self.reply("here", self.now + 1)
-        self.reply("by itself", self.now + 2)
-        self.spend(SETTLE + 10)
-        self.assertEqual(self.unread(), ["by itself"])
+        # Versions 2.1.2xx of Claude Code put the user's name on the first line of a scheduled task.
+        for name, first in (("by itself", dict(origin="task-notification")),
+                            ("under the user's name", dict(message={"content": '<scheduled-task name="made up">a line</scheduled-task>'}))):
+            with self.subTest(name):
+                self.turn("here")
+                self.now += 50
+                self.record(name, createdAt=self.now)
+                self.line(name, **first)
+                self.reply("here", self.now + 1)
+                self.reply(name, self.now + 2)
+                self.spend(SETTLE + 10)
+                self.assertEqual(self.unread(), [name])
+                self.store.read(CLAUDE)
 
     def test_nothing_is_guessed_when_it_is_not_known_who_began_the_newest_conversation(self):
         for name, begin in (("unsigned", lambda: self.line("unsigned", origin=None)), ("unwritten", lambda: None)):
