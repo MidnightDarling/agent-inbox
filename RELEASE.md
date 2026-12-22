@@ -55,7 +55,7 @@ The build is not signed. A checksum shows that a download is intact; it does not
 GitHub does not run this repository's workflows at the moment, because of a billing problem with the account. Alice decided that the disk image is built on her own Mac instead: on 2026-12-20 for `v1.0.0`, and on 2026-12-22 for `v2.0.0`. This holds for these two versions and their trial builds only, and in every other way the build is the workflow's:
 
 - It is made from the tagged commit, in a fresh checkout with nothing changed in it, with a new Python environment that holds exactly what `requirements-macos-app.txt` names.
-- That environment is made with Python 3.14 from [python.org](https://www.python.org/downloads/macos/), as the READMEs ask. Homebrew's is built for the version of macOS it was installed on, and nothing says that an app that carries it opens on an earlier one.
+- That environment is made with Python 3.14 from [python.org](https://www.python.org/downloads/macos/), as the READMEs ask. With Homebrew's the build stops: that one takes OpenSSL and other libraries from Homebrew's own folders, and `build_macos.py` lets none into the app that `THIRD_PARTY.md` does not name.
 - The four suites pass there first. Then `build_macos.py` builds the disk image and its checksum file, and checks both.
 - The release notes say where the disk image was built, and that the suites were not run on Windows.
 
