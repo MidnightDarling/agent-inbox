@@ -135,6 +135,8 @@ class Transcript:
                 self._read(now)
         except OSError:
             pass  # Gone. What it said before still holds.
+        if self._last > now + 1:
+            self._last = 0  # The clock was put back since. Kept, that time would call every reply read that comes until then.
         return self._last
 
     def _read(self, now):

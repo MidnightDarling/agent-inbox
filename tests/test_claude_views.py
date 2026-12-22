@@ -418,6 +418,21 @@ class Seen(unittest.TestCase):
         self.look()
         self.assertEqual(self.unread(), [])
 
+    def test_a_line_taken_in_before_the_clock_was_put_back_says_nothing_from_then_on(self):
+        # Neither while its time is still to come nor once the clock has reached it.
+        self.record("here")
+        self.line("here")
+        self.reply("elsewhere")
+        self.reply("here", self.now - 5)
+        self.look()
+        self.assertEqual(self.unread(), ["elsewhere"])
+        self.now -= 120
+        self.reply("here", self.now + 1)
+        self.spend(10, front=False)
+        self.assertEqual(self.unread(), ["elsewhere", "here"])
+        self.spend(200, front=False)
+        self.assertEqual(self.unread(), ["elsewhere", "here"])
+
     def test_a_conversation_that_moved_to_another_folder_is_followed_there(self):
         self.record("here")
         self.line("here", at=self.now - 60)
