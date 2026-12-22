@@ -39,10 +39,8 @@ html[data-host='window'] body { overflow: hidden; }
 .corridor::-webkit-scrollbar { display: none; }
 
 /* The entrance, and the open place at the far end. */
-.entry, .open {
-  flex: none;
-  width: 340px;
-}
+.entry, .open { flex: none; }
+.entry { width: 340px; }
 
 .entry { margin-right: max(0px, calc(50vw - 560px)); }
 .entry p, .open p { margin: 0; }
@@ -66,25 +64,17 @@ html[data-host='window'] body { overflow: hidden; }
   color: rgb(var(--ink) / .62);
 }
 
-/* The open place is the shape of a piece, with nothing in it but a cursor. */
+/* The open place: an empty stage, and beside it for whom it is. Its light comes on when somebody stands before it. */
 .open {
-  box-sizing: border-box;
-  width: 400px;
-  padding: 40px;
-  border: 1px solid rgb(var(--ink) / .16);
+  display: flex;
+  align-items: center;
+  gap: 44px;
 }
 
+.open > div { width: 300px; }
 .open .lid { font-size: 22px; }
-
-.open .lid::after {
-  content: '';
-  display: inline-block;
-  width: .5em;
-  height: 1em;
-  margin-left: .2em;
-  vertical-align: -.14em;
-  background: rgb(var(--ink) / .9);
-}
+.open canvas { display: block; opacity: .3; transition: opacity .7s ease; }
+.open.lit canvas { opacity: 1; }
 
 /* A piece on the wall. Its label hangs under it without moving it off the line of sight. */
 .piece {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { CELL, painter } from '../wake/draw.js';
 import { LENGTH, WAKES, cellsOf, score } from '../wake/score.js';
 import { schedule } from '../wake/frames.js';
 
@@ -106,6 +107,41 @@ test('settle lays the faint net first and lets the heavy lines sink in', () => {
 
 test('an unknown way of waking becomes the first one', () => {
   assert.deepEqual(score(cellsOf(ART), 'explode'), score(cellsOf(ART), WAKES[0]));
+});
+
+/** What a painter puts on a canvas of two signs by one: the rectangles, and the signs it leaves to the typeface. */
+function painted(line) {
+  const boxes = [];
+  const written = [];
+  const context = { clearRect() {}, fillRect: (...box) => boxes.push(box), fillText: (sign) => written.push(sign) };
+  globalThis.window = { devicePixelRatio: 1 };
+  try {
+    painter({ style: {}, clientWidth: 200 * CELL, clientHeight: 100, getContext: () => context }, { cols: 2, rows: 1 }, '0 0 0').whole(cellsOf([line]));
+  } finally {
+    delete globalThis.window;
+  }
+  return { boxes, written };
+}
+
+test('braille is drawn dot by dot, each in its own place, and not left to the typeface', () => {
+  const { boxes, written } = painted('⣿⣿');
+  assert.deepEqual(written, []);
+  assert.equal(boxes.length, 16);
+  // Across and down, from one sign into the next, the dots are as far apart as within a sign.
+  const across = [...new Set(boxes.map(([x]) => x))].sort((a, b) => a - b);
+  const down = [...new Set(boxes.map(([, y]) => y))].sort((a, b) => a - b);
+  assert.deepEqual([across.length, down.length], [4, 4]);
+  for (const line of [across, down]) for (let n = 2; n < line.length; n += 1) assert.ok(Math.abs(line[n] - line[n - 1] - (line[1] - line[0])) <= 1, line.join());
+  for (const [x, y, wide, tall] of boxes) assert.ok(x >= 0 && y >= 0 && x + wide <= 200 * CELL && y + tall <= 100);
+});
+
+test('every braille sign shows the dots it stands for', () => {
+  const place = (sign) => painted(sign).boxes.map(([x, y]) => [Math.floor(x / (50 * CELL)), Math.floor(y / 25)].join()).sort();
+  assert.deepEqual(['⠁', '⠂', '⠄', '⡀', '⠈', '⠐', '⠠', '⢀'].map((sign) => place(sign).join(' ')), ['0,0', '0,1', '0,2', '0,3', '1,0', '1,1', '1,2', '1,3']);
+  assert.deepEqual(place('⢁'), ['0,0', '1,3']);
+  assert.deepEqual(painted('⠀'), { boxes: [], written: [] });
+  assert.deepEqual(painted('⟿').written, ['⟿']);
+  assert.deepEqual(painted('⤀').written, ['⤀']);
 });
 
 test('the wake screen reaches for no network and stops drawing once the piece rests', () => {
