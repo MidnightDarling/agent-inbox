@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import sqlite3
 import tempfile
+from threading import Thread
 import time
 import unittest
 from contextlib import closing
@@ -189,6 +190,63 @@ class FeedTests(unittest.TestCase):
             self.assertEqual([n.body for n in db.items(4)], ["Kept Grok"])
             db.collect(3, reader, 1)
             self.assertEqual(db.c.execute("select part,since from parts").fetchall(), [("scout", -20.0)])
+
+
+class RenumberedOnce(unittest.TestCase):
+    """A history of seven apps, as Howlbox 1.0.0 kept it, has ZCode and Kimi at 3 and 4, Hermes at 5 and Grok at 6. When the
+    panel starts, its page and the watch over the records open the history at the same moment, and both find it so."""
+    FIVE = [(0, "GPT"), (1, "Antigravity"), (2, "Claude Code"), (3, "Hermes"), (4, "Grok")]
+
+    def earlier(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "inbox.sqlite"
+        with closing(sqlite3.connect(path)) as c, c:
+            c.execute("create table notes(app integer,k text primary key,target text,title text,body text,at real,unread integer)")
+            c.execute("create table sync(app integer primary key, last real, born real)")
+            c.execute("create table parts(app integer, part text, since real, primary key(app, part))")
+            for app, name in enumerate(("GPT", "Antigravity", "Claude Code", "ZCode", "Kimi", "Hermes", "Grok")):
+                c.execute("insert into notes values(?,?,'t','title',?,1,1)", (app, str(app), name))
+                c.execute("insert into sync values(?,1,1)", (app,))
+            c.execute("insert into parts values(5,'scout',null)")
+        return path
+
+    def held(self, path):
+        with closing(sqlite3.connect(path)) as c:
+            return tuple(c.execute(f"select {what} order by 1").fetchall() for what in ("app,body from notes", "app from sync", "app,part from parts"))
+
+    def test_however_often_it_is_opened(self):
+        path = self.earlier()
+        for _ in range(3):
+            feeds.Store(path).c.close()
+            self.assertEqual(self.held(path), (self.FIVE, [(app,) for app, _ in self.FIVE], [(3, "scout")]))
+
+    def test_when_another_opens_it_right_after_the_first_has_looked_what_it_is(self):
+        connect = sqlite3.connect
+        for look in (1, 2):
+            path, others, looks = self.earlier(), [], []
+
+            class First(sqlite3.Connection):
+                def execute(self, words, *given):
+                    found = super().execute(words, *given)
+                    if words != "pragma user_version":
+                        return found
+                    row = found.fetchall()[0]
+                    looks.append(row)
+                    if len(looks) == look:
+                        others.append(Thread(target=lambda: feeds.Store(path).c.close()))
+                        others[0].start()
+                        # It is done in a moment, unless it has to wait until the first is done.
+                        others[0].join(.5)
+                    return super().execute("select ?", row)
+
+            def opened(where, **given):
+                return connect(where, **given) if others else connect(where, factory=First, **given)
+            with self.subTest(look=look), patch.object(sqlite3, "connect", opened):
+                feeds.Store(path).c.close()
+                for other in others:
+                    other.join()
+            self.assertEqual(self.held(path), (self.FIVE, [(app,) for app, _ in self.FIVE], [(3, "scout")]), f"after look {look}")
 
 
 if __name__ == "__main__":
