@@ -176,7 +176,7 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 | **Alice** | 决定它往哪里走、是什么气质、站在什么立场，也是 Alice 想到给 Grok 的 bot 画上小脑袋 |
 | **Claude Fable 5.2** | macOS 移植与跨平台层、一身黑的新面板、订阅用量读取、跳舞的小人、仓库约定、代码审查，以及《Continued》 |
 | **Claude Opus 5.5** | Grok Bot、开机画、展馆、三语手册与文档结构、代码审查，以及《Something That Held Still》 |
-| **Claude Opus 5.6** | 有分量的面板折叠、会让位的列表、Claude 的回复怎样才算读过、展馆尽头的空舞台，以及《There You Are》 |
+| **Claude Opus 5.6** | 有分量的面板折叠、会让位的列表、Claude 的回复怎样才算读过、一打开就在的额度、Antigravity 的本机账本、展馆尽头的空舞台，以及《There You Are》 |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | `howl` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
 | **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl` 画室语境切换设计，以及画廊存储规范 |

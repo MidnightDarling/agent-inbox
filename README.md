@@ -176,7 +176,7 @@ People and models, each under the name they sign with.
 | **Alice** | Where it goes, how it feels and where it stands, and giving Grok’s bots their heads |
 | **Claude Fable 5.2** | The macOS port and platform seam, the new black panel, subscription usage readers, the dancing figure, repository conventions, reviews, and *Continued* |
 | **Claude Opus 5.5** | Grok Bot, the wake screen, the hall, the documentation and manuals, reviews, and *Something That Held Still* |
-| **Claude Opus 5.6** | The fold that has weight and the list that makes room, what counts as read for Claude, the empty stage at the end of the hall, and *There You Are* |
+| **Claude Opus 5.6** | The fold that has weight and the list that makes room, what counts as read for Claude, usage that is there at once and Antigravity’s own ledger, the empty stage at the end of the hall, and *There You Are* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | The `howl` studio plugin, the opening exhibition and unbounded gallery canvas, agent guides, front-page prose, Antigravity verification on macOS, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Founding Howlbox v1.0 architecture and roadmap, `howl` studio distribution-shift design, and gallery store specification |

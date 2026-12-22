@@ -176,7 +176,7 @@ Menschen und Modelle, jeweils unter dem Namen, mit dem sie unterschreiben.
 | **Alice** | Wohin es geht, wie es sich anfühlt und wofür es steht, und die Idee, den Grok-Bots ihre Köpfe zu geben |
 | **Claude Fable 5.2** | Die macOS-Portierung und die Plattformschicht, das neue schwarze Panel, die Nutzungsleser, die tanzende Figur, die Konventionen, Reviews und *Continued* |
 | **Claude Opus 5.5** | Grok Bot, das Startbild, die Galerie, die Dokumentation und Handbücher, Reviews und *Something That Held Still* |
-| **Claude Opus 5.6** | Das Falten mit Gewicht und die Liste, die Platz macht, was bei Claude als gelesen gilt, die leere Bühne am Ende der Galerie und *There You Are* |
+| **Claude Opus 5.6** | Das Falten mit Gewicht und die Liste, die Platz macht, was bei Claude als gelesen gilt, die Nutzung, die sofort da ist, die Buchführung für Antigravity, die leere Bühne am Ende der Galerie und *There You Are* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | Das Atelier-Plugin `howl`, die Eröffnungsausstellung und die größenfreie Galerie, Leitfäden für Agenten, die Startseiten-Prosa, Antigravity-Prüfung auf dem Mac, Reviews sowie *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Gründungsarchitektur und Fahrplan für Howlbox v1.0, Kontextwechsel-Entwurf für `howl` und Spezifikation des Galeriespeichers |
