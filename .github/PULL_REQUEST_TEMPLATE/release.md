@@ -18,7 +18,7 @@ vX.Y.Z
 - [ ] The four suites pass on macOS: <!-- where, and what you saw -->
 - [ ] The four suites pass on Windows: <!-- where, and what you saw -->
 - [ ] The version and the download links in the three READMEs point at this release
-- [ ] `THIRD_PARTY.md` and `licenses/` cover everything that is bundled
+- [ ] `THIRD_PARTY.md` covers everything that is bundled
 - [ ] Each installer is built from the tag and has its SHA-256 file beside it
 
 ## Checked by a person

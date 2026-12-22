@@ -67,16 +67,16 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 
 The new panel, drawn in black, as an app of its own: `Howlbox.app`, in a disk image that you open to drag the app onto Applications. The app carries everything it needs, so the Mac it runs on needs no Python. Tested on macOS 26 on Apple silicon.
 
-Download [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
+Download [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 ```
 
 It prints `OK` when the disk image is intact. That shows the download arrived whole; it does not prove who published it. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
 
-The download is version 1.0.0. This page shows the source as it is now: what has changed since is listed under *Unreleased* in the [changelog](CHANGELOG.md), and comes with the next version, or today if you build the app yourself.
+The download is version 2.0.0. This page shows the source as it is now: what has changed since is listed under *Unreleased* in the [changelog](CHANGELOG.md), and comes with the next version, or today if you build the app yourself.
 
 To build the disk image yourself instead, you need git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
 
@@ -88,7 +88,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-1.0.0-arm64.dmg`, and checks both; open it the same way.
+This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-2.0.0-arm64.dmg`, and checks both; open it the same way.
 
 **The first open.** A window of its own recites [`HOWL.md`](HOWL.md), the poem that gave Howlbox its name, and then names the apps that have records on this computer, one under the other. Press a name to see what connecting it would read, and connect the ones you want; nothing is read from an app before that. A small key under the names leads into the panel, which takes its place in the top right corner of the screen. You can also leave without connecting anything: the panel then opens on its setup view, where apps are ticked. From the second open on, a piece of text art wakes first.
 

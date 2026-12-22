@@ -67,16 +67,16 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 一身黑的新面板，现在是一个独立的应用：`Howlbox.app`，装在一个磁盘映像里，打开后把它拖进「应用程序」即可。应用自带它需要的一切，运行它的 Mac 不必安装 Python。已在搭载 Apple 芯片的 macOS 26 上测试。
 
-下载适用于 Apple 芯片 Mac 的 [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
+下载适用于 Apple 芯片 Mac 的 [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 ```
 
 磁盘映像完好时会显示 `OK`。这只说明文件完整地下载下来了，并不能证明是谁发布的。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
 
-下载的是 1.0.0 版，本页说的是源代码现在的样子。之后的改动列在[更新日志](CHANGELOG.md)（英文）的 *Unreleased* 一节，会随下一个版本发布；想现在就用上，可以自己构建。
+下载的是 2.0.0 版，本页说的是源代码现在的样子。之后的改动列在[更新日志](CHANGELOG.md)（英文）的 *Unreleased* 一节，会随下一个版本发布；想现在就用上，可以自己构建。
 
 如果想自己构建磁盘映像，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
@@ -88,7 +88,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-1.0.0-arm64.dmg`，两者都已自动检查过，打开方法同上。
+完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-2.0.0-arm64.dmg`，两者都已自动检查过，打开方法同上。
 
 **第一次打开。** 先是一个单独的窗口念出 [`HOWL.md`](HOWL.md)，Howlbox 的名字就来自这首诗；随后在诗的下方，一个接一个列出这台电脑上留有记录的应用。点一个名字，可以看到接入它会读取什么，再接入你想要的那些；在那之前，任何应用都不会被读取。名字下方有一个小按键，按下后进入面板，面板出现在屏幕右上角。也可以什么都不接入就离开，这时面板停在设置页，可以在那里勾选应用。从第二次打开起，先醒来的是一幅字符作品。
 

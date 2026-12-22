@@ -8,6 +8,12 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
+This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops it once at its first open, as it did 1.0.0, and the [README](README.md#macos) says how to go on.
+
+It is 2.0.0 because Howlbox moves into a data folder of its own and no longer reads Kimi and ZCode. Coming from 1.0.0 or from Agent Inbox you have nothing to set up again: the first start brings your history and your settings along, and the apps you had connected stay connected.
+
 ### Added
 
 - **A sign when a newer version is out.** A small word, UPDATE, lights up in dots under the glass of the panel's header, and under the pointer it runs on to the number of that version. A press on it offers two ways to go on: to the download page in your browser, or past this version, and then the word goes out until the version after it. Left alone it changes nothing, and nothing is downloaded or installed by itself. To know of a new version the panel asks GitHub for the number of the newest release, once a day and for the first time a day after it was first started. The request tells nothing about you. It is on to begin with, setup has a switch for it, and [PRIVACY.md](PRIVACY.md#looking-for-a-newer-version) says exactly what is asked. At the foot of setup you can also look for yourself, and find a newer version named that you had skipped. Version 1.0.0 does not know how to look: whoever has it upgrades once by hand. Settings saved by earlier versions load unchanged, with this switched on.
@@ -16,11 +22,11 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Changed
 
+- **Howlbox keeps its data in a folder of its own**: `~/Library/Application Support/Howlbox` on macOS and `%LOCALAPPDATA%\Howlbox` on Windows. Until now it used `AgentInbox`, the folder of the program it grew out of. Where Howlbox has no history and no settings of its own yet, its first start copies them over from there: your replies, which of them you have read, the apps you connected, and a switch for asking a vendor that you had turned on. The old folder is left as it is. If you let Claude Code pass its status line data to `usage.py` in a copy of the source, bring that copy up to this version as well: the one of 1.0.0 goes on writing into the old folder, where Howlbox no longer looks. The windows carry the name Howlbox now, too, and `codex app-server` is asked for GPT's usage under that name.
 - The open place at the end of the hall is an empty stage now, with a microphone in the light, instead of a box with a cursor. It says how to invite somebody: with `/howl`.
 - Braille in a piece is drawn dot by dot and looks the same on every system. Howlbox's typeface has none, so it came out in whatever typeface the system had for it.
 - The panel moves as one thing. Folded into its row, its lines fold up one onto the other, the lowest first, while each app's figure leaves the app bar and hops into its seat with its number hanging on behind, and what lands gives a little. Opened, all of it goes back the same way, and turned round halfway it goes on from where it is. In the list, a reply that arrives no longer makes the others jump: what is in its way glides aside, what is not stays where it is, and its app comes into focus at the top. The panel's lower edge glides along, also when you choose another app. A number rolls over into the next, a figure whose reply you read lets go of its light slowly, and the highlight comes on where the pointer is and keeps up with it. The panel still holds still while it is idle, and the system's "reduce motion" setting still turns all motion off.
 - Usage that has to be asked of a vendor's own tool (Antigravity's, and GPT's where you switched that on) is there as soon as the panel opens. The tool can take several seconds to answer; until it has, the panel shows what it told last, with its age. A window that has reset since is left out. Where a card shows a warning, an old figure now says its age beside the window's name; until now the warning hid it. The last answer is kept in the data folder for this, and disconnecting the app deletes it. Settings and history from earlier versions load unchanged, no app has to be connected again, and asking a vendor stays off until you switch it on.
-- Moved Howlbox's data folder to `~/Library/Application Support/Howlbox` on macOS and `%LOCALAPPDATA%\Howlbox` on Windows, and updated window titles, sign-in entries and Codex `app-server` client identity to Howlbox. On first start with no state in `Howlbox` yet, existing `inbox.sqlite` history and settings from a sibling `AgentInbox` folder are copied over automatically (even when `Howlbox/gallery` already exists), without altering `AgentInbox`.
 - Grok now stands before Hermes everywhere the panel lists the apps, as it already did on the first run: Claude, GPT, Antigravity, Grok, Hermes.
 
 ### Fixed
@@ -29,8 +35,8 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Removed
 
-- Removed the unused Kimi and ZCode readers, marks and sidebar helpers, keeping the five supported apps (Claude Code, GPT, Antigravity, Hermes and Grok). Earlier 7-app `inbox.sqlite` databases and saved tone lists migrate automatically on load, preserving Hermes and Grok history and custom sounds.
-- Retired the legacy PySide6 Qt panel (`legacy/`), its Windows single-file build (`scripts/windows/`), its manual, and all `PySide6` / Qt LGPLv3 dependencies. Existing `inbox.sqlite` history and `settings.json` app selections still load unchanged.
+- **Kimi and ZCode.** Howlbox no longer reads them. It is made for five apps now: Claude Code, GPT, Antigravity, Grok and Hermes. The replies of Kimi and ZCode in your history are not brought along; they stay in the old `AgentInbox` folder. The history of the other five, their settings and the sounds you chose for them load as they are.
+- **The old Qt panel**, `legacy/inbox.pyw`, with its manual and the script that built it for Windows. The history it kept and the apps it showed still load in the panel that is left. If you had it start when you sign in, take that entry away yourself: it stays, and what it starts is gone. Ming's own single-file panel for Windows is where it always was, at [dunsberg/agent-inbox](https://github.com/dunsberg/agent-inbox).
 
 ## [1.0.0] - 2026-12-21
 
@@ -73,5 +79,6 @@ This release has a download for Macs with Apple silicon. It has none for Windows
 - With two web panels open on the same data folder, changing a setting in one no longer undoes what was changed in the other: an app you disconnected stays disconnected, and its leave to ask its vendor for usage stays taken back. A panel that is already open follows within a few seconds: it stops reading an app you disconnected in the other one, no longer asks that app's vendor for usage, and shows the changed settings. A setting that could not be saved goes back on the page instead of looking saved. Settings saved before this change load as they are.
 - A usage card in the web panel no longer cuts off its figures when the names of its windows are long, as Antigravity's are in English and German. The small bars become shorter, a name that still does not fit wraps onto the next line, and the percentages, the reset times and the refresh button are always whole. A long warning at the top of a card wraps too.
 
-[Unreleased]: https://github.com/MidnightDarling/agent-inbox/compare/v1.0.0...main
+[Unreleased]: https://github.com/MidnightDarling/agent-inbox/compare/v2.0.0...main
+[2.0.0]: https://github.com/MidnightDarling/agent-inbox/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/dunsberg/agent-inbox/compare/v0.7.5...MidnightDarling:agent-inbox:v1.0.0

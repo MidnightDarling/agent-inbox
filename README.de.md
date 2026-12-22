@@ -67,16 +67,16 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 
 Das neue Panel, ganz in Schwarz, als eigene App: `Howlbox.app` in einem Disk-Image, das du öffnest, um die App auf „Programme“ zu ziehen. Die App bringt alles mit, was sie braucht; auf dem Mac, auf dem sie läuft, muss kein Python installiert sein. Getestet unter macOS 26 auf Apple Silicon.
 
-Lade [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
+Lade [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 ```
 
 Ist das Disk-Image unversehrt, steht da `OK`. Das zeigt, dass der Download vollständig angekommen ist; wer ihn veröffentlicht hat, beweist es nicht. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.
 
-Der Download ist Version 1.0.0. Diese Seite zeigt den Quellcode, wie er jetzt ist: Was sich seitdem geändert hat, steht im [Changelog](CHANGELOG.md) (Englisch) unter *Unreleased* und kommt mit der nächsten Version, oder schon heute, wenn du die App selbst baust.
+Der Download ist Version 2.0.0. Diese Seite zeigt den Quellcode, wie er jetzt ist: Was sich seitdem geändert hat, steht im [Changelog](CHANGELOG.md) (Englisch) unter *Unreleased* und kommt mit der nächsten Version, oder schon heute, wenn du die App selbst baust.
 
 Willst du das Disk-Image lieber selbst bauen, brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
@@ -88,7 +88,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-1.0.0-arm64.dmg`; beide sind geprüft. Du öffnest es genauso.
+Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-2.0.0-arm64.dmg`; beide sind geprüft. Du öffnest es genauso.
 
 **Das erste Öffnen.** Ein eigenes Fenster trägt [`HOWL.md`](HOWL.md) vor, das Gedicht, dem Howlbox seinen Namen verdankt, und nennt danach die Apps, die auf diesem Computer Aufzeichnungen haben, eine unter der anderen. Ein Druck auf einen Namen zeigt, was das Verbinden lesen würde; verbinde die, die du möchtest. Vorher wird aus keiner App etwas gelesen. Eine kleine Taste unter den Namen führt ins Panel, das seinen Platz in der oberen rechten Ecke des Bildschirms einnimmt. Du kannst die Seite auch verlassen, ohne etwas zu verbinden: Dann öffnet sich das Panel in der Ansicht „Setup“, wo Apps angekreuzt werden. Ab dem zweiten Öffnen erwacht zuerst ein Werk aus Schriftzeichen.
 

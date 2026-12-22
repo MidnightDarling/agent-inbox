@@ -40,7 +40,7 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 
 - The `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) becomes the section of the new version, with its date.
 - The tag is put on the commit that holds that change.
-- The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0` is [the one exception](#the-exception-for-v100).
+- The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0` and `v2.0.0` are [the exceptions](#the-exceptions-v100-and-v200).
 - The notes of the GitHub release are that changelog section, as it is written. Nothing is generated from commit messages.
 - **A release has to appear where every copy looks for it.** For as long as it is used, a copy of Howlbox asks `https://github.com/MidnightDarling/agent-inbox/releases/latest` for the newest version (`PAGE` in `panel/panel_update.py`). It is told of a release once that is published there, under a tag `vX.Y.Z` and not marked as a pre-release. The download links in the READMEs lead to the same repository. It has to be one that everybody can open: for a private one GitHub answers everybody else that there is nothing, and no copy would ever hear of a release. Should releases ever be published somewhere else, one last release at this address has to take people along. A trial build carries the plain number of the release it leads up to, so it is not told of that release, only of the one after it.
 
@@ -50,11 +50,12 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 
 The build is not signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
-### The exception for v1.0.0
+### The exceptions: v1.0.0 and v2.0.0
 
-GitHub does not run this repository's workflows at the moment, because of a billing problem with the account. Alice decided on 2026-12-20 that the disk image of `v1.0.0` is built on her own Mac instead. This holds for `v1.0.0` and its trial builds only, and in every other way the build is the workflow's:
+GitHub does not run this repository's workflows at the moment, because of a billing problem with the account. Alice decided that the disk image is built on her own Mac instead: on 2026-12-20 for `v1.0.0`, and on 2026-12-22 for `v2.0.0`. This holds for these two versions and their trial builds only, and in every other way the build is the workflow's:
 
 - It is made from the tagged commit, in a fresh checkout with nothing changed in it, with a new Python environment that holds exactly what `requirements-macos-app.txt` names.
+- That environment is made with Python 3.14 from [python.org](https://www.python.org/downloads/macos/), as the READMEs ask. Homebrew's is built for the version of macOS it was installed on, and nothing says that an app that carries it opens on an earlier one.
 - The four suites pass there first. Then `build_macos.py` builds the disk image and its checksum file, and checks both.
 - The release notes say where the disk image was built, and that the suites were not run on Windows.
 
@@ -63,7 +64,7 @@ GitHub does not run this repository's workflows at the moment, because of a bill
 1. A release pull request against `main` sets `VERSION`, turns `Unreleased` into the version, and brings the documents up to date. Open it with the release template, which carries the list for a person below: add `?quick_pull=1&template=release.md` to the address of the compare page for the branch.
 2. Both lists below are worked through on that pull request.
 3. It is merged. With Alice's yes, the tag `vX.Y.Z` goes on that merge commit on `main`. Put a trial tag first if the builds have not been tried on real machines.
-4. The workflows build the installers and their checksum files from the tag. For `v1.0.0`, see [the exception](#the-exception-for-v100).
+4. The workflows build the installers and their checksum files from the tag. For `v1.0.0` and `v2.0.0`, see [the exceptions](#the-exceptions-v100-and-v200).
 5. A person tries the built files, as the second list says.
 6. Alice publishes the GitHub release for the tag in `MidnightDarling/agent-inbox`, [where every copy looks for it](#a-release-is-a-tag), with the installers, their checksum files and this version's changelog section as the notes.
 
@@ -107,6 +108,6 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
 
 - A release published, or a tag pushed, without Alice's yes for that release.
 - A tag pushed to Ming's repository, or a version number of his line reused here.
-- Files built on a personal computer attached to a release, `v1.0.0` excepted.
+- Files built on a personal computer attached to a release, `v1.0.0` and `v2.0.0` excepted.
 - A release from a commit that is not on `main`.
 - A published release edited to swap its files. A mistake is fixed by a new PATCH version.
