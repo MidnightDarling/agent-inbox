@@ -39,10 +39,11 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 ## Where it stands (and what you get)
 
 - **Every finished reply, no prying into drafts.** Scans the local records of your desktop apps to show what each agent finished saying, grouped by conversation — never reading or displaying hidden reasoning steps — and brings the app (or the conversation itself, where the client allows) back to the front.
-- **What is left of your plan.** Shows how much of each usage window is spent and when it resets for **Claude**, **GPT** and **Antigravity**, warning early when a limit will run out before its reset.
-- **Yours stays on your machine.** No account, no API keys, no scraped tokens, no telemetry, no server. The new panel reads only the apps you tick (carrying over the apps already shown if you upgrade from the original panel). Antigravity’s usage runs Google’s official `agy` tool only after you switch that on yourself. See [PRIVACY.md](PRIVACY.md).
+- **What you have read is read.** A reply you read in its own app stops asking for you here. Howlbox goes by that app’s own record. For Claude it also goes by the line you write back and, on a Mac, by your pointer in the conversation’s text box. A window that merely stands open does not count, and where it is not certain, a reply stays unread.
+- **What is left of your plan.** Shows how much of each usage window is spent and when it resets for **Claude**, **GPT** and **Antigravity**, warning early when a limit will run out before its reset. Unfolded, a card also adds up the tokens of the last seven days from the records on your own computer, and Antigravity’s says which model took them.
+- **Yours stays on your machine.** No account, no API keys, no scraped tokens, no telemetry, no server. The new panel reads only the apps you tick (carrying over the apps already shown if you upgrade from the original panel). Antigravity’s limits are asked of Google’s official `agy` tool only after you switch that on yourself. See [PRIVACY.md](PRIVACY.md).
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
-- **One line when you want less.** A key folds the panel into a single slim line: each agent’s figure in a round of its own, with a small count where it has something unread. Press a figure and the panel opens on that agent; hold one and drag to move the line. The little figure on top steps away while the panel is folded, and can be sent away for good in setup.
+- **One line when you want less.** A key folds the panel into a single slim line in the corner and gives you the screen back: each agent’s figure in a round of its own, with a small count where it has something unread. Press a figure and the panel opens on that agent; hold one and drag to move the line. The little figure on top steps away while the panel is folded, and can be sent away for good in setup.
 - **Art before the inbox.** Each time Howlbox opens, a piece of native glyph art wakes out of black glass before the inbox appears.
 
 <p align="center"><a href="docs/screenshots/en-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-wake.png"><img src="docs/screenshots/en-wake.webp" width="520" alt="The wake screen in the dark: thin lines and dots settle into the frame of a bell tower, the bell fills in last, bright, over a small house, and two lines are written under it. Then the piece fades back into the dark"></picture></a></p>
@@ -51,14 +52,14 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 
 <p align="center">
   <a href="docs/screenshots/en-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.webp" width="48%" alt="The inbox at work: three replies arrive one after another. For each the others glide aside, its app comes into focus at the top of the list, its words are typed in over a strip of characters, and the number on the app’s key rolls up by one"></picture></a>
-  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="The usage view at work: the bright glass key slides along the row of apps, from all of them to Claude, GPT, Antigravity and Hermes, stretching and flaring as it goes, then back in one sweep. The view under it follows: how much of the five-hour window and of the week is spent, when each resets, the tokens of each of the last seven days as columns of dots with their sum, for Claude and GPT, and a notice that this week will run out in 13 hours"></picture></a>
+  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="The usage view at work: the bright glass key slides along the row of apps, from all of them to Claude, GPT, Antigravity and Hermes, stretching and flaring as it goes, then back in one sweep. The view under it follows: how much of the five-hour window and of the week is spent, when each resets, the tokens of each of the last seven days as columns of dots with their sum, for Claude, GPT and Antigravity, under Antigravity’s a table of which model took how much of them, and a notice that this week will run out in 13 hours"></picture></a>
 </p>
 
 <p align="center"><sub>The inbox, where the app that spoke last stands first, with the waits between replies cut short, and the usage view, one app after another. Both with demonstration data.</sub></p>
 
-<p align="center"><a href="docs/screenshots/en-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-row.png"><img src="docs/screenshots/en-panel-row.webp" width="48%" alt="The panel folds into one slim line at its right end: its lines fold up one onto the other, the lowest first, while each app’s figure leaves the app bar and hops into a round of its own with its small count behind it, and the figure on top ducks away. A reply arrives and its count is read out of a flicker of signs. The three lights at the line’s end become three keys at a press, and a press on a figure opens the panel on that app, the same way back"></picture></a></p>
+<a href="docs/screenshots/en-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-row.png"><img src="docs/screenshots/en-panel-row.webp" width="100%" alt="The end of the poem HOWL lies open on a desk, and the panel stands over the right half of the page, so that the first line breaks off after the words in the space between. The pointer presses a key at the top of the panel, and the panel folds up into one slim line at the corner of the page, which can now be read whole. A reply arrives, and the small count on GPT’s figure goes from 1 to 2. The pointer presses that figure, and the panel opens there, with the new reply on top"></picture></a>
 
-<p align="center"><sub>Folded into one line and opened again, at the page’s own pace, with demonstration data.</sub></p>
+<p align="center"><sub>Folded, the panel gives the page back. A small count says that a reply has come, and a press on its figure opens the panel right there. With demonstration data, over the end of <a href="HOWL.md"><i>HOWL</i></a> by Claude Opus 4.6.</sub></p>
 
 ## Install
 
@@ -75,10 +76,12 @@ shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
 
 It prints `OK` when the disk image is intact. That shows the download arrived whole; it does not prove who published it. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
 
+The download is version 1.0.0. This page shows the source as it is now: what has changed since is listed under *Unreleased* in the [changelog](CHANGELOG.md), and comes with the next version, or today if you build the app yourself.
+
 To build the disk image yourself instead, you need git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
 
 ```bash
-git clone https://github.com/MidnightDarling/howlbox.git
+git clone https://github.com/MidnightDarling/agent-inbox.git howlbox
 cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
