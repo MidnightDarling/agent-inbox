@@ -12,6 +12,19 @@ from feeds import CLAUDE, UUID, stamp
 TAIL = 524288
 # After this many seconds, a transcript is looked for again. With a worktree it moves to another folder.
 AGAIN = 60
+# What Claude lets out of its queue within this many seconds did not have to wait in it.
+AT_ONCE = 1
+# Versions 2.1.2xx also put the user's name on another conversation's messages and on what a scheduled
+# task begins with.
+OTHERS = "<cross-session-message", "<scheduled-task"
+
+
+def from_others(said):
+    """Whether a line with the user's name on it begins like one of those that others wrote."""
+    content = said["prompt"] if "prompt" in said else (said.get("message") or {}).get("content")
+    if isinstance(content, list):
+        content = next((part["text"] for part in content if part.get("type") == "text"), None)
+    return isinstance(content, str) and content.lstrip().startswith(OTHERS)
 
 
 def writer(entry):
@@ -26,7 +39,8 @@ def writer(entry):
     if not isinstance(said, dict) or said.get("type") not in ("user", "queued_command"):
         return None
     origin = said.get("origin")
-    return origin.get("kind") if isinstance(origin, dict) else None
+    kind = origin.get("kind") if isinstance(origin, dict) else None
+    return None if kind == "human" and from_others(said) else kind
 
 
 class Transcript:
@@ -34,16 +48,18 @@ class Transcript:
 
     def __init__(self, path):
         self.path, self.place = path, None
-        # What is typed while Claude is at work waits in a queue. When something was put into it last,
-        # and whether something was let out since the last line on the user's side.
-        self.queued, self.let_out = 0, False
+        # What is typed while Claude is at work waits in a queue. When those were put into it that are
+        # still there, and those that were let out and are not recorded yet.
+        self.waiting, self.let_out = [], []
+        # The lines that were taken in. Claude can copy them to the end later, without the queue.
+        self.taken = set()
         self.last = 0
 
     def wrote(self, now):
         try:
             size = self.path.stat().st_size
             if self.place is None or self.place > size:
-                self.place, self.queued, self.let_out = max(0, size-TAIL), 0, False
+                self.place, self.waiting, self.let_out = max(0, size-TAIL), [], []
             if self.place < size:
                 self.read(now)
         except OSError:
@@ -64,21 +80,39 @@ class Transcript:
                 try:
                     entry = json.loads(line)
                     self.take(entry, stamp(entry["timestamp"]), now)
-                except (ValueError, KeyError, TypeError):
+                except (ValueError, AttributeError, KeyError, TypeError):
                     continue
+
+    def queue(self, operation, at):
+        """The first that was put into the queue is the first that is let out."""
+        if operation == "enqueue":
+            self.waiting = [*self.waiting, at]
+        elif operation == "dequeue":
+            if self.waiting and at-self.waiting[-1] < AT_ONCE:
+                # It did not have to wait, so nothing else did. The rest was left behind when Claude was closed.
+                self.waiting, self.let_out = self.waiting[-1:], []
+            # One that isn't known came with the one before it, or before the part that is read.
+            first, *self.waiting = self.waiting or self.let_out[-1:] or [0]
+            self.let_out = [*self.let_out, first]
+        elif operation == "remove":
+            # Claude took it up at once, or the user took it back. It isn't known which, so the earliest stays.
+            self.waiting = self.waiting[:-1]
+        elif operation == "popAll":
+            self.waiting = []
 
     def take(self, entry, at, now):
         if entry.get("type") == "queue-operation":
-            if entry.get("operation") == "enqueue":
-                self.queued = at
-            elif entry.get("operation") == "dequeue":
-                self.let_out = True
+            self.queue(entry.get("operation"), at)
             return
-        if entry.get("type") == "user" and entry.get("origin"):
+        name = entry.get("uuid")
+        if name in self.taken:
+            return
+        if name:
+            self.taken.add(name)
+        if entry.get("origin") and self.let_out:
             # A line that waited for the reply is recorded after it, with that time. It was typed before.
-            if self.let_out:
-                at = min(at, self.queued)
-            self.let_out = False
+            typed, *self.let_out = self.let_out
+            at = min(at, typed)
         if writer(entry) == "human" and at <= now+1:
             self.last = max(self.last, at)
 

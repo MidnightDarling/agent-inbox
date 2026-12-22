@@ -106,6 +106,84 @@ class WrittenAfterwards(unittest.TestCase):
         self.typed(40)
         self.assertEqual(self.unread(), [])
 
+    def through(self, *steps):
+        """What went through the queue: each step and its time."""
+        for what, at in steps:
+            if what == "reply":
+                self.reply(at)
+            elif what in ("line", "notice"):
+                self.typed(at, "human" if what == "line" else "task-notification")
+            else:
+                self.record("queue-operation", at, operation=what)
+
+    def test_a_notice_behind_a_waiting_line_does_not_make_the_line_later(self):
+        self.through(("enqueue", 20), ("reply", 30), ("enqueue", 35), ("dequeue", 40), ("line", 40), ("dequeue", 41), ("notice", 41))
+        self.assertEqual(self.unread(), [30])
+
+    def test_lines_let_out_together_count_from_when_they_were_typed(self):
+        self.through(("reply", 10), ("enqueue", 20), ("reply", 24), ("enqueue", 26), ("reply", 30),
+                     ("dequeue", 40), ("dequeue", 40), ("notice", 40), ("line", 40))
+        self.assertEqual(self.unread(), [30])
+
+    def test_a_line_let_out_at_once_with_a_notice_counts(self):
+        self.through(("reply", 30), ("enqueue", 40), ("enqueue", 40), ("dequeue", 40), ("dequeue", 40), ("notice", 40), ("line", 40))
+        self.assertEqual(self.unread(), [])
+
+    def test_a_line_from_before_the_part_that_is_read_does_not_count(self):
+        self.through(("reply", 30), ("dequeue", 40), ("line", 40))
+        self.assertEqual(self.unread(), [30])
+
+    def test_what_left_the_queue_does_not_hold_back_the_next_line(self):
+        for n, left in enumerate(("remove", "popAll")):
+            with self.subTest(left):
+                self.through(*((what, at+100*n) for what, at in (
+                    ("enqueue", 10), (left, 12), ("reply", 15), ("enqueue", 20), ("reply", 30), ("dequeue", 40), ("line", 40))))
+                self.assertEqual(self.unread(), [30+100*n])
+                self.store.read(2)
+
+    def test_the_earliest_line_still_waits_after_one_of_them_was_taken_up(self):
+        self.through(("reply", 5), ("enqueue", 10), ("reply", 15), ("enqueue", 20), ("remove", 21), ("reply", 30), ("dequeue", 40), ("line", 40))
+        self.assertEqual(self.unread(), [15, 30])
+
+    def test_what_was_left_in_the_queue_does_not_hold_back_a_line_that_did_not_wait(self):
+        # Claude was closed with it, or it was let out and never recorded, as many commands are.
+        for n, left in enumerate(((), (("dequeue", 13),))):
+            with self.subTest(left):
+                self.through(*((what, at+100*n) for what, at in (
+                    ("enqueue", 10), *left, ("reply", 15), ("enqueue", 20), ("dequeue", 20), ("line", 20))))
+                self.assertEqual(self.unread(), [])
+                self.through(*((what, at+100*n) for what, at in (("reply", 24), ("enqueue", 26), ("reply", 30), ("dequeue", 40), ("line", 40))))
+                self.assertEqual(self.unread(), [30+100*n])
+                self.store.read(2)
+
+    def test_a_line_counts_from_when_it_was_recorded_if_the_queue_says_later(self):
+        # The clock was set back in between.
+        self.through(("reply", 30), ("enqueue", 400), ("dequeue", 40), ("line", 40), ("reply", 50))
+        self.assertEqual(self.unread(), [50])
+
+    def test_a_copy_of_a_line_that_waited_does_not_count(self):
+        # Claude Code can copy old lines to the end, with their time but without the queue.
+        self.through(("enqueue", 20), ("reply", 30), ("dequeue", 40))
+        for _ in range(2):
+            self.typed(40, uuid="made-up")
+            self.assertEqual(self.unread(), [30])
+
+    def test_what_others_wrote_under_the_name_of_the_user_does_not_count(self):
+        self.reply(10)
+        for words in '<cross-session-message from="other">a line</cross-session-message>', '\n<scheduled-task name="demo">a line</scheduled-task>':
+            self.record("user", 20, origin={"kind": "human"}, message={"content": words})
+            self.record("user", 20, origin={"kind": "human"}, message={"content": [{"type": "text", "text": words}]})
+            self.record("attachment", 20, attachment={"type": "queued_command", "prompt": words, "origin": {"kind": "human"}})
+        self.assertEqual(self.unread(), [10])
+        self.record("user", 20, origin={"kind": "human"}, message={"content": [{"type": "image"}, {"type": "text", "text": "a <scheduled-task>?"}]})
+        self.assertEqual(self.unread(), [])
+
+    def test_a_line_of_another_shape_is_passed_over(self):
+        self.reply(10)
+        for message in "a line", {"content": ["a line"]}, {"content": [{"type": "text"}]}:
+            self.record("user", 20, origin={"kind": "human"}, message=message)
+        self.assertEqual(self.unread(), [10])
+
     def test_a_line_taken_up_before_the_reply_counts_from_when_it_was_typed(self):
         self.reply(10)
         self.reply(21)
