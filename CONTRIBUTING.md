@@ -2,7 +2,7 @@
 
 How this repository is organised and how a change gets into it. These rules are shared by everyone who works here, people and AI agents alike. The agent guides ([AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md)) add only what is specific to one agent.
 
-Howlbox is a desktop panel, for macOS and for Windows, that shows two things in one place: what your AI agents said, and how much of your plans is used. It grew out of Ming's [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). This repository is `MidnightDarling/howlbox`, the standalone home for Howlbox (macOS first, with the web panel as its sole interface); `MidnightDarling/agent-inbox` stays beside it when sending small changes back to Ming (see [Sending a change upstream](#sending-a-change-upstream)).
+Howlbox is a desktop panel, for macOS and for Windows, that shows two things in one place: what your AI agents said, and how much of your plans is used. It grew out of Ming's [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox). This repository is `MidnightDarling/howlbox`, the standalone home for Howlbox (macOS first, with the web panel as its sole interface); `MidnightDarling/agent-inbox` stays beside it in two parts: it is Howlbox's public copy, with the releases and a `main` that is brought up to ours when Alice says so, and it is where small changes for Ming are sent from (see [Sending a change upstream](#sending-a-change-upstream)). The front pages therefore name that address.
 
 ## Names
 
