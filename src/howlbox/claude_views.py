@@ -5,11 +5,11 @@ they come back to Claude from another app with a conversation still open: a repl
 unread although it was read. Two more signs say that a conversation was seen:
 
 * The user wrote in it. What it had said by then stood above their own line.
-* It was in front of them: they used the computer with Claude in front, and this was the conversation they had turned
-  to last.
+* They put the pointer into its text box: with Claude in front they used the computer while the pointer lay in the text
+  box at the foot of its window, and this was the conversation they had turned to last. That it was open is not enough.
 
-Which part of Claude's window is open is not known. Somebody who leaves a conversation for the app's chat, its settings
-or the page for a new conversation still has that conversation in front of them, as far as this can tell.
+Which part of Claude's window the text box belongs to is not known. Somebody who leaves a conversation for the app's chat
+and goes to the text box there is in that of the conversation, as far as this can tell.
 
 Only times, names and where a conversation was begun are taken from the records, and from a line of a transcript only
 who wrote it and when.
@@ -23,13 +23,13 @@ import time
 from feeds import CLAUDE, DESKTOP, UUID, stamp
 
 # Claude writes down where the user turned some seconds later, and up to 31 were measured while a conversation was at
-# work. So what was in front at a moment is judged only this many seconds after it: too early, a reply could be taken
+# work. So whose text box it was at a moment is judged only this many seconds after it: too early, a reply could be taken
 # for read in a conversation that the user had just left.
 SETTLE = 60
 # Looks further apart than this many seconds do not belong together: the computer slept, or its clock was put right.
 GAP = 10
-# Claude has to have been in front for this many seconds before it counts. Called up for one conversation, it shows for a
-# blink the one that was open before.
+# The pointer has to have been in the text box for this many seconds before it counts. On its way to somewhere else it may
+# cross it, and called up for one conversation, Claude shows for a blink the one that was open before.
 GLANCE = 2
 # After this many seconds a conversation is looked for again under every folder: with a worktree it moves to another one.
 AGAIN = 60
@@ -181,10 +181,10 @@ class Views:
         # The transcripts of each conversation, and when they were looked for.
         self._transcripts = {}
         self._beginners = {}
-        # When the user used the computer with Claude in front, as long as it is not judged with which conversation.
+        # When the user used the computer with the pointer in Claude's text box, as long as it is not judged in which conversation.
         self._moments = deque()
         self._turns = set()
-        # When the last look was, and since when Claude has been in front at every look, or None where it is not.
+        # When the last look was, and since when the pointer has been in the text box at every look, or None where it is not.
         self._looked, self._since = 0, None
 
     def talk(self, target):
@@ -212,11 +212,11 @@ class Views:
             self._transcripts[session] = now, known
         return max((transcript.wrote(now) for transcript in known.values()), default=0)
 
-    def in_front(self, used):
-        """Until when each conversation has been in front of the user, by its name, as far as that is certain by now.
+    def in_box(self, used):
+        """Until when the user has been in the text box of each conversation, by its name, as far as that is certain by now.
 
-        `used` is when somebody last used the computer, where Claude is in front at this moment, or else None. To be
-        asked at every look.
+        `used` is when somebody last used the computer, where Claude is in front at this moment and the pointer in its
+        text box, or else None. To be asked at every look.
         """
         now = self._clock()
         if not 0 <= now - self._looked <= GAP:

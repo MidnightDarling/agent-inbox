@@ -2,7 +2,8 @@
 
 Selecting an exact conversation and reading which one a window shows need the
 Accessibility API. Until that support exists, those functions report nothing,
-and for Claude only whether it is in front at all.
+and for Claude only whether it is in front at all and whether the pointer is in
+a text box of its window.
 """
 import getpass
 import os
@@ -19,7 +20,7 @@ __all__ = [
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
-    "claude_foreground", "last_used", "codex_foreground", "visible_questions",
+    "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
@@ -167,6 +168,71 @@ def set_startup(enabled):
     except OSError:
         draft.unlink(missing_ok=True)
         raise
+
+
+# How far up from the lower edge of a window its text box is looked for, in points. Claude's reaches from 40 to 84 with one
+# line in it, and grows upward with each more.
+FOOT = 130
+
+
+def _windows():
+    """The windows on screen, from the front to the back: whose each is, on which layer it lies and where.
+
+    What a window is called the system tells only to a program that was given leave to record the screen, and what is in it
+    is not asked for.
+    """
+    import AppKit
+    import objc
+
+    found = {}
+    objc.loadBundleFunctions(AppKit.NSBundle.bundleWithIdentifier_("com.apple.CoreGraphics"), found,
+                             [("CGWindowListCopyWindowInfo", b"@II", "", {"retval": {"already_cfretained": True}})])
+    # Those on screen (1), without the desktop and its icons (16).
+    return found["CGWindowListCopyWindowInfo"](1 | 16, 0)
+
+
+def _shape(cursor):
+    """How large a shape of the pointer is, and the spot in it that points."""
+    size, spot = cursor.image().size(), cursor.hotSpot()
+    return size.width, size.height, spot.x, spot.y
+
+
+def _over_text(cursors):
+    """Whether the pointer has the shape it has over text, in whatever size the user has set."""
+    ask = getattr(cursors, "currentSystemCursor", None)  # Apple no longer recommends it: a later macOS may do without.
+    now, text = ask and ask(), cursors.IBeamCursor()
+    if not now or not text:
+        return False
+    grown = [one / other for one, other in zip(_shape(now), _shape(text))]
+    return max(grown) <= 1.03 * min(grown)
+
+
+def in_text_box(process):
+    """Whether the pointer lies in the text box at the foot of a window of this process, where a message is written.
+
+    macOS tells every program where the pointer is, which shape it has and where the windows lie.
+    """
+    try:
+        import AppKit
+        import objc
+    except ImportError:
+        return False  # As in claude_foreground.
+    with objc.autorelease_pool():
+        screens = AppKit.NSScreen.screens()
+        if not screens or not _over_text(AppKit.NSCursor):
+            return False
+        # The pointer's place counts from the lower left of the first screen, that of a window from its upper left.
+        screen, where = screens[0].frame().size, AppKit.NSEvent.mouseLocation()
+        across, down = where.x, screen.height - where.y
+        for window in _windows():
+            box = window["kCGWindowBounds"]
+            left, top, wide, high = box["X"], box["Y"], box["Width"], box["Height"]
+            if not (left <= across < left + wide and top <= down < top + high):
+                continue
+            if window["kCGWindowLayer"] and wide >= screen.width and high >= screen.height:
+                continue  # A sheet over the whole screen, such as the Dock's, lets the pointer through.
+            return window["kCGWindowOwnerPID"] == process and top + high - down <= FOOT
+        return False
 
 
 def last_used():

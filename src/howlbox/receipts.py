@@ -10,7 +10,7 @@ from claude_views import Views
 from feeds import AG, CODEX, DESKTOP, UUID, db
 from desktop_feeds import hermes_profiles, hermes_record
 import grok
-from system import claude_foreground, last_used
+from system import claude_foreground, in_text_box, last_used
 
 VIEW_TIME = re.compile(r"\blast_user_view_time\s*:\s*\{([^{}]*)\}")
 SECONDS = re.compile(r"\bseconds\s*:\s*(\d+)\b")
@@ -75,11 +75,12 @@ def unique_claude_session(title, target):
 
 def claude(groups, views):
     active = claude_foreground()
-    # Where the system tells that Claude is in front and not with which chat, Claude's own records have to say it.
-    front = views.in_front(last_used() if active and active[1] is None else None)
+    # Where the system tells that Claude is in front and not with which chat, Claude's own records have to say it. That it is
+    # open is no sign that it was read: the user has to go to its text box.
+    boxes = views.in_box(last_used() if active and active[1] is None and in_text_box(active[0]) else None)
     for target, notes in groups.items():
         talk = views.talk(target) if re.fullmatch("local_" + UUID, target) else None
-        viewed = max(front.get(target, 0), views.wrote(talk.session if talk else target))
+        viewed = max(boxes.get(target, 0), views.wrote(talk.session if talk else target))
         if talk and 0 < talk.turned <= time.time()+1:
             viewed = max(viewed, talk.turned)
             # Staying in the same chat doesn't refresh lastFocusedAt.

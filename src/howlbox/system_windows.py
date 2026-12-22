@@ -12,7 +12,7 @@ __all__ = [
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
-    "claude_foreground", "last_used", "codex_foreground", "visible_questions",
+    "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
@@ -232,8 +232,13 @@ def claude_foreground():
     return None
 
 
-def last_used():
+def in_text_box(process):
     """Not asked here: the title in front already says which conversation it is."""
+    return False
+
+
+def last_used():
+    """Nor is this."""
     return None
 
 

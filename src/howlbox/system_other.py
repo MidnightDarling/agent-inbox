@@ -11,7 +11,7 @@ __all__ = [
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
-    "claude_foreground", "last_used", "codex_foreground", "visible_questions",
+    "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
@@ -67,6 +67,10 @@ def set_startup(enabled):
 
 def claude_foreground():
     return None
+
+
+def in_text_box(process):
+    return False
 
 
 def last_used():
