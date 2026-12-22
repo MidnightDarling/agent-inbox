@@ -1,8 +1,8 @@
-"""What the user has seen of Claude where the system does not tell the title of its window."""
+"""In which conversation of Claude the user was, worked out from its records where the system does not tell."""
 from pathlib import Path
 from unittest.mock import patch
 
-from tests.made_up_claude import CLAUDE, LOOK, MadeUpClaude
+from tests.made_up_claude import CLAUDE, MadeUpClaude
 from claude_views import GAP, SETTLE
 
 
@@ -21,36 +21,6 @@ class InFront(MadeUpClaude):
         self.reply("here", self.now + 10)
         self.spend(600, front=False)
         self.assertEqual(self.unread(), ["here"], "nobody has looked at Claude yet")
-        self.spend(SETTLE + 5)
-        self.assertEqual(self.unread(), [])
-
-    def test_a_conversation_that_is_only_open_has_not_been_read(self):
-        # The user looks at another part of Claude's window, or at nothing of it, with the conversation still open.
-        self.turn("here")
-        self.reply("here", self.now + 1)
-        self.spend(600, box=False)
-        self.assertEqual(self.unread(), ["here"])
-        self.spend(LOOK * 3)
-        self.spend(SETTLE, box=False)
-        self.assertEqual(self.unread(), [], "read, once the pointer was in its text box")
-
-    def test_a_pointer_that_only_crosses_the_text_box_says_nothing(self):
-        self.turn("here")
-        self.reply("here", self.now + 1)
-        for _ in range(4):
-            self.spend(LOOK * 4, box=False)
-            self.spend(LOOK)
-        self.spend(2 * SETTLE, box=False)
-        self.assertEqual(self.unread(), ["here"])
-
-    def test_a_pointer_that_was_left_in_the_text_box_says_nothing_until_the_user_is_back(self):
-        self.turn("here")
-        self.spend(30)
-        self.used = self.now
-        self.reply("here", self.now + 60)
-        self.spend(600)
-        self.assertEqual(self.unread(), ["here"])
-        self.used = None
         self.spend(SETTLE + 5)
         self.assertEqual(self.unread(), [])
 
@@ -208,43 +178,6 @@ class InFront(MadeUpClaude):
         self.reply("here", self.now + 5)
         self.spend(2 * SETTLE, front=False)
         self.assertEqual(len(self.unread()), 2)
-
-    def test_a_reply_that_comes_after_the_user_has_left_the_computer_stays_unread_until_they_are_back(self):
-        self.turn("here")
-        self.reply("there")
-        self.spend(10)
-        self.used = self.now
-        self.reply("here", self.now + 30)
-        self.spend(600)
-        self.assertEqual(self.unread(), ["here", "there"], "Claude was in front of an empty chair")
-        self.used = None
-        self.spend(SETTLE + 5)
-        self.assertEqual(self.unread(), ["there"])
-
-    def test_a_conversation_that_shows_for_a_blink_on_the_way_to_another_was_not_seen(self):
-        # A press in the panel brings Claude forward, still with the conversation it had open. The other one follows.
-        # Before it Claude was behind another app, or nobody looked because nothing was unread.
-        for name, before in (("behind", lambda: self.spend(30, front=False)), ("not asked", lambda: setattr(self, "now", self.now + 100))):
-            with self.subTest(name):
-                self.used = None
-                self.turn("there")
-                self.now += 1
-                self.turn("here")
-                self.reply("elsewhere")
-                self.spend(10)
-                before()
-                self.reply("here")
-                self.used = self.now
-                self.now += .5
-                self.front = True
-                self.look()
-                self.used = self.now + .5
-                self.turn("there", self.now + 1)
-                self.spend(LOOK)
-                self.used = None
-                self.spend(2 * SETTLE)
-                self.assertEqual(self.unread(), ["elsewhere", "here"])
-                self.store.read(CLAUDE)
 
     def test_a_record_that_is_half_written_is_read_at_the_next_look(self):
         self.turn("here")

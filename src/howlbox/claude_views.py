@@ -5,11 +5,13 @@ they come back to Claude from another app with a conversation still open: a repl
 unread although it was read. Two more signs say that a conversation was seen:
 
 * The user wrote in it. What it had said by then stood above their own line.
-* They put the pointer into its text box: with Claude in front they used the computer while the pointer lay in the text
-  box at the foot of its window, and this was the conversation they had turned to last. That it was open is not enough.
+* They put the pointer into its text box: with Claude in front they moved it into the text box at the foot of its window
+  or did something else while it lay there, and this was the conversation they had turned to last. That it was open is
+  not enough.
 
 Which part of Claude's window the text box belongs to is not known. Somebody who leaves a conversation for the app's chat
-and goes to the text box there is in that of the conversation, as far as this can tell.
+and goes to the text box there is in that of the conversation, as far as this can tell. Nor is it known whether the
+pointer was moved there or Claude was called up by a key where it lay: both count.
 
 Only times, names and where a conversation was begun are taken from the records, and from a line of a transcript only
 who wrote it and when.
@@ -181,11 +183,14 @@ class Views:
         # The transcripts of each conversation, and when they were looked for.
         self._transcripts = {}
         self._beginners = {}
-        # When the user used the computer with the pointer in Claude's text box, as long as it is not judged in which conversation.
+        # Moments at which the pointer had been in Claude's text box for long enough, each with when the user had done
+        # something last, as long as it is not judged in which conversation that was.
         self._moments = deque()
         self._turns = set()
         # When the last look was, and since when the pointer has been in the text box at every look, or None where it is not.
         self._looked, self._since = 0, None
+        # What the user did up to here says nothing new: it was before the pointer was in the box, or has been counted.
+        self._told = 0
 
     def talk(self, target):
         """What the desktop app's record says of a conversation, or None for one it does not list, like the terminal's."""
@@ -218,40 +223,45 @@ class Views:
         `used` is when somebody last used the computer, where Claude is in front at this moment and the pointer in its
         text box, or else None. To be asked at every look.
         """
-        now = self._clock()
-        if not 0 <= now - self._looked <= GAP:
-            # A turn made just before may never have been written down, and is not known to be missing.
+        now, before = self._clock(), self._looked
+        if not 0 <= now - before <= GAP:
+            # A turn made just before may never have been written down, and is not known to be missing. Nor is it known
+            # since when the pointer has been where it is.
             self._moments.clear()
-            self._since = None
+            self._since, before = None, now
         self._looked = now
         if used is None:
             self._since = None
         elif self._since is None:
-            self._since = now
-        elif self._since + GLANCE <= used:
-            self._moments.append(used)
+            # At the last look it was not there yet. Only what the user has done since then can have put it there: Claude
+            # may as well have come up under a pointer that was left lying.
+            self._since, self._told = now, before
+        elif self._told < used and self._since + GLANCE <= now:
+            self._moments.append((max(used, self._since + GLANCE), used))
+            self._told = used
         until = {}
         if self._moments:
             for path in DESKTOP.glob("*/*/local_*.json"):
                 if talk := self._read(path):
                     self._turns |= {Turn(talk.began, True, talk.target, talk.session, talk.came),
                                     Turn(talk.turned, False, talk.target, talk.session, talk.came)}
-            while self._moments and self._moments[0] <= now - SETTLE:
-                moment = self._moments.popleft()
+            while self._moments and self._moments[0][0] <= now - SETTLE:
+                moment, done = self._moments.popleft()
+                # Only what was said before the user did something last is certain to have been there for them to see.
                 if target := self._at(moment):
-                    until[target] = moment
+                    until[target] = done
         self._forget()
         return until
 
     def _at(self, moment):
         """The conversation that was open at a moment, or None where that is not certain."""
         for turn in sorted(self._turns, reverse=True):
-            # Before a conversation is begun its page is open for a while, and no record says since when.
+            # Before a conversation is begun its page is open for a while. No record says since when: perhaps by then already.
             if not 0 < turn.when <= moment + (SETTLE if turn.begun else 0):
                 continue
             by = self._beginner(turn) if turn.begun else HUMAN
             if by == HUMAN:
-                return turn.target if turn.when <= moment else None
+                return turn.target
             if by is None:
                 return None
             # The app began it by itself, behind whatever was open.
@@ -270,6 +280,6 @@ class Views:
 
     def _forget(self):
         """Let go of the turns that no moment still to be judged can need: all before the last one the user made by then."""
-        first = self._moments[0] if self._moments else float("inf")
+        first = self._moments[0][0] if self._moments else float("inf")
         last = max((turn.when for turn in self._turns if not turn.begun and turn.when <= first), default=0)
         self._turns = {turn for turn in self._turns if turn.when >= last}
