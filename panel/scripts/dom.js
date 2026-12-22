@@ -22,6 +22,15 @@ export function picture(markup) {
   return holder.content.firstElementChild;
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** Make an SVG element from its name and attributes. */
+export function shape(name, attributes) {
+  const node = document.createElementNS(SVG, name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  return node;
+}
+
 /** Set text only when it changed, so an unchanged line is not laid out again. */
 export function say(node, text) {
   if (node.textContent !== text) node.textContent = text;

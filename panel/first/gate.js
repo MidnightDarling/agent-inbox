@@ -4,7 +4,7 @@
 // light is the characters. It draws only while something is happening to it. The behaviour and the layering
 // follow a reference design known as the "Matrix Button"; the drawing here is our own.
 
-import { LETTER, span, spell } from './dots.js';
+import { LETTER, span, spell } from '../scripts/dots.js';
 import { SIGNS } from './field.js';
 
 /** The key, in px: its width, height and the pitch of its dots. */

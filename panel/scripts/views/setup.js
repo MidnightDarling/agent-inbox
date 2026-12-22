@@ -9,6 +9,7 @@ import { tonesChanged } from '../model/tones.js';
 import { withSettings, withUi } from '../store.js';
 import { LANGUAGES } from '../strings.js';
 import { explained, level, segment, toggle } from './controls.js';
+import { foot } from './foot.js';
 import { scrollBody } from './inbox.js';
 import { toneSelect } from './tone-select.js';
 
@@ -30,7 +31,7 @@ function general(store) {
   const recent = segment(Object.keys(RANGES), (value) => set(store, { recent: value }));
   // Five short words: each needs less room than the two or three of the lines above.
   recent.node.classList.add('many');
-  const switches = ['startup', 'sync', 'wake', 'perch'].map((name) => {
+  const switches = ['startup', 'sync', 'updates', 'wake', 'perch'].map((name) => {
     const label = explained();
     const control = toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] })));
     return { name, label, control, node: line(label.node, control.node) };
@@ -125,18 +126,12 @@ function apps(store) {
 /** Bring the setup view to life. Returns the function that redraws it for a state. */
 export function mountSetup(root, store) {
   const { content } = scrollBody(root);
-  const version = el('span', { class: 'num ver' });
-  const quit = el('button', { type: 'button', class: 'tl', on: { click: () => host.quit() } });
-  const parts = [general(store), sounds(store), apps(store)];
+  const parts = [general(store), sounds(store), apps(store), foot(store)];
   content.className = 'sbody';
-  content.append(...parts.map((part) => part.node), el('div', { class: 'sfoot' }, version, quit));
+  content.append(...parts.map((part) => part.node));
   // A press anywhere else, or Escape, shuts an open list of sounds.
   const shut = () => store.set((state) => (state.ui.openTone ? withUi(state, { openTone: null }) : state));
   document.addEventListener('click', shut);
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') shut(); });
-  return (state, text) => {
-    parts.forEach((part) => part.update(state, text));
-    say(version, `v${state.version}`);
-    say(quit, text.quit);
-  };
+  return (state, text) => parts.forEach((part) => part.update(state, text));
 }
