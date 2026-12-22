@@ -12,6 +12,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 - Moved Howlbox's data folder to `~/Library/Application Support/Howlbox` on macOS and `%LOCALAPPDATA%\Howlbox` on Windows, and updated window titles, sign-in entries and Codex `app-server` client identity to Howlbox. On first start with no state in `Howlbox` yet, existing `inbox.sqlite` history and settings from a sibling `AgentInbox` folder are copied over automatically (even when `Howlbox/gallery` already exists), without altering `AgentInbox`.
 
+### Fixed
+
+- A reply of Claude that you read in Claude's own window no longer stays unread in Howlbox. Claude only notes when you turn to a conversation, so on macOS a reply stayed unread when it came while you were in its conversation, or when you came back to Claude from another app and read it there. Now it is marked read about a minute after you have put the pointer into the text box of that conversation and stayed there for a moment. That the conversation is open is not enough, and no permission is asked for. On both systems, writing in a conversation marks what it had said by then as read at once, in the terminal too. One thing Howlbox cannot tell on macOS is whose text box it is: if you leave a conversation for Claude's chat or the page for a new conversation and put the pointer into the text box there, a reply that came in the conversation meanwhile can be marked read before you have seen it. Conversations that Claude starts by itself, such as scheduled tasks, stay unread until you open them. History and settings load unchanged.
+
 ### Removed
 
 - Removed the unused Kimi and ZCode readers, marks and sidebar helpers, keeping the five supported apps (Claude Code, GPT, Antigravity, Hermes and Grok). Earlier 7-app `inbox.sqlite` databases and saved tone lists migrate automatically on load, preserving Hermes and Grok history and custom sounds.

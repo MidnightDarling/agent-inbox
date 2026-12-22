@@ -1,4 +1,5 @@
 """The macOS backend, exercised anywhere with temporary folders and no real apps."""
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import plistlib
@@ -7,6 +8,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -172,9 +174,104 @@ class Commands(unittest.TestCase):
 
     def test_exact_selection_and_view_checks_wait_for_accessibility_support(self):
         self.assertIs(mac.open_antigravity("an-id"), False)
-        self.assertIsNone(mac.claude_foreground())
         self.assertIsNone(mac.codex_foreground())
         self.assertEqual(mac.visible_questions(1, {"q": "Question"}), set())
+
+
+def cursor(width, height, x, y):
+    """A shape of the pointer: how large it is, and the spot in it that points."""
+    return SimpleNamespace(image=lambda: SimpleNamespace(size=lambda: SimpleNamespace(width=width, height=height)), hotSpot=lambda: SimpleNamespace(x=x, y=y))
+
+
+TEXT, ARROW, HAND = cursor(23, 22, 12, 11), cursor(28, 40, 5, 5), cursor(32, 32, 16, 17)
+
+
+class TextBox(unittest.TestCase):
+    """Whether the pointer lies in the text box at the foot of Claude's window. The screen is 1000 high, and the window of process 7 ends at 900."""
+
+    def window(self, process=7, layer=0, x=100, y=50, width=800, height=850):
+        return {"kCGWindowOwnerPID": process, "kCGWindowLayer": layer, "kCGWindowBounds": {"X": x, "Y": y, "Width": width, "Height": height}}
+
+    def ask(self, x=500, y=840, shape=TEXT, windows=None, screens=1000, **cursors):
+        """`x` and `y` count from the screen's upper left, as the windows do. The system counts the pointer's place from the lower left."""
+        kinds = {"currentSystemCursor": lambda: shape, "IBeamCursor": lambda: TEXT, **cursors}
+        appkit = SimpleNamespace(NSCursor=SimpleNamespace(**{name: one for name, one in kinds.items() if one}),
+                                 NSEvent=SimpleNamespace(mouseLocation=lambda: SimpleNamespace(x=x, y=1000 - y)),
+                                 NSScreen=SimpleNamespace(screens=lambda: [SimpleNamespace(frame=lambda: SimpleNamespace(size=SimpleNamespace(width=1500, height=screens)))] if screens else []))
+        with patch.dict(sys.modules, {"AppKit": appkit, "objc": SimpleNamespace(autorelease_pool=nullcontext)}), \
+                patch.object(mac, "_windows", return_value=[self.window()] if windows is None else windows):
+            return mac.in_text_box(7)
+
+    def test_a_pointer_with_the_shape_for_text_at_the_foot_of_the_window_is_in_its_box(self):
+        self.assertTrue(self.ask())
+        self.assertTrue(self.ask(y=780), "the box grows upward with what is written in it")
+
+    def test_over_the_words_further_up_or_beside_the_window_it_is_not(self):
+        for name, place in (("above", dict(y=600)), ("under", dict(y=910)), ("left", dict(x=90)), ("right", dict(x=905))):
+            self.assertFalse(self.ask(**place), name)
+
+    def test_over_a_button_beside_the_box_it_is_not(self):
+        for shape in (ARROW, HAND, None):
+            self.assertFalse(self.ask(shape=shape))
+
+    def test_a_pointer_the_user_has_made_larger_is_known_as_well(self):
+        self.assertTrue(self.ask(shape=cursor(46, 44, 24, 22)))
+        self.assertFalse(self.ask(shape=cursor(64, 64, 32, 34)), "a larger hand is a hand")
+
+    def test_what_lies_over_the_window_there_has_the_pointer(self):
+        small = dict(x=400, y=800, width=300, height=100)
+        self.assertFalse(self.ask(windows=[self.window(process=8, **small), self.window()]), "a window of another app")
+        self.assertFalse(self.ask(windows=[self.window(process=8, layer=3, **small), self.window()]), "a panel that floats")
+        self.assertTrue(self.ask(windows=[self.window(process=8, layer=24, x=0, y=0, width=1500, height=1000), self.window()]),
+                        "a sheet over the whole screen lets the pointer through")
+        self.assertTrue(self.ask(windows=[self.window(process=8, x=0, y=0, width=300, height=300), self.window()]), "one that lies elsewhere")
+        self.assertFalse(self.ask(windows=[]))
+
+    def test_where_the_system_does_not_tell_the_answer_is_no(self):
+        self.assertFalse(self.ask(currentSystemCursor=None), "a later macOS may not tell the shape")
+        self.assertFalse(self.ask(screens=0))
+        with patch.dict(sys.modules, {"AppKit": None, "objc": None}):
+            self.assertFalse(mac.in_text_box(7))
+
+
+class InFront(unittest.TestCase):
+    """Whether Claude is in front, as macOS tells every program without being asked for leave."""
+
+    def ask(self, identifier):
+        app = identifier and SimpleNamespace(bundleIdentifier=lambda: identifier, processIdentifier=lambda: 7)
+        workspace = SimpleNamespace(frontmostApplication=lambda: app)
+        libraries = {"AppKit": SimpleNamespace(NSWorkspace=SimpleNamespace(sharedWorkspace=lambda: workspace)),
+                     "objc": SimpleNamespace(autorelease_pool=nullcontext)}
+        with patch.dict(sys.modules, libraries):
+            return mac.claude_foreground()
+
+    def test_claude_in_front_is_told_without_a_title(self):
+        self.assertEqual(self.ask("com.anthropic.claudefordesktop"), (7, None))
+
+    def test_another_app_or_none_in_front_is_not_claude(self):
+        for identifier in ("com.apple.finder", "com.anthropic.claudefordesktop.helper", None):
+            self.assertIsNone(self.ask(identifier), identifier)
+
+    def test_without_the_window_library_nothing_is_known(self):
+        # The readers also run without it, as in these tests.
+        with patch.dict(sys.modules, {"AppKit": None, "objc": None}):
+            self.assertIsNone(mac.claude_foreground())
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks macOS itself")
+    def test_the_system_says_where_its_windows_lie(self):
+        try:
+            import objc  # noqa: F401
+        except ImportError:
+            self.skipTest("without the window library nothing is asked")
+        for window in mac._windows():
+            self.assertLessEqual({"kCGWindowBounds", "kCGWindowLayer", "kCGWindowOwnerPID"}, set(window))
+        self.assertIn(mac.in_text_box(os.getpid()), (True, False))
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks macOS itself")
+    def test_the_system_says_when_the_computer_was_last_used(self):
+        used, now = mac.last_used(), time.time()
+        self.assertLessEqual(used, now)
+        self.assertGreater(used, now - 10**8)
 
 
 class Wiring(unittest.TestCase):

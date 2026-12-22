@@ -9,6 +9,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 os.environ.setdefault("APPDATA", tempfile.gettempdir())
+import claude_views
 import receipts
 from feeds import Store
 
@@ -18,9 +19,10 @@ class ReadSync(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = root = Path(tmp.name)
-        paths = patch.multiple(receipts, CODEX=root, AG=root/"ag.db", DESKTOP=root)
-        paths.start()
-        self.addCleanup(paths.stop)
+        for paths in (patch.multiple(receipts, CODEX=root, AG=root/"ag.db", DESKTOP=root),
+                      patch.multiple(claude_views, DESKTOP=root, CLAUDE=root/"projects")):
+            paths.start()
+            self.addCleanup(paths.stop)
         self.store = Store(":memory:")
         self.addCleanup(self.store.c.close)
         self.reader = receipts.Receipts()
