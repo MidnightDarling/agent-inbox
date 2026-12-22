@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **What Antigravity did on this computer.** Unfolded, its usage card shows the tokens of each of the last seven days, as Claude's and GPT's do, and under them who took those tokens: your conversations or their subagents, and which model, with its share, how much it read, how much it wrote and how much of what it read came from its cache. Nothing goes online for this, and Google's `agy` tool is not needed: where it is missing or not allowed, Antigravity now has a card with these figures, where until now there was none. They are sums over the records on this computer, not the figure your plan goes by. Only the numbers, their time and the model's name are taken from those records, and the sums are not written down. Antigravity stays connected as it was, and asking `agy` stays off until you switch it on.
+
 ### Changed
 
 - The panel moves as one thing. Folded into its row, its lines fold up one onto the other, the lowest first, while each app's figure leaves the app bar and hops into its seat with its number hanging on behind, and what lands gives a little. Opened, all of it goes back the same way, and turned round halfway it goes on from where it is. In the list, a reply that arrives no longer makes the others jump: what is in its way glides aside, what is not stays where it is, and its app comes into focus at the top. The panel's lower edge glides along, also when you choose another app. A number rolls over into the next, a figure whose reply you read lets go of its light slowly, and the highlight comes on where the pointer is and keeps up with it. The panel still holds still while it is idle, and the system's "reduce motion" setting still turns all motion off.

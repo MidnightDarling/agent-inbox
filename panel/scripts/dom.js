@@ -42,6 +42,12 @@ export function flag(node, name, on) {
   if (node.getAttribute(name) !== next) node.setAttribute(name, next);
 }
 
+/** Make `parent` hold exactly `count` children, adding with `make` and dropping from the end. */
+export function resize(parent, count, make) {
+  while (parent.children.length > count) parent.lastElementChild.remove();
+  while (parent.children.length < count) parent.append(make());
+}
+
 /** Run a one-shot animation class again from its start. */
 export function replay(node, name) {
   node.classList.remove(name);

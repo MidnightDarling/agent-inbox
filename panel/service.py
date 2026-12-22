@@ -26,6 +26,7 @@ import usage  # noqa: E402
 import usage_antigravity  # noqa: E402
 import usage_codex  # noqa: E402
 import usage_days  # noqa: E402
+import usage_ledger  # noqa: E402
 from desktop_feeds import hermes  # noqa: E402
 from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
@@ -71,7 +72,15 @@ TOOLS = {0: usage_codex.find, 1: usage_antigravity.find}
 # What adds up an app's tokens by day from its records here. A week of records takes a while, so it has a thread of its
 # own, and is looked through again this many seconds later.
 DAYS = {0: usage_days.codex_days, 2: usage_days.claude_days}
+# The same for an app whose records also tell who took the tokens, and with which model.
+LEDGERS = {1: usage_ledger.antigravity}
 ADD_UP = 60
+
+
+def _aside(ours, given, real):
+    """What adds up each app's tokens on a thread of its own: the readers `given`, or `ours` where the real records are read."""
+    readers = {app: make() for app, make in ours.items()} if given is None and real else given or {}
+    return {app: Asked(reader, every=ADD_UP, failed="Tokens by day could not be added up: %s") for app, reader in readers.items()}
 
 
 def _fresher(first, second):
@@ -123,7 +132,7 @@ class Service(Kept):
     """
 
     def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None, faces=None,
-                 photos=None, days=None):
+                 photos=None, days=None, ledgers=None):
         default_folder = folder is None
         folder = Path(folder) if folder else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
@@ -140,8 +149,8 @@ class Service(Kept):
         self._looks = {}
         self._faces = Faces() if faces is None else faces
         self._photos = Photos() if photos is None else photos
-        self._days = {app: Asked(reader, every=ADD_UP, failed="Tokens by day could not be added up: %s")
-                      for app, reader in ({app: make() for app, make in DAYS.items()} if days is None and figures is None else days or {}).items()}
+        self._days = _aside(DAYS, days, figures is None)
+        self._ledgers = _aside(LEDGERS, ledgers, figures is None)
         self._asking = {app: Asked(reader, check=self._may_ask, kept=LastAnswer(folder / TOLD.format(feeds.NAMES[app].lower()),
                                                                                 partial(self._while_allowed, app)))
                         for app, reader in (ASKING if asking is None else asking).items()}
@@ -178,19 +187,16 @@ class Service(Kept):
         now_connected = connected & _on(_connected(latest))
         may = _on(_allowed(latest)) & now_connected
         can_ask = {app for app in self._asking if app in now_connected and self._able(app)}
-        entries = {IDS[app]: usage_entry(windows, on_request=app in (may & can_ask), askable=app in (can_ask - may),
-                                       days=self._by_day(app))
-                   for app, windows in figures.items() if app in now_connected and windows}
-        # An app that could ask its vendor, and has neither permission nor local figures yet, offers the switch card.
-        for app in can_ask - may:
-            if IDS[app] not in entries:
-                entries[IDS[app]] = {"windows": [], "askable": True}
+        entries = {}
+        for app in sorted(now_connected):
+            days, ledger = self._week(app)
+            entries[IDS[app]] = usage_entry(figures.get(app, ()), on_request=app in (may & can_ask), askable=app in (can_ask - may), days=days, ledger=ledger)
         return {
             "version": alerts.VERSION,
             "apps": [{"id": name, "name": feeds.NAMES[IDS.index(name)]} for name in SHOWN],
             "replies": replies,
             "faces": faces,
-            "usage": entries,
+            "usage": {name: entry for name, entry in entries.items() if entry},
             # Figures an app leaves on this computer need no further permission; an unallowed hybrid app with none yet waits for its switch.
             "usageAllowed": {IDS[app]: True for app in [*self._figures, *may]
                              if app not in (can_ask - may) or figures.get(app)},
@@ -252,6 +258,13 @@ class Service(Kept):
         """An app's tokens of the last days as last added up. Asking for them starts the next sum when it is due."""
         return self._days[app].get() if app in self._days else ()
 
+    def _week(self, app):
+        """An app's tokens of the last days and who took them, both from the same sum. The latter is None where its records do not tell."""
+        if app not in self._ledgers:
+            return self._by_day(app), None
+        ledger = next(iter(self._ledgers[app].get()), None)
+        return (ledger["days"] if ledger else ()), ledger
+
     def _able(self, app):
         """Whether the vendor's tool an app would ask through is on this computer."""
         tool = self._tools.get(app)
@@ -260,7 +273,7 @@ class Service(Kept):
     def usage_route(self, name):
         """How an app's usage is had: "here" on this computer, "asks" via its vendor's tool, "both" when both exist, else None."""
         app = IDS.index(name)
-        here = app in self._figures
+        here = app in self._figures or app in self._ledgers
         asks = app in self._asking and self._able(app)
         return "both" if here and asks else "here" if here else "asks" if asks else None
 
@@ -420,7 +433,7 @@ class Service(Kept):
         for app, turn in (self._may_ask() if fresh else {}).items():
             if app in fresh and self._able(app):
                 self._asking[app].refresh(turn)
-        figures = self._usages(connected), {app: self._by_day(app) for app in sorted(connected)}
+        figures = self._usages(connected), {app: self._week(app) for app in sorted(connected)}
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed
