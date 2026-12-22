@@ -67,12 +67,52 @@ class Written(MadeUpClaude):
         self.look()
         return sorted(round(self.now - note.at) for note in self.store.items(CLAUDE) if note.unread)
 
+    def test_a_line_that_says_when_it_was_sent_counts_from_then_whatever_the_queue_says(self):
+        # Claude Code can hold a line back and put it into the queue only when the reply is there.
+        for name, sent, before, left in (("held back", 135, (("enqueue", 1), ("dequeue", 1)), [10]),
+                                         ("not held back", 1, (("enqueue", 1), ("dequeue", 1)), []),
+                                         ("the queue says earlier", 2, (("enqueue", 50), ("enqueue", 5), ("dequeue", 1)), []),
+                                         ("the queue does not say", 2, (("dequeue", 1),), []),
+                                         ("without the queue", 20, (), [10])):
+            with self.subTest(name):
+                self.now += 10 * SETTLE
+                self.record("here")
+                self.through(("reply", 10), *before)
+                self.line("here", at=self.now - 1, sentAtMs=int((self.now - sent) * 1000))
+                self.assertEqual(self.left_unread(), left)
+                self.store.read(CLAUDE)
+
+    def test_a_line_that_says_nothing_sensible_of_when_it_was_sent_counts_as_one_that_says_nothing(self):
+        for sent in "soon", True, -5, None, 0:
+            with self.subTest(sent):
+                self.now += SETTLE
+                self.record("here")
+                self.through(("reply", 20), ("enqueue", 15), ("reply", 10), ("dequeue", 1))
+                self.line("here", at=self.now - 1, sentAtMs=sent)
+                self.assertEqual(self.left_unread(), [10])
+                self.store.read(CLAUDE)
+
+    def test_what_the_app_writes_by_itself_under_the_users_name_does_not_count(self):
+        # After the computer slept, it goes on without anybody being there.
+        self.record("here")
+        self.reply("here")
+        self.now += 5
+        self.line("here", turnOrigin="auto_continuation")
+        self.look()
+        self.assertEqual(self.unread(), ["here"])
+        self.line("here", turnOrigin="human")
+        self.look()
+        self.assertEqual(self.unread(), [])
+
     def test_what_came_into_the_queue_after_a_line_does_not_make_the_line_later(self):
         # The line was typed before the reply had come. A notice joined it in the queue after that, before either was let out.
         self.record("here")
+        self.line("here", at=self.now - 900, uuid="made-up")
         self.through(("enqueue", 30), ("reply", 10), ("enqueue", 5), ("dequeue", 1))
         # What was taken in while Claude was at work changes nothing. It is not one of those let out.
         self.line("here", origin=None, type="attachment", attachment={"type": "queued_command", "origin": {"kind": "peer"}})
+        # Nor is an old line that is copied there.
+        self.line("here", at=self.now - 900, uuid="made-up")
         self.through(("line", 1), ("dequeue", 0), ("notice", 0))
         self.assertEqual(self.left_unread(), [10])
 
@@ -106,7 +146,7 @@ class Written(MadeUpClaude):
 
     def test_what_left_the_queue_before_does_not_hold_back_a_line(self):
         # A line that was taken in while Claude was at work, or that the user took back.
-        for left in "remove", "popAll":
+        for left in "remove", "popAll", "popOne":
             with self.subTest(left):
                 self.now += SETTLE
                 self.record("here")
@@ -114,10 +154,23 @@ class Written(MadeUpClaude):
                 self.assertEqual(self.left_unread(), [10])
                 self.store.read(CLAUDE)
 
-    def test_of_several_the_earliest_is_taken_to_wait_still_when_one_of_them_is_taken_in(self):
-        self.record("here")
-        self.through(("reply", 60), ("enqueue", 50), ("reply", 45), ("enqueue", 40), ("remove", 39), ("reply", 10), ("dequeue", 1), ("line", 1))
-        self.assertEqual(self.left_unread(), [10, 45])
+    def test_of_several_the_earliest_is_taken_to_wait_still_when_one_of_them_leaves(self):
+        for left in "remove", "popAll", "popOne":
+            with self.subTest(left):
+                self.now += 2 * SETTLE
+                self.record("here")
+                self.through(("reply", 60), ("enqueue", 50), ("reply", 45), ("enqueue", 40), (left, 39), ("reply", 10), ("dequeue", 1), ("line", 1))
+                self.assertEqual(self.left_unread(), [10, 45])
+                self.store.read(CLAUDE)
+
+    def test_a_second_tells_whether_a_line_had_to_wait(self):
+        for waited, left in (0.8, []), (1.2, [20]):
+            with self.subTest(waited):
+                self.now += SETTLE
+                self.record("here")
+                self.through(("enqueue", 50), ("reply", 20), ("enqueue", 10), ("dequeue", 10 - waited), ("line", 10 - waited))
+                self.assertEqual(self.left_unread(), left)
+                self.store.read(CLAUDE)
 
     def test_what_was_left_behind_does_not_hold_back_a_line_that_did_not_have_to_wait(self):
         # In the queue when Claude was quit, or let out and never written down, as many commands are.

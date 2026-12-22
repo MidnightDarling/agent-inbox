@@ -37,14 +37,15 @@ GLANCE = 2
 AGAIN = 60
 # How much of a transcript's end is looked through for what the user wrote last: as much as the reader of replies takes.
 TAIL = 524288
-# What Claude Code lets out of its queue within this many seconds did not have to wait there. Of 2322 lines that had no
-# reply to wait for, 96 in 100 were out by then, and the shortest wait for one was over two seconds.
+# Versions of Claude Code before 2.1.334 do not say when a line was sent, and the queue has to tell. What it lets out within
+# this many seconds is taken not to have waited there: of 2322 lines that had no reply to wait for, 96 in 100 were out by
+# then, and the shortest wait for one was over two seconds.
 AT_ONCE = 1
 # How many lines of a transcript are looked through for who began it.
 HEAD = 200
 HUMAN = "human"
-# What versions 2.1.2xx of Claude Code wrote down under the user's name as well: what another conversation sent, and what
-# a scheduled task begins with.
+# Lines under the user's name that are not theirs. Newer versions say so. Versions 2.1.2xx do not, and there the beginning
+# tells: it is what another conversation sent, or what a scheduled task begins with.
 OTHERS = "others"
 OF_OTHERS = ("<cross-session-message", "<scheduled-task")
 # What the app writes into the record of a conversation that was not begun on the page for a new one: it was begun on
@@ -92,7 +93,9 @@ def _talk(target, record):
 
 
 def _of_others(said):
-    """Whether a line under the user's name is one of those that others wrote, as far as its beginning tells."""
+    """Whether a line under the user's name is not theirs, as far as it says so itself or its beginning tells."""
+    if said.get("turnOrigin") not in (None, HUMAN):
+        return True
     content = said["prompt"] if "prompt" in said else (said.get("message") or {}).get("content")
     if isinstance(content, list):
         content = next((part["text"] for part in content if part.get("type") == "text"), None)
@@ -175,21 +178,23 @@ class Transcript:
                     continue
 
     def _queue(self, what, at):
-        """Follow what is put into the queue and what leaves it. The first that was put in is the first that is let out."""
+        """Follow what is put into the queue and what leaves it.
+
+        Which one is let out is not said. It is taken to be the one that was put in first, and one in doubt to be older than
+        it may be: taken for later than it was, a line would call a reply read that came after it.
+        """
         if what == "enqueue":
             self._waiting = [*self._waiting, at]
         elif what == "dequeue":
             if self._waiting and at - self._waiting[-1] < AT_ONCE:
-                # It did not have to wait, so nothing else did. What still seems to was left behind when Claude was quit.
+                # It did not have to wait, so nothing else is taken to. Much leaves the queue without a word of it here.
                 self._waiting, self._let_out = self._waiting[-1:], []
             # One that is not known came with the one before it, or lies before the part that is looked through.
             first, *self._waiting = self._waiting or self._let_out[-1:] or [0]
             self._let_out = [*self._let_out, first]
-        elif what == "remove":
-            # Claude took it up at once, or the user took it back. Which one is not known: the earliest is kept.
+        elif what in ("remove", "popAll", "popOne"):
+            # Claude took one up at once, or the user took it back. The earliest is taken to wait still.
             self._waiting = self._waiting[:-1]
-        elif what == "popAll":
-            self._waiting = []
 
     def _take(self, entry, at, now):
         if entry.get("type") == "queue-operation":
@@ -200,10 +205,11 @@ class Transcript:
             return
         if name:
             self._taken.add(name)
+        # A line that had to wait for the reply is written down after it, with the time of that. It was sent before.
+        sent = at
         if entry.get("origin") and self._let_out:
-            # A line that had to wait for the reply is written down after it, with the time of that. It was typed before.
-            typed, *self._let_out = self._let_out
-            at = min(at, typed)
+            sent, *self._let_out = self._let_out
+        at = min(at, _seconds(entry.get("sentAtMs")) or sent)
         # A line from the future was written while the computer's clock was ahead.
         if _writer(entry) == HUMAN and at <= now + 1:
             self._last = max(self._last, at)
