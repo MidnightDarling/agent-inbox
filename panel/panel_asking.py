@@ -34,10 +34,15 @@ def _window(row):
 
 
 class LastAnswer:
-    """The usage windows a vendor's tool last told, in a file of the panel's own: figures and times, nothing else."""
+    """The usage windows a vendor's tool last told, in a file of the panel's own: figures and times, nothing else.
 
-    def __init__(self, path):
+    `allowed` is handed the writing of it. Whoever gives the leave to ask does that only if the leave still stands, and
+    lets nobody take it back meanwhile: another panel that did so and deleted the file would find it there again.
+    """
+
+    def __init__(self, path, allowed=lambda write: write()):
         self._path = path
+        self._allowed = allowed
         self._failure = None
 
     def load(self):
@@ -46,7 +51,8 @@ class LastAnswer:
         return tuple(window for row in rows if (window := _window(row)) is not None) if isinstance(rows, list) else ()
 
     def save(self, windows):
-        self._change("kept", lambda: _replace(self._path, json.dumps({"windows": [asdict(window) for window in windows]})))
+        text = json.dumps({"windows": [asdict(window) for window in windows]})
+        self._change("kept", lambda: self._allowed(lambda: _replace(self._path, text)))
 
     def clear(self):
         self._change("removed", lambda: self._path.unlink(missing_ok=True))
@@ -56,7 +62,7 @@ class LastAnswer:
         failure = None
         try:
             act()
-        except OSError as error:
+        except (OSError, ValueError, RecursionError) as error:
             failure = type(error).__name__
             if failure != self._failure:
                 logging.warning("The last usage answer could not be %s: %s", what, failure)

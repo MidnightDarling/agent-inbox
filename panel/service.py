@@ -8,6 +8,7 @@ An app is read only once the user has connected it: an app that is not ticked in
 view is never read at all.
 """
 from contextlib import closing
+from functools import partial
 import logging
 from pathlib import Path
 import sys
@@ -108,6 +109,11 @@ def _on(choices):
     return {app for app, on in enumerate(choices) if on}
 
 
+def _leave(prefs):
+    """The apps, by their place in feeds.NAMES, whose vendor may be asked by these settings: connected, and allowed to."""
+    return _on(_connected(prefs)) & _on(_allowed(prefs))
+
+
 class Service(Kept):
     """The records behind one panel.
 
@@ -136,7 +142,8 @@ class Service(Kept):
         self._photos = Photos() if photos is None else photos
         self._days = {app: Asked(reader, every=ADD_UP, failed="Tokens by day could not be added up: %s")
                       for app, reader in ({app: make() for app, make in DAYS.items()} if days is None and figures is None else days or {}).items()}
-        self._asking = {app: Asked(reader, kept=LastAnswer(folder / TOLD.format(feeds.NAMES[app].lower())), check=self._may_ask)
+        self._asking = {app: Asked(reader, check=self._may_ask, kept=LastAnswer(folder / TOLD.format(feeds.NAMES[app].lower()),
+                                                                                partial(self._while_allowed, app)))
                         for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
@@ -228,10 +235,18 @@ class Service(Kept):
 
     def _with_leave(self, prefs):
         """The apps whose vendor may be asked, by settings that are sure. What the others were told is forgotten: it is kept for only as long as the leave."""
-        leave = _on(_connected(prefs)) & _on(_allowed(prefs))
+        leave = _leave(prefs)
         for app in self._asking.keys() - leave:
             self._asking[app].forget()
         return self._asking.keys() & leave
+
+    def _while_allowed(self, app, write):
+        """Call `write` if the settings' file says now that the app's vendor may be asked, while no panel can take that back.
+
+        A panel that takes it back writes the settings first, and deletes what was kept after that. So it deletes all
+        that was written before, and nothing is written later.
+        """
+        self.undisturbed(lambda prefs: write() if app in _leave(prefs) else None)
 
     def _by_day(self, app):
         """An app's tokens of the last days as last added up. Asking for them starts the next sum when it is due."""
