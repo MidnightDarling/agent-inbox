@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **A sign when a newer version is out.** A small word, UPDATE, lights up in dots under the glass of the panel's header, and under the pointer it runs on to the number of that version. A press on it offers two ways to go on: to the download page in your browser, or past this version, and then the word goes out until the version after it. Left alone it changes nothing, and nothing is downloaded or installed by itself. To know of a new version the panel asks GitHub for the number of the newest release, once a day and for the first time a day after it was first started. The request tells nothing about you. It is on to begin with, setup has a switch for it, and [PRIVACY.md](PRIVACY.md#looking-for-a-newer-version) says exactly what is asked. At the foot of setup you can also look for yourself, and find a newer version named that you had skipped. Version 1.0.0 does not know how to look: whoever has it upgrades once by hand. Settings saved by earlier versions load unchanged, with this switched on.
+
 ### Changed
 
 - The panel moves as one thing. Folded into its row, its lines fold up one onto the other, the lowest first, while each app's figure leaves the app bar and hops into its seat with its number hanging on behind, and what lands gives a little. Opened, all of it goes back the same way, and turned round halfway it goes on from where it is. In the list, a reply that arrives no longer makes the others jump: what is in its way glides aside, what is not stays where it is, and its app comes into focus at the top. The panel's lower edge glides along, also when you choose another app. A number rolls over into the next, a figure whose reply you read lets go of its light slowly, and the highlight comes on where the pointer is and keeps up with it. The panel still holds still while it is idle, and the system's "reduce motion" setting still turns all motion off.

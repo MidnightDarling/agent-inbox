@@ -9,6 +9,7 @@ import { enter, mountFrame } from './frame.js';
 import { host, hosted, keepFitted, ready, watchVisibility } from './host.js';
 import { receive } from './model/inbox.js';
 import { mountNav } from './nav.js';
+import { mountNews } from './news.js';
 import { useOwnMarks } from './own-marks.js';
 import { mountRail } from './rail.js';
 import { createStore, withSettings } from './store.js';
@@ -43,13 +44,14 @@ window.agentInbox = { receive: (raw) => { waiting = raw; } };
 async function start() {
   if (hosted()) document.documentElement.dataset.host = 'window';
   const { state: first, live, whole } = await firstState({
-    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now(), options.get('lang')),
+    hosted: hosted(), mock: options.has('mock'), ready, snapshot: host.snapshot, madeUp: () => snapshot(now(), options.get('lang'), options.has('update')),
   });
   // Starting in rich motion is for looking at made-up data; with the real records the saved setting stands.
   const store = createStore(!live && options.get('motion') === 'rich' ? withSettings(first, { motion: 'rich' }) : first);
   const parts = [
     mountFrame(document),
     mountRail(document.querySelector('.rail'), store),
+    mountNews(document.getElementById('news'), store),
     mountNav(document.getElementById('nav'), store),
     mountTally(document.getElementById('tally'), store),
     mountInbox(inner('inbox'), store, now),

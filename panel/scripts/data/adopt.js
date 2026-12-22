@@ -77,6 +77,8 @@ export function settings(raw) {
     wake: typeof given.wake === 'boolean' ? given.wake : true,
     // The figure on the panel's top edge stands there until the user sends it away.
     perch: typeof given.perch === 'boolean' ? given.perch : true,
+    // Newer versions are looked for until the user switches it off.
+    updates: typeof given.updates === 'boolean' ? given.updates : true,
     sound: typeof given.sound === 'boolean' ? given.sound : true,
     volume,
     tones: only(given.tones, (tone) => typeof tone === 'string'),
@@ -86,7 +88,15 @@ export function settings(raw) {
   };
 }
 
-/** The part of a snapshot that changes while the panel runs: the apps, their replies and their usage. */
+const VERSION = /^\d{1,4}(?:\.\d{1,4}){2}$/;
+
+/** The newer version that is out and whether the user skipped it, or null. */
+export function newer(raw) {
+  const { version, skipped } = record(raw);
+  return typeof version === 'string' && VERSION.test(version) ? { version, skipped: skipped === true } : null;
+}
+
+/** The part of a snapshot that changes while the panel runs: the apps, their replies and their usage, and a newer version. */
 export function records(raw) {
   const given = record(raw);
   // The faces of the agents that spoke come once, beside the replies: a picture is too large to repeat with each one.
@@ -96,6 +106,7 @@ export function records(raw) {
     replies: list(given.replies).map((raw) => reply(raw, faces)).filter(Boolean),
     usage: only(given.usage, isRecord),
     usageAllowed: only(given.usageAllowed, (allowed) => allowed === true),
+    update: newer(given.update),
   };
 }
 

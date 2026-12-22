@@ -42,6 +42,7 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 - The tag is put on the commit that holds that change.
 - The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0` is [the one exception](#the-exception-for-v100).
 - The notes of the GitHub release are that changelog section, as it is written. Nothing is generated from commit messages.
+- **A release has to appear where every copy looks for it.** For as long as it is used, a copy of Howlbox asks `https://github.com/MidnightDarling/agent-inbox/releases/latest` for the newest version (`PAGE` in `panel/panel_update.py`). It is told of a release once that is published there, under a tag `vX.Y.Z` and not marked as a pre-release. Should releases ever be published somewhere else, one last release at this address has to take people along. A trial build carries the plain number of the release it leads up to, so it is not told of that release, only of the one after it.
 
 | Platform | Files | State |
 | --- | --- | --- |
@@ -66,7 +67,7 @@ GitHub does not run this repository's workflows at the moment, because of a bill
 5. A person tries the built files, as the second list says.
 6. Alice publishes the GitHub release for the tag, with the installers, their checksum files and this version's changelog section as the notes.
 
-After publishing: open the download links in the three READMEs and confirm they fetch the new files.
+After publishing: open the download links in the three READMEs and confirm they fetch the new files. Then open a copy of the version before it and press the key at the foot of setup that looks for a new version: it has to name the new one. (1.0.0 has no such key yet.)
 
 ## What is checked
 
