@@ -28,8 +28,9 @@ STEP = "PLANNER_RESPONSE"
 LOG = Path(".system_generated", "logs", "transcript.jsonl")
 # The most characters of a model's name that are taken.
 NAME = 80
-# What is known of a log before it was read: read up to here, the last line's length and hash, and what the steps took.
-NOTHING = 0, (0, hash(b"")), {}
+# What is known of a log before it was read: the file as it was then, read up to here, the last line's length and hash,
+# and what the steps took.
+NOTHING = None, 0, (0, hash(b"")), {}
 
 
 @dataclass(frozen=True)
@@ -118,17 +119,21 @@ class Ledger:
         # The conversations the user holds, as the app last listed them, or None as long as the list could not be read.
         self._held = None
 
-    def _follow(self, path, size, known):
-        """What is known of a log now, going on from what was `known` of it."""
-        place, (length, mark), sums = known
-        if size == place:
+    def _follow(self, path, state, known):
+        """What is known of a log now, going on from what was `known` of it. `state` is the file's, from before it is opened."""
+        was, place, (length, mark), sums = known
+        now = state.st_ino, state.st_size, state.st_mtime_ns
+        if now == was:
             return known
+        # What is added makes a log longer. Another file in its place, or one written to without growing, was written anew.
+        if was and (now[0] != was[0] or now[1] <= was[1]):
+            _, place, (length, mark), sums = NOTHING
         last = None
         with path.open("rb") as file:
             file.seek(place - length)
             if hash(file.read(length)) != mark:
-                # It was cut back or written anew, for what was read last is not there any more. So it starts over.
-                place, (length, mark), sums = NOTHING
+                # So was one that has grown past the old mark since: what was read last is not there any more. It starts over.
+                _, place, (length, mark), sums = NOTHING
                 file.seek(0)
             sums = dict(sums)
             for line in file:
@@ -146,7 +151,7 @@ class Ledger:
                     continue
                 sums[key] = sums.get(key, Took()) + took
         time.sleep(self._breath)
-        return place, (len(last), hash(last)) if last else (length, mark), sums
+        return now, place, (len(last), hash(last)) if last else (length, mark), sums
 
     def _look(self, first):
         """Follow every log that was touched since the day `first`. One that is no longer there counts no longer."""
@@ -159,7 +164,7 @@ class Ledger:
                 # Only a plain file in folders of its own: a pipe would never end, and a link could lead anywhere.
                 plain = stat.S_ISREG(state.st_mode) and not any(folder.is_symlink() for folder in path.parents[:2])
                 if plain and state.st_mtime >= opened:
-                    now[talk] = self._follow(path, state.st_size, known)
+                    now[talk] = self._follow(path, state, known)
             except FileNotFoundError:
                 continue
             except OSError:
@@ -185,7 +190,7 @@ class Ledger:
         first = today - timedelta(days=DAYS - 1)
         self._look(first)
         # A log can go back further than the week, and a step that is dated ahead of today waits for its day.
-        within = {talk: {key: took for key, took in sums.items() if first <= key[0] <= today} for talk, (_, _, sums) in self._known.items()}
+        within = {talk: {key: took for key, took in sums.items() if first <= key[0] <= today} for talk, (*_, sums) in self._known.items()}
         week = {talk: sums for talk, sums in within.items() if sums}
         if not week:
             return ()

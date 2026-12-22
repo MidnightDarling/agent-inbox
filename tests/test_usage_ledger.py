@@ -181,6 +181,43 @@ class Following(Case):
         with patch.object(Path, "open", side_effect=AssertionError("opened again")):
             self.assertEqual(self.week(), before)
 
+    def read(self):
+        """How many lines the next look goes through, and what today comes to then."""
+        with patch.object(usage_ledger, "_step", wraps=usage_ledger._step) as lines:
+            return lines, self.tokens()[-1]
+
+    def test_only_what_was_added_to_a_log_is_read(self):
+        self.write(1, step(out=2), step(out=3))
+        self.week()
+        self.write(1, step(out=4), mode="a", touched=NOW + 1)
+        lines, today = self.read()
+        self.assertEqual((lines.call_count, today), (1, 9))
+
+    def test_so_it_is_when_a_line_came_between_the_look_at_a_log_and_its_reading(self):
+        self.write(1, step(out=2))
+        opening = Path.open
+
+        def grown(place, *how):
+            with patch.object(Path, "open", opening):
+                self.write(1, step(out=3), mode="a", touched=NOW + 1)
+            return opening(place, *how)
+        with patch.object(Path, "open", grown):
+            self.assertEqual(self.ledger()[0]["out"], 5)
+        lines, today = self.read()
+        self.assertEqual((lines.call_count, today), (0, 5))
+
+    def test_a_log_that_was_written_anew_at_the_same_length_is_read_from_its_start(self):
+        self.write(1, step(out=2), step(out=7))
+        self.assertEqual(self.tokens()[-1], 9)
+        self.write(1, step(out=5), step(out=7), touched=NOW + 1)
+        self.assertEqual((self.tokens()[-1], self.week()["steps"]), (12, 2), "though its last line is as it was")
+
+    def test_another_file_in_the_place_of_a_log_is_read_from_its_start(self):
+        path = self.write(1, step(out=2), step(out=7))
+        self.assertEqual(self.tokens()[-1], 9)
+        os.replace(self.write(2, step(out=5), step(out=7), step(out=1)), path)
+        self.assertEqual((self.tokens()[-1], self.week()["steps"]), (13, 3), "though it is longer and the line read last is where it was")
+
     def test_a_log_that_became_shorter_is_read_from_its_start_and_what_it_held_before_is_gone(self):
         self.write(1, step(out=2), step(out=3))
         self.assertEqual(self.tokens()[-1], 5)
