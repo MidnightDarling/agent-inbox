@@ -1,7 +1,8 @@
 """Antigravity's subscription usage, asked of Google's own command-line tool.
 
-Antigravity keeps no usage figures on this computer. Its command-line tool,
-`agy`, has a command that prints them, and Google's terms allow another
+Antigravity writes down on this computer what each step took
+(`usage_ledger.py`), but not how much of its limits is used. Its command-line
+tool, `agy`, has a command that prints that, and Google's terms allow another
 program to run the unmodified tool. This module runs `agy usage --json` and
 nothing else. It never reads the tool's login, never talks to Google itself,
 and never sends a prompt; asking for usage spends none of the allowance.

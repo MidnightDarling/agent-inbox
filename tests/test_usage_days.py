@@ -74,7 +74,7 @@ class Claude(Case):
         self.assertEqual(self.tokens(self.days)[-1], 6)
 
     def test_what_cannot_be_used_is_passed_over(self):
-        self.write("p/a.jsonl", '{"usage" "assistant"\n', '["usage","assistant"]\n', said("1", "no time", out=5), said("2", at(), out=True),
+        self.write("p/a.jsonl", '{"usage" "assistant"\n', '["usage","assistant"]\n', said("1", "no time", out=5), said("2", at(), out=True), said("7", at(), out=10 ** 15),
                    said("3", at(), out=-4), said("4", at(), out=6), said("5", at(), out=9, kind="user"), said("6", at(9), out=50))
         self.assertEqual(self.tokens(self.days), [0, 0, 0, 0, 0, 0, 6])
 
