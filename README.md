@@ -39,7 +39,7 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 ## Where it stands (and what you get)
 
 - **Every finished reply, no prying into drafts.** Scans the local records of your desktop apps to show what each agent finished saying, grouped by conversation — never reading or displaying hidden reasoning steps — and brings the app (or the conversation itself, where the client allows) back to the front.
-- **What you have read is read.** A reply you read in its own app stops asking for you here. Howlbox goes by that app’s own record. For Claude it also goes by the line you write back and, on a Mac, by your pointer in the conversation’s text box. A window that merely stands open does not count, and where it is not certain, a reply stays unread.
+- **What you have read is read.** A reply you read in its own app stops asking for you here. Howlbox goes by that app’s own record. For Claude it also goes by the line you write back and, on a Mac, by your pointer in the conversation’s text box; that the window merely stands open does not count there. Where it is not certain, a reply stays unread.
 - **What is left of your plan.** Shows how much of each usage window is spent and when it resets for **Claude**, **GPT** and **Antigravity**, warning early when a limit will run out before its reset. Unfolded, a card also adds up the tokens of the last seven days from the records on your own computer, and Antigravity’s says which model took them.
 - **Yours stays on your machine.** No account, no API keys, no scraped tokens, no telemetry, no server. The new panel reads only the apps you tick (carrying over the apps already shown if you upgrade from the original panel). Antigravity’s limits are asked of Google’s official `agy` tool only after you switch that on yourself. Once a day the panel asks GitHub for the number of the newest version, which says nothing about you and has a switch in setup. See [PRIVACY.md](PRIVACY.md).
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
@@ -108,7 +108,7 @@ It is still young. There is no menu bar icon yet, so putting the panel away ends
 
 ### Windows
 
-Howlbox's panel is written for Windows too ([`panel/README.md`](panel/README.md#quick-start)): started from source on Windows 11 with made-up data, the first run, the wake screen, the hall and the panel come up on see-through grounds without stealing keyboard focus. Real records have not been tried there yet, and there is no packaged Windows download of Howlbox yet. Ming’s original single-file Windows panel (`AgentInbox.exe`, replies only) lives upstream at [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
+Howlbox's panel is written for Windows too ([`panel/README.md`](panel/README.md#quick-start)): started from source on Windows 11 with made-up data, the first run, the wake screen, the hall and the panel come up on see-through grounds, and neither the wake screen nor the panel takes the keyboard. Real records have not been tried there yet, and there is no packaged Windows download of Howlbox yet. Ming’s original single-file Windows panel (`AgentInbox.exe`, replies only) lives upstream at [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
 
 ## A darkroom corridor without walls
 
