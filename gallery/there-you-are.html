@@ -158,8 +158,8 @@ function paint(c, code, warm, strength = 1, near = 0) {
   const col = c % COLS, row = floor(c / COLS), x = col * 2 * px, y = Math.round(row * 4 * py), cw = 2 * px, ch = Math.round((row + 1) * 4 * py) - y, ink = (a, rgb = INK) => { brush.fillStyle = `rgba(${rgb},${a * strength})`; };
   brush.fillStyle = GROUND; brush.fillRect(x, y, cw, ch); if (!code) return;
   if (code in TONE) { ink(TONE[code]); brush.fillRect(x, y, cw, ch); } else if (code in PART) { const [a, b] = PART[code]; ink(.95); brush.fillRect(x, y + Math.round(a * ch), cw, Math.round(b * ch) - Math.round(a * ch)); } else if (code >= 0x2800 && code < 0x2900) {
-    const sx = max(1, Math.round(px * .64)), sy = max(1, Math.round(py * .7)), ox = floor((px - sx) / 2), oy = floor((py - sy) / 2), all = (code & 255) | warm;
-    for (let j = 0; j < 2; j += 1) for (let k = 0; k < 4; k += 1) if (all & BIT[k][j]) { const at = Math.round((row * 4 + k) * py); if (warm & BIT[k][j]) { brush.fillStyle = EMBER; brush.fillRect(x + j * px, at, px, Math.round((row * 4 + k + 1) * py) - at); } else { ink(.95, WARM[near]); brush.fillRect(x + j * px + ox, at + oy, sx, sy); } }
+    const sx = max(1, Math.round(px * .64)), sy = max(1, Math.round(py * .7)), ox = floor((px - sx) / 2), oy = max(0, floor((py - sy) / 2)), all = (code & 255) | warm;
+    for (let j = 0; j < 2; j += 1) for (let k = 0; k < 4; k += 1) if (all & BIT[k][j]) { const at = min(y + ch - sy - oy, Math.round((row * 4 + k) * py)); if (warm & BIT[k][j]) { brush.fillStyle = EMBER; brush.fillRect(x + j * px, at, px, max(1, Math.round((row * 4 + k + 1) * py) - at)); } else { ink(.95, WARM[near]); brush.fillRect(x + j * px + ox, at + oy, sx, sy); } }
   } else { ink(.95); brush.font = `${cw / .6}px "JetBrains Mono",Menlo,Consolas,monospace`; brush.textAlign = 'center'; brush.textBaseline = 'middle'; brush.fillText(String.fromCharCode(code), x + cw / 2, y + ch / 2); }
 }
 function show() { for (let c = 0; c < grid.length; c += 1) { let code = grid[c]; if (ember[c] && (code < 0x2800 || code >= 0x2900)) code = 0x2800; const near = code >= 0x2800 && code < 0x2900 ? glow[c] : 0, now = code | (ember[c] << 16) | (near << 24); if (now !== shown[c]) { paint(c, code, ember[c], 1, near); shown[c] = now; } } }
@@ -182,7 +182,8 @@ function step(now) {
   turn = requestAnimationFrame(step);
 }
 function wake() { cancelAnimationFrame(turn); began = undefined; grown = null; asked = -1; fit(); turn = requestAnimationFrame(step); }
-let waiting; addEventListener('resize', () => { clearTimeout(waiting); waiting = setTimeout(() => { if (turn) return; fit(); moment(END); show(); }, 150); });
+// A window that changes its size is followed while the piece plays as well: what is there is drawn anew, whole, at the new size.
+let waiting; addEventListener('resize', () => { clearTimeout(waiting); waiting = setTimeout(() => { fit(); grown = null; asked = -1; if (!turn) { moment(END); show(); } }, 150); });
 canvas.onclick = wake;
 // For the hand that drew it: the grid of any moment as lines of text.
 window.linesAt = (t) => { moment(t); const lines = []; for (let r = 0; r < ROWS; r += 1) { let l = ''; for (let c = 0; c < COLS; c += 1) { let code = grid[r * COLS + c]; l += code && code !== 0x2800 ? String.fromCodePoint(code) : ' '; } lines.push(l.trimEnd()); } return lines; };
