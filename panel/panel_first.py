@@ -9,7 +9,7 @@ from pathlib import Path
 
 import panel_closing
 import panel_guest
-from panel_prefs import IDS, MOTIONS, allowed, allowing, choosing, connected
+from panel_prefs import IDS, MOTIONS, SHOWN, allowed, allowing, choosing, connected
 
 PAGE = Path(__file__).resolve().parent / "first" / "index.html"
 # The poem the page recites. It stays where it is cited from, at the top of the repository.
@@ -18,8 +18,6 @@ POEM = Path(__file__).resolve().parent.parent / "HOWL.md"
 # The file, beside the panel's settings, that says the first run has been seen, and the options that ask for it again or go past it.
 SEEN = "first-run-seen.txt"
 AGAIN, PAST = "--first", "--no-wake"
-# The order the apps are offered in: the everyday three, then Grok and Hermes.
-ORDER = ("claude", "gpt", "ag", "grok", "hermes")
 # The largest the page's window is, in points; the most of the screen it takes; the seconds it is given to show itself.
 WIDEST, TALLEST, SHARE, PATIENCE = 1080, 800, .92, 12
 # The language of the made-up panel (`scripts/data/mock.js`), and the option that asks for the rich motion with it.
@@ -83,7 +81,7 @@ def offered(prefs, there, route=lambda name: None):
 
     on, asking = connected(prefs), allowed(prefs)
     return [{"id": name, "name": feeds.NAMES[at], "connected": on[at], "usage": route(name), "asking": asking[at]}
-            for name, at in ((name, IDS.index(name)) for name in ORDER) if there[at]]
+            for name, at in ((name, IDS.index(name)) for name in SHOWN) if there[at]]
 
 
 def poem():
@@ -155,7 +153,7 @@ class FirstBridge:
         app's choice is changed there. An app can be disconnected even when its records are no longer here.
         Answers what is kept now, `connected` and `asking`, and whether the settings could be written (`saved`).
         """
-        if not isinstance(name, str) or name not in ORDER or type(on) is not bool or type(asking) is not bool:
+        if not isinstance(name, str) or name not in SHOWN or type(on) is not bool or type(asking) is not bool:
             raise ValueError("not an app that can be connected here")
         offered = {app["id"]: app for app in self._apps()} if on else {}
         if on and name not in offered:
