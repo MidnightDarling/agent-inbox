@@ -23,6 +23,8 @@ export function mountFrame(page) {
   const folding = { shell: page.getElementById('shell'), dock: page.querySelector('.dock'), name: page.querySelector('.name') };
   folding.bar = page.getElementById('nav-wrap');
   folding.fold = page.getElementById('fold');
+  folding.rail = page.querySelector('.rail');
+  folding.tally = page.getElementById('tally');
   const views = VIEWS.map((name) => page.getElementById(`view-${name}`));
   let leaving = 0;
   // Where the system asks for reduced motion the panel takes its new width at once.

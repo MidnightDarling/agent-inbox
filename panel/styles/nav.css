@@ -176,6 +176,19 @@
   animation: badge-in .36s var(--spring) both;
 }
 
+/* A number that changes rolls inside its badge, and is seen nowhere else. */
+.nw {
+  display: grid;
+  height: 14px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.nd {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
 @keyframes badge-in {
   from {
     opacity: 0;

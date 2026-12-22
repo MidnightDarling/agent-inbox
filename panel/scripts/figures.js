@@ -3,6 +3,7 @@
 // the agent that spoke for Hermes, and the app's own mark for the rest.
 
 import { el, picture } from './dom.js';
+import { dim } from './feel.js';
 import { headOf } from './model/heads.js';
 
 const CLAWD = `
@@ -58,13 +59,20 @@ function agentFace({ color, picture: image }) {
 /**
  * An app's figure, the head of `bot` when the reply came from one of Grok's bots, or the face of
  * the agent that said it when Hermes gave that agent one. `light(on)` makes it bright or sinks it
- * into the panel.
+ * into the panel; one that was bright lets go of its light slowly.
  */
 export function figure(id, bot = null, face = null) {
   const made = bot?.photo ? () => agentFace({ color: null, picture: bot.photo }) : bot && typeof bot === 'object' ? () => head(bot) : face?.picture || face?.color ? () => agentFace(face) : (OWN[id] ?? (() => glyph(id)));
   const node = made();
   node.setAttribute('aria-hidden', 'true');
-  return { node, light: (on) => node.classList.toggle('off', !on) };
+  let bright = false;
+  const light = (on) => {
+    const sink = () => node.classList.toggle('off', !on);
+    if (bright && !on) dim(node, sink);
+    else sink();
+    bright = on;
+  };
+  return { node, light };
 }
 
 /** An app's mark in one flat colour, taken from the text colour around it. */

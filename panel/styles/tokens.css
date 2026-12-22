@@ -14,6 +14,10 @@
   --spring: cubic-bezier(.34, 1.45, .5, 1);
   --roll: cubic-bezier(.3, .9, .3, 1);
   --glide: cubic-bezier(.22, 1, .36, 1);
+  /* What the eye watches change: a drawer that opens, a light that goes out. */
+  --soft: cubic-bezier(.215, .61, .355, 1);
+  /* What keeps up with the pointer: a spring that arrives and does not swing. */
+  --snap: cubic-bezier(.26, .24, .19, 1);
   /* Room around the panel for its shadows and for Clawd on its top edge. */
   --margin: 40px;
   color-scheme: dark;
@@ -132,8 +136,11 @@ button:focus-visible,
   transition-delay: .45s;
 }
 
+/* Where the system asks for reduced motion nothing moves, nor does what is drawn before and after an element. */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }

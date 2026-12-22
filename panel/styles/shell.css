@@ -107,6 +107,7 @@
 }
 
 .scroll {
+  position: relative;
   /* The header, the app bar, the margins and the menu bar take about 260px of the screen's height. */
   max-height: min(668px, calc(var(--room, 928px) - 260px));
   overflow-y: auto;

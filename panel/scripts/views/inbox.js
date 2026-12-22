@@ -4,12 +4,15 @@
 
 import { strips } from '../ascii.js';
 import { arrange, el, say } from '../dom.js';
+import { inOrder } from '../make-room.js';
 import { ALL, arrivals, groups, shownApps } from '../model/inbox.js';
 import { headPart } from './head.js';
 import { replyPart } from './reply.js';
 
 /** How long, in ms, a line keeps the class that plays an arrival. */
 const ARRIVAL = 2200;
+/** How long, in ms, the highlight takes to go out (inbox.css). */
+const FADE = 180;
 
 /** Play an arrival on a line: a reply types itself in, a title line's figure answers (`arrive`) or a new title line opens (`opens`). */
 function arrive(node, name = 'arrive') {
@@ -41,17 +44,25 @@ function groupPart(group, env) {
   const hover = el('span', { class: 'hov', 'aria-hidden': 'true' });
   let rows = new Map();
   let under = null;
+  let left = -Infinity;
   const rest = () => {
+    if (under) left = performance.now();
     under = null;
     hover.style.opacity = 0;
   };
   const list = el('div', { class: 'list', on: { mouseleave: rest } }, hover);
   const node = el('div', { class: 'grp fold-y' }, el('div', { class: 'grp-in' }, el('div', { class: 'rule' }), list));
   const follow = (part) => {
+    // Once it has gone out it comes on where the pointer is. It does not fly in from where it was last.
+    const anew = !under && performance.now() - left > FADE;
     under = part;
-    hover.style.top = `${part.node.offsetTop + 3}px`;
+    hover.classList.toggle('placed', anew);
+    hover.style.transform = `translateY(${part.node.offsetTop + 3}px)`;
     hover.style.height = `${part.row.offsetHeight - 6}px`;
     hover.style.opacity = 1;
+    if (!anew) return;
+    void hover.offsetWidth;
+    hover.classList.remove('placed');
   };
   const title = (row) => {
     const part = headPart(env);
@@ -80,21 +91,21 @@ function groupPart(group, env) {
   return { node, update };
 }
 
-/** Fade the bottom edge of a list only while more of it lies below. */
+/** Fade the bottom edge of a list only while more of it lies below. Answers what looks whether there is. */
 function watchOverflow(scroll, content) {
   const check = () => scroll.classList.toggle('more', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 1);
   scroll.addEventListener('scroll', check, { passive: true });
   new ResizeObserver(check).observe(content);
   new ResizeObserver(check).observe(scroll);
+  return check;
 }
 
-/** A scrolling body for a view. Returns the scroll box and the element that holds the content. */
+/** A scrolling body for a view. Returns the scroll box, the element that holds the content, and what looks whether more of it lies below. */
 export function scrollBody(root) {
   const content = el('div');
   const scroll = el('div', { class: 'scroll' }, content);
   root.append(scroll);
-  watchOverflow(scroll, content);
-  return { scroll, content };
+  return { scroll, content, look: watchOverflow(scroll, content) };
 }
 
 /** Leave the keyboard where it was while the list is put in order around it. Returns what does so once the list stands. */
@@ -105,9 +116,14 @@ function holdFocus(list) {
   };
 }
 
+/** Whether anything of the list is seen. */
+const seen = (state) => !state.ui.compact && state.ui.view === 'inbox';
+
 /** Bring the reply list to life. Returns the function that redraws it for a state. */
 export function mountInbox(root, store, now) {
-  const { content } = scrollBody(root);
+  const { scroll, content, look } = scrollBody(root);
+  // Where a line that is dropped fades.
+  scroll.append(el('div', { class: 'ghosts', 'aria-hidden': 'true' }));
   // Says that nothing was said lately, where an empty list would look like a panel that does not work.
   const quiet = el('p', { class: 'quiet' });
   content.before(quiet);
@@ -124,12 +140,17 @@ export function mountInbox(root, store, now) {
     fresh = arrivals(state, before ?? state);
     const settle = holdFocus(content);
     const shown = groups(state, now(), [...parts.keys()]);
-    parts = arrange(content, parts, shown, (group) => group.app.id, (group) => groupPart(group, env));
     // A line parts two groups. The first group on screen has none above it, and no group has one below.
     const first = shown.find((group) => group.shown);
-    for (const [id, part] of parts) part.node.classList.toggle('first', id === first?.app.id);
+    const order = () => {
+      parts = arrange(content, parts, shown, (group) => group.app.id, (group) => groupPart(group, env));
+      for (const [id, part] of parts) part.node.classList.toggle('first', id === first?.app.id);
+      quiet.hidden = Boolean(first) || shownApps(state).length === 0;
+      say(quiet, state.ui.app === ALL ? text.nothingLately : text.nothingInRange);
+    };
+    // A line that glides counts as more of the list for as long as it is on its way: that is looked at again afterwards.
+    if (before && seen(before) && seen(state)) inOrder(scroll, content, order).then(look);
+    else order();
     settle();
-    quiet.hidden = Boolean(first) || shownApps(state).length === 0;
-    say(quiet, state.ui.app === ALL ? text.nothingLately : text.nothingInRange);
   };
 }

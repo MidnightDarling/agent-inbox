@@ -59,7 +59,7 @@ function item(app, store, words) {
     node.classList.toggle('lit', next.count > 0);
     face.light(next.count > 0);
     count.update(next.count);
-    // On the open panel nothing is read out: the next time the row comes on screen every badge is read in its turn.
+    // On the open panel nothing is read out. A badge that comes along when the panel folds is not either (tally.css).
     if (!next.small) count.rest();
     // The number changed: it is read out of the flicker anew. A reply that arrived also gives the figure a start.
     if (next.small && last !== null && next.count > 0 && next.count !== last) count.decode();

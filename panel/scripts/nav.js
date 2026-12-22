@@ -1,7 +1,8 @@
 // The app bar: one tab for every app at once, then one per app. A chrome key slides to the
 // chosen tab; each tab carries the number of unread replies.
 
-import { arrange, el, mark, replay, say } from './dom.js';
+import { arrange, el, mark, replay } from './dom.js';
+import { leave, roll } from './feel.js';
 import { flatMark } from './figures.js';
 import { tabs } from './model/inbox.js';
 import { hasUsage } from './model/usage.js';
@@ -11,14 +12,14 @@ function tabPart(tab, store, text) {
   const pick = () => store.set((state) => (state.ui.app === tab.id ? state : withUi(state, { app: tab.id })));
   const node = el('button', { type: 'button', class: 'ntab', role: 'tab', on: { click: pick } }, flatMark(tab.id));
   let badge = null;
+  let shown = 0;
   const count = (number) => {
-    if (!number) {
-      badge?.remove();
-      badge = null;
-      return;
-    }
-    badge ??= node.appendChild(el('span', { class: 'nb', 'aria-hidden': 'true' }));
-    say(badge, String(number));
+    if (number === shown) return;
+    if (!number) leave(badge);
+    else if (shown) roll(badge, String(number), number > shown);
+    // The digits stand in a window of their own, so that they can roll in it.
+    else badge = node.appendChild(el('span', { class: 'nb', 'aria-hidden': 'true' }, el('span', { class: 'nw' }, el('span', { class: 'nd', text: String(number) }))));
+    shown = number;
   };
   const update = (next) => {
     node.classList.toggle('on', next.on);
