@@ -62,10 +62,11 @@ const LEDGER = {
   ...took(339, 37.1, 32.6, 0.72),
   parts: { own: took(201, 23.7, 21.3, 0.46, { conversations: 5 }), others: took(138, 13.4, 11.3, 0.26, { conversations: 7 }) },
   models: [
-    took(212, 21.4, 19.3, 0.42, { name: 'gemini-4-neon-xhigh' }),
+    took(206, 20.2, 18.28, 0.39, { name: 'gemini-4-neon-xhigh' }),
     took(96, 11.8, 10.2, 0.21, { name: 'gemini-4-carbon-high' }),
     took(31, 3.9, 3.1, 0.09, { name: 'claude-opus-5-5-high' }),
   ],
+  compacting: took(6, 1.2, 1.02, 0.03),
 };
 
 const USAGE = {

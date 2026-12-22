@@ -71,6 +71,20 @@ test('many models: the first ones have a line of their own and the last line sum
   assert.deepEqual(lines.at(-1), { name: '2 more', share: '14%', in: '110', out: '20', cached: '91%' }, 'given 60 and 50, of which 50 each from the cache');
 });
 
+test('what the app took to compact conversations is a line of its own after the models, and has its part in the whole', () => {
+  const compacting = took(6, 1.2e6, 1.02e6, 0.03e6);
+  const told = ledger({ ...TOLD, compacting }, en, 'en');
+  assert.deepEqual(told.lines.map((line) => [line.name, line.share]), [['All', ''], ['gemini-4-neon-xhigh', '80%'], ['claude-opus-5-5-high', '16%'], ['Auto-compact', '4%']], '80.2, 16.0 and 3.7');
+  assert.deepEqual(told.lines.at(-1), { name: 'Auto-compact', share: '4%', in: '1.2M', out: '30K', cached: '85%', tip: en.compactingTip });
+  assert.deepEqual(told.lines.slice(0, -1).filter((line) => 'tip' in line), [], 'only that line needs a word more');
+  const names = (more) => ledger({ ...TOLD, compacting, ...more }, zh, 'zh-CN').lines.map((line) => line.name);
+  assert.deepEqual(names({ models: models('a', 'b', 'c', 'd', 'e') }), ['全部', 'a', 'b', 'c', 'd', 'e', '自动压缩'], 'it takes no line from the models');
+  assert.deepEqual(names({ models: models('a', 'b', 'c', 'd', 'e', 'f') }), ['全部', 'a', 'b', 'c', 'd', '另外 2 个', '自动压缩'], 'and is not one of the others');
+  assert.deepEqual(names({ models: models('a') }), ['全部', 'a', '自动压缩'], 'a model beside it is not everything');
+  assert.deepEqual(names({ models: [] }), ['自动压缩']);
+  for (const none of [null, undefined, 'much', took(0, 5, 5, 5)]) assert.deepEqual(names({ models: models('a', 'b'), compacting: none }), ['全部', 'a', 'b']);
+});
+
 test('the shares of the models make a whole, whatever rounding does to each', () => {
   const list = [took(1, 21.4e6, 0, 0.42e6, { name: 'a' }), took(1, 11.8e6, 0, 0.21e6, { name: 'b' }), took(1, 3.9e6, 0, 0.09e6, { name: 'c' })];
   assert.deepEqual(ledger({ ...took(3, 37.1e6, 0, 0.72e6), models: list }, en, 'en').lines.map((line) => line.share), ['', '58%', '32%', '10%'], '57.7, 31.8 and 10.5');
@@ -163,6 +177,12 @@ test('on a quota card the plate stands under the two small wells, and is not the
   assert.deepEqual(rows.map((row) => row.children.map((cell) => cell.textContent)), [
     ['全部', '', '3710万', '90万', '88%'], ['gemini-4-neon-xhigh', '83%', '3320万', '80万', '89%'], ['claude-opus-5-5-high', '17%', '390万', '10万', '79%']]);
   assert.deepEqual(rows.map((row) => row.classList.contains('sum')), [true, false, false]);
+  const tips = () => plate().querySelector('tbody').children.map((row) => row.getAttribute('title'));
+  assert.deepEqual(tips(), [null, null, null]);
+  update(quota({ windows, days: DAYS, ledger: { ...TOLD, models: models('a'), compacting: took(1, 9, 0, 1) } }, NOW, zh, 'zh-CN'));
+  assert.deepEqual(tips(), [null, null, zh.compactingTip], 'what compacting is, is said where it is asked for');
+  update(quota({ windows, days: DAYS, ledger: { ...TOLD, models: models('a', 'b') } }, NOW, zh, 'zh-CN'));
+  assert.deepEqual(tips(), [null, null, null], 'and does not stay with the line when a model takes it');
   update(quota({ windows, days: DAYS, ledger: { ...TOLD, parts: null, models: models('<b>a</b>') } }, NOW, zh, 'zh-CN'));
   assert.equal(plate().querySelector('.lkinds').hidden, true);
   assert.equal(plate().querySelector('.pl').hidden, true);
