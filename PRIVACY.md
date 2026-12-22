@@ -26,7 +26,9 @@ Howlbox reads the records that these five desktop apps already keep on your comp
 
 ## Upgrading from Agent Inbox
 
-If an earlier `AgentInbox` data folder sits beside `Howlbox` when Howlbox opens for the first time with no history or settings of its own yet, Howlbox copies your existing `inbox.sqlite` history and settings (`panel.json` or `settings.json`) into `Howlbox` without altering the old folder, remaps Hermes and Grok history to the five-app numbering, and drops any legacy ZCode or Kimi rows. If `settings.json` is present and `panel.json` is not, Howlbox reads `settings.json` once so previously connected apps stay connected, and never writes `settings.json`. Permission to ask a vendor's tool for usage is never taken over; it stays off until you switch it on.
+If an earlier `AgentInbox` data folder sits beside `Howlbox` when Howlbox opens for the first time with no history or settings of its own yet, Howlbox copies your existing `inbox.sqlite` history and settings (`panel.json` or `settings.json`) into `Howlbox` without altering the old folder, remaps Hermes and Grok history to the five-app numbering, and drops any legacy ZCode or Kimi rows. If `settings.json` is present and `panel.json` is not, Howlbox reads `settings.json` once so previously connected apps stay connected, and never writes `settings.json`.
+
+Permission to ask a vendor's tool for usage is never assumed. Where you had switched it on for an app in an earlier Howlbox, which kept its `panel.json` in the `AgentInbox` folder too, it stays on for that app; for every other app it stays off until you switch it on. The `settings.json` of Agent Inbox holds no such permission, so nothing is switched on from there.
 
 ## Looking for a newer version
 
