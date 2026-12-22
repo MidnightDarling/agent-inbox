@@ -21,10 +21,12 @@ DAYS = 7
 BREATH = .002
 # A forked session writes its copy of the other one in one go: two of its lines are never this many seconds apart.
 COPYING = 1
+# No answer, and no session, takes this many tokens. A number that large is none that a record can mean.
+MOST = 10 ** 12
 
 
 def _count(value):
-    return value if type(value) is int and value > 0 else 0
+    return value if type(value) is int and 0 < value < MOST else 0
 
 
 def claude_answer(line, before):
