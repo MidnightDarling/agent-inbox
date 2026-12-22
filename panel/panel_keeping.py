@@ -175,6 +175,17 @@ class Kept:
                     return dict(prefs)
         raise OSError("the settings were being written by another panel")
 
+    def undisturbed(self, act):
+        """Call `act` with the settings as their file holds them now, and let no other panel change them until it is done.
+
+        It waits for a panel that is changing them as `change` does, and gives up as that does. A file that cannot be
+        read, or that holds no settings just then, is an error (OSError, ValueError), and no file holds none. What this
+        panel goes by stays as it is, so its own lock is left alone: `change` holds that one while it waits for this one.
+        """
+        with alone(self.folder):
+            text = written(self.folder / OWN)
+            act({} if text is None else parsed(text))
+
     def remember(self, name, value):
         """Keep one fact about the window, such as whether it stays on top."""
         self.change(lambda prefs: {**prefs, name: value})

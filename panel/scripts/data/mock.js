@@ -56,10 +56,22 @@ const ARRIVALS = [
 const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR, label });
 const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
 
+// Who took Antigravity's tokens of the last days, and with which model. The sums agree with each other and with the days.
+const took = (steps, given, cached, out, more = {}) => ({ steps, in: given * 1e6, cached: cached * 1e6, out: out * 1e6, ...more });
+const LEDGER = {
+  ...took(339, 37.1, 32.6, 0.72),
+  parts: { own: took(201, 23.7, 21.3, 0.46, { conversations: 5 }), others: took(138, 13.4, 11.3, 0.26, { conversations: 7 }) },
+  models: [
+    took(212, 21.4, 19.3, 0.42, { name: 'gemini-4-neon-xhigh' }),
+    took(96, 11.8, 10.2, 0.21, { name: 'gemini-4-carbon-high' }),
+    took(31, 3.9, 3.1, 0.09, { name: 'claude-opus-5-5-high' }),
+  ],
+};
+
 const USAGE = {
   claude: { windows: [five(62, 228), week(38, 4.6)], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8] },
   gpt: { windows: [five(41, 140), week(73, 1.5)], days: [0, 3.2, 6.6, 4.1, 0.4, 5.9, 3.7] },
-  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')] },
+  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER },
 };
 
 /** The words for `language`, or the first ones written when the panel does not speak it. */
@@ -97,6 +109,7 @@ const lastDays = (now, millions) => millions.map((million, at) => {
 const usage = (now, words, entry) => ({
   windows: entry.windows.map(({ run, label, ...window }) => ({ ...window, ...(label ? { label: words.windows[label] } : {}), resetsAt: now + window.span - run })),
   days: entry.days ? lastDays(now, entry.days) : null,
+  ...(entry.ledger ? { ledger: entry.ledger } : {}),
   onRequest: entry.onRequest === true,
   updatedAt: entry.age === undefined ? null : now - entry.age,
 });

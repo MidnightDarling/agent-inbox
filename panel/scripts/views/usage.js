@@ -2,11 +2,12 @@
 
 import { arrange, el } from '../dom.js';
 import { host } from '../host.js';
-import { cards } from '../model/usage.js';
+import { cards, withLeave } from '../model/usage.js';
 import { scrollBody } from './inbox.js';
+import { localCard } from './local-card.js';
 import { agentsCard, askCard, quotaCard } from './usage-card.js';
 
-const INSIDES = { quota: quotaCard, agents: agentsCard, ask: askCard };
+const INSIDES = { quota: quotaCard, local: localCard, agents: agentsCard, ask: askCard };
 
 /** A card's outer part. Its inside is made again when the kind of card changes, as when an app is allowed. */
 function cardPart(card, env) {
@@ -45,13 +46,7 @@ export function mountUsage(root, store, now) {
       const before = store.get();
       const hadAllowed = before.usageAllowed[id] === true;
       const previousEntry = before.usage[id];
-      store.set((state) => ({
-        ...state,
-        usageAllowed: { ...state.usageAllowed, [id]: true },
-        usage: state.usage[id]
-          ? { ...state.usage, [id]: { ...state.usage[id], askable: false, onRequest: state.usage[id].windows?.length > 0 } }
-          : state.usage,
-      }));
+      store.set((state) => withLeave(state, id));
       // If the window could not take it, the switch comes back.
       if ((await host.allow(id)) === false) {
         store.set((state) => ({

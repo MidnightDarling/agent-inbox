@@ -40,8 +40,8 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 - **只听完成的回复，不窥探未说出口的草稿。** 扫描你电脑上各桌面应用的本地记录，把各家已经说完的回复按对话归在一起——从不读取或展示隐藏的中间推理步骤——点一下即可唤回对应的应用（或在客户端支持时直达那场对话）。
 - **读过就是读过。** 在原来的应用里读过的回复，这里不再提醒你。依据是那个应用自己的记录；对 Claude，还看你有没有接着写下一句，在 Mac 上也看你的鼠标有没有放进那段对话的输入框。窗口只是开着不算，拿不准的就留着未读。
-- **额度还剩多少。** 显示 **Claude**、**GPT** 与 **Antigravity** 各时间窗已用比例与重置时刻；哪一项额度撑不到重置，会提前提醒。
-- **你的东西留在你的电脑上。** 不用账号、不用 API 密钥、不抓取登录凭证、零遥测、没有服务器。新面板只读你勾选的应用（从原版面板升级时，会沿用原先已勾选的应用）；Antigravity 的用量仅在由你亲手打开独立开关后，才会调用 Google 官方的 `agy` 工具查询。详见 [PRIVACY.md](PRIVACY.md)（英文）。
+- **额度还剩多少。** 显示 **Claude**、**GPT** 与 **Antigravity** 各时间窗已用比例与重置时刻；哪一项额度撑不到重置，会提前提醒。展开卡片，还能看到近 7 天每天用了多少 token，都是从你自己电脑上的记录里加起来的；Antigravity 的卡片还写着是哪个模型用掉的。
+- **你的东西留在你的电脑上。** 不用账号、不用 API 密钥、不抓取登录凭证、零遥测、没有服务器。新面板只读你勾选的应用（从原版面板升级时，会沿用原先已勾选的应用）；Antigravity 的额度仅在由你亲手打开独立开关后，才会调用 Google 官方的 `agy` 工具查询。详见 [PRIVACY.md](PRIVACY.md)（英文）。
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
 - **想清静时，只留一条。** 一个键把面板收成角落里的一条细横条，把屏幕还给你：每个 agent 的小头像各占一个圆，有未读的右上角带一颗小数字。点头像直接展开到那个应用，按住拖动就是挪位置。收起时顶上的小家伙会自己蹲下去，也可以在设置里让它一直不出现。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
@@ -52,7 +52,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 <p align="center">
   <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每来一条，别的行就滑开让出位置，刚有回复的应用在最上面渐渐显现，字在一带字符上逐个打出来，它按键上的数字滚动着加一"></picture></a>
-  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude 和 GPT 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），还有一条提醒：本周额度 13 小时后用完"></picture></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude、GPT 和 Antigravity 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），Antigravity 下面还有一张表，写着哪个模型用了多少，还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
 <p align="center"><sub>收件箱（刚有回复的应用排到最上面，回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>

@@ -1,20 +1,16 @@
 // One app's usage card. A quota card shows the first window as a large figure over a tick
-// ruler, the other windows as pills, and unfolds into the last days and the reset times.
+// ruler, the other windows as pills, and unfolds into the last days, the reset times and, for an
+// app whose records tell, who took the tokens of those days.
 
-import { el, flag, mark, picture, replay, say } from '../dom.js';
+import { el, flag, mark, picture, replay, resize, say } from '../dom.js';
 import { figure } from '../figures.js';
 import { ALL } from '../model/inbox.js';
 import { withUi } from '../store.js';
+import { ledgerPlate } from './ledger.js';
 
 const line = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 const CHEVRON = `<svg aria-hidden="true" class="chev2" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" stroke-width="1.5" ${line}/></svg>`;
 const TURN = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 11 11"><path d="M9 5.5a3.5 3.5 0 1 1-1.2-2.6M9 1.6v2.2H6.8" stroke-width="1.4" ${line}/></svg>`;
-
-/** Make `parent` hold exactly `count` children, adding with `make` and dropping from the end. */
-function resize(parent, count, make) {
-  while (parent.children.length > count) parent.lastElementChild.remove();
-  while (parent.children.length < count) parent.append(make());
-}
 
 const pill = () => el('span', { class: 'wr' }, el('span', { class: 'wn' }), el('span', { class: 'pl', role: 'img' }, el('i')), el('b'));
 const day = () => el('span', { class: 'dcl' }, el('span', {}, el('i')), el('b'));
@@ -83,17 +79,56 @@ function refreshKey(appId, env) {
   return { node, age };
 }
 
-/** The inside of a quota card. Returns its nodes and the function that redraws it. */
-export function quotaCard(appId, env) {
+/**
+ * The key that is a card's face and unfolds it: a line of words, the large figure with the smaller ones beside it, and
+ * under them the card's `instrument`. Returns its node and the function that redraws it.
+ */
+export function cardFace(appId, env, instrument) {
   const label = el('span', { class: 'ulab' });
   const note = el('span');
   const top = el('span', { class: 'wa' }, label, note, picture(CHEVRON));
   const big = document.createTextNode('');
+  const unit = el('i');
   const pills = el('span', { class: 'wk' });
-  const middle = el('span', { class: 'wb' }, el('span', { class: 'upct' }, big, el('i', { text: '%' })), pills);
-  const bar = ruler(appId);
+  const middle = el('span', { class: 'wb' }, el('span', { class: 'upct' }, big, unit), pills);
   const toggle = () => env.store.set((state) => (state.ui.app === ALL ? withUi(state, { openUsage: state.ui.openUsage === appId ? null : appId }) : state));
-  const button = el('button', { type: 'button', class: 'ubtn', on: { click: toggle } }, top, middle, bar.node);
+  const node = el('button', { type: 'button', class: 'ubtn', on: { click: toggle } }, top, middle, instrument.node);
+  const update = (card, text) => {
+    // One chosen app's card is always open and does not fold, so it claims no such state.
+    if (card.hero) node.removeAttribute('aria-expanded');
+    else flag(node, 'aria-expanded', card.open);
+    mark(node, 'aria-label', [text.usageOf(card.app.name), card.barLabel, card.chip || card.reset].filter(Boolean).join(', '));
+    say(label, card.label);
+    note.className = card.chip ? 'uchip' : 'urst';
+    say(note, card.chip || card.reset);
+    top.classList.toggle('man', card.onRequest === true);
+    if (big.data !== card.figure) big.data = card.figure;
+    say(unit, card.unit);
+    middle.style.setProperty('--pills', `${card.pills}px`);
+    drawPills(pills, card.others);
+    instrument.update(card);
+  };
+  return { node, update };
+}
+
+/** The line that offers to ask the app's vendor as well: its switch is the permission. Given, it says so until there is an answer to show. */
+export function askLine(appId, env) {
+  const words = el('span');
+  const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
+  const node = el('div', { class: 'uask uask-live' }, words, flip);
+  const update = (card, text) => {
+    node.hidden = !card.canAsk && !card.waits;
+    flip.hidden = !card.canAsk;
+    const tool = text.tools?.[card.app.id];
+    say(words, card.waits ? text.waitsFor(tool) : text.askOnline(tool));
+    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, tool));
+  };
+  return { node, update };
+}
+
+/** The inside of a quota card. Returns its nodes and the function that redraws it. */
+export function quotaCard(appId, env) {
+  const face = cardFace(appId, env, ruler(appId));
   const refresh = refreshKey(appId, env);
   const daysName = el('span');
   const daysSum = el('b', { class: 'num' });
@@ -102,23 +137,12 @@ export function quotaCard(appId, env) {
   const resetTitle = el('div', { class: 'wt' });
   const resetList = el('div', { class: 'wl' }, resetTitle);
   const wells = el('div', { class: 'wells' }, el('div', { class: 'wl days' }, daysTitle, dayRow), resetList);
-  const liveWords = el('span');
-  const liveSwitch = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
-  const liveAsk = el('div', { class: 'uask uask-live' }, liveWords, liveSwitch);
-  const drawer = el('div', {}, wells, liveAsk);
+  const plate = ledgerPlate();
+  const below = el('div', { class: 'wells' }, plate.node);
+  const ask = askLine(appId, env);
+  const drawer = el('div', {}, wells, below, ask.node);
   const update = (card, text) => {
-    // One chosen app's card is always open and does not fold, so it claims no such state.
-    if (card.hero) button.removeAttribute('aria-expanded');
-    else flag(button, 'aria-expanded', card.open);
-    mark(button, 'aria-label', [text.usageOf(card.app.name), card.barLabel, card.chip || card.reset].filter(Boolean).join(', '));
-    say(label, card.label);
-    note.className = card.chip ? 'uchip' : 'urst';
-    say(note, card.chip || card.reset);
-    top.classList.toggle('man', card.onRequest);
-    if (big.data !== String(card.percent)) big.data = String(card.percent);
-    middle.style.setProperty('--pills', `${card.pills}px`);
-    drawPills(pills, card.others);
-    bar.update(card);
+    face.update(card, text);
     refresh.node.hidden = !card.onRequest;
     mark(refresh.node, 'aria-label', text.refresh(card.app.name));
     say(refresh.age, card.updated);
@@ -128,13 +152,12 @@ export function quotaCard(appId, env) {
     mark(dayRow, 'aria-label', card.days?.aria ?? '');
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
-    liveAsk.hidden = !card.canAsk;
-    const tool = text.tools?.[card.app.id];
-    say(liveWords, text.askOnline(tool));
-    mark(liveSwitch, 'aria-label', text.askOnlineOf(card.app.name, tool));
+    below.hidden = !card.ledger;
+    if (card.ledger) plate.update(card.ledger, text);
+    ask.update(card, text);
     drawer.inert = !card.open;
   };
-  return { nodes: [button, refresh.node, el('div', { class: 'dr2 fold-y' }, drawer)], update };
+  return { nodes: [face.node, refresh.node, el('div', { class: 'dr2 fold-y' }, drawer)], update };
 }
 
 /** The inside of a container app's card: which provider each of its agents goes through. */
