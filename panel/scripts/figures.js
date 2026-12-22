@@ -2,7 +2,7 @@
 // Kimi, the four-point star for Antigravity, the head or photo of the bot that spoke for Grok, the face of
 // the agent that spoke for Hermes, and the app's own mark for the rest.
 
-import { el, picture } from './dom.js';
+import { el, picture, shape } from './dom.js';
 import { headOf } from './model/heads.js';
 
 const CLAWD = `
@@ -22,14 +22,6 @@ const OWN = {
 };
 
 const glyph = (id) => el('span', { class: 'g3' }, el('span', { class: `mk m-${id}` }));
-
-const SVG = 'http://www.w3.org/2000/svg';
-
-function shape(name, attributes) {
-  const node = document.createElementNS(SVG, name);
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-  return node;
-}
 
 /** The head of one of Grok's bots: its outline in its color, and two eyes. */
 function head(bot) {

@@ -43,6 +43,12 @@ export const host = {
   allow: (app) => ask('allow', app),
   /** Ask one allowed app's vendor for fresh usage figures now. */
   refresh: (app) => ask('refresh', app),
+  /** Look now for a newer version. Answers `{ update }`, as a snapshot tells it, or false where no answer could be had. */
+  look: () => ask('look'),
+  /** Say no more of this newer version. */
+  skip: (version) => ask('skip', version),
+  /** Open the download page in the browser. The window knows its address. */
+  download: () => ask('download'),
 };
 
 /** How long, in ms, the page waits for the window's requests before it goes on without them. */

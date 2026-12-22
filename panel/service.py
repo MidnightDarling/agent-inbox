@@ -2,7 +2,8 @@
 
 It reuses what the project already has, unchanged: the readers that find each app's replies,
 the store that keeps them, the checks that mark a reply read once it was seen in its own app,
-the sounds, and the usage figures. Nothing here draws anything or uses the network.
+the sounds, and the usage figures. Nothing here draws anything. The one thing it asks of the network is the number of
+the newest version (`panel_update.py`).
 
 An app is read only once the user has connected it: an app that is not ticked in the setup
 view is never read at all.
@@ -35,6 +36,7 @@ from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
+from panel_update import Updates, is_version  # noqa: E402
 from panel_prefs import IDS, RECENT, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
 # The order the panel shows the apps in.
@@ -135,6 +137,7 @@ class Service(Kept):
                       for app, reader in ({app: make() for app, make in DAYS.items()} if days is None and figures is None else days or {}).items()}
         self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
+        self._updates = Updates(folder)
         self.started = time.time()
         # When the last look began that could read the settings.
         self._looked = self.started
@@ -187,6 +190,7 @@ class Service(Kept):
             # The sounds this program can play; the page offers no others.
             "tones": list(alerts.TONE_NAMES),
             "settings": settings,
+            "update": self._updates.told(prefs.get("skipped")),
             "pinned": prefs.get("pinned", True) is not False,
         }
 
@@ -256,6 +260,17 @@ class Service(Kept):
                 raise ValueError("not an app that can be allowed now")
             return allowing(prefs, app)
         self.change(alter)
+        return True
+
+    def look(self):
+        """Look now for a newer version, and answer what the snapshot says of one, or False where no answer could be had."""
+        return self._updates.look_until(self.stopped) and {"update": self._updates.told(self.prefs().get("skipped"))}
+
+    def skip(self, version):
+        """Say no more of this version. The one after it is told of again."""
+        if not is_version(version):
+            raise ValueError("not a version")
+        self.remember("skipped", version)
         return True
 
     def read(self, key):
@@ -370,7 +385,8 @@ class Service(Kept):
         self._let_go(connected)
         self._reconnect(store, connected, now, sure)
         store.hold = None if RECENT[page_settings(prefs)["recent"]] is None else HELD * DAY
-        changed = False
+        # A newer version is looked for only while the settings say so, and never by settings that could not be read.
+        changed = self._updates.daily(sure and page_settings(prefs)["updates"])
         fresh = set()
         for app in sorted(connected):
             lists = self._look(store, app, readers[app], receipts, questions, sync)

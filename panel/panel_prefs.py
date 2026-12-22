@@ -98,6 +98,8 @@ def page_settings(prefs):
         "wake": prefs.get("wake", True) is not False,
         # The figure on the panel's top edge stands there until the user sends it away.
         "perch": prefs.get("perch", True) is not False,
+        # Looking for a newer version is on until the user switches it off (panel_update.py).
+        "updates": prefs.get("updates", True) is not False,
         "sound": sound,
         "volume": volume,
         "tones": dict(zip(IDS, tones)),
@@ -107,7 +109,7 @@ def page_settings(prefs):
 
 def shown(prefs):
     """What of the settings the page shows. When it changes, whoever changed it, the page is handed a new snapshot."""
-    return page_settings(prefs), allowed(prefs)
+    return page_settings(prefs), allowed(prefs), prefs.get("skipped")
 
 
 def _tones(saved, given):
@@ -141,7 +143,7 @@ def merged(prefs, settings):
         now["motion"] = motion
     if isinstance(settings.get("recent"), str) and settings["recent"] in RECENT:
         now["recent"] = settings["recent"]
-    for name in ("sync", "wake", "perch", "sound"):
+    for name in ("sync", "wake", "perch", "updates", "sound"):
         if isinstance(settings.get(name), bool):
             now[name] = settings[name]
     if type(volume) is int and 1 <= volume <= 100:
@@ -153,5 +155,5 @@ def merged(prefs, settings):
     visible = [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]
     # Leave to ask a vendor ends when its app is disconnected: connecting the app again asks the user again.
     asking = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on and name in visible]
-    return {**prefs, "language": now["language"], "motion": now["motion"], "recent": now["recent"], "sync_reads": now["sync"], "wake": now["wake"], "perch": now["perch"],
+    return {**prefs, "language": now["language"], "motion": now["motion"], "recent": now["recent"], "sync_reads": now["sync"], "wake": now["wake"], "perch": now["perch"], "updates": now["updates"],
             "sound": now["sound"], "volume": now["volume"], "tones": [now["tones"][name] for name in IDS], "visible": visible, "usage_allowed": asking}

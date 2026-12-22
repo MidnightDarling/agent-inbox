@@ -29,6 +29,7 @@ import panel_windows
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox"))
 import languages  # noqa: E402
 import panel_first  # noqa: E402
+import panel_update  # noqa: E402
 
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
@@ -43,7 +44,7 @@ INSET = 24
 FOLDED_TOP = 6
 LOWEST = FOLDED_TOP + 44 + MARGIN
 NARROWEST = 2 * MARGIN + 104
-OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich"}
+OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich", "--update": "update"}
 DATA = "--data="
 # The language the made-up data is to speak. With the real records the saved setting stands.
 LANGUAGE = "--language="
@@ -131,7 +132,7 @@ def data_folder(arguments):
     return named[-1] if named and named[-1] else None
 
 
-class Bridge:
+class Bridge(panel_update.Asks):
     """What the page may ask of the window. Only the public methods can be called from the page.
 
     `service` is the link to the real records, or None when the page shows made-up data.

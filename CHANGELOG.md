@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **A sign when a newer version is out.** A small word, UPDATE, lights up in dots under the glass of the web panel's header, and under the pointer it runs on to the number of that version. A press on it offers two ways to go on: to the download page in your browser, or past this version, and then the word goes out until the version after it. Left alone it changes nothing, and nothing is downloaded or installed by itself. To know of a new version the web panel asks GitHub for the number of the newest release, once a day and for the first time a day after it was first started. The request tells nothing about you. It is on to begin with, setup has a switch for it, and [PRIVACY.md](PRIVACY.md#looking-for-a-newer-version) says exactly what is asked. At the foot of setup you can also look for yourself, and find a newer version named that you had skipped. Version 1.0.0 does not know how to look: whoever has it upgrades once by hand. The original panel does not look either. Settings saved by earlier versions load unchanged, with this switched on.
+
 ## [1.0.0] - 2026-12-21
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed.

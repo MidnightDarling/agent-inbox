@@ -90,16 +90,18 @@ class Node {
 
   focus() { this.owner.activeElement = this; }
 
-  /** The first element under this one that a selector names: steps of `tag`, `.class` or `.class[name=value]`, each under the one before. */
-  querySelector(selector) {
+  /** Every element under this one that a selector names: steps of `tag`, `.class` or `.class[name=value]`, each under the one before. */
+  querySelectorAll(selector) {
     const under = (node) => node.children.flatMap((child) => [child, ...under(child)]);
     const fits = (step) => {
       const [, tag, name, attribute, value] = /^([\w-]+)?(?:\.([\w-]+))?(?:\[([\w-]+)=([\w-]+)\])?$/.exec(step);
       return (node) => (!tag || node.tagName === tag) && (!name || node.classes.has(name)) && (!attribute || node.getAttribute(attribute) === value);
     };
     const found = selector.split(' ').reduce((within, step) => within.flatMap((node) => under(node).filter(fits(step))), [this]);
-    return found[0] ?? null;
+    return [...new Set(found)];
   }
+
+  querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
 }
 
 /** A document to stand the sheet in: `body` is what is on the page. */

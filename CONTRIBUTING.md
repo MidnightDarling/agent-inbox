@@ -17,7 +17,7 @@ Every change keeps these. A pull request that breaks one is not merged. What use
 
 - **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
 - **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
-- **No telemetry, and no network use the user was not told of.** The program reports nothing to anyone, ever. Today it makes no network request of its own at all; any it comes to make is described in `PRIVACY.md` first. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
+- **No telemetry, and no network use the user was not told of.** The program reports nothing to anyone, ever. The web panel makes one network request of its own, for the number of the newest version (`panel/panel_update.py`): once a day, with nothing in it about the user, and with a switch in setup. Any other the program comes to make is described in `PRIVACY.md` first. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
 - **Connect before read.** The web panel reads an app's records only after the user ticked that app. Asking a vendor's tool for usage is a second, separate yes, per app, and is off until given.
 - **No guessing.** A reply is marked read only on an unambiguous sign that it was viewed. A conversation is never picked by an ambiguous title. The panel never clicks or answers a prompt for the user.
 - **Still when idle.** With the default motion setting nothing in the web panel moves while it is idle. Motion that keeps going belongs to the rich setting, in `panel/styles/motion-rich.css`; `panel/tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
@@ -32,7 +32,7 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Shared readers and platform layer, used by both panels | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, `agent_icons.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `sidebar.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Ming's Qt panel and the modules only it uses | `legacy/`: `inbox.pyw`, `preferences.py`, `heads.py` |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers and the Qt panel, `panel/tests/`, `plugins/howl/tests/` |
@@ -121,6 +121,7 @@ What to know about them:
 - There are two workflows. [`.github/workflows/windows.yml`](.github/workflows/windows.yml) is started by hand and runs only the root suite on Windows before it builds the executable. [`.github/workflows/macos.yml`](.github/workflows/macos.yml) starts when a version tag is pushed, or by hand, and runs all four suites on macOS before it builds the disk image. Neither runs on a pull request, so local runs are the check that counts.
 - `tests/test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
 - To try a panel by hand without touching your real history, use the web panel's `--mock` or `--data=FOLDER` options ([panel/README.md](panel/README.md#options)). The Qt panel has a single-instance guard tied to the operating-system account, so quit the running one first and point its data at a temporary folder.
+- `tests/test_landing.py` asks through the networking of macOS itself only where PyObjC is installed, and reports those tests as skipped elsewhere. After a change to `leads_to` in `system_macos.py`, run it with the panel's own environment as well: `panel/.venv/bin/python -B -m unittest tests.test_landing`.
 - A later step of the move that changes these commands updates this section in the same pull request.
 
 ## Branches and commits

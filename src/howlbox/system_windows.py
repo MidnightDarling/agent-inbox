@@ -7,13 +7,15 @@ import re
 import subprocess
 import sys
 
+from landing import leads_to
+
 __all__ = [
     "client_data", "data_dir", "user", "ui_font", "app_started", "panel_shown",
     "app_files", "foreground", "open_uri",
     "select_conversation", "open_antigravity", "maintain_topmost", "play_wave",
     "startup_command", "current_startup", "set_startup",
     "claude_foreground", "codex_foreground", "visible_questions",
-    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data",
+    "extract_icon", "hermes_window_icon", "hermes_taskbar_icon", "hermes_data", "leads_to",
 ]
 
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"

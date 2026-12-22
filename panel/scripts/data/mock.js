@@ -101,8 +101,8 @@ const usage = (now, words, entry) => ({
   updatedAt: entry.age === undefined ? null : now - entry.age,
 });
 
-/** The whole state the panel starts from, in `language`. `now` is in seconds. */
-export function snapshot(now, language) {
+/** The whole state the panel starts from, in `language`. `now` is in seconds. With `newer` a newer version is out. */
+export function snapshot(now, language, newer = false) {
   const words = wordsFor(language);
   return {
     version: '1.0.0',
@@ -114,7 +114,8 @@ export function snapshot(now, language) {
     },
     usageAllowed: { claude: true, gpt: true, ag: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
-    settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },
+    update: newer ? { version: '1.1.0', skipped: false } : null,
     ui: initialUi(),
   };
 }
