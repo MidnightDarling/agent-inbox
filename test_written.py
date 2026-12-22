@@ -116,8 +116,39 @@ class WrittenAfterwards(unittest.TestCase):
             else:
                 self.record("queue-operation", at, operation=what)
 
+    def test_a_line_that_says_when_it_was_sent_counts_from_then(self):
+        # Claude Code can hold a line back and put it into the queue only when the reply is there.
+        for n, (sent, queue, left) in enumerate(((20, ("enqueue", "dequeue"), [30]), (40, ("enqueue", "dequeue"), []), (39, ("dequeue",), []),
+                                                 (39, ("enqueue", "enqueue", "dequeue"), []), (20, (), [30]))):
+            with self.subTest(sent=sent, queue=queue):
+                self.reply(30+100*n)
+                for what in queue:
+                    self.record("queue-operation", 40+100*n, operation=what)
+                self.typed(40+100*n, sentAtMs=(sent+100*n)*1000)
+                self.assertEqual(self.unread(), [at+100*n for at in left])
+                self.store.read(2)
+
+    def test_a_line_with_no_sensible_time_of_sending_counts_as_before(self):
+        for n, sent in enumerate(("soon", True, -5, None, 0)):
+            with self.subTest(sent):
+                self.through(*((what, at+100*n) for what, at in (("reply", 10), ("enqueue", 20), ("reply", 30), ("dequeue", 40))))
+                self.typed(40+100*n, sentAtMs=sent)
+                self.assertEqual(self.unread(), [30+100*n])
+                self.store.read(2)
+
+    def test_what_the_app_writes_by_itself_does_not_count(self):
+        # After the computer slept, the desktop app goes on under the name of the user.
+        self.reply(10)
+        self.typed(20, turnOrigin="auto_continuation")
+        self.assertEqual(self.unread(), [10])
+        self.typed(20, turnOrigin="human")
+        self.assertEqual(self.unread(), [])
+
     def test_a_notice_behind_a_waiting_line_does_not_make_the_line_later(self):
-        self.through(("enqueue", 20), ("reply", 30), ("enqueue", 35), ("dequeue", 40), ("line", 40), ("dequeue", 41), ("notice", 41))
+        self.typed(1, uuid="made-up")
+        self.through(("enqueue", 20), ("reply", 30), ("enqueue", 35), ("dequeue", 40))
+        self.typed(1, uuid="made-up")  # A copy of an old line takes nobody's place.
+        self.through(("line", 40), ("dequeue", 41), ("notice", 41))
         self.assertEqual(self.unread(), [30])
 
     def test_lines_let_out_together_count_from_when_they_were_typed(self):
@@ -134,16 +165,27 @@ class WrittenAfterwards(unittest.TestCase):
         self.assertEqual(self.unread(), [30])
 
     def test_what_left_the_queue_does_not_hold_back_the_next_line(self):
-        for n, left in enumerate(("remove", "popAll")):
+        for n, left in enumerate(("remove", "popAll", "popOne")):
             with self.subTest(left):
                 self.through(*((what, at+100*n) for what, at in (
                     ("enqueue", 10), (left, 12), ("reply", 15), ("enqueue", 20), ("reply", 30), ("dequeue", 40), ("line", 40))))
                 self.assertEqual(self.unread(), [30+100*n])
                 self.store.read(2)
 
-    def test_the_earliest_line_still_waits_after_one_of_them_was_taken_up(self):
-        self.through(("reply", 5), ("enqueue", 10), ("reply", 15), ("enqueue", 20), ("remove", 21), ("reply", 30), ("dequeue", 40), ("line", 40))
-        self.assertEqual(self.unread(), [15, 30])
+    def test_the_earliest_line_still_waits_after_one_of_them_left(self):
+        for n, left in enumerate(("remove", "popAll", "popOne")):
+            with self.subTest(left):
+                self.through(*((what, at+100*n) for what, at in (
+                    ("reply", 5), ("enqueue", 10), ("reply", 15), ("enqueue", 20), (left, 21), ("reply", 30), ("dequeue", 40), ("line", 40))))
+                self.assertEqual(self.unread(), [15+100*n, 30+100*n])
+                self.store.read(2)
+
+    def test_a_second_tells_whether_a_line_had_to_wait(self):
+        for n, (out, left) in enumerate(((40.8, []), (41.2, [30]))):
+            with self.subTest(out):
+                self.through(*((what, at+100*n) for what, at in (("enqueue", 10), ("reply", 30), ("enqueue", 40), ("dequeue", out), ("line", out))))
+                self.assertEqual(self.unread(), [at+100*n for at in left])
+                self.store.read(2)
 
     def test_what_was_left_in_the_queue_does_not_hold_back_a_line_that_did_not_wait(self):
         # Claude was closed with it, or it was let out and never recorded, as many commands are.

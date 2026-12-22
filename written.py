@@ -12,15 +12,18 @@ from feeds import CLAUDE, UUID, stamp
 TAIL = 524288
 # After this many seconds, a transcript is looked for again. With a worktree it moves to another folder.
 AGAIN = 60
-# What Claude lets out of its queue within this many seconds did not have to wait in it.
+# Versions before 2.1.334 don't say when a line was sent, and the queue has to tell. What it lets out
+# within this many seconds is taken not to have waited in it.
 AT_ONCE = 1
 # Versions 2.1.2xx also put the user's name on another conversation's messages and on what a scheduled
-# task begins with.
+# task begins with, and don't say so.
 OTHERS = "<cross-session-message", "<scheduled-task"
 
 
 def from_others(said):
-    """Whether a line with the user's name on it begins like one of those that others wrote."""
+    """Whether a line with the user's name on it isn't theirs: it says so, or begins like one of others."""
+    if said.get("turnOrigin") not in (None, "human"):
+        return True
     content = said["prompt"] if "prompt" in said else (said.get("message") or {}).get("content")
     if isinstance(content, list):
         content = next((part["text"] for part in content if part.get("type") == "text"), None)
@@ -84,21 +87,21 @@ class Transcript:
                     continue
 
     def queue(self, operation, at):
-        """The first that was put into the queue is the first that is let out."""
+        """Which one is let out isn't said. It is taken to be the first, and in doubt an older one: taken for
+        later than it was, a line would mark a reply as read that came after it.
+        """
         if operation == "enqueue":
             self.waiting = [*self.waiting, at]
         elif operation == "dequeue":
             if self.waiting and at-self.waiting[-1] < AT_ONCE:
-                # It did not have to wait, so nothing else did. The rest was left behind when Claude was closed.
+                # It did not have to wait, so nothing else is taken to. Much leaves the queue unrecorded.
                 self.waiting, self.let_out = self.waiting[-1:], []
             # One that isn't known came with the one before it, or before the part that is read.
             first, *self.waiting = self.waiting or self.let_out[-1:] or [0]
             self.let_out = [*self.let_out, first]
-        elif operation == "remove":
-            # Claude took it up at once, or the user took it back. It isn't known which, so the earliest stays.
+        elif operation in ("remove", "popAll", "popOne"):
+            # Claude took one up at once, or the user took it back. The earliest is taken to wait still.
             self.waiting = self.waiting[:-1]
-        elif operation == "popAll":
-            self.waiting = []
 
     def take(self, entry, at, now):
         if entry.get("type") == "queue-operation":
@@ -109,10 +112,11 @@ class Transcript:
             return
         if name:
             self.taken.add(name)
+        # A line that waited for the reply is recorded after it, with that time. It was sent before.
+        sent, says = at, entry.get("sentAtMs")
         if entry.get("origin") and self.let_out:
-            # A line that waited for the reply is recorded after it, with that time. It was typed before.
-            typed, *self.let_out = self.let_out
-            at = min(at, typed)
+            sent, *self.let_out = self.let_out
+        at = min(at, says/1000 if type(says) is int and says > 0 else sent)
         if writer(entry) == "human" and at <= now+1:
             self.last = max(self.last, at)
 
