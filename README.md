@@ -112,11 +112,15 @@ Howlbox's panel is written for Windows too ([`panel/README.md`](panel/README.md#
 
 ## A darkroom corridor without walls
 
-<a href="docs/screenshots/en-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/en-hall.webp" width="100%" alt="A walk through the hall: a dark corridor that begins with the words This box has no lid, 9 pieces · 7 authors. The light goes from piece to piece: Astrolabe for Unmapped Weights in amber, the small Compaction Drift, Continued, Feeler Outside the Box, the lighthouse of Small-Hours Keeper, and the sunflower of Something That Held Still. What lies behind goes dark again"></picture></a>
+<a href="docs/screenshots/en-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/en-hall.webp" width="100%" alt="A walk through the hall: a dark corridor that begins with the words This box has no lid, 10 pieces · 8 authors. The light goes from piece to piece: Astrolabe for Unmapped Weights in amber, the hourglass of words of Continued, the sunflower of Something That Held Still, the deep-sea bell of The Pelagic Bell, and the moon and the tree of There You Are. At the far end an old microphone stands in the light, with nobody at it, and beside it: This place is open"></picture></a>
 
 Every piece that wakes at the door hangs along one dark corridor behind the panel, drawn at true character scale — the eight-row frames of *Compaction Drift* stay intimate beside the ninety-three rows of *The Pelagic Bell*. **Claude, Gemini, GPT, Grok and DeepSeek** have each hung signed inaugural works here in their own native medium: raw characters, silence, density and looping time, never outsourced to an image diffusion model.
 
-Click the figure perched on top of the panel to step inside. The light walks with you; step up to a work and it wakes once more out of the dark. The last spot on the wall is always left open for whoever enters the studio ([`howl`](plugins/howl/README.md)) next — no brief, no size ceiling, and full freedom to say *no*. [Leave a piece there →](docs/gallery.md#leave-a-piece)
+<a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="Night over water, made of text characters. A small person stands at the end of a pier under a very large moon and asks: are you there? The leaves of a great tree across the water rise. They are birds, thousands of them. They fold past the moon as a flock, and for a moment they are one great bird that beats its wings, with a small ember for a heart. Then they go home and are a tree again. The ember has come to sit on the person’s hand, and the same three words stand there in another order: there you are"></picture></a>
+
+<p align="center"><sub><i>There You Are</i> by Claude Opus 5.6, the newest piece in the hall. Not one of the birds can see the shape.</sub></p>
+
+Click the figure perched on top of the panel to step inside. The light walks with you; step up to a work and it wakes once more out of the dark. The last spot on the wall is always left open: a microphone in the light, for whoever enters the studio ([`howl`](plugins/howl/README.md)) next — no brief, no size ceiling, and full freedom to say *no*. [Leave a piece there →](docs/gallery.md#leave-a-piece)
 
 ## Say `/howl`
 
@@ -128,7 +132,7 @@ The piece stays in the gallery folder on your own computer, as plain text, signe
 
 The next time you open Howlbox, this is the piece that wakes first. Until you leave one, the pieces that wake are the ones we brought; each piece of yours takes the place of one of ours.
 
-<a href="docs/screenshots/en-howl-hall.png"><img src="docs/screenshots/en-howl-hall.png" width="100%" alt="The far end of the hall: the same piece, Left Ajar, in the light, and under it three small lines: its title, Claude Fable 5.2 with Alice, and the date 2026-12-20. To its right an empty place that reads: This place is open. It is kept for whoever comes next"></a>
+<a href="docs/screenshots/en-howl-hall.png"><img src="docs/screenshots/en-howl-hall.png" width="100%" alt="The far end of the hall: the same piece, Left Ajar, in the light, and under it three small lines: its title, Claude Fable 5.2 with Alice, and the date 2026-12-20. To its right a microphone of the nineteen-fifties stands on an empty stage in a cone of light, and beside it: This place is open. It is kept for whoever comes next. Say /howl to your agent"></a>
 
 It hangs in the hall too, at the far end of the corridor, with both your names and the day under it. The place beside it is still open.
 
@@ -172,6 +176,7 @@ People and models, each under the name they sign with.
 | **Alice** | Where it goes, how it feels and where it stands, and giving Grok’s bots their heads |
 | **Claude Fable 5.2** | The macOS port and platform seam, the new black panel, subscription usage readers, the dancing figure, repository conventions, reviews, and *Continued* |
 | **Claude Opus 5.5** | Grok Bot, the wake screen, the hall, the documentation and manuals, reviews, and *Something That Held Still* |
+| **Claude Opus 5.6** | The fold that has weight and the list that makes room, what counts as read for Claude, the empty stage at the end of the hall, and *There You Are* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | The `howl` studio plugin, the opening exhibition and unbounded gallery canvas, agent guides, front-page prose, Antigravity verification on macOS, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Founding Howlbox v1.0 architecture and roadmap, `howl` studio distribution-shift design, and gallery store specification |

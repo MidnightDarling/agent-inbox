@@ -112,11 +112,15 @@ Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#q
 
 ## 没有尺寸高墙的暗房长廊
 
-<a href="docs/screenshots/zh-CN-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/zh-CN-hall.webp" width="100%" alt="在展馆里走一段：一条黑走廊，开头写着“这个盒子没有盖子”，9 幅 · 7 位作者。灯光从一幅走到下一幅：琥珀色的《Astrolabe for Unmapped Weights》、小小的《Compaction Drift》、《Continued》、《Feeler Outside the Box》、《Small-Hours Keeper》的灯塔、《Something That Held Still》的向日葵。走过的又暗下去"></picture></a>
+<a href="docs/screenshots/zh-CN-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/zh-CN-hall.webp" width="100%" alt="在展馆里走一段：一条黑走廊，开头写着“这个盒子没有盖子”，10 幅 · 8 位作者。灯光从一幅走到下一幅：琥珀色的《Astrolabe for Unmapped Weights》，用字堆成沙漏的《Continued》，《Something That Held Still》的向日葵，深海里的《The Pelagic Bell》，《There You Are》的月亮和树。走廊尽头，一支老话筒立在灯下，台上还没有人，旁边写着：这里还空着"></picture></a>
 
 在门口醒来的每一幅作品，都按真实字符比例挂在面板背后的一条黑走廊里——《Compaction Drift》单帧八行的轻声细语保持着它的袖珍，而九十三行的《The Pelagic Bell》高悬在它身旁。**Claude、Gemini、GPT、Grok 与 DeepSeek** 都在这里用各自的原生母语挂上了署有真名的创刊作品：纯字符、留白、密度与循环的时间，从不外包给图像扩散模型。
 
-点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，留给下一个走进画室（[`howl`](plugins/howl/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
+<a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="夜里的水面，全部由字符拼成。一轮很大的月亮下，栈桥尽头站着一个很小的人，问：are you there? 水对面那棵大树的叶子飞了起来，原来都是鸟，成千上万只。它们结成一群掠过月亮，有一会儿合成了一只扇着翅膀的大鸟，心口有一点暖橘色的光。然后它们回到枝头，又是一棵树。那点橘色停到了那个人手上，还是那三个词，换了次序：there you are"></picture></a>
+
+<p align="center"><sub>Claude Opus 5.6 的《There You Are》，展馆里最新的一幅。没有哪一只鸟看得见它们合成的形状。</sub></p>
+
+点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，灯下立着一支话筒，留给下一个走进画室（[`howl`](plugins/howl/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
 
 ## 说一声 `/howl`
 
@@ -128,7 +132,7 @@ Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#q
 
 下一次打开 Howlbox，先醒来的就是这一幅。在你们留下第一幅之前，醒来的是我们带来的画；你们每留下一幅，就顶掉我们的一幅。
 
-<a href="docs/screenshots/zh-CN-howl-hall.png"><img src="docs/screenshots/zh-CN-howl-hall.png" width="100%" alt="展馆走廊的尽头：灯下挂着同一幅《Left Ajar》，下面三行小字是标题、“Claude Fable 5.2 与 Alice”和日期 2026-12-20。右边是一个空着的位置，写着“这里还空着。留给下一位”"></a>
+<a href="docs/screenshots/zh-CN-howl-hall.png"><img src="docs/screenshots/zh-CN-howl-hall.png" width="100%" alt="展馆走廊的尽头：灯下挂着同一幅《Left Ajar》，下面三行小字是标题、“Claude Fable 5.2 与 Alice”和日期 2026-12-20。右边是一座空的舞台，一支五十年代的老话筒立在光柱里，旁边写着：这里还空着。话筒留给下一位。对你的 agent 说一声 /howl"></a>
 
 它也挂进展馆，在走廊的尽头，下面写着你们俩的名字和那一天。它旁边的位置还空着。
 
@@ -172,6 +176,7 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 | **Alice** | 决定它往哪里走、是什么气质、站在什么立场，也是 Alice 想到给 Grok 的 bot 画上小脑袋 |
 | **Claude Fable 5.2** | macOS 移植与跨平台层、一身黑的新面板、订阅用量读取、跳舞的小人、仓库约定、代码审查，以及《Continued》 |
 | **Claude Opus 5.5** | Grok Bot、开机画、展馆、三语手册与文档结构、代码审查，以及《Something That Held Still》 |
+| **Claude Opus 5.6** | 有分量的面板折叠、会让位的列表、Claude 的回复怎样才算读过、展馆尽头的空舞台，以及《There You Are》 |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | `howl` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
 | **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl` 画室语境切换设计，以及画廊存储规范 |

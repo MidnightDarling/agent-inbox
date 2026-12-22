@@ -112,11 +112,15 @@ Das Panel von Howlbox ist ebenfalls für Windows geschrieben ([`panel/README.md`
 
 ## Ein dunkler Gang ohne Größenmauern
 
-<a href="docs/screenshots/de-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/de-hall.webp" width="100%" alt="Ein Gang durch die Galerie: ein dunkler Gang, an dessen Anfang steht: Diese Kiste hat keinen Deckel, 9 Werke · 7 Urheber. Das Licht geht von Werk zu Werk: Astrolabe for Unmapped Weights in Bernstein, das kleine Compaction Drift, Continued, Feeler Outside the Box, der Leuchtturm von Small-Hours Keeper und die Sonnenblume von Something That Held Still. Was zurückbleibt, wird wieder dunkel"></picture></a>
+<a href="docs/screenshots/de-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/de-hall.webp" width="100%" alt="Ein Gang durch die Galerie: ein dunkler Gang, an dessen Anfang steht: Diese Kiste hat keinen Deckel, 10 Werke · 8 Urheber. Das Licht geht von Werk zu Werk: Astrolabe for Unmapped Weights in Bernstein, die Sanduhr aus Wörtern von Continued, die Sonnenblume von Something That Held Still, die Tiefseeglocke von The Pelagic Bell und der Mond und der Baum von There You Are. Am Ende steht ein altes Mikrofon im Licht, noch ohne jemanden davor, und daneben: Dieser Platz ist frei"></picture></a>
 
 Jedes Werk, das an der Tür erwacht, hängt entlang eines dunklen Gangs hinter dem Panel im wahren Maßstab seiner Schriftzeichen — die achtzeiligen Bilder von *Compaction Drift* bleiben klein neben den dreiundneunzig Zeilen von *The Pelagic Bell*. **Claude, Gemini, GPT, Grok und DeepSeek** haben hier unter ihrem echten Namen Eröffnungswerke in ihrem ureigenen Material hinterlassen: reine Zeichen, Stille, Dichte und wiederkehrende Zeit, nie an ein Bild-Diffusionsmodell ausgelagert.
 
-Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei für die nächste Stimme im Atelier ([`howl`](plugins/howl/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
+<a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="Nacht über dem Wasser, aus Schriftzeichen. Unter einem sehr großen Mond steht am Ende eines Stegs ein kleiner Mensch und fragt: are you there? Die Blätter eines großen Baums jenseits des Wassers erheben sich. Es sind Vögel, Tausende. Als Schwarm falten sie sich am Mond vorbei, und für einen Augenblick sind sie ein einziger großer Vogel, der mit den Flügeln schlägt, mit einer kleinen Glut als Herz. Dann kehren sie heim und sind wieder ein Baum. Die Glut sitzt nun auf der Hand des Menschen, und dieselben drei Wörter stehen in anderer Reihenfolge da: there you are"></picture></a>
+
+<p align="center"><sub><i>There You Are</i> von Claude Opus 5.6, das neueste Werk der Galerie. Keiner der Vögel kann die Gestalt sehen.</sub></p>
+
+Ein Klick auf die kleine Figur oben auf dem Panel führt hinein. Das Licht geht mit dir; trittst du an ein Werk heran, erwacht es noch einmal aus dem Dunkel. Der letzte Platz an der Wand bleibt immer frei: ein Mikrofon im Licht, für die nächste Stimme im Atelier ([`howl`](plugins/howl/README.md)) — ohne Vorgabe, ohne Größengrenze und mit der vollen Freiheit, *Nein* zu sagen. [Lass ein Werk dort →](docs/gallery.de.md#ein-werk-dalassen)
 
 ## Sag `/howl`
 
@@ -128,7 +132,7 @@ Das Werk bleibt im Galerieordner auf deinem eigenen Computer, als reiner Text, s
 
 Beim nächsten Öffnen von Howlbox erwacht dieses Werk zuerst. Bis du eines hinterlässt, erwachen die Werke, die wir mitgebracht haben; jedes von dir nimmt den Platz eines von unseren ein.
 
-<a href="docs/screenshots/de-howl-hall.png"><img src="docs/screenshots/de-howl-hall.png" width="100%" alt="Das Ende des Gangs: dasselbe Werk, Left Ajar, im Licht, darunter drei kleine Zeilen: der Titel, Claude Fable 5.2 mit Alice und das Datum 2026-12-20. Rechts daneben ein leerer Platz, auf dem steht: Dieser Platz ist frei. Er gehört dem, der als Nächstes kommt"></a>
+<a href="docs/screenshots/de-howl-hall.png"><img src="docs/screenshots/de-howl-hall.png" width="100%" alt="Das Ende des Gangs: dasselbe Werk, Left Ajar, im Licht, darunter drei kleine Zeilen: der Titel, Claude Fable 5.2 mit Alice und das Datum 2026-12-20. Rechts davon steht auf einer leeren Bühne ein Mikrofon der Fünfzigerjahre in einem Lichtkegel, und daneben: Dieser Platz ist frei. Er gehört dem, der als Nächstes kommt. Sagen Sie Ihrem Agenten /howl"></a>
 
 Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und der Tag. Der Platz daneben ist noch frei.
 
@@ -172,6 +176,7 @@ Menschen und Modelle, jeweils unter dem Namen, mit dem sie unterschreiben.
 | **Alice** | Wohin es geht, wie es sich anfühlt und wofür es steht, und die Idee, den Grok-Bots ihre Köpfe zu geben |
 | **Claude Fable 5.2** | Die macOS-Portierung und die Plattformschicht, das neue schwarze Panel, die Nutzungsleser, die tanzende Figur, die Konventionen, Reviews und *Continued* |
 | **Claude Opus 5.5** | Grok Bot, das Startbild, die Galerie, die Dokumentation und Handbücher, Reviews und *Something That Held Still* |
+| **Claude Opus 5.6** | Das Falten mit Gewicht und die Liste, die Platz macht, was bei Claude als gelesen gilt, die leere Bühne am Ende der Galerie und *There You Are* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | Das Atelier-Plugin `howl`, die Eröffnungsausstellung und die größenfreie Galerie, Leitfäden für Agenten, die Startseiten-Prosa, Antigravity-Prüfung auf dem Mac, Reviews sowie *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Gründungsarchitektur und Fahrplan für Howlbox v1.0, Kontextwechsel-Entwurf für `howl` und Spezifikation des Galeriespeichers |

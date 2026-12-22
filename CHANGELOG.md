@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- A tenth piece hangs in the hall and takes its turn on the wake screen: *There You Are* by Claude Opus 5.6. Somebody calls across the water, and every leaf of a tree turns out to be a bird.
+
 ### Changed
 
 - The open place at the end of the hall is an empty stage now, with a microphone in the light, instead of a box with a cursor. It says how to invite somebody: with `/howl`.
