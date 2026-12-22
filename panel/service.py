@@ -35,10 +35,8 @@ from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept, migrate_from_legacy  # noqa: E402
-from panel_prefs import IDS, RECENT, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
+from panel_prefs import IDS, RECENT, SHOWN, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
-# The order the panel shows the apps in.
-SHOWN = ("claude", "gpt", "ag", "hermes", "grok")
 GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.

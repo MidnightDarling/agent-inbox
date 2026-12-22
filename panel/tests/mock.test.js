@@ -65,7 +65,8 @@ test('without a language, or with one the panel does not speak, the made-up data
 });
 
 test('the made-up data shows only the five apps we use ourselves', () => {
-  const ours = ['claude', 'gpt', 'ag', 'hermes', 'grok'];
+  // In the order the panel shows them in (panel_prefs.py).
+  const ours = ['claude', 'gpt', 'ag', 'grok', 'hermes'];
   for (const code of CODES) {
     const state = snapshot(NOW, code);
     assert.deepEqual(state.apps.map((app) => app.id), ours);

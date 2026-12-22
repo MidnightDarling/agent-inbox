@@ -8,13 +8,13 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
-// The five apps Howlbox reads.
+// The five apps Howlbox reads, in the order the panel shows them in (panel_prefs.py).
 const APPS = [
   { id: 'claude', name: 'Claude Code' },
   { id: 'gpt', name: 'GPT' },
   { id: 'ag', name: 'Antigravity' },
-  { id: 'hermes', name: 'Hermes' },
   { id: 'grok', name: 'Grok' },
+  { id: 'hermes', name: 'Hermes' },
 ];
 
 // Two made-up Hermes agents, and two made-up Grok bots: one with a chosen look, one that gets its look from its id.

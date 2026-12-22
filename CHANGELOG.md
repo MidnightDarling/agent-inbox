@@ -11,6 +11,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Changed
 
 - Moved Howlbox's data folder to `~/Library/Application Support/Howlbox` on macOS and `%LOCALAPPDATA%\Howlbox` on Windows, and updated window titles, sign-in entries and Codex `app-server` client identity to Howlbox. On first start with no state in `Howlbox` yet, existing `inbox.sqlite` history and settings from a sibling `AgentInbox` folder are copied over automatically (even when `Howlbox/gallery` already exists), without altering `AgentInbox`.
+- Grok now stands before Hermes everywhere the panel lists the apps, as it already did on the first run: Claude, GPT, Antigravity, Grok, Hermes.
 
 ### Removed
 

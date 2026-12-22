@@ -9,6 +9,7 @@ import unittest
 import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import panel_first
 import service
 from feeds import Note
 
@@ -693,7 +694,12 @@ class Agents(Folder):
         self.assertEqual(snapshot["faces"], {})
 
 
-class Order(unittest.TestCase):
+class Order(Folder):
+    def test_the_panel_shows_the_apps_in_the_order_the_first_run_offers_them_in(self):
+        shown = [app["id"] for app in self.service().snapshot()["apps"]]
+        self.assertEqual(shown, ["claude", "gpt", "ag", "grok", "hermes"])
+        self.assertEqual(shown, [app["id"] for app in panel_first.offered({}, [True] * len(service.IDS))])
+
     def test_every_per_app_list_has_one_entry_per_app_in_the_same_order(self):
         sources = service.readers()
         self.assertEqual(len(sources), len(service.feeds.NAMES))
