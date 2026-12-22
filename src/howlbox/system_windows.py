@@ -12,7 +12,7 @@ __all__ = [
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
-    "claude_foreground", "codex_foreground", "visible_questions",
+    "claude_foreground", "last_used", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
@@ -229,6 +229,11 @@ def claude_foreground():
             return window, caption.removesuffix(suffix)
     except (OSError, psutil.Error, win32gui.error):
         pass
+    return None
+
+
+def last_used():
+    """Not asked here: the title in front already says which conversation it is."""
     return None
 
 

@@ -1,7 +1,8 @@
 """macOS desktop integration.
 
-Selecting an exact conversation and noticing which one is in front need the
-Accessibility API. Until that support exists, those functions report nothing.
+Selecting an exact conversation and reading which one a window shows need the
+Accessibility API. Until that support exists, those functions report nothing,
+and for Claude only whether it is in front at all.
 """
 import getpass
 import os
@@ -11,21 +12,23 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup",
-    "claude_foreground", "codex_foreground", "visible_questions",
+    "claude_foreground", "last_used", "codex_foreground", "visible_questions",
     "hermes_data",
 ]
 
 LABEL = "io.github.midnightdarling.howlbox"
+CLAUDE = "com.anthropic.claudefordesktop"
 # Bundle name and identifier, in the app order of feeds.NAMES. Codex desktop
 # ships as ChatGPT.app, so its name alone would also match the ordinary ChatGPT app.
 APPS = (("ChatGPT", "com.openai.codex"), ("Antigravity", "com.google.antigravity"),
-        ("Claude", "com.anthropic.claudefordesktop"), ("Hermes", None),
+        ("Claude", CLAUDE), ("Hermes", None),
         ("Grok Bot", "com.anysphere.sand"))
 
 
@@ -166,8 +169,33 @@ def set_startup(enabled):
         raise
 
 
+def last_used():
+    """When somebody last used the keyboard, the mouse or the trackpad. What was typed or clicked is not told."""
+    import ctypes
+
+    graphics = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    since = graphics.CGEventSourceSecondsSinceLastEventType
+    since.restype, since.argtypes = ctypes.c_double, (ctypes.c_int32, ctypes.c_uint32)
+    # The devices themselves (1), and any kind of event (all bits set).
+    return time.time() - since(1, 0xFFFFFFFF)
+
+
 def claude_foreground():
-    return None
+    """Claude's process and None in place of a title when Claude is in front, else None.
+
+    The title of its window, and with it the conversation, the system tells only to a program that was given leave to
+    control the computer. This one does not ask for that leave.
+    """
+    try:
+        import AppKit
+        import objc
+    except ImportError:
+        return None  # The readers also run without the window library, as in their tests.
+    with objc.autorelease_pool():
+        front = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
+        if front is None or front.bundleIdentifier() != CLAUDE:
+            return None
+        return front.processIdentifier(), None
 
 
 def codex_foreground():

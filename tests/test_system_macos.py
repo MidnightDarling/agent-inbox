@@ -1,4 +1,5 @@
 """The macOS backend, exercised anywhere with temporary folders and no real apps."""
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import plistlib
@@ -7,6 +8,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -172,9 +174,38 @@ class Commands(unittest.TestCase):
 
     def test_exact_selection_and_view_checks_wait_for_accessibility_support(self):
         self.assertIs(mac.open_antigravity("an-id"), False)
-        self.assertIsNone(mac.claude_foreground())
         self.assertIsNone(mac.codex_foreground())
         self.assertEqual(mac.visible_questions(1, {"q": "Question"}), set())
+
+
+class InFront(unittest.TestCase):
+    """Whether Claude is in front, as macOS tells every program without being asked for leave."""
+
+    def ask(self, identifier):
+        app = identifier and SimpleNamespace(bundleIdentifier=lambda: identifier, processIdentifier=lambda: 7)
+        workspace = SimpleNamespace(frontmostApplication=lambda: app)
+        libraries = {"AppKit": SimpleNamespace(NSWorkspace=SimpleNamespace(sharedWorkspace=lambda: workspace)),
+                     "objc": SimpleNamespace(autorelease_pool=nullcontext)}
+        with patch.dict(sys.modules, libraries):
+            return mac.claude_foreground()
+
+    def test_claude_in_front_is_told_without_a_title(self):
+        self.assertEqual(self.ask("com.anthropic.claudefordesktop"), (7, None))
+
+    def test_another_app_or_none_in_front_is_not_claude(self):
+        for identifier in ("com.apple.finder", "com.anthropic.claudefordesktop.helper", None):
+            self.assertIsNone(self.ask(identifier), identifier)
+
+    def test_without_the_window_library_nothing_is_known(self):
+        # The readers also run without it, as in these tests.
+        with patch.dict(sys.modules, {"AppKit": None, "objc": None}):
+            self.assertIsNone(mac.claude_foreground())
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks macOS itself")
+    def test_the_system_says_when_the_computer_was_last_used(self):
+        used, now = mac.last_used(), time.time()
+        self.assertLessEqual(used, now)
+        self.assertGreater(used, now - 10**8)
 
 
 class Wiring(unittest.TestCase):

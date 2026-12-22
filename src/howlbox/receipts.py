@@ -1,14 +1,16 @@
 """Read the desktop clients' local view receipts. Never write to client data."""
 from collections import defaultdict
+from functools import partial
 import json
 import re
 import sqlite3
 import time
 
+from claude_views import Views
 from feeds import AG, CODEX, DESKTOP, UUID, db
 from desktop_feeds import hermes_profiles, hermes_record
 import grok
-from system import claude_foreground
+from system import claude_foreground, last_used
 
 VIEW_TIME = re.compile(r"\blast_user_view_time\s*:\s*\{([^{}]*)\}")
 SECONDS = re.compile(r"\bseconds\s*:\s*(\d+)\b")
@@ -71,27 +73,21 @@ def unique_claude_session(title, target):
     return found
 
 
-def claude(groups):
+def claude(groups, views):
     active = claude_foreground()
+    # Where the system tells that Claude is in front and not with which chat, Claude's own records have to say it.
+    front = views.in_front(last_used() if active and active[1] is None else None)
     for target, notes in groups.items():
-        if not re.fullmatch("local_" + UUID, target):
-            continue
-        for path in DESKTOP.glob("*/*/" + target + ".json"):
-            try:
-                record = json.loads(path.read_bytes())
-            except (OSError, ValueError):
-                continue
-            if not isinstance(record, dict) or record.get("sessionId") != target:
-                continue
-            focused = record.get("lastFocusedAt")
-            if type(focused) is int and 0 < focused <= (time.time()+1)*1000:
-                viewed = focused/1000
-                # Staying in the same chat doesn't refresh lastFocusedAt.
-                if (active and active[1].strip() and active[1] == record.get("title")
-                        and not record.get("isArchived") and any(at > viewed for _, at in notes)
-                        and unique_claude_session(active[1], target) and claude_foreground() == active):
-                    viewed = time.time()
-                yield from (key for key, at in notes if at <= viewed)
+        talk = views.talk(target) if re.fullmatch("local_" + UUID, target) else None
+        viewed = max(front.get(target, 0), views.wrote(talk.session if talk else target))
+        if talk and 0 < talk.turned <= time.time()+1:
+            viewed = max(viewed, talk.turned)
+            # Staying in the same chat doesn't refresh lastFocusedAt.
+            if (active and active[1] and active[1].strip() and active[1] == talk.title
+                    and not talk.archived and any(at > viewed for _, at in notes)
+                    and unique_claude_session(active[1], target) and claude_foreground() == active):
+                viewed = time.time()
+        yield from (key for key, at in notes if at <= viewed)
 
 
 def hermes(groups):
@@ -118,6 +114,9 @@ def hermes(groups):
 
 
 class Receipts:
+    def __init__(self, clock=time.time):
+        self.views = Views(clock)
+
     def sync(self, store, app):
         groups = defaultdict(list)
         for key, target, at in store.c.execute(
@@ -125,7 +124,7 @@ class Receipts:
             groups[target].append((key, at))
         if not groups:
             return False
-        reader = (codex, antigravity, claude, hermes, grok.viewed)[app]
+        reader = (codex, antigravity, partial(claude, views=self.views), hermes, grok.viewed)[app]
         try:
             keys = list(reader(groups))
         except (sqlite3.Error, OSError, ValueError, TypeError, KeyError):

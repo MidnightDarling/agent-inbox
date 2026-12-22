@@ -1,0 +1,273 @@
+"""Until when the user has seen a conversation of Claude, beyond what Claude's desktop app says of it.
+
+The app writes down when the user turned to a conversation. It writes nothing when they stay in one, and nothing when
+they come back to Claude from another app with a conversation still open: a reply that came meanwhile would stay
+unread although it was read. Two more signs say that a conversation was seen:
+
+* The user wrote in it. What it had said by then stood above their own line.
+* It was in front of them: they used the computer with Claude in front, and this was the conversation they had turned
+  to last.
+
+Which part of Claude's window is open is not known. Somebody who leaves a conversation for the app's chat, its settings
+or the page for a new conversation still has that conversation in front of them, as far as this can tell.
+
+Only times, names and where a conversation was begun are taken from the records, and from a line of a transcript only
+who wrote it and when.
+"""
+from collections import deque
+from dataclasses import dataclass
+import json
+import re
+import time
+
+from feeds import CLAUDE, DESKTOP, UUID, stamp
+
+# Claude writes down where the user turned some seconds later, and up to 31 were measured while a conversation was at
+# work. So what was in front at a moment is judged only this many seconds after it: too early, a reply could be taken
+# for read in a conversation that the user had just left.
+SETTLE = 60
+# Looks further apart than this many seconds do not belong together: the computer slept, or its clock was put right.
+GAP = 10
+# Claude has to have been in front for this many seconds before it counts. Called up for one conversation, it shows for a
+# blink the one that was open before.
+GLANCE = 2
+# After this many seconds a conversation is looked for again under every folder: with a worktree it moves to another one.
+AGAIN = 60
+# How much of a transcript's end is looked through for what the user wrote last: as much as the reader of replies takes.
+TAIL = 524288
+# How many lines of a transcript are looked through for who began it.
+HEAD = 200
+HUMAN = "human"
+# What the app writes into the record of a conversation that was not begun on the page for a new one: it was begun on
+# another device, out of another conversation, or as a copy of one.
+CAME_FROM = ("firstMessageFromElsewhere", "spawnedFrom", "forkedFromSessionId")
+
+
+@dataclass(frozen=True)
+class Talk:
+    """What is needed of a conversation's record in the desktop app."""
+    target: str
+    # The name of its transcript.
+    session: str
+    title: str | None
+    archived: bool
+    # Whether it came from elsewhere, and not from the page for a new conversation.
+    came: bool
+    # When it was begun, and when the user turned to it last: 0 where the record does not say.
+    began: float
+    turned: float
+
+
+@dataclass(frozen=True, order=True)
+class Turn:
+    """That a conversation may have come in front of the user: they turned to it, or it was begun."""
+    when: float
+    begun: bool
+    target: str
+    session: str
+    came: bool
+
+
+def _seconds(value):
+    """A time the app wrote in thousandths of a second, or 0 for anything else."""
+    return value / 1000 if type(value) is int and value > 0 else 0
+
+
+def _talk(target, record):
+    """The conversation a record tells of, or None when it is not the one its file is named after."""
+    if not isinstance(record, dict) or record.get("sessionId") != target:
+        return None
+    session = record.get("cliSessionId")
+    return Talk(target, session if isinstance(session, str) else "", record.get("title"), bool(record.get("isArchived")),
+                any(record.get(name) for name in CAME_FROM), _seconds(record.get("createdAt")), _seconds(record.get("lastFocusedAt")))
+
+
+def _writer(entry):
+    """Who wrote a line on the user's side of a transcript, or None where it does not say.
+
+    Results, notices and the words of other agents are written down on that side too, under other names. What the
+    user writes while Claude is at work is kept as an attachment.
+    """
+    if not isinstance(entry, dict) or entry.get("isSidechain") or entry.get("isMeta"):
+        return None
+    said = entry.get("attachment") if entry.get("type") == "attachment" else entry
+    if not isinstance(said, dict) or said.get("type") not in ("user", "queued_command"):
+        return None
+    origin = said.get("origin")
+    return origin.get("kind") if isinstance(origin, dict) else None
+
+
+def _first_writer(path, began):
+    """Who wrote the first line on the user's side of a transcript, or None where that is not there or does not say.
+
+    Nor is it known where the line is older than the conversation: that one is a copy, and the line came with it.
+    """
+    try:
+        with path.open("rb") as file:
+            for _, line in zip(range(HEAD), file):
+                if b'"user"' not in line:
+                    continue
+                entry = json.loads(line)
+                if entry.get("type") == "user" and not entry.get("isMeta") and not entry.get("isSidechain"):
+                    return _writer(entry) if stamp(entry["timestamp"]) >= began - 1 else None
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        pass
+    return None
+
+
+class Transcript:
+    """A conversation's transcript, read on from where the last look ended, for when the user wrote in it last."""
+
+    def __init__(self, path):
+        self._path, self._place = path, None
+        # What is typed goes through a queue, and waits there while Claude is at work. When something was put into it last,
+        # and whether something was let out since the last line on the user's side.
+        self._queued, self._let_out = 0, False
+        self._last = 0
+
+    def wrote(self, now):
+        """When the user last wrote in it themselves, or 0 where its end does not say."""
+        try:
+            size = self._path.stat().st_size
+            if self._place is None or self._place > size:
+                self._place, self._queued, self._let_out = max(0, size - TAIL), 0, False
+            if self._place < size:
+                self._read(now)
+        except OSError:
+            pass  # Gone. What it said before still holds.
+        return self._last
+
+    def _read(self, now):
+        with self._path.open("rb") as file:
+            file.seek(self._place)
+            for line in file:
+                if not line.endswith(b"\n"):
+                    break  # Still being written.
+                self._place += len(line)
+                if b'"queue-operation"' not in line and b'"origin"' not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                    self._take(entry, stamp(entry["timestamp"]), now)
+                except (ValueError, KeyError, TypeError):
+                    continue
+
+    def _take(self, entry, at, now):
+        if entry.get("type") == "queue-operation":
+            if entry.get("operation") == "enqueue":
+                self._queued = at
+            elif entry.get("operation") == "dequeue":
+                self._let_out = True
+            return
+        if entry.get("type") == "user" and entry.get("origin"):
+            # A line that had to wait for the reply is written down after it, with the time of that. It was typed before.
+            if self._let_out:
+                at = min(at, self._queued)
+            self._let_out = False
+        # A line from the future was written while the computer's clock was ahead.
+        if _writer(entry) == HUMAN and at <= now + 1:
+            self._last = max(self._last, at)
+
+
+class Views:
+    """What is known, from one look at the records to the next, of what the user has seen."""
+
+    def __init__(self, clock=time.time):
+        self._clock = clock
+        # Each record as it was last read, with its file's time stamp: it is read again only once that has changed.
+        self._records = {}
+        # The transcripts of each conversation, and when they were looked for.
+        self._transcripts = {}
+        self._beginners = {}
+        # When the user used the computer with Claude in front, as long as it is not judged with which conversation.
+        self._moments = deque()
+        self._turns = set()
+        # When the last look was, and since when Claude has been in front at every look, or None where it is not.
+        self._looked, self._since = 0, None
+
+    def talk(self, target):
+        """What the desktop app's record says of a conversation, or None for one it does not list, like the terminal's."""
+        found = (self._read(path) for path in DESKTOP.glob("*/*/" + target + ".json"))
+        return max((talk for talk in found if talk), key=lambda talk: talk.turned, default=None)
+
+    def _read(self, path):
+        try:
+            changed = path.stat().st_mtime_ns
+            if path not in self._records or self._records[path][0] != changed:
+                self._records[path] = changed, _talk(path.stem, json.loads(path.read_bytes()))
+        except (OSError, ValueError):
+            return None  # Gone, or only half written: the next look reads it.
+        return self._records[path][1]
+
+    def wrote(self, session):
+        """When the user last wrote in a conversation themselves, or 0 where the end of its transcript does not say."""
+        if not re.fullmatch(UUID, session):
+            return 0
+        now = self._clock()
+        asked, known = self._transcripts.get(session, (0, {}))
+        if not known or not 0 <= now - asked < AGAIN:
+            known = {path: known.get(path) or Transcript(path) for path in CLAUDE.glob("*/" + session + ".jsonl")}
+            self._transcripts[session] = now, known
+        return max((transcript.wrote(now) for transcript in known.values()), default=0)
+
+    def in_front(self, used):
+        """Until when each conversation has been in front of the user, by its name, as far as that is certain by now.
+
+        `used` is when somebody last used the computer, where Claude is in front at this moment, or else None. To be
+        asked at every look.
+        """
+        now = self._clock()
+        if not 0 <= now - self._looked <= GAP:
+            # A turn made just before may never have been written down, and is not known to be missing.
+            self._moments.clear()
+            self._since = None
+        self._looked = now
+        if used is None:
+            self._since = None
+        elif self._since is None:
+            self._since = now
+        elif self._since + GLANCE <= used:
+            self._moments.append(used)
+        until = {}
+        if self._moments:
+            for path in DESKTOP.glob("*/*/local_*.json"):
+                if talk := self._read(path):
+                    self._turns |= {Turn(talk.began, True, talk.target, talk.session, talk.came),
+                                    Turn(talk.turned, False, talk.target, talk.session, talk.came)}
+            while self._moments and self._moments[0] <= now - SETTLE:
+                moment = self._moments.popleft()
+                if target := self._at(moment):
+                    until[target] = moment
+        self._forget()
+        return until
+
+    def _at(self, moment):
+        """The conversation that was open at a moment, or None where that is not certain."""
+        for turn in sorted(self._turns, reverse=True):
+            # Before a conversation is begun its page is open for a while, and no record says since when.
+            if not 0 < turn.when <= moment + (SETTLE if turn.begun else 0):
+                continue
+            by = self._beginner(turn) if turn.begun else HUMAN
+            if by == HUMAN:
+                return turn.target if turn.when <= moment else None
+            if by is None:
+                return None
+            # The app began it by itself, behind whatever was open.
+        return None
+
+    def _beginner(self, turn):
+        """Who began a conversation, or None where that is not known: it may not be written down yet."""
+        session = turn.session
+        if session not in self._beginners and re.fullmatch(UUID, session):
+            path = next(CLAUDE.glob("*/" + session + ".jsonl"), None)
+            by = _first_writer(path, turn.when) if path else None
+            if by:
+                # Whether somebody who began it elsewhere has it in front of them here is not known either.
+                self._beginners[session] = None if turn.came and by == HUMAN else by
+        return self._beginners.get(session)
+
+    def _forget(self):
+        """Let go of the turns that no moment still to be judged can need: all before the last one the user made by then."""
+        first = self._moments[0] if self._moments else float("inf")
+        last = max((turn.when for turn in self._turns if not turn.begun and turn.when <= first), default=0)
+        self._turns = {turn for turn in self._turns if turn.when >= last}
