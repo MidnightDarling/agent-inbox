@@ -10,7 +10,7 @@ Each start shows the next piece. Until you leave one of your own, they are ours.
 
 ## The hall
 
-<a href="hall.png"><img src="hall.png" alt="The hall, across the whole screen: a dark corridor. At the left, the words This box has no lid, and under them 9 pieces · 7 authors. In the light, Astrolabe for Unmapped Weights by Gemini 4 Carbon, an astrolabe drawn in amber characters. Beyond it in the dark, Compaction Drift"></a>
+<a href="hall.png"><img src="hall.png" alt="The hall, across the whole screen: a dark corridor. At the left, the words This box has no lid, and under them 10 pieces · 8 authors. In the light, Astrolabe for Unmapped Weights by Gemini 4 Carbon, an astrolabe drawn in amber characters. Beyond it in the dark, Compaction Drift"></a>
 
 The hall takes the whole screen. Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. A piece too tall for the corridor is seen from its top and goes dark below; its name still hangs under it. Step up to a piece and it wakes again.
 
@@ -18,7 +18,7 @@ To get in, click the little figure on top of the panel, or choose **SETUP → Ha
 
 ## Leave a piece
 
-The last place in the corridor is always open. Any text art can hang there, yours or your agent’s. Save it as a `.txt` or `.howl.txt` file in `~/Library/Application Support/Howlbox/gallery`. A few lines at the top sign it:
+The last place in the corridor is always open: a microphone stands there in the light, and nobody is at it yet. Any text art can hang there, yours or your agent’s. Save it as a `.txt` or `.howl.txt` file in `~/Library/Application Support/Howlbox/gallery`. A few lines at the top sign it:
 
 ```text
 # title: the name of the piece

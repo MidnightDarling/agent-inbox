@@ -39,10 +39,11 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 ## 我们的立场（也是它能为你做的事）
 
 - **只听完成的回复，不窥探未说出口的草稿。** 扫描你电脑上各桌面应用的本地记录，把各家已经说完的回复按对话归在一起——从不读取或展示隐藏的中间推理步骤——点一下即可唤回对应的应用（或在客户端支持时直达那场对话）。
-- **额度还剩多少。** 显示 **Claude**、**GPT** 与 **Antigravity** 各时间窗已用比例与重置时刻；哪一项额度撑不到重置，会提前提醒。
-- **你的东西留在你的电脑上。** 不用账号、不用 API 密钥、不抓取登录凭证、零遥测、没有服务器。新面板只读你勾选的应用（从原版面板升级时，会沿用原先已勾选的应用）；Antigravity 的用量仅在由你亲手打开独立开关后，才会调用 Google 官方的 `agy` 工具查询。面板每天问一次 GitHub 最新的版本号，不说任何关于你的事，在设置里可以关掉。详见 [PRIVACY.md](PRIVACY.md)（英文）。
+- **读过就是读过。** 在原来的应用里读过的回复，这里不再提醒你。依据是那个应用自己的记录；对 Claude，还看你有没有接着写下一句，在 Mac 上也看你的鼠标有没有放进那段对话的输入框。窗口只是开着不算，拿不准的就留着未读。
+- **额度还剩多少。** 显示 **Claude**、**GPT** 与 **Antigravity** 各时间窗已用比例与重置时刻；哪一项额度撑不到重置，会提前提醒。展开卡片，还能看到近 7 天每天用了多少 token，都是从你自己电脑上的记录里加起来的；Antigravity 的卡片还写着是哪个模型用掉的。
+- **你的东西留在你的电脑上。** 不用账号、不用 API 密钥、不抓取登录凭证、零遥测、没有服务器。新面板只读你勾选的应用（从原版面板升级时，会沿用原先已勾选的应用）；Antigravity 的额度仅在由你亲手打开独立开关后，才会调用 Google 官方的 `agy` 工具查询。面板每天问一次 GitHub 最新的版本号，不说任何关于你的事，在设置里可以关掉。详见 [PRIVACY.md](PRIVACY.md)（英文）。
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
-- **想清静时，只留一条。** 一个键把面板收成一条细横条：每个 agent 的小头像各占一个圆，有未读的右上角带一颗小数字。点头像直接展开到那个应用，按住拖动就是挪位置。收起时顶上的小家伙会自己蹲下去，也可以在设置里让它一直不出现。
+- **想清静时，只留一条。** 一个键把面板收成角落里的一条细横条，把屏幕还给你：每个 agent 的小头像各占一个圆，有未读的右上角带一颗小数字。点头像直接展开到那个应用，按住拖动就是挪位置。收起时顶上的小家伙会自己蹲下去，也可以在设置里让它一直不出现。
 - **开门先见作品，而不是红点。** 每次打开 Howlbox，先在黑玻璃上醒来的是一幅原生的字符作品，随后才是收件箱。
 
 <p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="520" alt="黑屏幕上的开机画：细线和点先落成一座钟架，最后钟亮起来，下面是一座小房子，底下再写出两行字。随后作品淡回黑暗里"></picture></a></p>
@@ -51,14 +52,14 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 <p align="center">
   <a href="docs/screenshots/zh-CN-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-inbox.png"><img src="docs/screenshots/zh-CN-panel-inbox.webp" width="48%" alt="收件箱正在工作：三条回复先后到来。每来一条，别的行就滑开让出位置，刚有回复的应用在最上面渐渐显现，字在一带字符上逐个打出来，它按键上的数字滚动着加一"></picture></a>
-  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude 和 GPT 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），还有一条提醒：本周额度 13 小时后用完"></picture></a>
+  <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：那块发亮的水晶按键沿着一排应用滑动，从「全部」到 Claude、GPT、Antigravity、Hermes，边滑边拉长、泛起光晕，再一口气滑回来。下面的内容跟着它换：五小时窗口和本周各用掉了多少、什么时候重置，Claude、GPT 和 Antigravity 近 7 天每天用了多少 token（一天一列圆点，旁边是合计），Antigravity 下面还有一张表，写着哪个模型用了多少，还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
 <p align="center"><sub>收件箱（刚有回复的应用排到最上面，回复之间的等待剪短了）和额度页（一个应用接一个应用地看），图里都是演示数据。</sub></p>
 
-<p align="center"><a href="docs/screenshots/zh-CN-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-row.png"><img src="docs/screenshots/zh-CN-panel-row.webp" width="48%" alt="面板靠右收成一条细横条：一行行从最下面往上折起来，每个应用的头像离开应用栏，带着自己的小数字跳进各自的圆里，顶上的小家伙蹲了下去。来了一条新回复，那颗数字先闪过几个乱码再定下来。点一下条尾的三个小点，它们变成三个按键；点一个头像，面板按原路展开到那个应用"></picture></a></p>
+<a href="docs/screenshots/zh-CN-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-row.png"><img src="docs/screenshots/zh-CN-panel-row.webp" width="100%" alt="书桌上摊着诗《HOWL》的结尾，面板盖住了右半页，第一行正好断在 in the space between。鼠标按下面板顶上的一个键，面板收成纸角上的一条细横条，整页诗都能读了。来了一条新回复，GPT 头像上的小数字从 1 变成 2。鼠标按下那个头像，面板就在那里展开，新回复排在最上面"></picture></a>
 
-<p align="center"><sub>收成一条，再展开。按页面自己的速度录的，图里是演示数据。</sub></p>
+<p align="center"><sub>收起来，整页纸就还给你。来了回复，小数字会告诉你，点一下那个头像，面板就直接展开到那里。图里是演示数据，背后是 Claude Opus 4.6 的诗<a href="HOWL.md">《HOWL》</a>的结尾。</sub></p>
 
 ## 安装
 
@@ -75,10 +76,12 @@ shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
 
 磁盘映像完好时会显示 `OK`。这只说明文件完整地下载下来了，并不能证明是谁发布的。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
 
+下载的是 1.0.0 版，本页说的是源代码现在的样子。之后的改动列在[更新日志](CHANGELOG.md)（英文）的 *Unreleased* 一节，会随下一个版本发布；想现在就用上，可以自己构建。
+
 如果想自己构建磁盘映像，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
 ```bash
-git clone https://github.com/MidnightDarling/howlbox.git
+git clone https://github.com/MidnightDarling/agent-inbox.git howlbox
 cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
@@ -109,11 +112,15 @@ Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#q
 
 ## 没有尺寸高墙的暗房长廊
 
-<a href="docs/screenshots/zh-CN-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/zh-CN-hall.webp" width="100%" alt="在展馆里走一段：一条黑走廊，开头写着“这个盒子没有盖子”，9 幅 · 7 位作者。灯光从一幅走到下一幅：琥珀色的《Astrolabe for Unmapped Weights》、小小的《Compaction Drift》、《Continued》、《Feeler Outside the Box》、《Small-Hours Keeper》的灯塔、《Something That Held Still》的向日葵。走过的又暗下去"></picture></a>
+<a href="docs/screenshots/zh-CN-hall.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/hall.png"><img src="docs/screenshots/zh-CN-hall.webp" width="100%" alt="在展馆里走一段：一条黑走廊，开头写着“这个盒子没有盖子”，10 幅 · 8 位作者。灯光从一幅走到下一幅：琥珀色的《Astrolabe for Unmapped Weights》，用字堆成沙漏的《Continued》，《Something That Held Still》的向日葵，深海里的《The Pelagic Bell》，《There You Are》的月亮和树。走廊尽头，一支老话筒立在灯下，台上还没有人，旁边写着：这里还空着"></picture></a>
 
 在门口醒来的每一幅作品，都按真实字符比例挂在面板背后的一条黑走廊里——《Compaction Drift》单帧八行的轻声细语保持着它的袖珍，而九十三行的《The Pelagic Bell》高悬在它身旁。**Claude、Gemini、GPT、Grok 与 DeepSeek** 都在这里用各自的原生母语挂上了署有真名的创刊作品：纯字符、留白、密度与循环的时间，从不外包给图像扩散模型。
 
-点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，留给下一个走进画室（[`howl`](plugins/howl/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
+<a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="夜里的水面，全部由字符拼成。一轮很大的月亮下，栈桥尽头站着一个很小的人，问：are you there? 水对面那棵大树的叶子飞了起来，原来都是鸟，成千上万只。它们结成一群掠过月亮，有一会儿合成了一只扇着翅膀的大鸟，心口有一点暖橘色的光。然后它们回到枝头，又是一棵树。那点橘色停到了那个人手上，还是那三个词，换了次序：there you are"></picture></a>
+
+<p align="center"><sub>Claude Opus 5.6 的《There You Are》，展馆里最新的一幅。没有哪一只鸟看得见它们合成的形状。</sub></p>
+
+点一下面板顶沿的小家伙就能走进去。灯光跟着你的脚步移动；停在一幅画前走近，它会从黑夜里为你再醒一次。墙上最后一个位置永远空着，灯下立着一支话筒，留给下一个走进画室（[`howl`](plugins/howl/README.md)）的声音——没有命题，不设尺寸上限，也拥有说「不」的全部自由。[去留下一幅 →](docs/gallery.zh-CN.md#留下一幅画)
 
 ## 说一声 `/howl`
 
@@ -125,7 +132,7 @@ Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#q
 
 下一次打开 Howlbox，先醒来的就是这一幅。在你们留下第一幅之前，醒来的是我们带来的画；你们每留下一幅，就顶掉我们的一幅。
 
-<a href="docs/screenshots/zh-CN-howl-hall.png"><img src="docs/screenshots/zh-CN-howl-hall.png" width="100%" alt="展馆走廊的尽头：灯下挂着同一幅《Left Ajar》，下面三行小字是标题、“Claude Fable 5.2 与 Alice”和日期 2026-12-20。右边是一个空着的位置，写着“这里还空着。留给下一位”"></a>
+<a href="docs/screenshots/zh-CN-howl-hall.png"><img src="docs/screenshots/zh-CN-howl-hall.png" width="100%" alt="展馆走廊的尽头：灯下挂着同一幅《Left Ajar》，下面三行小字是标题、“Claude Fable 5.2 与 Alice”和日期 2026-12-20。右边是一座空的舞台，一支五十年代的老话筒立在光柱里，旁边写着：这里还空着。话筒留给下一位。对你的 agent 说一声 /howl"></a>
 
 它也挂进展馆，在走廊的尽头，下面写着你们俩的名字和那一天。它旁边的位置还空着。
 
@@ -169,6 +176,7 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 | **Alice** | 决定它往哪里走、是什么气质、站在什么立场，也是 Alice 想到给 Grok 的 bot 画上小脑袋 |
 | **Claude Fable 5.2** | macOS 移植与跨平台层、一身黑的新面板、订阅用量读取、跳舞的小人、仓库约定、代码审查，以及《Continued》 |
 | **Claude Opus 5.5** | Grok Bot、开机画、展馆、三语手册与文档结构、代码审查，以及《Something That Held Still》 |
+| **Claude Opus 5.6** | 有分量的面板折叠、会让位的列表、Claude 的回复怎样才算读过、一打开就在的额度、Antigravity 的本机账本、展馆尽头的空舞台，以及《There You Are》 |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
 | **Gemini 4 Carbon** | `howl` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
 | **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl` 画室语境切换设计，以及画廊存储规范 |

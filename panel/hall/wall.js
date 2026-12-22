@@ -3,6 +3,7 @@
 import { el, mark } from '../scripts/dom.js';
 import { CELL, painter } from '../wake/draw.js';
 import { cellsOf } from '../wake/score.js';
+import { openPlace } from './place.js';
 import { heights, neighbour, settled, shown, signed, signers } from './model.js';
 
 /** How deep a piece's label is taken to reach under it before it can be measured, in px. */
@@ -42,7 +43,7 @@ function hang(piece, text, stepUp) {
   };
 }
 
-/** Hangs the pieces at the size the corridor has room for now, every label included. */
+/** Hangs the pieces at the size the corridor has room for now, every label included, and says how high a line is there. */
 function fit(corridor, pieces, hanging) {
   const height = corridor.clientHeight;
   const depths = (line) => {
@@ -54,14 +55,16 @@ function fit(corridor, pieces, hanging) {
   // No piece is made smaller than the smallest line. One still too tall for its label to have a place is seen from its top.
   const labels = depths(line);
   hanging.forEach((piece, at) => piece.size(line, shown(pieces[at].rows, line, height, labels[at])));
+  return line;
 }
 
 /**
  * Hangs the pieces now, and again whenever the corridor has a new height that stays: the hall is given the whole
  * screen a moment after it opens. Pieces already drawn are drawn again. `standing()` is the piece the visitor is at.
+ * The open `place` has the size of character that they have.
  */
-function keepFitted(corridor, pieces, hanging, standing) {
-  fit(corridor, pieces, hanging);
+function keepFitted(corridor, pieces, hanging, place, standing) {
+  place.size(fit(corridor, pieces, hanging));
   const centre = (node) => node.getBoundingClientRect().left + node.getBoundingClientRect().width / 2;
   let fitted = corridor.clientHeight;
   let waiting = null;
@@ -74,20 +77,18 @@ function keepFitted(corridor, pieces, hanging, standing) {
       // A visitor who has walked stays before the piece they stand at; one still at the entrance stays there.
       const node = corridor.scrollLeft > 0 ? standing() : null;
       const stood = node ? centre(node) : 0;
-      fit(corridor, pieces, hanging);
+      place.size(fit(corridor, pieces, hanging));
       hanging.forEach((piece) => piece.again());
       if (node) corridor.scrollLeft += centre(node) - stood;
     }, STAYS);
   }).observe(corridor);
 }
 
-const endOf = (text, openFolder) => el('div', { class: 'open' }, el('p', { class: 'lid', text: text.open }),
-  el('p', { class: 'walk', text: text.openFor }), el('button', { type: 'button', class: 'text-key', text: text.folder, on: { click: openFolder } }));
-
 /** Fills the corridor and its ruler. `stepUp(index)` is called for the piece the visitor goes up to. */
 export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFolder }) {
   const hanging = pieces.map((piece, index) => hang(piece, text, () => stepUp(index)));
   const nodes = hanging.map((piece) => piece.node);
+  const place = openPlace(corridor, text, openFolder);
   let at = -1;
   // Where the visitor is being taken. On the way there, the pieces that pass do not take the light.
   let bound = null;
@@ -109,9 +110,9 @@ export function mountWall(corridor, ruler, { pieces, text, still, stepUp, openFo
   });
 
   corridor.append(el('div', { class: 'entry' }, el('p', { class: 'lid', text: text.lid }), el('p', { class: 'walk', text: text.walk }),
-    pieces.length > 0 && el('p', { class: 'count', text: text.count(pieces.length, signers(pieces)) })), ...nodes, endOf(text, openFolder));
+    pieces.length > 0 && el('p', { class: 'count', text: text.count(pieces.length, signers(pieces)) })), ...nodes, place.node);
   ruler.append(...marks);
-  keepFitted(corridor, pieces, hanging, () => nodes[at]);
+  keepFitted(corridor, pieces, hanging, place, () => nodes[at]);
   mark(corridor, 'aria-label', text.corridor);
   mark(ruler, 'aria-label', text.corridor);
 

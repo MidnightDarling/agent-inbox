@@ -48,13 +48,19 @@ def reply(note, bots=None):
             "question": note.key.startswith(QUESTION)}
 
 
-def usage_entry(windows, on_request=False, askable=False, days=()):
-    """Usage windows in the shape the page draws, or None when there are none."""
-    if not windows:
-        return None
+def usage_entry(windows, on_request=False, askable=False, days=(), ledger=None):
+    """An app's usage in the shape the page draws, or None when there is nothing to show and nobody to ask.
+
+    `windows` are its allowances and `days` its tokens of the last days. `ledger` tells who took those, and with which
+    model, for an app that records it on this computer; that is shown where no allowance is known, too. An app that has
+    neither, and whose vendor could be asked, has the switch for asking and nothing else.
+    """
+    if not windows and not ledger:
+        return {"windows": [], "askable": True} if askable else None
     entry = {"windows": [{"kind": window.kind, "used": window.used,
                           "span": window.span if window.span is not None else usage.SPANS.get(window.kind),
                           "resetsAt": window.resets_at, "group": window.group} for window in windows],
              # The tokens of each of the last seven days, today last, where the app keeps a record of them.
-             "days": list(days) or None, "onRequest": bool(on_request), "updatedAt": max(window.seen_at for window in windows)}
+             "days": list(days) or None, "onRequest": bool(on_request), "updatedAt": max((window.seen_at for window in windows), default=None),
+             **({"ledger": {name: value for name, value in ledger.items() if name != "days"}} if ledger else {})}
     return {**entry, "askable": True} if askable else entry

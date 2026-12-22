@@ -2,6 +2,7 @@
 // window an app reports; the other windows become pills. Nothing here touches the page.
 
 import { ALL, shownApps } from './inbox.js';
+import { hasLedger, ledger } from './ledger.js';
 import { clock, countdown, span } from './time.js';
 
 /** Width of a card's ruler, in px: the panel less the card's margins and padding. */
@@ -14,6 +15,8 @@ export const TICKS = Math.floor((TRACK + 3) / STEP);
 const CLEAR = 5;
 /** Height of the dot column for one day, in dots. */
 const DOTS = 6;
+/** Height of one of the smaller figures beside the large one, with the gap after it, in px. */
+const PILL = 19;
 /**
  * A recorded figure older than this, in seconds, is no longer shown as if it were live. A vendor
  * is asked every five minutes, so by then two of its answers are missing.
@@ -62,21 +65,34 @@ export function pace(windows) {
 
 /**
  * Which card an app gets: `agents` for a container app, `quota` for an app allowed to show
- * its figures, `ask` for one that has figures but is not allowed yet, null for none.
+ * its figures, `local` for one that has none to show but tells what it did on this computer
+ * (that was read with its records, so it needs no further leave), `ask` for one that has
+ * figures but is not allowed yet, null for none.
  */
 export function kindOf(entry, allowed) {
   if (!entry) return null;
   if (Array.isArray(entry.agents)) return entry.agents.length ? 'agents' : null;
   const figures = Array.isArray(entry.windows) && entry.windows.length > 0;
+  if (figures && allowed) return 'quota';
+  if (hasLedger(entry)) return 'local';
   // An app whose vendor has to be asked offers the switch before there are any figures.
-  if (!allowed) return figures || entry.askable === true ? 'ask' : null;
-  return figures ? 'quota' : null;
+  return !allowed && (figures || entry.askable === true) ? 'ask' : null;
 }
 
 /** Whether an app has something to show in the usage view without asking first. */
 export function hasUsage(state, id) {
   const kind = kindOf(state.usage[id], state.usageAllowed[id] === true);
-  return kind === 'quota' || kind === 'agents';
+  return kind !== null && kind !== 'ask';
+}
+
+/** The state once an app's switch was pressed: its vendor may be asked, and its card, where it has one, says so from now on. */
+export function withLeave(state, id) {
+  const entry = state.usage[id];
+  return {
+    ...state,
+    usageAllowed: { ...state.usageAllowed, [id]: true },
+    usage: entry ? { ...state.usage, [id]: { ...entry, askable: false, onRequest: true } } : state.usage,
+  };
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -90,6 +106,7 @@ function days(given, words, language) {
   const most = Math.max(0, ...known.map((day) => day.tokens));
   if (!most) return null;
   const short = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 });
+  const sum = known.reduce((all, day) => all + day.tokens, 0);
   const columns = known.map(({ date, tokens }, at) => ({
     // Noon, so that the day is the same one in every time zone.
     label: words.dayNames[(new Date(`${date}T12:00:00`).getDay() + 6) % 7],
@@ -99,7 +116,8 @@ function days(given, words, language) {
   }));
   return {
     columns,
-    total: short.format(known.reduce((sum, day) => sum + day.tokens, 0)),
+    sum,
+    total: short.format(sum),
     aria: `${words.lastDays}: ${columns.map((day) => `${day.label} ${day.amount}`).join(', ')}`,
   };
 }
@@ -153,6 +171,8 @@ export function quota(entry, now, words, language) {
   const chip = warning(windows, words);
   return {
     percent: first.used,
+    figure: String(first.used),
+    unit: '%',
     // A warning stands where an old figure would say how old it is, so then the window's name says it.
     label: chip && isOld(entry, now) ? `${first.label} · ${updated(entry, now, words)}` : first.label,
     chip,
@@ -160,8 +180,9 @@ export function quota(entry, now, words, language) {
     ruler: ruler(first.fill, first.share),
     barLabel: words.used(first.label, first.used),
     others: others.map((window) => ({ label: window.label, percent: window.used, fill: window.fill, aria: words.used(window.label, window.used) })),
-    pills: others.length * 19 + 2,
+    pills: others.length * PILL + 2,
     days: days(entry.days, words, language),
+    ledger: hasLedger(entry) ? ledger(entry.ledger, words, language) : null,
     resets: windows.map((window) => ({
       label: window.label,
       clock: Number.isFinite(window.resetsAt) ? clock(window.resetsAt, now, language) : '—',
@@ -170,6 +191,38 @@ export function quota(entry, now, words, language) {
     onRequest: entry.onRequest === true,
     canAsk: entry.askable === true && entry.onRequest !== true,
     updated: updated(entry, now, words),
+  };
+}
+
+/** A number of tokens in two pieces, as a card's large figure has them: the digits, and the unit they are counted in. */
+function inPieces(tokens, language) {
+  const pieces = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 }).formatToParts(tokens);
+  const text = (wanted) => pieces.filter((piece) => (piece.type === 'compact') === wanted).map((piece) => piece.value).join('').trim();
+  return { figure: text(false), unit: text(true) };
+}
+
+/**
+ * Everything the card of an app without an allowance shows: the tokens of the last days, who took them and how much
+ * came from a cache. All of that stands on its face, so its ledger has the models left to tell.
+ */
+export function local(entry, words, language) {
+  const told = ledger(entry.ledger, words, language);
+  const week = days(entry.days, words, language) ?? { columns: [], sum: 0, aria: words.lastDays };
+  const beside = [...told.kinds, { label: words.cacheHits, percent: told.hits }]
+    .map(({ label, percent: of }) => ({ label, percent: of, fill: of, aria: `${label} ${of}%` }));
+  return {
+    ...inPieces(week.sum, language),
+    label: words.lastDaysTokens,
+    chip: '',
+    reset: words.ledger,
+    barLabel: week.aria,
+    others: beside,
+    pills: beside.length * PILL + 2,
+    days: week,
+    ledger: { ...told, title: words.models, kinds: [] },
+    canAsk: entry.askable === true && entry.onRequest !== true,
+    // Its vendor may be asked, and has not told of an allowance yet.
+    waits: entry.onRequest === true,
   };
 }
 
@@ -183,9 +236,10 @@ export function cards(state, now, words) {
       const single = chosen === app.id;
       const base = { app, kind, shown: chosen === ALL ? kind !== 'ask' : single };
       if (kind === 'agents') return { ...base, agents: entry.agents };
-      if (kind !== 'quota') return base;
+      if (kind !== 'quota' && kind !== 'local') return base;
       const open = single || (chosen === ALL && openUsage === app.id);
-      return { ...base, hero: single, open, ...quota(entry, now, words, state.settings.language) };
+      const { language } = state.settings;
+      return { ...base, hero: single, open, ...(kind === 'quota' ? quota(entry, now, words, language) : local(entry, words, language)) };
     })
     .filter((card) => card.kind !== null);
 }
