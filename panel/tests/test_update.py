@@ -217,9 +217,10 @@ class Daily(Made):
 
     def test_what_cannot_be_written_down_is_not_looked_up(self):
         subject = self.running()
-        with patch.object(update.os, "replace", side_effect=PermissionError), self.assertLogs(level="WARNING") as said:
+        with patch.object(update.os, "replace", side_effect=PermissionError) as tried, self.assertLogs(level="WARNING") as said:
             for _ in range(3):
                 subject.daily(True)
+        self.assertEqual(tried.call_count, 1, "nor is it tried again at every look at the records")
         self.assertEqual(self.asked, [], "the next start would not know of it, and look again")
         self.assertEqual(len(said.output), 1)
         self.assertEqual({path.name for path in self.folder.iterdir()}, {update.FILE, "panel.lock"}, "nothing half written is left behind")
@@ -259,6 +260,84 @@ class Daily(Made):
             if thread.name == update.THREAD:
                 thread.join(5)
         self.assertTrue(subject.daily(True))
+
+
+class OnOneFolder(Made):
+    """Two panels on the same folder, both with their daily look due. An answer comes when the test lets it (`jobs`)."""
+
+    def setUp(self):
+        super().setUp()
+        self.jobs = []
+        self.panel().daily(True)
+        self.now += update.DAY
+        self.mine, self.other = self.panel(), self.panel()
+
+    def panel(self, reach=None):
+        return update.Updates(self.folder, reach=reach or self.reach, clock=lambda: self.now, ours="1.0.0", aside=self.jobs.append)
+
+    def test_what_one_of_them_learns_the_other_says_at_its_next_look_at_the_records(self):
+        self.mine.daily(True)
+        self.assertFalse(self.other.daily(True), "the answer is still on its way")
+        self.assertEqual(len(self.jobs), 1, "and only one of them has asked")
+        self.jobs[0]()
+        self.assertTrue(self.other.daily(True))
+        self.assertEqual(self.other.told()["version"], "1.1.0")
+        self.assertFalse(self.other.daily(True), "it is news once")
+        self.assertEqual(self.asked, [update.PAGE])
+
+    def test_what_the_user_looks_up_in_one_the_other_says_too_also_with_the_looking_switched_off(self):
+        self.other.daily(False)
+        self.assertTrue(self.mine.look())
+        self.assertTrue(self.other.daily(False), "the foot of setup names a version that is known")
+        self.assertEqual(self.other.told()["version"], "1.1.0")
+
+    def test_a_look_that_fails_takes_nothing_from_what_the_other_has_found_meanwhile(self):
+        def lost(address):
+            self.other.look()
+            raise TimeoutError
+        slow = self.panel(lost)
+        slow.daily(True)
+        with self.assertLogs(level="WARNING"):
+            self.jobs[0]()
+        self.assertEqual(self.kept(), {"next": self.now + update.DAY, "latest": "1.1.0"})
+        self.assertEqual(slow.told()["version"], "1.1.0")
+
+    def test_neither_writes_while_the_other_is_between_its_reading_and_its_writing(self):
+        replace, meanwhile = update.os.replace, []
+
+        def late(*names):
+            if not meanwhile:
+                meanwhile.append(threading.Thread(target=self.other.look))
+                meanwhile[0].start()
+                meanwhile[0].join(.3)
+            replace(*names)
+        busy = self.panel(lambda address: update.PAGE)
+        with patch.object(update.os, "replace", late), self.assertLogs(level="WARNING"):
+            self.assertFalse(busy.look())
+            meanwhile[0].join(5)
+        self.assertEqual(self.kept()["latest"], "1.1.0", "an answer without a release was written over it")
+
+    def test_an_answer_that_could_not_be_written_down_stays_known_here(self):
+        with patch.object(update, "alone", side_effect=OSError("held by another")), self.assertLogs(level="WARNING") as said:
+            self.mine.daily(True)
+            self.assertEqual(self.jobs, [], "what cannot be written down is not looked up")
+            self.assertTrue(self.mine.look())
+        self.assertEqual(len(said.output), 1)
+        self.assertIsNone(self.kept()["latest"])
+        for _ in range(2):
+            self.mine.daily(True)
+            self.assertEqual(self.mine.told()["version"], "1.1.0")
+            self.now += update.DAY
+
+    def test_nor_does_what_this_panel_wrote_down_before_come_back_over_it(self):
+        self.assertTrue(self.mine.look())
+        self.now += update.SOONEST
+        self.leads = THERE + "1.2.0"
+        with patch.object(update, "alone", side_effect=OSError("held by another")), self.assertLogs(level="WARNING"):
+            self.assertTrue(self.mine.look())
+        self.assertEqual(self.kept()["latest"], "1.1.0")
+        self.mine.daily(True)
+        self.assertEqual(self.mine.told()["version"], "1.2.0")
 
 
 class Told(Made):
@@ -331,6 +410,18 @@ class Pressed(Made):
         self.now += 1
         subject.daily(True)
         self.assertEqual(len(self.asked), 2)
+
+    def test_a_look_without_an_answer_before_the_first_start_is_settled_does_not_bring_the_first_daily_one_forward(self):
+        subject = self.updates()
+        self.leads = OSError("offline")
+        with self.assertLogs(level="WARNING"):
+            subject.look()
+        self.assertFalse((self.folder / update.FILE).exists(), "there is nothing to write down yet")
+        self.leads = THERE + "1.1.0"
+        subject.daily(True)
+        self.now += update.DAY - 1
+        subject.daily(True)
+        self.assertEqual(len(self.asked), 1)
 
     def test_two_looks_take_turns_and_the_second_goes_by_what_the_first_was_told(self):
         under_way, most = [], []
@@ -424,6 +515,15 @@ class Panel(Made):
         self.assertEqual(self.asked, [update.PAGE])
         self.assertEqual([news, self.scan(subject), self.scan(subject)].count(True), 1, "the page is told once")
         self.assertEqual(subject.snapshot()["update"]["version"], "1.1.0")
+
+    def test_what_another_panel_has_found_reaches_the_page(self):
+        mine = self.live(latest=None)
+        other = service.Service(self.folder, figures={}, roster=list, asking={})
+        self.scan(other)
+        self.assertFalse(self.scan(other))
+        mine.look()
+        self.assertTrue(self.scan(other), "its page is handed a new snapshot")
+        self.assertEqual(other.snapshot()["update"]["version"], "1.1.0")
 
     def due(self):
         """A panel whose next daily look is due."""

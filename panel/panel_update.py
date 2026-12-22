@@ -22,7 +22,8 @@ from panel_lock import alone
 import system
 
 # Where Howlbox's newest release is. Every copy that was given away asks this address for as long as it is used, so
-# releases have to go on appearing there (RELEASE.md).
+# releases have to go on appearing there (RELEASE.md). It has to be in a repository that everybody can open: for a private
+# one GitHub answers everybody else that there is nothing, and no copy would ever hear of a release.
 PAGE = "https://github.com/MidnightDarling/agent-inbox/releases/latest"
 VERSION = r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}"
 # Where that leads: to the newest release that is no trial build. The repository's name may change, the owner may not.
@@ -55,6 +56,23 @@ def newer(version, other):
     return [int(part) for part in version.split(".")] > [int(part) for part in other.split(".")]
 
 
+def due(following, now):
+    """Whether it may be time to look, by the time of the next look. One more than a day ahead was written by a clock that
+    has been put back since."""
+    return following is None or not 0 < following - now <= DAY
+
+
+def booked(following, now):
+    """The time of the next look, to be written down before one is made at `now`.
+
+    Without an answer the next try is an hour away. On the very first start it is a day away, for whoever has just come
+    has the newest version, and a day to switch this off. So it is after the clock was put back, which is no reason to look.
+    """
+    if not due(following, now):
+        return following
+    return now + HOUR if following is not None and following <= now else now + DAY
+
+
 def _aside(job):
     threading.Thread(target=job, name=THREAD, daemon=True).start()
 
@@ -73,7 +91,9 @@ class Updates:
         self._clock = clock
         self._ours = ours or alerts.VERSION
         self._aside = aside
-        self._next, self._latest = self._read() or (None, None)
+        # What the file said when this panel last read or wrote it, and what this panel goes by. The two differ only while
+        # something could not be written down.
+        self._held = self._next, self._latest = self._read() or (None, None)
         # The version that whoever asks `daily` knows of already.
         self._known = self._latest
         # When the last answer came, and whether it named a release.
@@ -92,8 +112,10 @@ class Updates:
     def daily(self, on):
         """Look if a day has passed since the last look and the user lets it (`on`). Called at every look at the records.
 
-        Answers whether another version is known now than at the last call.
+        Answers whether another version is known now than at the last call, be it from this panel or from another one.
         """
+        with self._lock:
+            self._follow()
         if on and self._book():
             self._aside(self.look)
         with self._lock:
@@ -118,56 +140,57 @@ class Updates:
                 continue
         return False
 
-    def _due(self):
-        """Whether it may be time to look. A time more than a day ahead was written by a clock that has been put back since."""
-        return self._next is None or not 0 < self._next - self._clock() <= DAY
+    def _follow(self):
+        """Go by what the file says where that has changed since this panel read or wrote it: another panel has looked meanwhile."""
+        said = self._read()
+        if said and said != self._held:
+            self._held = self._next, self._latest = said
+
+    def _change(self, alter):
+        """Go by what `alter` makes of the time of the next look and the newest version known, and write it down.
+
+        Nobody else writes between the reading and the writing (`alone`), so no panel writes over what another has just
+        found. Answers what was known before, or None where nothing could be written down.
+        """
+        with self._lock:
+            trouble = None
+            try:
+                with alone(self._folder):
+                    self._follow()
+                    self._write(alter(self._next, self._latest))
+            except OSError as error:
+                trouble = type(error).__name__
+            self._note(KEEPING, trouble)
+            before = self._next, self._latest
+            self._next, self._latest = alter(*before)
+            return None if trouble else before
 
     def _book(self):
-        """Whether to look now. If so it is written down first, so that neither the next start nor another panel looks again."""
-        with self._lock:
-            if not self._due():
-                return False
-            try:
-                # Of two panels that come at the same moment one reads what the other has just written.
-                with alone(self._folder):
-                    return self._booked()
-            except OSError as error:
-                self._note(KEEPING, type(error).__name__)
-                self._next = self._clock() + HOUR
-                return False
+        """Whether to look now. If so it is written down first, so that neither the next start nor another panel looks again.
 
-    def _booked(self):
-        """`_book`, with the folder to itself."""
-        self._next, self._latest = self._read() or (None, None)
-        if not self._due():
-            # Another panel on the same folder has looked meanwhile.
+        What cannot be written down is not looked up: the next start would not know of it.
+        """
+        now = int(self._clock())
+        if not due(self._next, now):
             return False
-        if self._next is None or self._next > self._clock():
-            # The very first start: whoever has just come has the newest version, and a day to switch this off. Or the
-            # clock was put back, which is no reason to look.
-            self._write(DAY)
-            return False
-        # Without an answer the next try is an hour away. What cannot be written down is not looked up: the next start
-        # would not know of it.
-        return self._write(HOUR)
+        before = self._change(lambda following, latest: (booked(following, now), latest))
+        return before is not None and before[0] is not None and before[0] <= now
 
     def _ask(self):
         try:
             named = number(self._reach(PAGE))
         except Exception as error:  # Whatever keeps the answer away, the panel goes on without it.
             self._note(LOOKING, type(error).__name__)
-            with self._lock:
-                if self._next is not None and self._next < self._clock() + HOUR:
-                    self._write(HOUR)
+            soon = int(self._clock()) + HOUR
+            # Before the first start is settled there is no time that could be put off.
+            self._change(lambda following, latest: (following if following is None else max(following, soon), latest))
             return False
         self._note(LOOKING, None if named else "no release was named")
-        with self._lock:
-            self._answer = self._clock(), named is not None
-            # An answer that names no release, as when GitHub is too busy, is that day's look all the same. It takes
-            # nothing away from what is known, here or by another panel.
-            kept = self._read()
-            self._latest = named or (kept[1] if kept else self._latest)
-            self._write(DAY)
+        self._answer = self._clock(), named is not None
+        tomorrow = int(self._clock()) + DAY
+        # An answer that names no release, as when GitHub is too busy, is that day's look all the same. It takes nothing
+        # away from what is known, here or by another panel.
+        self._change(lambda following, latest: (tomorrow, named or latest))
         return named is not None
 
     def _note(self, doing, trouble):
@@ -186,22 +209,19 @@ class Updates:
         sound = type(following) in (int, float) and 0 <= following < NEVER and (latest is None or is_version(latest))
         return (following, latest) if sound else None
 
-    def _write(self, wait):
-        """Look again after `wait` seconds, and write that down. Answers whether it was written."""
-        self._next = int(self._clock()) + wait
-        name = None
+    def _write(self, known):
+        """Write down when to look next and the newest version known, whole, unless the file says just that already."""
+        if known == self._held:
+            return
+        handle, name = tempfile.mkstemp(dir=self._folder, suffix=".json")
         try:
-            handle, name = tempfile.mkstemp(dir=self._folder, suffix=".json")
             with os.fdopen(handle, "w", encoding="utf8") as file:
-                json.dump({"next": self._next, "latest": self._latest}, file)
+                json.dump(dict(zip(("next", "latest"), known)), file)
             os.replace(name, self._path)
-        except OSError as error:
-            if name:
-                Path(name).unlink(missing_ok=True)
-            self._note(KEEPING, type(error).__name__)
-            return False
-        self._note(KEEPING, None)
-        return True
+        except OSError:
+            Path(name).unlink(missing_ok=True)
+            raise
+        self._held = known
 
 
 class Asks:

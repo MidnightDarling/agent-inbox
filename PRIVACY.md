@@ -59,7 +59,7 @@ Everything Howlbox keeps is in one folder:
 | --- | --- |
 | `inbox.sqlite` | For each reply: which app, the conversation's identifier and title, the first 220 characters of the reply, the time, and whether you have read it. The panel drops a read reply once it is older than 30 days and its app has 100 newer ones; with "All" chosen in setup it drops none. Unread ones are kept. The reply that is open in the panel is also held in memory, and written nowhere else, until you shut it, open another or disconnect its app, so that it leads to its conversation after it was dropped. For Hermes, also the name of each agent whose record it has read and, while one cannot be read or is not there, the time from which it has to be read again. An agent's name stays there after its record is gone, until you delete the folder |
 | `panel.json` | Your settings, with the version you chose to skip, if any (if an older `settings.json` from Agent Inbox is present, it is read once when `panel.json` does not exist yet and is never written) |
-| `panel.lock` | Always empty. Held for a moment while the settings are written, so that two open panels do not write them at once |
+| `panel.lock` | Always empty. Held for a moment while the settings, `update.json` or what a vendor's tool told last are written, so that two open panels do not write them at once |
 | `panel.log` | Warnings and errors: when, which app, what kind of error |
 | `update.json` | When to look for a newer version next, and the number of the newest one known |
 | `wake-last.txt` | The name of the piece the wake screen showed last |
