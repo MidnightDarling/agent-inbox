@@ -16,7 +16,7 @@ const CLEAR = 5;
 const DOTS = 6;
 /**
  * A recorded figure older than this, in seconds, is no longer shown as if it were live. A vendor
- * is asked every ten minutes and takes a moment to answer, so the limit sits a little above that.
+ * is asked every five minutes, so by then two of its answers are missing.
  */
 const FRESH = 720;
 
@@ -130,13 +130,14 @@ function nameOf(window, words) {
   return typeof window.group === 'string' && window.group ? `${window.group} ${length}` : length;
 }
 
+const isOld = (entry, now) => Number.isFinite(entry.updatedAt) && now - entry.updatedAt > FRESH;
+
 /**
  * The quiet line at the top of a card: when the first window resets, or, for a figure that
  * is not live (it has no reset time, or was recorded a while ago), how old it is.
  */
 function note(entry, first, now, words) {
-  const old = Number.isFinite(entry.updatedAt) && now - entry.updatedAt > FRESH;
-  return !Number.isFinite(first.resetsAt) || old ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
+  return !Number.isFinite(first.resetsAt) || isOld(entry, now) ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
 }
 
 /** Everything a quota card shows, ready to draw. */
@@ -149,10 +150,12 @@ export function quota(entry, now, words, language) {
     share: elapsedShare(window, now),
   }));
   const [first, ...others] = windows;
+  const chip = warning(windows, words);
   return {
     percent: first.used,
-    label: first.label,
-    chip: warning(windows, words),
+    // A warning stands where an old figure would say how old it is, so then the window's name says it.
+    label: chip && isOld(entry, now) ? `${first.label} · ${updated(entry, now, words)}` : first.label,
+    chip,
     reset: note(entry, first, now, words),
     ruler: ruler(first.fill, first.share),
     barLabel: words.used(first.label, first.used),

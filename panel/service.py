@@ -30,7 +30,7 @@ from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
 
 from panel_links import address, jump  # noqa: E402,F401
-from panel_asking import Asked  # noqa: E402
+from panel_asking import Asked, LastAnswer  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
@@ -63,6 +63,8 @@ LONGEST_KEY = 400
 FIGURES = {0: usage_codex.codex, 2: usage.claude}
 # What asks an app's vendor for its usage, through the vendor's own tool. Only for an app the user has allowed.
 ASKING = {0: usage_codex.ask, 1: usage_antigravity.read}
+# The file, beside the panel's settings, that keeps what an app's vendor last told, by the app's name in lower case.
+TOLD = "{}-usage.json"
 # What finds that tool on this computer. Where it is missing there is nothing to allow, so the switch is not offered.
 TOOLS = {0: usage_codex.find, 1: usage_antigravity.find}
 # What adds up an app's tokens by day from its records here. A week of records takes a while, so it has a thread of its
@@ -134,7 +136,8 @@ class Service(Kept):
         self._photos = Photos() if photos is None else photos
         self._days = {app: Asked(reader, every=ADD_UP, failed="Tokens by day could not be added up: %s")
                       for app, reader in ({app: make() for app, make in DAYS.items()} if days is None and figures is None else days or {}).items()}
-        self._asking = {app: Asked(reader) for app, reader in (ASKING if asking is None else asking).items()}
+        self._asking = {app: Asked(reader, kept=LastAnswer(folder / TOLD.format(feeds.NAMES[app].lower())), check=self._may_ask)
+                        for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self.started = time.time()
         # When the last look began that could read the settings.
@@ -203,17 +206,32 @@ class Service(Kept):
         """The usage figures of each connected app, by the app's place in feeds.NAMES.
 
         Figures an app leaves on this computer are read. A vendor is only asked when the user has allowed it for that
-        app, no more often than the asking allows, and by what the settings' file says just before: another panel may
-        have taken the leave back during this look. Where the file cannot be read, no vendor is asked.
+        app, and no more often than the asking allows.
         """
         local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
-        prefs, sure = self.follow()
-        may = connected & _on(_connected(prefs)) & _on(_allowed(prefs)) if sure else set()
+        may = self._may_ask()
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
-        asked = {app: tuple(kept for window in asking.get() if (kept := usage.present(window, now)) is not None)
-                 for app, asking in self._asking.items() if app in may and self._able(app)}
+        asked = {app: tuple(kept for window in self._asking[app].get(turn) if (kept := usage.present(window, now)) is not None)
+                 for app, turn in may.items() if app in connected and self._able(app)}
         return {app: _fresher(local.get(app, ()), asked.get(app, ())) for app in {*local, *asked}}
+
+    def _may_ask(self):
+        """The apps whose vendor may be asked by what the settings' file says now, each with the turn of its asking (`Asked`).
+
+        Another panel may have taken the leave back, so this is looked up just before a question, and again when its
+        answer has come. Where the file cannot be read, no vendor may be asked.
+        """
+        turns = {app: asking.turn for app, asking in self._asking.items()}
+        prefs, sure = self.follow()
+        return {app: turns[app] for app in self._with_leave(prefs)} if sure else {}
+
+    def _with_leave(self, prefs):
+        """The apps whose vendor may be asked, by settings that are sure. What the others were told is forgotten: it is kept for only as long as the leave."""
+        leave = _on(_connected(prefs)) & _on(_allowed(prefs))
+        for app in self._asking.keys() - leave:
+            self._asking[app].forget()
+        return self._asking.keys() & leave
 
     def _by_day(self, app):
         """An app's tokens of the last days as last added up. Asking for them starts the next sum when it is due."""
@@ -236,10 +254,8 @@ class Service(Kept):
         if not isinstance(name, str) or name not in IDS or IDS.index(name) not in self._asking:
             raise ValueError("not an app that asks for its usage")
         app = IDS.index(name)
-        prefs, sure = self.follow()
-        if not sure or not self._able(app) or not _connected(prefs)[app] or not _allowed(prefs)[app]:
-            return False
-        return self._asking[app].refresh()
+        may = self._may_ask()
+        return app in may and self._able(app) and self._asking[app].refresh(may[app])
 
     def allow(self, name):
         """Let one app ask its vendor for usage: only a connected app that is offered the switch.
@@ -311,6 +327,13 @@ class Service(Kept):
         with self._reading:
             return self._open if self._open and self._open.key == key else None
 
+    def change(self, alter):
+        """Keep the settings as `Kept.change` does, and let go at once of what the new ones no longer allow to be held."""
+        kept = super().change(alter)
+        self._let_go(_on(_connected(kept)))
+        self._with_leave(kept)
+        return kept
+
     def save(self, settings):
         """Keep what was changed on the page, and answer the page's settings as they are kept now.
 
@@ -318,7 +341,6 @@ class Service(Kept):
         what the page shows; that is why the page is answered.
         """
         self.change(lambda prefs: merged(prefs, settings))
-        self._let_go(_on(_connected(self.prefs())))
         return self.for_page()[1]
 
     def _attempt(self, app, step, call):
@@ -380,12 +402,9 @@ class Service(Kept):
                 self._ring(app, *lists, prefs)
                 if _new_reply(*lists, self.started):
                     fresh.add(app)
-        if fresh:
-            latest, able_to_read = self.follow()
-            allowed_now = connected & _on(_connected(latest)) & _on(_allowed(latest)) if able_to_read else set()
-            for app in fresh & allowed_now:
-                if app in self._asking and self._able(app):
-                    self._asking[app].refresh()
+        for app, turn in (self._may_ask() if fresh else {}).items():
+            if app in fresh and self._able(app):
+                self._asking[app].refresh(turn)
         figures = self._usages(connected), {app: self._by_day(app) for app in sorted(connected)}
         if figures != self._usage:
             self._usage, changed = figures, True

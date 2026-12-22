@@ -125,6 +125,14 @@ test('a recorded figure that is no longer fresh says how old it is instead of co
   assert.equal(quota(entry(60, null), NOW, zh, 'zh-CN').reset, '1 分钟前更新');
 });
 
+test('a figure that is no longer fresh says how old it is beside a warning, too', () => {
+  const entry = (age, used) => ({ windows: [{ kind: 'five_hour', used, span: 18000, resetsAt: NOW + 3600 }], onRequest: true, updatedAt: NOW - age });
+  const card = (age, used) => { const { label, chip, reset } = quota(entry(age, used), NOW, zh, 'zh-CN'); return [label, chip, reset]; };
+  assert.deepEqual(card(2 * 3600, 95), ['5 小时 · 2 小时前更新', '5 小时 13 分钟后用完', '2 小时前更新']);
+  assert.deepEqual(card(60, 95).slice(0, 2), ['5 小时', '5 小时 13 分钟后用完'], 'a fresh one has nothing to say');
+  assert.deepEqual(card(2 * 3600, 5), ['5 小时', '', '2 小时前更新'], 'and without a warning its age stands in the usual place');
+});
+
 test('a window is called by its own label, else by its kind, else by its length', () => {
   const windows = [
     { kind: 'five_hour', used: 1, span: 18000, resetsAt: NOW + 60 },
