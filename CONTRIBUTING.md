@@ -32,7 +32,7 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_hermes.py`, `usage_days.py`, `usage_ledger.py`, `usage_ledger_hermes.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `app_database.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_hermes.py`, `usage_days.py`, `usage_ledger.py`, `usage_ledger_hermes.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |
@@ -41,6 +41,8 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 | Documents | `*.md` in the root, `docs/`, `docs/screenshots/` |
 
 Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
+
+A reader opens another app's SQLite database with `db()` from `app_database.py` and in no other way. Read-only alone is not enough: SQLite then makes files beside a database in WAL mode and leaves them there. `db()` leaves the app's folder as it was, and holds no lock but the one SQLite takes for as long as it reads. `tests/test_app_database.py` runs every reader over apps that are closed, so a new one is added to its list, and it fails if `sqlite3.connect` turns up in another shared module.
 
 ### What the tree is meant to be
 
