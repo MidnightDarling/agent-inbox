@@ -4,6 +4,7 @@ The bots run on Grok's servers. The desktop app saves its bot list about a quart
 of a second after any change, with each bot's latest message and last view time.
 """
 import base64
+import functools
 import json
 import re
 import time
@@ -15,6 +16,7 @@ import system
 RECORDS = system.client_data() / "Grok Bot/sand-client-persistence"
 SLOT = "sand.client.slice.client-meta.account-slot"
 ROSTER = "roster.last-roster"
+NAMED_INSIDE = ".kblob"
 BOT_ID = r"[A-Za-z0-9_-]{1,128}"
 # A turn's own prompt and its attachments end in "u". Offers to buy more usage aren't replies.
 NOT_A_REPLY = re.compile(r"t[0-9a-z]+u(a\d+)?|usage-offer:.*")
@@ -26,17 +28,31 @@ def _record(name):
     return RECORDS / (base64.b32encode(name.encode()).decode().rstrip("=").lower() + ".blob")
 
 
+@functools.cache
+def _first_line(path):
+    """The name of the record in a file that is called by the digest of that name. It never changes, so it is read once."""
+    with path.open("rb") as file:
+        return str(json.loads(file.readline()))
+
+
 def _record_name(path):
+    """What the record in a file is called. Grok Bot 1.15 puts a name that is too long for a file's name into the first line."""
     stem = path.stem.upper()
     try:
-        return base64.b32decode(stem + "=" * (-len(stem) % 8)).decode("utf8")
-    except ValueError:
+        return _first_line(path) if path.suffix == NAMED_INSIDE else base64.b32decode(stem + "=" * (-len(stem) % 8)).decode("utf8")
+    except (FileNotFoundError, ValueError):
         return ""
+
+
+def _value(path):
+    """What is saved in a record."""
+    text = path.read_bytes()
+    return json.loads(text.partition(b"\n")[2] if path.suffix == NAMED_INSIDE else text)["value"]
 
 
 def signed_in():
     """The account in use in Grok Bot, or None after signing out."""
-    account = json.loads(_record(SLOT).read_bytes())["value"]
+    account = _value(_record(SLOT))
     if account is not None and (not isinstance(account, str) or not account):
         raise ValueError("Unknown Grok account format")
     return account
@@ -53,7 +69,7 @@ def saved(account, name):
     """The files of an account's record of this name, oldest first. Each of its teams has its own."""
     owner = quote(account, safe="!~*'()").replace(".", "%2E")
     whole = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(team\.[^.]+\.)?{re.escape(name)}")
-    return sorted((path for path in RECORDS.glob("*.blob") if whole.fullmatch(_record_name(path))),
+    return sorted((path for path in RECORDS.glob("*.*blob") if whole.fullmatch(_record_name(path))),
                   key=lambda path: path.stat().st_mtime)
 
 
@@ -66,7 +82,7 @@ def bots():
     if not paths:
         raise FileNotFoundError("No Grok bot list")
     for path in paths:
-        rows = json.loads(path.read_bytes())["value"]["rows"]
+        rows = _value(path)["rows"]
         valid = [row for row in rows if isinstance(row, dict) and "lastMessageId" in row
                  and isinstance(row.get("id"), str) and re.fullmatch(BOT_ID, row["id"])]
         if rows and not valid:
