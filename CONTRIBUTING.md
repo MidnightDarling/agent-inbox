@@ -15,7 +15,7 @@ Howlbox is a desktop panel, for macOS and for Windows, that shows two things in 
 
 Every change keeps these. A pull request that breaks one is not merged. What users are told about them is in [PRIVACY.md](PRIVACY.md); a change that makes that page untrue changes the page in the same pull request. A rule found broken in the code is a security problem and is reported as [SECURITY.md](SECURITY.md) says.
 
-- **Read-only.** The readers only read other apps' local records. They never write to or change another app's files, add none to its folder, and hold no lock there but the one SQLite takes for as long as it reads. Another app's SQLite database is opened with `db()` in `src/howlbox/app_database.py` and in no other way: read-only alone is not enough, for SQLite then makes files beside a database in WAL mode and leaves them there. `tests/test_app_database.py` fails if `sqlite3.connect` turns up in a module that has no database of our own to open; a new reader goes into the list that it runs over closed apps.
+- **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
 - **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
 - **No telemetry, and no network use the user was not told of.** The program reports nothing to anyone, ever. It makes one network request of its own, for the number of the newest version (`panel/panel_update.py`): once a day, with nothing in it about the user, and with a switch in setup. Any other it comes to make is described in `PRIVACY.md` first. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
 - **Connect before read.** The web panel reads an app's records only after the user ticked that app. Asking a vendor's tool for usage is a second, separate yes, per app, and is off until given.
@@ -41,6 +41,8 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 | Documents | `*.md` in the root, `docs/`, `docs/screenshots/` |
 
 Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
+
+A reader opens another app's SQLite database with `db()` from `app_database.py` and in no other way. Read-only alone is not enough: SQLite then makes files beside a database in WAL mode and leaves them there. `db()` leaves the app's folder as it was, and holds no lock but the one SQLite takes for as long as it reads. `tests/test_app_database.py` runs every reader over apps that are closed, so a new one is added to its list, and it fails if `sqlite3.connect` turns up in another shared module.
 
 ### What the tree is meant to be
 

@@ -17,8 +17,8 @@ import app
 import packaged
 import service
 
-SHARED_READERS = {"alerts", "app_database", "claude_views", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts",
-                  "system", "usage", "usage_antigravity", "usage_codex"}
+SHARED_READERS = {"alerts", "claude_views", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system",
+                  "usage", "usage_antigravity", "usage_codex"}
 
 
 # Where the shared modules lie, those of them that work something out from where they lie, and how many lines of each do so.

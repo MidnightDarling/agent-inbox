@@ -309,11 +309,10 @@ class EveryReader(unittest.TestCase):
 
 class OneWay(unittest.TestCase):
     def test_every_other_app_s_database_is_opened_here(self):
-        # Beside it, two open a database of our own: the panel's history (`Store`), and the one that an Agent Inbox left.
-        shared = Path(app_database.__file__).parent
-        openers = {path.name for folder in (shared, shared.parent.parent / "panel") for path in folder.glob("[!.]*.py")
-                   if "sqlite3.connect" in path.read_text("utf8")}
-        self.assertEqual(openers, {"app_database.py", "feeds.py", "panel_keeping.py"})
+        # `feeds.py` opens the panel's own history as well (`Store`).
+        shared = Path(app_database.__file__).parent.glob("[!.]*.py")
+        openers = {path.name for path in shared if "sqlite3.connect" in path.read_text("utf8")}
+        self.assertEqual(openers, {"app_database.py", "feeds.py"})
 
 
 if __name__ == "__main__":
