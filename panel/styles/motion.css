@@ -26,6 +26,8 @@
   }
 }
 
+/* Clawd stands behind the panel and waits there until the panel has risen. For as long as it
+   waits it is not drawn: the panel in front of it is still see-through then, and would show it. */
 .perch.peek {
   animation: perch-peek .6s steps(7) .9s both;
 }
@@ -33,6 +35,7 @@
 @keyframes perch-peek {
   from {
     transform: translateY(30px);
+    visibility: hidden;
   }
 
   to {
