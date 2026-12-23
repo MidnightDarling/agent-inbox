@@ -56,6 +56,18 @@ test('a quota card warns with the window that runs out, otherwise says when the 
   assert.equal(warned.chip, '本周 13 小时后用完');
 });
 
+test('an app that writes down nothing but its week has a card with that week alone, and it says how old it is', () => {
+  const week = { kind: 'seven_day', used: 42, span: 7 * 86400, resetsAt: NOW + 2 * 86400, group: null };
+  const card = (age) => {
+    const usage = { grok: { windows: [week], days: null, onRequest: false, updatedAt: NOW - age } };
+    return cards(state({ apps: [{ id: 'grok', name: 'Grok' }], usage, usageAllowed: { grok: true }, ui: { view: 'usage', app: 'grok' } }), NOW, en)[0];
+  };
+  const fresh = card(60);
+  assert.deepEqual([fresh.kind, fresh.label, fresh.figure, fresh.reset, fresh.chip], ['quota', 'This week', '42', 'resets in 2 d', '']);
+  assert.deepEqual([fresh.others, fresh.days, fresh.ledger, fresh.canAsk, fresh.onRequest], [[], null, null, false, false]);
+  assert.equal(card(3 * 3600).reset, 'updated 3 h ago');
+});
+
 const byDay = (...tokens) => tokens.map((count, at) => ({ date: `2027-01-${String(9 + at).padStart(2, '0')}`, tokens: count }));
 const withDays = (days, words = zh, language = 'zh-CN') => quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], days }, NOW, words, language).days;
 
@@ -242,24 +254,27 @@ test('a figure that is older than the rest of its card says so itself', () => {
   assert.equal(little.others[0].label, 'Fable 本周', 'a few minutes are not worth a word');
 });
 
-test('a tool that nobody signed in to is told of by its name, with the command that signs in', (t) => {
+test('a tool that cannot answer until the user did something is told of by its name, with the command that helps', (t) => {
   globalThis.document = page();
   t.after(() => { delete globalThis.document; });
   const env = { store: { set: () => {} }, refresh: () => {}, allow: () => {} };
-  const card = askCard('claude', env);
-  const root = document.createElement('div');
-  root.append(...card.nodes);
-  for (const code of ['zh-CN', 'en', 'de']) {
-    const words = stringsFor(code);
-    card.update({ app: { id: 'claude', name: 'Claude Code' }, signedOut: true }, words);
-    const said = root.querySelector('.uask').children[1].textContent;
-    assert.ok(said.startsWith('claude ') && said.includes('claude auth login'), `${code}: ${said}`);
-    assert.equal(root.querySelector('.usw').hidden, true);
-    card.update({ app: { id: 'claude', name: 'Claude Code' }, waits: true }, words);
-    assert.deepEqual([root.querySelector('.uask').children[1].textContent, root.querySelector('.usw').hidden], [words.waitsFor('claude'), true]);
-    card.update({ app: { id: 'claude', name: 'Claude Code' } }, words);
-    assert.equal(root.querySelector('.usw').hidden, false);
-    assert.match(root.querySelector('.uask').children[1].textContent, /claude/);
+  const cases = [['claude', { signedOut: true }, 'claude auth login'], ['grok', { signedOut: true }, 'grok login'], ['grok', { tooOld: true }, 'grok update']];
+  for (const [id, stuck, command] of cases) {
+    const card = askCard(id, env);
+    const root = document.createElement('div');
+    root.append(...card.nodes);
+    const said = () => root.querySelector('.uask').children[1].textContent;
+    for (const code of ['zh-CN', 'en', 'de']) {
+      const words = stringsFor(code);
+      card.update({ app: { id, name: 'An app' }, ...stuck }, words);
+      assert.ok(said().startsWith(`${id} `) && said().includes(command), `${code}: ${said()}`);
+      assert.equal(root.querySelector('.usw').hidden, true);
+      card.update({ app: { id, name: 'An app' }, waits: true }, words);
+      assert.deepEqual([said(), root.querySelector('.usw').hidden], [words.waitsFor(id), true]);
+      card.update({ app: { id, name: 'An app' } }, words);
+      assert.equal(root.querySelector('.usw').hidden, false);
+      assert.match(said(), new RegExp(id));
+    }
   }
 });
 

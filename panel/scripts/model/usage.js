@@ -209,6 +209,7 @@ export function quota(entry, now, words, language) {
     onRequest: entry.onRequest === true,
     canAsk: entry.askable === true && entry.onRequest !== true,
     signedOut: entry.signedOut === true,
+    tooOld: entry.tooOld === true,
     updated: updated(entry.updatedAt, now, words),
   };
 }
@@ -241,6 +242,7 @@ export function local(entry, words, language) {
     ledger: { ...told, title: words.models, kinds: [] },
     canAsk: entry.askable === true && entry.onRequest !== true,
     signedOut: entry.signedOut === true,
+    tooOld: entry.tooOld === true,
     // Its vendor may be asked, and has not told of an allowance yet.
     waits: entry.onRequest === true,
   };
@@ -255,7 +257,7 @@ export function cards(state, now, words) {
       const kind = kindOf(entry, state.usageAllowed[app.id] === true);
       const single = chosen === app.id;
       const base = { app, kind, shown: chosen === ALL ? kind !== 'ask' : single };
-      if (kind === 'ask') return { ...base, waits: entry.onRequest === true, signedOut: entry.signedOut === true };
+      if (kind === 'ask') return { ...base, waits: entry.onRequest === true, signedOut: entry.signedOut === true, tooOld: entry.tooOld === true };
       if (kind === 'agents') return { ...base, agents: entry.agents };
       if (kind !== 'quota' && kind !== 'local') return base;
       const open = single || (chosen === ALL && openUsage === app.id);

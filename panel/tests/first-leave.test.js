@@ -123,3 +123,21 @@ test('an app with both local records and a vendor tool shows both lines and lets
   sheet.line().click();
   assert.deepEqual(sheet.shows(), ['true', false]);
 });
+
+test('the leave for Grok names Grok Bot, whose records are read, and does not promise what was said in a terminal', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  for (const text of Object.values(TEXTS)) {
+    const says = (id) => {
+      const [root, within] = [document.createElement('div'), document.createElement('div')];
+      document.body.append(within);
+      within.append(root);
+      mountLeave(root, within, { text, connect: () => {}, disconnect: () => {}, allow: () => {} }).show({ id, label: id, usage: 'both', connected: false, asking: false }, 0, null);
+      return root.querySelector('.leave-lines').children.map((row) => row.querySelector('.leave-what').children[1].textContent);
+    };
+    assert.deepEqual(says('gpt'), [text.replies, text.usageHere, text.usageAsks]);
+    const [replies, here, asks] = says('grok');
+    assert.deepEqual([replies, here].map((what) => what.includes('Grok Bot')), [true, true]);
+    assert.equal(asks, text.usageAsks);
+  }
+});

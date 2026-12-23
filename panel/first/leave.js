@@ -34,8 +34,10 @@ function paint(check, state) {
  */
 function lines(app, text, allow, answered) {
   let state = asksLine(app);
-  const rows = [line(text.replies, text.repliesTip, true, null)];
-  if (app.usage === 'here' || app.usage === 'both') rows.push(line(text.usageHere, text.usageHereTip, true, null));
+  // Whose records are read where the app's name does not say it: of Grok, those of Grok Bot, and nothing said in a terminal.
+  const read = text.read[app.id] ?? text;
+  const rows = [line(read.replies, text.repliesTip, true, null)];
+  if (app.usage === 'here' || app.usage === 'both') rows.push(line(read.usageHere, text.usageHereTip, true, null));
   if (app.usage === 'asks' || app.usage === 'both') {
     // On a connected app a press allows at once, and what was allowed stays shown as allowed: that leave ends
     // only when the app is disconnected. If the window could not keep it, the line is off again.

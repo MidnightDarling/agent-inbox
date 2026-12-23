@@ -49,6 +49,10 @@ class Find(Folder):
         on_path = self.tool("somewhere")
         self.assertEqual(vendor_tool.find("howler", path=str(on_path.parent), home=self.folder), on_path)
 
+    def test_a_folder_of_the_vendors_own_goes_before_the_search_path(self):
+        on_path, own = self.tool("somewhere"), self.tool("vendor")
+        self.assertEqual(vendor_tool.find("howler", path=str(on_path.parent), home=self.folder, first=(self.folder / "nowhere", own.parent)), own)
+
     def test_a_tool_installed_with_npm_into_the_users_own_folder_is_found(self):
         self.assertIsNone(vendor_tool.find("howler", path="", home=self.folder))
         with_npm = self.tool(".npm-global", "bin")
@@ -101,14 +105,53 @@ class Environment(Folder):
             self.assertEqual((found["HOWL"], found["QUIET"], os.environ["QUIET"]), ("kept", "yes", "no"))
 
 
-class Talking(Folder):
+class Started(Folder):
+    def popen(self, command, **given):
+        """Start a real process, and keep it to look at afterwards."""
+        self.options = given
+        self.process = subprocess.Popen(command, **given)
+        return self.process
+
+
+class Run(Started):
+    def run_it(self, program, patience=20, **options):
+        return vendor_tool.run([sys.executable, "-I", "-c", program], patience, self.popen, **options)
+
+    def test_a_tool_that_says_what_it_has_to_say_and_ends_is_heard_out(self):
+        ended = self.run_it("import sys; sys.stdout.buffer.write('ä\\n'.encode()); sys.stderr.buffer.write(b'oh \\xff'); sys.exit(3)", cwd=self.folder)
+        self.assertEqual((ended.returncode, ended.stdout, ended.stderr), (3, "ä\n", "oh \N{REPLACEMENT CHARACTER}"))
+        self.assertNotIn("shell", self.options)
+        self.assertEqual(self.options["cwd"], self.folder)
+
+    def test_a_tool_that_waits_for_somebody_to_type_is_told_that_nobody_will(self):
+        self.assertEqual(self.run_it("import sys; print(repr(sys.stdin.read()))").stdout.strip(), "''")
+        self.assertIs(self.options["stdin"], subprocess.DEVNULL, "also where the tests themselves could be typed to")
+
+    def test_a_tool_that_takes_too_long_is_ended(self):
+        began = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.run_it("import time; time.sleep(60)", patience=.3)
+        self.assertLess(time.monotonic() - began, 30)
+        self.assertIsNotNone(self.process.returncode)
+
+    @unittest.skipIf(WINDOWS, "Windows only knows the hard way")
+    def test_it_is_asked_to_end_before_it_is_made_to_and_so_is_what_it_started(self):
+        done, ready = self.folder / "done", self.folder / "ready"
+        real = f"""
+import signal, sys, time
+def end(*_):
+    time.sleep(.5); open({str(done)!r}, "w").close(); sys.exit()
+signal.signal(signal.SIGTERM, end); open({str(ready)!r}, "w").close(); time.sleep(60)
+"""
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.run_it(f"import subprocess, sys; subprocess.run([sys.executable, '-c', {real!r}])", patience=1.5)
+        self.assertEqual((ready.is_file(), done.is_file()), (True, True), "it was up in time, and could put its things in order")
+
+
+class Talking(Started):
     def talk(self, program, patience=20, **options):
-        """A conversation with a real process that runs a made-up tool. The process is kept to look at afterwards."""
-        def popen(command, **given):
-            self.options = given
-            self.process = subprocess.Popen(command, **given)
-            return self.process
-        return vendor_tool.talking([sys.executable, "-I", "-c", program], patience, popen, **options)
+        """A conversation with a real process that runs a made-up tool."""
+        return vendor_tool.talking([sys.executable, "-I", "-c", program], patience, self.popen, **options)
 
     def test_an_answer_is_told_from_everything_else_the_tool_says(self):
         with self.talk(ANSWERS) as talk:

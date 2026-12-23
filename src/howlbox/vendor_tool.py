@@ -3,8 +3,8 @@
 Some figures exist only on a vendor's side. Howlbox does not ask for them itself. It starts the tool the
 vendor made, just as it was installed, and that goes online with the login it keeps for itself.
 
-The tools talked with here are made to be driven by another program: they read one JSON message a line from
-their standard input, and write one a line to their standard output.
+Some tools have a command that says it and ends (`run`). Others are made to be driven by another program (`talking`):
+they read one JSON message a line from their standard input, and write one a line to their standard output.
 """
 from contextlib import contextmanager, suppress
 import json
@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-__all__ = ["SignedOut", "environment", "find", "talking"]
+__all__ = ["SignedOut", "TooOld", "environment", "find", "run", "talking"]
 
 # How long a tool has to end by itself once it was asked everything, and then once it was told to end, in seconds.
 LEAVE = 5
@@ -26,6 +26,10 @@ NOTICE = 2
 
 class SignedOut(OSError):
     """The tool is there, and cannot answer because nobody signed in to it. Only the user can do that, so they are told."""
+
+
+class TooOld(OSError):
+    """The tool is there, in a version from before it could answer. Bringing it up to date is the user's to do as well."""
 
 
 def _shared():
@@ -46,14 +50,15 @@ def _own(home=None):
     return tuple(str(home / folder / "bin") for folder in (".local", ".npm-global"))
 
 
-def find(name, path=None, home=None):
+def find(name, path=None, home=None, first=()):
     """The tool called `name` on this computer, or None: on the search path, or else where installers put it.
 
     Only full paths count, so that a file of that name in the folder Howlbox happens to run in is never started
     in the tool's place. A `path` given here stands for the search path and the folders everybody shares.
+    `first` are folders of the vendor's own, which go before all others.
     """
     entries = (*os.environ.get("PATH", "").split(os.pathsep), *_shared()) if path is None else path.split(os.pathsep)
-    for folder in (*entries, *_own(home)):
+    for folder in (*map(str, first), *entries, *_own(home)):
         found = shutil.which(name, path=folder) if folder and Path(folder).is_absolute() else None
         if found and Path(found).is_absolute():
             return Path(found)
@@ -127,6 +132,28 @@ def _stop(process):
         time.sleep(0.05)
 
 
+def _apart(options):
+    """How a tool is started: on Windows no console window comes up for it, and elsewhere it has a group of its own, to be ended together with what it started."""
+    if sys.platform == "win32":
+        return {**options, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+    return {**options, "start_new_session": True}
+
+
+def run(command, patience, popen=subprocess.Popen, **options):
+    """Start a tool that says what it has to say and ends, and answer as `subprocess.run` does.
+
+    One that takes longer than `patience` seconds is ended, and that is a subprocess.TimeoutExpired.
+    """
+    with popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+               text=True, encoding="utf-8", errors="replace", **_apart(options)) as process:
+        try:
+            said, complained = process.communicate(timeout=patience)
+        except BaseException:
+            _stop(process)
+            raise
+    return subprocess.CompletedProcess(command, process.returncode, said, complained)
+
+
 def _end(process, leave):
     """Close the tool's input, which tells it that nothing more will come, and see to it that it ends."""
     with suppress(OSError):
@@ -148,14 +175,8 @@ def talking(command, patience, popen=subprocess.Popen, leave=LEAVE, **options):
 
     When it is over the tool has `leave` seconds to end by itself, and is ended if it does not.
     """
-    if sys.platform == "win32":
-        # No console window comes up for it.
-        options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    else:
-        # In a group of its own it can be ended together with what it started.
-        options["start_new_session"] = True
     process = popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                    text=True, encoding="utf-8", errors="replace", **options)
+                    text=True, encoding="utf-8", errors="replace", **_apart(options))
     out_of_time = threading.Event()
 
     def stop():
