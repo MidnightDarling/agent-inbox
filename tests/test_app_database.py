@@ -23,16 +23,21 @@ import usage_ledger_hermes
 from app_database import db
 from desktop_feeds import passing
 
-# An app in a process of its own: it opens the database it is given and does what each line says. It waits for nobody.
+# An app in a process of its own: it opens the database it is given and does what each line says. It waits for nobody. To be
+# killed it ends itself at once: from here, on Windows, only the launcher of a virtual environment might be reached.
 APP = """
-import sqlite3, sys
+import os, sqlite3, sys
 c = sqlite3.connect(sys.argv[1], isolation_level=None, timeout=0)
 for line in sys.stdin:
+    if line.strip() == "killed": os._exit(1)
     try: c.execute(line).fetchall()
     except sqlite3.Error as error: print(error, flush=True)
     else: print("done", flush=True)
 c.close()
 """
+# Replies on many pages, so that a look that has the first of them has most of the file still before it.
+MANY = ("with recursive n(i) as (select 1 union all select i+1 from n where i<300) "
+        "insert into said select printf('old %0500d', i) from n")
 
 
 class Case(unittest.TestCase):
@@ -50,7 +55,7 @@ class Case(unittest.TestCase):
         return c
 
     def running(self, *lines):
-        """An app of another process, and what tells it what to do. It answers "done", or what went wrong."""
+        """What tells an app of another process what to do. It answers "done", or what went wrong."""
         app = subprocess.Popen([sys.executable, "-B", "-c", APP, str(self.path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         for over in (lambda: app.wait(20), app.stdout.close, app.stdin.close):
             self.addCleanup(over)
@@ -58,10 +63,12 @@ class Case(unittest.TestCase):
         def tell(line):
             app.stdin.write(line + "\n")
             app.stdin.flush()
+            if line == "killed":
+                app.wait(20)
             return app.stdout.readline().strip()
         for line in lines:
             self.assertEqual(tell(line), "done", line)
-        return app, tell
+        return tell
 
     def opening(self, then=lambda: None):
         """Meanwhile `then` is called as soon as a database has been opened, and a look that waits for an app at all does so for
@@ -102,10 +109,8 @@ class NotRunning(Case):
 
     def killed(self):
         """An app that was ended by force before it folded its last reply into the database."""
-        app, _ = self.running("pragma journal_mode=wal", "create table said(words)", "pragma wal_checkpoint(truncate)",
-                              "insert into said values('Done')")
-        app.kill()
-        app.wait(20)
+        self.running("pragma journal_mode=wal", "create table said(words)", "pragma wal_checkpoint(truncate)",
+                     "insert into said values('Done')")("killed")
 
     def test_what_an_app_said_right_before_it_was_killed_is_read_from_beside_its_database(self):
         self.killed()
@@ -131,6 +136,17 @@ class NotRunning(Case):
         self.running("select * from said")
         self.assertEqual(self.words(), ["Done"])
 
+    def test_an_empty_wal_is_read_with_its_shm_and_without(self):
+        # The first is what Howlbox left there until now.
+        self.killed()
+        os.truncate(self.root / "app.db-wal", 0)
+        for names in (["app.db", "app.db-shm", "app.db-wal"], ["app.db", "app.db-wal"]):
+            before = self.folder()
+            self.assertEqual(sorted(before), names)
+            self.assertEqual(self.words(), [])
+            self.assertEqual(self.folder(), before)
+            (self.root / "app.db-shm").unlink(missing_ok=True)
+
     def test_an_empty_file_is_left_with_all_that_lies_beside_it(self):
         # SQLite takes what lies beside an empty database for remains, and clears it away. On a Mac one byte is empty to it, too.
         for held in (b"", b"S"):
@@ -153,12 +169,26 @@ class NotRunning(Case):
 
 class Running(Case):
     def test_what_waits_beside_the_database_is_read_and_no_file_of_the_app_changes(self):
-        _, tell = self.running("pragma journal_mode=wal", "create table said(words)", "insert into said values('Done')")
+        tell = self.running("pragma journal_mode=wal", "create table said(words)", "insert into said values('Done')")
         for words in (["Done"], ["Done", "Once more"]):
             before = self.folder()
             self.assertEqual(self.words(), words)
             self.assertEqual(self.folder(), before)
             tell("insert into said values('Once more')")
+
+    def test_an_app_that_writes_and_empties_its_wal_meanwhile_does_not_mix_old_and_new(self):
+        # Nothing waits in the -wal, neither before nor after. As long as an app has a file open, Windows does not promise that the
+        # time of the file tells of a change, and here it does not.
+        tell = self.running("pragma journal_mode=wal", "create table said(words)", MANY, "pragma wal_checkpoint(truncate)")
+        then = self.path.stat().st_mtime_ns
+        with db(self.path) as c:
+            rows = c.execute("select substr(words, 1, 3) from said")
+            found = {rows.fetchone()}
+            tell("update said set words = replace(words, 'old', 'new')")
+            tell("pragma wal_checkpoint(truncate)")
+            os.utime(self.path, ns=(then, then))
+            found.update(rows)
+        self.assertEqual(found, {("old",)})
 
     @unittest.skipIf(sys.platform == "win32", "there SQLite looks beside the link, and making one takes a right of its own")
     def test_a_link_to_the_database_leads_to_what_waits_beside_it(self):
@@ -190,6 +220,13 @@ class Running(Case):
         self.assertEqual(self.names(), ["app.db"])
         self.assertEqual(self.words(), ["Done"])
 
+    def test_nor_does_one_with_nothing_waiting_beside_its_database(self):
+        app = self.app()
+        app.execute("pragma wal_checkpoint(truncate)").fetchall()
+        with self.opening(app.close):
+            self.refused()
+        self.assertEqual(self.names(), ["app.db"])
+
 
 class Starting(Case):
     """The app was not running when a look began, and starts while it is under way. The look takes no lock that would stop it."""
@@ -205,11 +242,11 @@ class Starting(Case):
                 raise error
         return found
 
-    def spoiled(self, meanwhile, error=None):
+    def spoiled(self, meanwhile, error=None, then=("Done", "Back again")):
         with self.assertRaises(sqlite3.OperationalError) as failed:
             self.look(meanwhile, error)
         self.assertTrue(passing(failed.exception), "it is over in a moment")
-        self.assertEqual(self.words(), ["Done", "Back again"], "the next look has it all")
+        self.assertEqual(self.words(), list(then), "the next look has it all")
 
     def test_what_was_read_is_thrown_away_when_the_app_writes(self):
         self.spoiled(lambda app: app.execute("insert into said values('Back again')"))
@@ -220,12 +257,43 @@ class Starting(Case):
             app.close()
         self.spoiled(visit)
 
+    def test_also_when_only_its_files_tell_that_it_has_its_database_open(self):
+        # It may have written and emptied its -wal by then. On Windows nothing else is sure to tell of that yet.
+        self.spoiled(lambda app: app.execute("select * from said").fetchall(), then=["Done"])
+
+    def test_also_right_after_an_earlier_change(self):
+        # On Windows the time of a file moves in steps of 16 ms, so that two changes within one step show the same.
+        step = 15_625_000
+
+        def visit(words):
+            with closing(sqlite3.connect(self.path, isolation_level=None)) as app:
+                app.execute("pragma synchronous=off")
+                app.execute("update said set words=?", (words,))
+            os.utime(self.path, ns=(self.path.stat().st_mtime_ns // step * step,) * 2)
+        self.app().close()
+        for number in range(10):
+            visit(f"Before {number}")
+            with self.assertRaises(sqlite3.OperationalError) as failed, db(self.path) as c:
+                c.execute("select words from said").fetchall()
+                visit(f"After {number}")
+            self.assertTrue(passing(failed.exception))
+
+    def test_the_database_itself_is_looked_at_last(self):
+        # The app may quit between two of these looks. Its files tell of it for as long as it runs, and on Windows the time of its
+        # database is sure only from then on.
+        with patch.object(os, "stat", wraps=os.stat) as looked:
+            app_database._lying(self.path)
+        self.assertEqual([Path(call.args[0]).name for call in looked.call_args_list], ["app.db-wal", "app.db-shm", "app.db"])
+
     def test_a_database_changed_under_the_look_is_not_called_broken(self):
         torn = sqlite3.DatabaseError("database disk image is malformed")
         self.spoiled(lambda app: app.execute("insert into said values('Back again')"), torn)
 
-    def test_an_app_that_only_opens_it_spoils_nothing(self):
-        self.assertEqual(self.look(lambda app: app.execute("select * from said").fetchall()), [("Done",)])
+    def test_an_app_that_came_and_quit_without_a_word_spoils_nothing(self):
+        def visit(app):
+            app.execute("select * from said").fetchall()
+            app.close()
+        self.assertEqual(self.look(visit), [("Done",)])
 
     def test_what_goes_wrong_by_itself_is_told_as_it_is(self):
         broken = sqlite3.DatabaseError("file is not a database")
@@ -258,13 +326,21 @@ class Otherwise(Case):
         app.execute("begin exclusive")
         self.assertTrue(passing(self.refused()))
 
+    def test_what_an_app_left_half_written_is_left_to_the_app(self):
+        # To undo it is the app's own business. A connection that may write would do it.
+        self.running("pragma journal_mode=delete", "create table said(words)", "pragma cache_size=1", "begin", MANY)("killed")
+        before = self.folder()
+        self.assertIn("app.db-journal", before)
+        self.refused()
+        self.assertEqual(self.folder(), before)
+
     def test_a_second_look_leaves_the_first_one_its_lock(self):
         # A file that is opened and closed past SQLite takes along every lock this program holds on it.
         self.app("delete").execute("insert into said values('Once more')")
         with db(self.path) as c:
             rows = c.execute("select words from said")
             self.assertEqual(self.words(), ["Done", "Once more"])
-            _, tell = self.running()
+            tell = self.running()
             self.assertEqual(tell("insert into said values('Too soon')"), "database is locked")
             self.assertEqual(len(rows.fetchall()), 2)
         self.assertEqual(tell("insert into said values('Now')"), "done")
