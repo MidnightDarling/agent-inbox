@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox
 import languages  # noqa: E402
 import panel_first  # noqa: E402
 import panel_update  # noqa: E402
+import system  # noqa: E402
 
 PAGE = Path(__file__).parent / "index.html"
 # The panel's own width, and the room kept around it for its shadows, in points.
@@ -333,9 +334,13 @@ def create(arguments):
     live = None
     if "--mock" not in arguments:
         from service import Service
-        live = Service(data_folder(arguments))
-        # What goes wrong while reading is written beside the panel's history. Only kinds of error are written, never what a record says.
-        logging.basicConfig(filename=live.folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s", encoding="utf8")
+        named = data_folder(arguments)
+        folder = Path(named) if named else system.data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        # What goes wrong is written beside the panel's history. Only kinds of error are written, never what a record says. This comes
+        # before the service is made: that carries over what an earlier version kept, and the first warning settles where all of them go.
+        logging.basicConfig(filename=folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s", encoding="utf8")
+        live = Service(named)
     bridge = Bridge(live)
     pinned = live.prefs().get("pinned", True) is not False if live else True
     window = panel_windows.create_window(
