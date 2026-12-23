@@ -7,8 +7,8 @@ Howlbox 还能读取订阅用量。这些数字显示在[面板](../README.zh-CN
 | 应用 | 统计周期 | 数字来源 | 是否联网 |
 | --- | --- | --- | --- |
 | Claude | 5 小时、每周、单个模型的每周限额、花费上限 | Claude 桌面版保存的用量历史，可能滞后一天以上，也没有重置时间。命令行版 Claude Code 可以通过状态栏提供更新的数字和重置时间（含网关花费上限）。经你允许后，还可以直接问命令行程序 `claude`，用的是它自己 `/usage` 页面背后的请求（`get_usage`）。这样得到的是实时数字，也包括单个模型（例如 Fable）的每周限额。 | 默认否；开启实时询问后，在下面列出的时机查询 |
-| GPT | 5 小时、每周 | Codex 写入本地会话日志的额度信息（以最近一次本地回复为准）；还可开启通过 `codex app-server`（`account/rateLimits/read`）获取实时额度。在 Mac 上，ChatGPT 应用自带所需的 `codex`；其他情况需要已安装 `codex`。 | 默认否；开启实时询问后，在下面列出的时机查询 |
-| Antigravity | 5 小时、每周 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具，版本是 1.5.28 或更新。 | 是，仅在你允许后，在下面列出的时机查询 |
+| GPT | 每周；账号有 5 小时限制的，还有 5 小时 | Codex 写入本地会话日志的额度信息（以最近一次本地回复为准）；还可开启通过 `codex app-server`（`account/rateLimits/read`）获取实时额度。在 Mac 上，ChatGPT 应用自带所需的 `codex`；其他情况需要已安装 `codex`。 | 默认否；开启实时询问后，在下面列出的时机查询 |
+| Antigravity | 5 小时、每周，Google 自家的模型和 Claude 的模型各算各的 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具，版本是 1.5.28 或更新。 | 是，仅在你允许后，在下面列出的时机查询 |
 | Grok | 每周，或每月 | 桌面应用 Grok Bot 自己记在本机的每周用量，带重置时间。经你允许后，还可以直接问命令行程序 `grok`：1.x 用的是它自己 `/usage` 页面背后的请求（`x.ai/billing`），2.x 用 `grok usage --json`。 | 默认否；开启实时询问后，在下面列出的时机查询 |
 | Hermes | 5 小时、每周、每月 | Hermes 所用的 Kimi coding plan 的额度，通过 Hermes 自己的命令 `hermes usage --json` 查询。Hermes 需要先装一个小插件，我们已经写好。 | 是，仅在你允许后，在下面列出的时机查询 |
 

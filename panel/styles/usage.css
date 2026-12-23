@@ -1,4 +1,4 @@
-/* The usage view: one glass card per app, with a large figure, a tick ruler and the other windows as pills. */
+/* The usage view: one glass card per app, with a large figure over a tick ruler for each week, and the other windows as pills. */
 .usage-top {
   height: 4px;
 }
@@ -45,6 +45,15 @@
   background: none;
   color: var(--ink);
   text-align: left;
+}
+
+/* A large figure with what belongs to it. A card has one for each week, one under the other. */
+.uln {
+  display: block;
+}
+
+.uln + .uln {
+  margin-top: 18px;
 }
 
 /* The top line: which window, then when it resets or the one white chip that warns. A warning too

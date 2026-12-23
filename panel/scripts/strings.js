@@ -31,7 +31,6 @@ const zh = {
   yesterday: '昨天',
   usageOf: (name) => `${name} 的用量`,
   windows: { five_hour: '5 小时', seven_day: '本周', month: '本月', spend_day: '每日限额', spend_week: '每周限额', spend_month: '每月限额', spend_limit: '花费上限' },
-  thirdParty: (window) => `第三方 ${window}`,
   ofGroup: (name, window) => `${name} ${window}`,
   used: (label, percent) => `${label}已用 ${percent}%`,
   resetsIn: (hours, minutes) => (hours ? `${hours} 小时 ${two(minutes)} 分后重置` : `${minutes} 分后重置`),
@@ -146,7 +145,6 @@ const en = {
   yesterday: 'yesterday',
   usageOf: (name) => `${name} usage`,
   windows: { five_hour: '5 hours', seven_day: 'This week', month: 'This month', spend_day: 'Daily spend', spend_week: 'Weekly spend', spend_month: 'Monthly spend', spend_limit: 'Spend limit' },
-  thirdParty: (window) => `Other makers, ${window.toLowerCase()}`,
   ofGroup: (name, window) => `${name}, ${window.toLowerCase()}`,
   used: (label, percent) => `${label}: ${percent}% used`,
   resetsIn: (hours, minutes) => (hours ? `resets in ${hours} h ${two(minutes)} min` : `resets in ${minutes} min`),
@@ -262,7 +260,6 @@ const de = {
   usageOf: (name) => `Nutzung von ${name}`,
   windows: { five_hour: '5 Stunden', seven_day: 'Diese Woche', month: 'Dieser Monat', spend_day: 'Tageslimit', spend_week: 'Wochenlimit', spend_month: 'Monatslimit', spend_limit: 'Ausgabenlimit' },
   // "Diese Woche" begins a line with a capital, and has none behind a comma. "Stunden" keeps its own.
-  thirdParty: (window) => `Andere Anbieter, ${window.replace(/^Diese/, 'diese')}`,
   ofGroup: (name, window) => `${name}, ${window.replace(/^Diese/, 'diese')}`,
   used: (label, percent) => `${label}: ${percent} % verbraucht`,
   resetsIn: (hours, minutes) => (hours ? `neu in ${hours} Std. ${two(minutes)} Min.` : `neu in ${minutes} Min.`),

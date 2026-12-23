@@ -48,12 +48,66 @@ test('pace names the window that runs out first, and none when all will last', (
 
 test('a quota card warns with the window that runs out, otherwise says when the first one resets', () => {
   const calm = quota(state().usage.claude, NOW, zh, 'zh-CN');
-  assert.equal(calm.chip, '');
-  assert.equal(calm.reset, '1 小时 12 分后重置');
-  assert.equal(calm.percent, 62);
-  assert.deepEqual(calm.others.map((window) => [window.label, window.percent]), [['本周', 38]]);
+  assert.deepEqual([calm.label, calm.percent, calm.chip, calm.reset], ['本周', 38, '', '2 天后重置']);
+  assert.deepEqual(calm.more.map((line) => [line.label, line.percent, line.chip, line.reset]), [['5 小时', 62, '', '1 小时 12 分后重置']]);
+  assert.deepEqual(calm.others, []);
   const warned = quota(state().usage.gpt, NOW, zh, 'zh-CN');
   assert.equal(warned.chip, '本周 13 小时后用完');
+});
+
+/** The names of a card's large figures, and those of the small ones beside the first. */
+const names = (card) => [[card, ...card.more].map((line) => line.label), card.others.map((window) => window.label)];
+const limit = (kind, used, group = null, left = 3600) => ({ kind, used, span: { five_hour: 18000, seven_day: 604800, month: 30 * 86400 }[kind], resetsAt: NOW + left, group });
+const drawn = (...windows) => quota({ windows, onRequest: true, updatedAt: NOW }, NOW, en, 'en');
+
+test('the weeks have the large figures, for they are what a person plans by', () => {
+  assert.deepEqual(names(drawn(limit('five_hour', 0), limit('seven_day', 72), limit('seven_day', 94, 'Fable'))), [['This week', 'Fable, this week'], ['5 hours']]);
+  assert.deepEqual(names(drawn(limit('five_hour', 7, 'Kimi'), limit('seven_day', 10, 'Kimi'), limit('month', 40, 'Kimi'))), [['Kimi, this week', 'Kimi, this month'], ['Kimi, 5 hours']]);
+  assert.deepEqual(names(drawn(limit('seven_day', 1), limit('seven_day', 2, 'Fable'), limit('seven_day', 3, 'Opus'))), [['This week', 'Fable, this week', 'Opus, this week'], []], 'each week has its line');
+});
+
+test('beside a single week the five hours have a line, too, and what an app offers of other makers stays small', () => {
+  const ag = drawn(limit('five_hour', 23), limit('seven_day', 55), limit('five_hour', 0, 'third_party'), limit('seven_day', 0, 'third_party'));
+  assert.deepEqual(names(ag), [['This week', '5 hours'], ['Claude, this week', 'Claude, 5 hours']]);
+  assert.deepEqual(ag.resets.map((reset) => reset.label), ['This week', '5 hours', 'Claude, this week', 'Claude, 5 hours']);
+  assert.deepEqual(names(drawn(limit('seven_day', 34))), [['This week'], []], 'many accounts of Codex have no five hours, and then nothing is said of them');
+  assert.deepEqual(names(drawn(limit('five_hour', 1, 'third_party'))), [['Claude, 5 hours'], []], 'where there is nothing else it is large');
+});
+
+test('a warning stands on the line of the window it is about, and on the first where that one is small', () => {
+  const week = 4 * 86400;
+  const fable = drawn(limit('five_hour', 0), limit('seven_day', 20, null, week), limit('seven_day', 94, 'Fable', week));
+  assert.deepEqual([fable.chip, fable.more[0].chip], ['', 'Fable, this week runs out in 5 h']);
+  assert.equal(fable.reset, 'resets in 4 d');
+  const small = drawn(limit('five_hour', 100), limit('seven_day', 20, null, week), limit('seven_day', 21, 'Fable', week));
+  assert.deepEqual([small.chip, small.more[0].chip], ['5 hours used up', '']);
+});
+
+test('each large figure has a ruler of its own with the figure of the app on it, and is read out with its reset', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const card = quotaCard('claude', { store: { set: () => {} }, refresh: () => {}, allow: () => {} });
+  const root = document.createElement('div');
+  root.append(...card.nodes);
+  const show = (...windows) => card.update({ app: { id: 'claude', name: 'Claude Code' }, open: true, hero: true, ...drawn(...windows) }, en);
+  const count = (selector) => root.querySelectorAll(selector).length;
+  show(limit('five_hour', 0), limit('seven_day', 72), limit('seven_day', 94, 'Fable'));
+  assert.deepEqual([count('.rul'), count('.run'), count('.upct')], [2, 2, 2]);
+  assert.match(root.querySelector('.ubtn').getAttribute('aria-label'), /This week: 72% used.*Fable, this week: 94% used.*5 hours: 0% used$/, 'the small ones are read out, too');
+  /** What stands on each line: its name, its figure, its words and what they are, whether they make room for the refresh key, how many signs end it, and its ruler. */
+  const lines = () => root.querySelectorAll('.uln').map((node) => {
+    const [name, words, ...signs] = node.querySelector('.wa').children;
+    return [name.textContent, node.querySelector('.upct').children[0].data, words.className, words.textContent, node.querySelector('.wa').classList.contains('man'), signs.length, node.querySelector('.rf').style.width];
+  });
+  const width = (used) => `${ruler(used, null).fill}px`;
+  assert.deepEqual(lines(), [
+    ['This week', '72', 'urst', 'resets in 1 h 00 min', true, 1, width(72)],
+    ['Fable, this week', '94', 'urst', 'resets in 1 h 00 min', false, 0, width(94)],
+  ]);
+  show(limit('five_hour', 0), limit('seven_day', 73), limit('seven_day', 100, 'Fable'));
+  assert.deepEqual(lines()[1], ['Fable, this week', '100', 'uchip', 'Fable, this week used up', false, 0, width(100)], 'a line that is there is drawn again');
+  show(limit('seven_day', 72));
+  assert.deepEqual([count('.rul'), count('.run')], [1, 1], 'a line that is gone leaves nothing behind');
 });
 
 test('an app that writes down nothing but its week has a card with that week alone, and it says how old it is', () => {
@@ -154,7 +208,8 @@ test('a window is called by its own label, else by its kind, else by its length'
     { kind: 'toString', used: 5, resetsAt: null },
   ];
   const card = quota({ windows }, NOW, zh, 'zh-CN');
-  assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '第三方 5 小时', '30 天', '3 小时', 'toString']);
+  assert.equal(card.more[0].label, '5 小时');
+  assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['30 天', '第三方 5 小时', '3 小时', 'toString']);
 });
 
 test('an app whose vendor has to be asked offers the switch first, and shows figures once it has them', () => {
@@ -175,9 +230,9 @@ test('a window of another allowance of the same app says which one', () => {
     { kind: 'seven_day', used: 5, span: 604800, resetsAt: NOW + 86400, group: 'Imagen' },
   ];
   const card = quota({ windows }, NOW, zh, 'zh-CN');
-  assert.deepEqual([card.label, ...card.others.map((window) => window.label)], ['5 小时', '本周', '第三方 5 小时', '第三方 本周', 'Imagen 本周']);
+  assert.deepEqual(names(card), [['本周', 'Imagen 本周'], ['Claude 本周', '5 小时', 'Claude 5 小时']]);
   // 89 % used with six of seven days gone: at that rate the last 11 % lasts under a day.
-  assert.equal(card.chip, '第三方 本周 18 小时后用完');
+  assert.equal(card.chip, 'Claude 本周 18 小时后用完');
 });
 
 test('a hybrid card with local figures offers the live-usage switch until live asking is on', () => {
@@ -233,22 +288,22 @@ test('gateway spend limits keep their period, draw a full bar past 100%, warn of
 
 test('Claude tells the weekly limit of a single model beside its own, by the name of the model', () => {
   const week = (used, group = null) => ({ kind: 'seven_day', used, span: 604800, resetsAt: NOW + 86400, group });
-  const names = (words, language) => { const card = quota({ windows: [week(41), week(44, 'Fable')] }, NOW, words, language); return [card.label, card.others[0].label, card.others[0].percent]; };
-  assert.deepEqual(names(zh, 'zh-CN'), ['本周', 'Fable 本周', 44]);
-  assert.deepEqual(names(en, 'en'), ['This week', 'Fable, this week', 44]);
-  assert.deepEqual(names(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, diese Woche', 44]);
+  const told = (words, language) => { const card = quota({ windows: [week(41), week(44, 'Fable')] }, NOW, words, language); return [card.label, card.more[0].label, card.more[0].percent]; };
+  assert.deepEqual(told(zh, 'zh-CN'), ['本周', 'Fable 本周', 44]);
+  assert.deepEqual(told(en, 'en'), ['This week', 'Fable, this week', 44]);
+  assert.deepEqual(told(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, diese Woche', 44]);
 });
 
 test('the limits of the plan Hermes runs on carry its name, and the month has one, too', () => {
-  const limit = (kind, used, span, left) => ({ kind, used, span, resetsAt: NOW + left, group: 'Kimi' });
-  const entry = { updatedAt: NOW, windows: [limit('five_hour', 7, 18000, 7200), limit('seven_day', 10, 604800, 100800), limit('month', 40, 30 * 86400, 5 * 86400)] };
-  const names = (words, language) => { const card = quota(entry, NOW, words, language); return [card.label, ...card.others.map((other) => `${other.label} ${other.percent}`)]; };
-  assert.deepEqual(names(zh, 'zh-CN'), ['Kimi 5 小时', 'Kimi 本周 10', 'Kimi 本月 40']);
-  assert.deepEqual(names(en, 'en'), ['Kimi, 5 hours', 'Kimi, this week 10', 'Kimi, this month 40']);
-  assert.deepEqual(names(stringsFor('de'), 'de'), ['Kimi, 5 Stunden', 'Kimi, diese Woche 10', 'Kimi, dieser Monat 40']);
-  assert.equal(quota(entry, NOW, zh, 'zh-CN').chip, '', 'at this rate all three last until they reset');
+  const entry = { updatedAt: NOW, windows: [limit('five_hour', 7, 'Kimi', 7200), limit('seven_day', 10, 'Kimi', 100800), limit('month', 40, 'Kimi', 5 * 86400)] };
+  const told = (words, language) => { const card = quota(entry, NOW, words, language); return [card, ...card.more, ...card.others].map((window) => `${window.label} ${window.percent}`); };
+  assert.deepEqual(told(zh, 'zh-CN'), ['Kimi 本周 10', 'Kimi 本月 40', 'Kimi 5 小时 7']);
+  assert.deepEqual(told(en, 'en'), ['Kimi, this week 10', 'Kimi, this month 40', 'Kimi, 5 hours 7']);
+  assert.deepEqual(told(stringsFor('de'), 'de'), ['Kimi, diese Woche 10', 'Kimi, dieser Monat 40', 'Kimi, 5 Stunden 7']);
+  const calm = quota(entry, NOW, zh, 'zh-CN');
+  assert.deepEqual([calm.chip, calm.more[0].chip], ['', ''], 'at this rate all three last until they reset');
   entry.windows[2].used = 90;
-  assert.match(quota(entry, NOW, zh, 'zh-CN').chip, /Kimi 本月/, 'the month warns as well');
+  assert.match(quota(entry, NOW, zh, 'zh-CN').more[0].chip, /Kimi 本月/, 'the month warns as well');
 });
 
 test('a figure that is older than the rest of its card says so itself', () => {
@@ -256,14 +311,13 @@ test('a figure that is older than the rest of its card says so itself', () => {
   const old = { updatedAt: NOW - 3 * 86400 };
   const card = (...windows) => quota({ windows, onRequest: true, updatedAt: NOW - 60 }, NOW, zh, 'zh-CN');
   const model = card(window('seven_day', 8), window('seven_day', 4, { group: 'Fable', ...old }));
-  assert.deepEqual([model.label, model.reset, model.others[0].label], ['本周', '1 小时 00 分后重置', 'Fable 本周 · 3 天前更新']);
+  assert.deepEqual([model.reset, model.more[0].label, model.more[0].reset], ['1 小时 00 分后重置', 'Fable 本周', '3 天前更新'], 'a large figure says it where it always does');
   assert.deepEqual(model.resets.map((reset) => reset.label), ['本周', 'Fable 本周'], 'once is enough');
-  const first = card(window('five_hour', 8, old), window('seven_day', 4));
-  assert.deepEqual([first.reset, first.others[0].label], ['3 天前更新', '本周'], 'the large figure says it where it always does');
-  const both = quota({ windows: [window('five_hour', 8), window('seven_day', 4)], ...old }, NOW, zh, 'zh-CN');
-  assert.deepEqual([both.reset, both.others[0].label], ['3 天前更新', '本周'], 'and for a card that is old as a whole that will do');
-  const little = card(window('seven_day', 8), window('seven_day', 4, { group: 'Fable', updatedAt: NOW - 300 }));
-  assert.equal(little.others[0].label, 'Fable 本周', 'a few minutes are not worth a word');
+  const small = (...third) => card(window('seven_day', 4), window('seven_day', 4, { group: 'Fable' }), ...third).others[0].label;
+  assert.equal(small(window('five_hour', 8, old)), '5 小时 · 3 天前更新', 'a small one behind its name');
+  assert.equal(small(window('five_hour', 8, { updatedAt: NOW - 300 })), '5 小时', 'a few minutes are not worth a word');
+  const whole = quota({ windows: [window('five_hour', 8), window('seven_day', 4), window('seven_day', 4, { group: 'Fable' })], ...old }, NOW, zh, 'zh-CN');
+  assert.deepEqual([whole.reset, whole.others[0].label], ['3 天前更新', '5 小时'], 'and for a card that is old as a whole the large ones will do');
 });
 
 test('a tool that cannot answer until the user did something is told of by its name, with the command that helps', (t) => {

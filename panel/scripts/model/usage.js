@@ -1,5 +1,5 @@
-// What the usage view shows, worked out from the state. A card's figures come from the first
-// window an app reports; the other windows become pills. Nothing here touches the page.
+// What the usage view shows, worked out from the state. The weeks an app reports have the large
+// figures of its card, a line for each; the other windows become pills. Nothing here touches the page.
 
 import { ALL, shownApps } from './inbox.js';
 import { hasLedger, ledger } from './ledger.js';
@@ -24,6 +24,10 @@ const PILL = 19;
 const FRESH = 720;
 /** For this long, in seconds, a figure says it was updated just now, and whoever comes to look is content with it. */
 const JUST_NOW = 60;
+/** From this length on, in seconds, a window is one that people plan by. */
+const WEEK = 7 * 86400;
+/** How many lines a card fills with shorter windows where it has fewer weeks. */
+const LINES = 2;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -142,14 +146,30 @@ function updated(at, now, words) {
   return age < JUST_NOW ? words.updatedNow : words.updatedAgo(span(age / 3600, words));
 }
 
-/** The one warning a card may carry: a window that exceeded its cap, is used up, or will run out before it resets. */
+/** The one warning a card may carry, and its window: one that exceeded its cap, is used up, or will run out before it resets. */
 function warning(windows, words) {
   const over = windows.find((window) => window.used > 100);
-  if (over) return words.exceeded(over.label);
+  if (over) return { window: over, chip: words.exceeded(over.label) };
   const spent = windows.find((window) => window.used >= 100);
-  if (spent) return words.usedUp(spent.label);
+  if (spent) return { window: spent, chip: words.usedUp(spent.label) };
   const soonest = pace(windows);
-  return soonest ? words.runsOut(soonest.window.label, span(soonest.hoursLeft, words)) : '';
+  return soonest ? { window: soonest.window, chip: words.runsOut(soonest.window.label, span(soonest.hoursLeft, words)) } : { window: null, chip: '' };
+}
+
+/** What a window counts for beside the others: by its length, but no more than a week does. One of unknown length comes last. */
+const weight = (window) => (window.span > 0 ? Math.min(window.span, WEEK) : 0);
+
+/**
+ * The windows that get a large figure, and those that stay small. Every week, or longer window, is large, for people plan
+ * by it; where there are fewer than two, the longest of the shorter ones joins it. What Antigravity has for Claude's models is small.
+ */
+function sorted(windows) {
+  const ordered = [...windows].sort((a, b) => weight(b) - weight(a));
+  const own = ordered.filter((window) => window.group !== 'third_party' && weight(window) > 0);
+  const weeks = own.filter((window) => weight(window) === WEEK);
+  const large = own.slice(0, Math.max(weeks.length, LINES));
+  if (!large.length) large.push(ordered[0]);
+  return { large, small: ordered.filter((window) => !large.includes(window)) };
 }
 
 /** What a window is called: its own label, the name of its kind, or failing both its length. */
@@ -158,47 +178,56 @@ function nameOf(window, words) {
   const length = Object.hasOwn(words.windows, window.kind) ? words.windows[window.kind]
     : window.span > 0 ? span(window.span / 3600, words) : String(window.kind);
   // An app with more than one allowance says which one a window belongs to.
-  if (window.group === 'third_party') return words.thirdParty(length);
+  if (window.group === 'third_party') return words.ofGroup('Claude', length);
   return typeof window.group === 'string' && window.group ? words.ofGroup(window.group, length) : length;
 }
 
 const isOld = (at, now) => Number.isFinite(at) && now - at > FRESH;
 
 /**
- * The quiet line at the top of a card: when the first window resets, or, for a figure that
+ * The quiet words above a large figure: when its window resets, or, for a figure that
  * is not live (it has no reset time, or was recorded a while ago), how old it is.
  */
-function note(first, now, words) {
-  return !Number.isFinite(first.resetsAt) || isOld(first.at, now) ? updated(first.at, now, words) : countdown(first.resetsAt - now, words);
+function note(window, now, words) {
+  return !Number.isFinite(window.resetsAt) || isOld(window.at, now) ? updated(window.at, now, words) : countdown(window.resetsAt - now, words);
 }
 
 /** Everything a quota card shows, ready to draw. */
 export function quota(entry, now, words, language) {
-  const windows = entry.windows.map((window) => ({
+  const { large, small } = sorted(entry.windows.map((window) => ({
     ...window,
     used: shownPercent(window),
     fill: percent(window.used),
     label: nameOf(window, words),
     share: elapsedShare(window, now),
     at: seenAt(entry, window),
-  }));
-  const [first, ...others] = windows;
-  const chip = warning(windows, words);
+  })));
+  const windows = [...large, ...small];
+  const warned = warning(windows, words);
   const withAge = (window) => `${window.label} · ${updated(window.at, now, words)}`;
+  const line = (window) => {
+    // The warning stands with the window it is about, and with the first where that one has no line of its own.
+    const chip = warned.window === window || (window === large[0] && small.includes(warned.window)) ? warned.chip : '';
+    return {
+      percent: window.used,
+      figure: String(window.used),
+      unit: '%',
+      // A warning stands where an old figure would say how old it is, so then the window's name says it.
+      label: chip && isOld(window.at, now) ? withAge(window) : window.label,
+      chip,
+      reset: note(window, now, words),
+      ruler: ruler(window.fill, window.share),
+      barLabel: words.used(window.label, window.used),
+    };
+  };
+  const [first, ...more] = large.map(line);
   return {
-    percent: first.used,
-    figure: String(first.used),
-    unit: '%',
-    // A warning stands where an old figure would say how old it is, so then the window's name says it.
-    label: chip && isOld(first.at, now) ? withAge(first) : first.label,
-    chip,
-    reset: note(first, now, words),
-    ruler: ruler(first.fill, first.share),
-    barLabel: words.used(first.label, first.used),
+    ...first,
+    more,
     // What is as old as the whole card needs no word of its own.
-    others: others.map((window) => ({ ...window, label: window.updatedAt && isOld(window.at, now) ? withAge(window) : window.label }))
+    others: small.map((window) => ({ ...window, label: window.updatedAt && isOld(window.at, now) ? withAge(window) : window.label }))
       .map(({ label, used, fill }) => ({ label, percent: used, fill, aria: words.used(label, used) })),
-    pills: others.length * PILL + 2,
+    pills: small.length * PILL + 2,
     days: days(entry.days, words, language),
     ledger: hasLedger(entry) ? ledger(entry.ledger, words, language) : null,
     resets: windows.map((window) => ({
