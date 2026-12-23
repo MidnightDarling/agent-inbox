@@ -8,11 +8,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
-### Fixed
-
-- Grok's replies appear again with Grok Bot 1.15. It keeps some of its records in a new kind of file. For many accounts, such as those signed in with Google, and for many teams Howlbox no longer found the list of the bots there, so nothing new came in from them.
-
-## [2.0.0] - 2026-12-22
+## [2.0.0] - 2026-12-23
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops it once at its first open, as it did 1.0.0, and the [README](README.md#macos) says how to go on.
 
@@ -36,6 +32,7 @@ It is 2.0.0 because Howlbox moves into a data folder of its own and no longer re
 ### Fixed
 
 - A reply of Claude that you read in Claude's own window no longer stays unread in Howlbox. Claude only notes when you turn to a conversation, so on macOS a reply stayed unread when it came while you were in its conversation, or when you came back to Claude from another app and read it there. Now it is marked read about a minute after you have put the pointer into the text box of that conversation and stayed there for a moment. That the conversation is open is not enough, and no permission is asked for. To know it, Howlbox asks macOS every few seconds, while a reply of Claude is unread, which app is in front, where the pointer and the windows are and when the computer was last used; [PRIVACY.md](PRIVACY.md#what-is-read) says exactly what, and what it does not learn. "Mark seen replies as read" in setup switches it off. On both systems, writing in a conversation marks what it had said by then as read at once, in the terminal too. One thing Howlbox cannot tell on macOS is whose text box it is: if you leave a conversation for Claude's chat or the page for a new conversation and put the pointer into the text box there, a reply that came in the conversation meanwhile can be marked read before you have seen it. Conversations that Claude starts by itself, such as scheduled tasks, stay unread until you open them. History and settings load unchanged.
+- Grok's replies appear again with Grok Bot 1.15. It keeps some of its records in a new kind of file. For many accounts, such as those signed in with Google, and for many teams Howlbox no longer found the list of the bots there, so nothing new came in from them.
 
 ### Removed
 
