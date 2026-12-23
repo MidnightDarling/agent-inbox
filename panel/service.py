@@ -25,16 +25,18 @@ import grok  # noqa: E402
 import system  # noqa: E402
 import usage  # noqa: E402
 import usage_antigravity  # noqa: E402
+import usage_claude  # noqa: E402
 import usage_codex  # noqa: E402
 import usage_days  # noqa: E402
 import usage_ledger  # noqa: E402
 from desktop_feeds import hermes  # noqa: E402
 from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
+from vendor_tool import SignedOut  # noqa: E402
 
 from panel_links import address, jump  # noqa: E402,F401
 from panel_asking import Asked, LastAnswer  # noqa: E402
-from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
+from panel_shapes import bot_looks, fresher, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept, migrate_from_legacy  # noqa: E402
@@ -66,11 +68,11 @@ LONGEST_KEY = 400
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
 FIGURES = {0: usage_codex.codex, 2: usage.claude}
 # What asks an app's vendor for its usage, through the vendor's own tool. Only for an app the user has allowed.
-ASKING = {0: usage_codex.ask, 1: usage_antigravity.read}
+ASKING = {0: usage_codex.ask, 1: usage_antigravity.read, 2: usage_claude.ask}
 # The file, beside the panel's settings, that keeps what an app's vendor last told, by the app's name in lower case.
 TOLD = "{}-usage.json"
 # What finds that tool on this computer. Where it is missing there is nothing to allow, so the switch is not offered.
-TOOLS = {0: usage_codex.find, 1: usage_antigravity.find}
+TOOLS = {0: usage_codex.find, 1: usage_antigravity.find, 2: usage_claude.find}
 # What adds up an app's tokens by day from its records here. A week of records takes a while, so it has a thread of its
 # own, and is looked through again this many seconds later.
 DAYS = {0: usage_days.codex_days, 2: usage_days.claude_days}
@@ -83,13 +85,6 @@ def _aside(ours, given, real):
     """What adds up each app's tokens on a thread of its own: the readers `given`, or `ours` where the real records are read."""
     readers = {app: make() for app, make in ours.items()} if given is None and real else given or {}
     return {app: Asked(reader, every=ADD_UP, failed="Tokens by day could not be added up: %s") for app, reader in readers.items()}
-
-
-def _fresher(first, second):
-    """Of two non-empty window tuples, the one observed more recently; else whichever is non-empty."""
-    if not first or not second:
-        return first or second
-    return second if max(w.seen_at for w in second) >= max(w.seen_at for w in first) else first
 
 
 def _new_reply(before, after, started):
@@ -153,7 +148,7 @@ class Service(Kept):
         self._photos = Photos() if photos is None else photos
         self._days = _aside(DAYS, days, figures is None)
         self._ledgers = _aside(LEDGERS, ledgers, figures is None)
-        self._asking = {app: Asked(reader, check=self._may_ask, kept=LastAnswer(folder / TOLD.format(feeds.NAMES[app].lower()),
+        self._asking = {app: Asked(reader, failed=f"Usage of {feeds.NAMES[app]} could not be asked for: %s", check=self._may_ask, kept=LastAnswer(folder / TOLD.format(feeds.NAMES[app].lower()),
                                                                                 partial(self._while_allowed, app)))
                         for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
@@ -190,10 +185,12 @@ class Service(Kept):
         now_connected = connected & _on(_connected(latest))
         may = _on(_allowed(latest)) & now_connected
         can_ask = {app for app in self._asking if app in now_connected and self._able(app)}
+        nobody = self._signed_out() & may & can_ask
         entries = {}
         for app in sorted(now_connected):
             days, ledger = self._week(app)
-            entries[IDS[app]] = usage_entry(figures.get(app, ()), on_request=app in (may & can_ask), askable=app in (can_ask - may), days=days, ledger=ledger)
+            entries[IDS[app]] = usage_entry(figures.get(app, ()), on_request=app in (may & can_ask), askable=app in (can_ask - may),
+                                            days=days, ledger=ledger, signed_out=app in nobody)
         return {
             "version": alerts.VERSION,
             "apps": [{"id": name, "name": feeds.NAMES[IDS.index(name)]} for name in SHOWN],
@@ -227,11 +224,14 @@ class Service(Kept):
         """
         local = {app: tuple(self._attempt(app, "usage", reader) or ()) for app, reader in self._figures.items() if app in connected}
         may = self._may_ask()
+        told = {app: self._asking[app].get(turn) for app, turn in may.items() if app in connected and self._able(app)}
         # An answer is kept between two questions, so each look leaves out what has gone out of date since it was given.
         now = time.time()
-        asked = {app: tuple(kept for window in self._asking[app].get(turn) if (kept := usage.present(window, now)) is not None)
-                 for app, turn in may.items() if app in connected and self._able(app)}
-        return {app: _fresher(local.get(app, ()), asked.get(app, ())) for app in {*local, *asked}}
+        return {app: fresher(local.get(app, ()), told.get(app, ()), now) for app in {*local, *told}}
+
+    def _signed_out(self):
+        """The apps whose vendor could not be asked the last time because nobody signed in to its tool."""
+        return {app for app, asking in self._asking.items() if asking.failed_with(SignedOut)}
 
     def _may_ask(self):
         """The apps whose vendor may be asked by what the settings' file says now, each with the turn of its asking (`Asked`).
@@ -449,7 +449,7 @@ class Service(Kept):
         for app, turn in (self._may_ask() if fresh else {}).items():
             if app in fresh and self._able(app):
                 self._asking[app].refresh(turn)
-        figures = self._usages(connected), {app: self._week(app) for app in sorted(connected)}
+        figures = self._usages(connected), {app: self._week(app) for app in sorted(connected)}, self._signed_out()
         if figures != self._usage:
             self._usage, changed = figures, True
         return changed

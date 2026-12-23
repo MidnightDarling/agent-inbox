@@ -993,6 +993,82 @@ class AskedTest(unittest.TestCase):
         self.assertTrue(asked.refresh())
         self.wait(asked, (2,))
 
+    def settled(self, asked, calls, count):
+        """Wait until the question that is out, if any, is answered or has failed, and check how many there have been."""
+        end = time.time() + 5
+        while asked._asking and time.time() < end:
+            time.sleep(0.005)
+        self.assertEqual((len(calls), asked._asking), (count, False))
+
+    def looks(self, asked, clock, calls, *expected):
+        """What a look every few seconds leads to: at each time given, so many questions have been put in all."""
+        for at, count in expected:
+            clock[0] = at
+            with self.subTest(at=at):
+                asked.get()
+                self.settled(asked, calls, count)
+
+    def test_a_refresh_that_comes_too_soon_is_made_up_for(self):
+        clock, calls = [0.0], []
+        asked = service.Asked(lambda: calls.append(1) or (len(calls),), every=300, soonest=15, clock=lambda: clock[0])
+        self.looks(asked, clock, calls, (0, 1), (8, 1))
+        self.assertFalse(asked.refresh(), "a second reply, eight seconds after the first")
+        self.looks(asked, clock, calls, (14, 1), (15, 2), (40, 2), (314, 2), (315, 3))
+
+    def test_what_happened_while_a_question_was_out_is_asked_for_afterwards(self):
+        clock, calls, may_answer = [0.0], [], threading.Event()
+        self.addCleanup(may_answer.set)
+        asked = service.Asked(lambda: calls.append(1) or (may_answer.wait(5), len(calls)), every=300, soonest=15, clock=lambda: clock[0])
+        asked.get()
+        clock[0] = 20.0
+        self.assertFalse(asked.refresh(), "one is out already")
+        asked.get()
+        self.assertEqual(len(calls), 1, "and it stays the only one")
+        may_answer.set()
+        self.settled(asked, calls, 1)
+        self.looks(asked, clock, calls, (21, 2), (60, 2))
+
+    def test_a_refresh_for_a_leave_that_was_taken_back_is_not_made_up_for(self):
+        clock, calls = [0.0], []
+        asked = service.Asked(lambda: calls.append(1) or (len(calls),), every=300, soonest=15, clock=lambda: clock[0])
+        self.looks(asked, clock, calls, (0, 1))
+        clock[0] = 5.0
+        self.assertFalse(asked.refresh(asked.turn - 1))
+        self.looks(asked, clock, calls, (100, 1), (300, 2))
+
+    def test_a_tool_that_hung_gets_its_pause_as_well(self):
+        clock, calls = [0.0], []
+
+        def hangs():
+            calls.append(1)
+            clock[0] += 30
+            raise TimeoutError
+        asked = service.Asked(hangs, every=300, soonest=15, clock=lambda: clock[0])
+        with self.assertLogs(level="WARNING"):
+            self.looks(asked, clock, calls, (0, 1))
+            self.assertEqual(clock[0], 30.0)
+            self.looks(asked, clock, calls, (33, 1), (59, 1), (60, 2), (149, 2), (150, 3))
+
+    def test_after_a_failure_it_is_asked_again_soon_and_then_ever_more_seldom(self):
+        clock, calls, broken = [0.0], [], [True]
+
+        def reader():
+            calls.append(1)
+            if broken[0]:
+                raise OSError("no network yet")
+            return ("answer",)
+
+        asked = service.Asked(reader, every=300, soonest=15, clock=lambda: clock[0])
+        with self.assertLogs(level="WARNING"):
+            self.looks(asked, clock, calls, (0, 1), (29, 1), (30, 2), (89, 2), (90, 3), (209, 3), (210, 4), (449, 4), (450, 5), (749, 5), (750, 6))
+            broken[0] = False
+            self.looks(asked, clock, calls, (1050, 7))
+        self.assertEqual(asked.get(), ("answer",))
+        self.looks(asked, clock, calls, (1349, 7), (1350, 8))
+        broken[0] = True
+        with self.assertLogs(level="WARNING"):
+            self.looks(asked, clock, calls, (1650, 9), (1679, 9), (1680, 10))
+
 
 class Usage(unittest.TestCase):
     def test_a_window_with_a_length_of_its_own_keeps_it(self):
@@ -1007,7 +1083,7 @@ class Usage(unittest.TestCase):
         windows = [service.usage.Window("five_hour", 62.0, 1000.0, 5000.0), service.usage.Window("seven_day", 38.0, 900.0)]
         self.assertEqual(service.usage_entry(windows), {
             "windows": [{"kind": "five_hour", "used": 62.0, "span": 18000, "resetsAt": 5000.0, "group": None},
-                        {"kind": "seven_day", "used": 38.0, "span": 604800, "resetsAt": None, "group": None}],
+                        {"kind": "seven_day", "used": 38.0, "span": 604800, "resetsAt": None, "group": None, "updatedAt": 900.0}],
             "days": None, "onRequest": False, "updatedAt": 1000.0})
 
     def test_no_windows_means_no_entry(self):

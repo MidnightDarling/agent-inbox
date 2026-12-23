@@ -1,4 +1,6 @@
 """Records in the shapes the page draws: a reply, a Grok bot's look, an app's usage."""
+from dataclasses import replace
+
 from desktop_feeds import hermes_profile
 import usage
 from panel_photos import BOT_FACE, photo_name
@@ -48,19 +50,53 @@ def reply(note, bots=None):
             "question": note.key.startswith(QUESTION)}
 
 
-def usage_entry(windows, on_request=False, askable=False, days=(), ledger=None):
+def _place(window):
+    """Where a limit stands among an app's limits: the app's own first, the shorter one before the longer, then those of single models."""
+    return window.group is not None, window.group or "", window.span or usage.SPANS.get(window.kind) or float("inf")
+
+
+def fresher(here, told, now):
+    """An app's limits, made out of the figures on this computer and those its vendor told: each as it was last observed.
+
+    The vendor names every limit there is. So a figure from here counts only if it is newer than the answer, however new
+    the others beside it are. Where its record knows no reset time it has the one the vendor told, and is over with it.
+    """
+    limits = {(window.kind, window.group): kept for window in told if (kept := usage.present(window, now)) is not None}
+    resets = {(window.kind, window.group): window.resets_at for window in told}
+    answered = max((window.seen_at for window in told), default=None)
+    for window in here:
+        limit = window.kind, window.group
+        if answered is not None and window.seen_at <= answered:
+            continue
+        reset = resets.get(limit) if window.resets_at is None else None
+        if reset is None or reset <= window.seen_at:
+            limits[limit] = window
+        elif reset > now:
+            limits[limit] = replace(window, resets_at=reset)
+    return tuple(sorted(limits.values(), key=_place)) if told else here
+
+
+def _drawn(window, newest):
+    """A limit in the shape the page draws. One that was observed before the `newest` on its card says when that was."""
+    return {"kind": window.kind, "used": window.used, "span": window.span if window.span is not None else usage.SPANS.get(window.kind),
+            "resetsAt": window.resets_at, "group": window.group, **({"updatedAt": window.seen_at} if window.seen_at < newest else {})}
+
+
+def usage_entry(windows, on_request=False, askable=False, days=(), ledger=None, signed_out=False):
     """An app's usage in the shape the page draws, or None when there is nothing to show and nobody to ask.
 
     `windows` are its allowances and `days` its tokens of the last days. `ledger` tells who took those, and with which
     model, for an app that records it on this computer; that is shown where no allowance is known, too. An app that has
-    neither, and whose vendor could be asked, has the switch for asking and nothing else.
+    neither has the switch for asking its vendor and nothing else, or, once that is on (`on_request`), the word that an
+    answer is awaited. `signed_out` says that there will be none because nobody signed in to the tool that asks.
     """
+    beside = {**({"askable": True} if askable else {}), **({"signedOut": True} if signed_out else {})}
     if not windows and not ledger:
-        return {"windows": [], "askable": True} if askable else None
-    entry = {"windows": [{"kind": window.kind, "used": window.used,
-                          "span": window.span if window.span is not None else usage.SPANS.get(window.kind),
-                          "resetsAt": window.resets_at, "group": window.group} for window in windows],
+        beside = {**({"onRequest": True} if on_request else {}), **beside}
+        return {"windows": [], **beside} if beside else None
+    newest = max((window.seen_at for window in windows), default=None)
+    entry = {"windows": [_drawn(window, newest) for window in windows],
              # The tokens of each of the last seven days, today last, where the app keeps a record of them.
-             "days": list(days) or None, "onRequest": bool(on_request), "updatedAt": max((window.seen_at for window in windows), default=None),
+             "days": list(days) or None, "onRequest": bool(on_request), "updatedAt": newest,
              **({"ledger": {name: value for name, value in ledger.items() if name != "days"}} if ledger else {})}
-    return {**entry, "askable": True} if askable else entry
+    return {**entry, **beside}

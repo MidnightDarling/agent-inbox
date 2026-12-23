@@ -150,6 +150,8 @@ test('an app whose vendor has to be asked offers the switch first, and shows fig
   assert.equal(kindOf({ windows: [], askable: true }, true), null, 'allowed, and the answer has not come yet');
   assert.equal(kindOf({ windows: [{}], askable: true }, true), 'quota');
   assert.equal(kindOf({ windows: [] }, false), null);
+  assert.equal(kindOf({ windows: [], onRequest: true }, true), 'ask', 'the leave is there, and an answer is awaited');
+  assert.equal(kindOf({ windows: [], onRequest: true, signedOut: true }, true), 'ask', 'or cannot come, because nobody signed in to the tool');
 });
 
 test('a window of another allowance of the same app says which one', () => {
@@ -215,6 +217,50 @@ test('gateway spend limits keep their period, draw a full bar past 100%, warn of
   assert.equal(unperioded.chip, '花费上限已超额');
   assert.equal(unperioded.resets[1].degrees, 0);
   assert.equal(root.querySelector('.pl i').style.width, '100%');
+});
+
+test('Claude tells the weekly limit of a single model beside its own, by the name of the model', () => {
+  const week = (used, group = null) => ({ kind: 'seven_day', used, span: 604800, resetsAt: NOW + 86400, group });
+  const names = (words, language) => { const card = quota({ windows: [week(41), week(44, 'Fable')] }, NOW, words, language); return [card.label, card.others[0].label, card.others[0].percent]; };
+  assert.deepEqual(names(zh, 'zh-CN'), ['本周', 'Fable 本周', 44]);
+  assert.deepEqual(names(en, 'en'), ['This week', 'Fable, this week', 44]);
+  assert.deepEqual(names(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, Diese Woche', 44]);
+});
+
+test('a figure that is older than the rest of its card says so itself', () => {
+  const window = (kind, used, extra = {}) => ({ kind, used, span: kind === 'five_hour' ? 18000 : 604800, resetsAt: NOW + 3600, group: null, ...extra });
+  const old = { updatedAt: NOW - 3 * 86400 };
+  const card = (...windows) => quota({ windows, onRequest: true, updatedAt: NOW - 60 }, NOW, zh, 'zh-CN');
+  const model = card(window('seven_day', 8), window('seven_day', 4, { group: 'Fable', ...old }));
+  assert.deepEqual([model.label, model.reset, model.others[0].label], ['本周', '1 小时 00 分后重置', 'Fable 本周 · 3 天前更新']);
+  assert.deepEqual(model.resets.map((reset) => reset.label), ['本周', 'Fable 本周'], 'once is enough');
+  const first = card(window('five_hour', 8, old), window('seven_day', 4));
+  assert.deepEqual([first.reset, first.others[0].label], ['3 天前更新', '本周'], 'the large figure says it where it always does');
+  const both = quota({ windows: [window('five_hour', 8), window('seven_day', 4)], ...old }, NOW, zh, 'zh-CN');
+  assert.deepEqual([both.reset, both.others[0].label], ['3 天前更新', '本周'], 'and for a card that is old as a whole that will do');
+  const little = card(window('seven_day', 8), window('seven_day', 4, { group: 'Fable', updatedAt: NOW - 300 }));
+  assert.equal(little.others[0].label, 'Fable 本周', 'a few minutes are not worth a word');
+});
+
+test('a tool that nobody signed in to is told of by its name, with the command that signs in', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const env = { store: { set: () => {} }, refresh: () => {}, allow: () => {} };
+  const card = askCard('claude', env);
+  const root = document.createElement('div');
+  root.append(...card.nodes);
+  for (const code of ['zh-CN', 'en', 'de']) {
+    const words = stringsFor(code);
+    card.update({ app: { id: 'claude', name: 'Claude Code' }, signedOut: true }, words);
+    const said = root.querySelector('.uask').children[1].textContent;
+    assert.ok(said.startsWith('claude ') && said.includes('claude auth login'), `${code}: ${said}`);
+    assert.equal(root.querySelector('.usw').hidden, true);
+    card.update({ app: { id: 'claude', name: 'Claude Code' }, waits: true }, words);
+    assert.deepEqual([root.querySelector('.uask').children[1].textContent, root.querySelector('.usw').hidden], [words.waitsFor('claude'), true]);
+    card.update({ app: { id: 'claude', name: 'Claude Code' } }, words);
+    assert.equal(root.querySelector('.usw').hidden, false);
+    assert.match(root.querySelector('.uask').children[1].textContent, /claude/);
+  }
 });
 
 test('both vendor switches tell the user before pressing that querying goes online via the vendor tool', (t) => {
