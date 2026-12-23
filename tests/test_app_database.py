@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -146,6 +147,15 @@ class NotRunning(Case):
             self.assertEqual(self.folder(), before)
             (self.root / "app.db-shm").unlink(missing_ok=True)
 
+    def test_a_database_dated_in_the_future_is_not_waited_for(self):
+        # Such a date comes from a clock that was set back since.
+        self.app().close()
+        ahead = time.time() + 3600
+        os.utime(self.path, (ahead, ahead))
+        with patch.object(time, "sleep") as pause:
+            self.assertEqual(self.words(), ["Done"])
+        self.assertLess(max((call.args[0] for call in pause.call_args_list), default=0), 1)
+
     def test_an_empty_file_is_left_with_all_that_lies_beside_it(self):
         # SQLite takes what lies beside an empty database for remains, and clears it away. On a Mac one byte is empty to it, too.
         for held in (b"", b"S"):
@@ -197,12 +207,12 @@ class Running(Case):
         link.symlink_to(self.path)
         self.assertEqual(self.words(link), ["Done"])
 
-    def test_an_app_that_is_quitting_is_not_waited_for(self):
-        # It holds its whole database while it folds in what waits and takes its files away. Whoever waited for that would come
-        # right after them, and SQLite would make new ones.
+    def quitting(self, *lines):
+        """A look right as the app is quitting. It holds its whole database while it folds in what waits and takes its files away.
+        Whoever waited for that would come right after them, and SQLite would make new ones."""
         app, over = self.app(), threading.Event()
-        app.execute("pragma locking_mode=exclusive")
-        app.execute("insert into said values('Good night')")
+        for line in ("pragma locking_mode=exclusive", "insert into said values('Good night')", *lines):
+            app.execute(line).fetchall()
         # It is done when the look is over, or after a second if the look goes on until then.
         quits = threading.Thread(target=lambda: (over.wait(1), app.close()))
         with self.opening(quits.start):
@@ -211,6 +221,12 @@ class Running(Case):
         quits.join()
         self.assertEqual(self.names(), ["app.db"])
         self.assertEqual(self.words(), ["Done", "Good night"])
+
+    def test_an_app_that_is_quitting_is_not_waited_for(self):
+        self.quitting()
+
+    def test_nor_is_one_that_has_folded_in_everything_by_then(self):
+        self.quitting("pragma wal_checkpoint(truncate)")
 
     def test_an_app_that_quits_as_its_database_is_opened_finds_no_new_files(self):
         app = self.app()
@@ -261,14 +277,16 @@ class Starting(Case):
         self.spoiled(lambda app: app.execute("select * from said").fetchall(), then=["Done"])
 
     def test_also_right_after_an_earlier_change(self):
-        # On Windows the time of a file moves in steps of 16 ms, so that two changes within one step show the same.
+        # On Windows the time of a file moves in steps of 16 ms, so that two changes within one step show the same. Elsewhere it is
+        # made to here. To do so on Windows as well would set it back by two steps, and that is more than is waited for.
         step = 15_625_000
 
         def visit(words):
             with closing(sqlite3.connect(self.path, isolation_level=None)) as app:
                 app.execute("pragma synchronous=off")
                 app.execute("update said set words=?", (words,))
-            os.utime(self.path, ns=(self.path.stat().st_mtime_ns // step * step,) * 2)
+            if sys.platform != "win32":
+                os.utime(self.path, ns=(self.path.stat().st_mtime_ns // step * step,) * 2)
         self.app().close()
         for number in range(10):
             visit(f"Before {number}")
@@ -278,8 +296,8 @@ class Starting(Case):
             self.assertTrue(passing(failed.exception))
 
     def test_the_database_itself_is_looked_at_last(self):
-        # The app may quit between two of these looks. Its files tell of it for as long as it runs, and on Windows the time of its
-        # database is sure only from then on.
+        # The app may quit between two of these looks. Its files tell of it until just before it closes its database, and on Windows
+        # the time of that is sure only from then on.
         with patch.object(os, "stat", wraps=os.stat) as looked:
             app_database._lying(self.path)
         self.assertEqual([Path(call.args[0]).name for call in looked.call_args_list], ["app.db-wal", "app.db-shm", "app.db"])
