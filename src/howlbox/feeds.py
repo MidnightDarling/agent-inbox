@@ -187,6 +187,13 @@ class Store:
         self.hold=0
         self.sifted=set()
         self.c=sqlite3.connect(path,timeout=4)
+        try: self.prepare()
+        except BaseException:
+            # Left open, it would keep its file open until Python tidies up, and the panel tries again every few seconds.
+            self.c.close()
+            raise
+    def prepare(self):
+        """Give the history the tables it needs, and bring one of an earlier version up to date."""
         self.c.execute("""create table if not exists notes
             (app integer,k text primary key,target text,title text,body text,at real,unread integer)""")
         self.c.execute("create table if not exists sync(app integer primary key, last real, born real)")

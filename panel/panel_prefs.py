@@ -17,6 +17,9 @@ MOTIONS = ("calm", "rich")
 # How many days back the conversations of a chosen app are shown; None is for as long as there are any.
 RECENT = {"1d": 1, "3d": 3, "7d": 7, "30d": 30, "all": None}
 USUAL = "7d"
+# For how many days a read reply is held at least, so that the user can look further back than now. With all of them
+# wanted, none is dropped.
+HELD = max(days for days in RECENT.values() if days)
 
 
 def load(path):
