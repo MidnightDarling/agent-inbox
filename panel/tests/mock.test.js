@@ -74,3 +74,10 @@ test('the made-up data shows only the five apps we use ourselves', () => {
     assert.deepEqual(Object.keys(state.usage).filter((app) => !ours.includes(app)), []);
   }
 });
+
+test('the made-up data shows the usage of every app that has any, and only where a switch was needed is one pressed already', () => {
+  const { usage, usageAllowed } = snapshot(NOW, 'en');
+  assert.deepEqual(Object.keys(usage).sort(), ['ag', 'claude', 'gpt', 'grok', 'hermes']);
+  assert.deepEqual(usage.grok.windows.map((window) => window.kind), ['seven_day'], 'Grok Bot writes down its week and nothing else');
+  assert.deepEqual([usage.grok.days, usage.grok.onRequest, usageAllowed.grok], [null, false, true]);
+});

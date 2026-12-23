@@ -56,6 +56,18 @@ test('a quota card warns with the window that runs out, otherwise says when the 
   assert.equal(warned.chip, '本周 13 小时后用完');
 });
 
+test('an app that writes down nothing but its week has a card with that week alone, and it says how old it is', () => {
+  const week = { kind: 'seven_day', used: 42, span: 7 * 86400, resetsAt: NOW + 2 * 86400, group: null };
+  const card = (age) => {
+    const usage = { grok: { windows: [week], days: null, onRequest: false, updatedAt: NOW - age } };
+    return cards(state({ apps: [{ id: 'grok', name: 'Grok' }], usage, usageAllowed: { grok: true }, ui: { view: 'usage', app: 'grok' } }), NOW, en)[0];
+  };
+  const fresh = card(60);
+  assert.deepEqual([fresh.kind, fresh.label, fresh.figure, fresh.reset, fresh.chip], ['quota', 'This week', '42', 'resets in 2 d', '']);
+  assert.deepEqual([fresh.others, fresh.days, fresh.ledger, fresh.canAsk, fresh.onRequest], [[], null, null, false, false]);
+  assert.equal(card(3 * 3600).reset, 'updated 3 h ago');
+});
+
 const byDay = (...tokens) => tokens.map((count, at) => ({ date: `2027-01-${String(9 + at).padStart(2, '0')}`, tokens: count }));
 const withDays = (days, words = zh, language = 'zh-CN') => quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], days }, NOW, words, language).days;
 

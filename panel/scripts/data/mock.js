@@ -73,6 +73,7 @@ const USAGE = {
   claude: { windows: [five(62, 228), week(38, 4.6)], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8] },
   gpt: { windows: [five(41, 140), week(73, 1.5)], days: [0, 3.2, 6.6, 4.1, 0.4, 5.9, 3.7] },
   ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER },
+  grok: { windows: [week(34, 2.6)] },
 };
 
 /** The words for `language`, or the first ones written when the panel does not speak it. */
@@ -126,7 +127,7 @@ export function snapshot(now, language, newer = false) {
       ...Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, words, entry)])),
       hermes: { agents: Object.keys(AGENTS).map((key) => ({ name: AGENTS[key].name, route: words.routes[key] })) },
     },
-    usageAllowed: { claude: true, gpt: true, ag: true },
+    usageAllowed: { claude: true, gpt: true, ag: true, grok: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
     settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },
     update: newer ? { version: '2.1.0', skipped: false } : null,

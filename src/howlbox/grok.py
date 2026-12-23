@@ -14,6 +14,7 @@ import system
 
 RECORDS = system.client_data() / "Grok Bot/sand-client-persistence"
 SLOT = "sand.client.slice.client-meta.account-slot"
+ROSTER = "roster.last-roster"
 BOT_ID = r"[A-Za-z0-9_-]{1,128}"
 # A turn's own prompt and its attachments end in "u". Offers to buy more usage aren't replies.
 NOT_A_REPLY = re.compile(r"t[0-9a-z]+u(a\d+)?|usage-offer:.*")
@@ -48,11 +49,11 @@ def in_use():
         return False
 
 
-def _rosters(account):
-    """The saved bot lists of an account, oldest first. Each of its teams has its own."""
+def saved(account, name):
+    """The files of an account's record of this name, oldest first. Each of its teams has its own."""
     owner = quote(account, safe="!~*'()").replace(".", "%2E")
-    name = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(team\.[^.]+\.)?roster\.last-roster")
-    return sorted((path for path in RECORDS.glob("*.blob") if name.fullmatch(_record_name(path))),
+    whole = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(team\.[^.]+\.)?{re.escape(name)}")
+    return sorted((path for path in RECORDS.glob("*.blob") if whole.fullmatch(_record_name(path))),
                   key=lambda path: path.stat().st_mtime)
 
 
@@ -61,7 +62,7 @@ def bots():
     account = signed_in()
     if account is None:
         return []
-    paths, found = _rosters(account), {}
+    paths, found = saved(account, ROSTER), {}
     if not paths:
         raise FileNotFoundError("No Grok bot list")
     for path in paths:

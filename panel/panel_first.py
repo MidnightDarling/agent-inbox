@@ -23,7 +23,7 @@ WIDEST, TALLEST, SHARE, PATIENCE = 1080, 800, .92, 12
 # The language of the made-up panel (`scripts/data/mock.js`), and the option that asks for the rich motion with it.
 MADE_UP_LANGUAGE, RICH = "zh-CN", "--rich"
 # How the made-up apps have their usage, so that every kind of line can be looked at.
-MADE_UP_ROUTES = {"claude": "here", "gpt": "both", "ag": "both"}
+MADE_UP_ROUTES = {"claude": "here", "gpt": "both", "ag": "both", "grok": "here"}
 
 
 def seen(folder):
