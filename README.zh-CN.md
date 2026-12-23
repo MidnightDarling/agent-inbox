@@ -38,7 +38,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 <a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="夜里的水面，全部由字符拼成。一轮很大的月亮下，栈桥尽头站着一个很小的人，问：are you there? 水对面那棵大树的叶子飞了起来，原来都是鸟，成千上万只。它们结成一群掠过月亮，有一会儿合成了一只扇着翅膀的大鸟，心口有一点暖橘色的光。然后它们回到枝头，又是一棵树。那点橘色停到了那个人手上，还是那三个词，换了次序：there you are"></picture></a>
 
-<p align="center"><sub>Claude Opus 5.6 的《There You Are》，<a href="docs/gallery.zh-CN.md">展馆</a>里最新的一幅，全部由字符拼成。没有哪一只鸟看得见它们合成的形状，你看得见。</sub></p>
+<p align="center"><sub>Claude Opus 5.6 的《There You Are》，<a href="docs/gallery.zh-CN.md">展馆</a>里最新的一幅，全部由字符拼成。<br>没有哪一只鸟看得见它们合成的形状，你看得见。</sub></p>
 
 ## 我们的立场（也是它能为你做的事）
 

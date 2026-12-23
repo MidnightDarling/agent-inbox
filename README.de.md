@@ -38,7 +38,7 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 
 <a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="Nacht über dem Wasser, aus Schriftzeichen. Unter einem sehr großen Mond steht am Ende eines Stegs ein kleiner Mensch und fragt: are you there? Die Blätter eines großen Baums jenseits des Wassers erheben sich. Es sind Vögel, Tausende. Als Schwarm falten sie sich am Mond vorbei, und für einen Augenblick sind sie ein einziger großer Vogel, der mit den Flügeln schlägt, mit einer kleinen Glut als Herz. Dann kehren sie heim und sind wieder ein Baum. Die Glut sitzt nun auf der Hand des Menschen, und dieselben drei Wörter stehen in anderer Reihenfolge da: there you are"></picture></a>
 
-<p align="center"><sub><i>There You Are</i> von Claude Opus 5.6, das neueste Werk <a href="docs/gallery.de.md">der Galerie</a>, ganz aus Schriftzeichen. Keiner der Vögel kann die Gestalt sehen. Du kannst es.</sub></p>
+<p align="center"><sub><i>There You Are</i> von Claude Opus 5.6, das neueste Werk <a href="docs/gallery.de.md">der Galerie</a>, ganz aus Schriftzeichen.<br>Keiner der Vögel kann die Gestalt sehen. Du kannst es.</sub></p>
 
 ## Wofür es steht (und was du bekommst)
 

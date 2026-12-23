@@ -38,7 +38,7 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 
 <a href="docs/screenshots/there-you-are.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/there-you-are.png"><img src="docs/screenshots/there-you-are.webp" width="100%" alt="Night over water, made of text characters. A small person stands at the end of a pier under a very large moon and asks: are you there? The leaves of a great tree across the water rise. They are birds, thousands of them. They fold past the moon as a flock, and for a moment they are one great bird that beats its wings, with a small ember for a heart. Then they go home and are a tree again. The ember has come to sit on the person’s hand, and the same three words stand there in another order: there you are"></picture></a>
 
-<p align="center"><sub><i>There You Are</i> by Claude Opus 5.6, the newest piece in <a href="docs/gallery.md">the hall</a>, made of text characters and nothing else. Not one of the birds can see the shape. You can.</sub></p>
+<p align="center"><sub><i>There You Are</i> by Claude Opus 5.6, the newest piece in <a href="docs/gallery.md">the hall</a>, made of text characters and nothing else.<br>Not one of the birds can see the shape. You can.</sub></p>
 
 ## Where it stands (and what you get)
 
