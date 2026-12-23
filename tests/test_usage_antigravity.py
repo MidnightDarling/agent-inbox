@@ -75,20 +75,64 @@ class Read(unittest.TestCase):
         self.tool.chmod(0o755)
         self.calls = []
 
-    def run_with(self, stdout="", code=0):
+    def run_with(self, stdout="", code=0, version="1.6.3\n", version_code=0):
         def run(arguments, **options):
             self.calls.append((arguments, options))
+            if arguments[1:] == ["--version"]:
+                return subprocess.CompletedProcess(arguments, version_code, version, "")
             return subprocess.CompletedProcess(arguments, code, stdout, "")
         return run
 
-    def test_the_tool_is_asked_for_usage_and_nothing_else_and_never_through_a_shell(self):
+    def test_the_tool_is_checked_for_version_then_asked_for_usage_and_never_through_a_shell(self):
         found = usage_antigravity.read(NOW, run=self.run_with(answer(OWN)), tool=self.tool)
         self.assertEqual(len(found), 2)
-        (arguments, options), = self.calls
-        self.assertEqual(arguments, [str(self.tool), "usage", "--json"])
-        self.assertNotIn("shell", options)
-        self.assertEqual(options["stdin"], subprocess.DEVNULL)
-        self.assertGreater(options["timeout"], 0)
+        self.assertEqual([arguments for arguments, _ in self.calls], [
+            [str(self.tool), "--version"],
+            [str(self.tool), "usage", "--json"],
+        ])
+        for _, options in self.calls:
+            self.assertNotIn("shell", options)
+            self.assertEqual(options["stdin"], subprocess.DEVNULL)
+            self.assertGreater(options["timeout"], 0)
+
+    def test_versions_at_or_above_1_5_28_are_accepted_in_the_forms_the_tool_prints(self):
+        for text in ("1.5.28\n", "1.6.3\n", "v1.6.3\n", "Antigravity CLI 1.6.3-5702762789470208\n", "\n  2.0.0+build1 \n"):
+            with self.subTest(version=text.strip()):
+                self.calls.clear()
+                found = usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version=text), tool=self.tool)
+                self.assertEqual(len(found), 2)
+                self.assertEqual(len(self.calls), 2)
+
+    def test_versions_older_than_1_5_28_are_never_started_for_usage(self):
+        for text in ("1.5.27\n", "1.5.22\n", "1.5.14\n", "1.1.17\n", "1.0.0\n", "0.9.9\n"):
+            with self.subTest(version=text.strip()):
+                self.calls.clear()
+                with self.assertRaises(OSError):
+                    usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version=text), tool=self.tool)
+                self.assertEqual([arguments for arguments, _ in self.calls], [[str(self.tool), "--version"]])
+
+    def test_a_tool_whose_version_check_fails_or_tells_no_version_is_never_started_for_usage(self):
+        for text, code in (("", 0), ("not a version\n", 0), ("foo1.6.3\n", 0), ("127.0.0.1\n", 0), ("1.6.3\n", 2)):
+            with self.subTest(text=text.strip(), code=code):
+                self.calls.clear()
+                with self.assertRaises(OSError):
+                    usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version=text, version_code=code), tool=self.tool)
+                self.assertEqual([arguments for arguments, _ in self.calls], [[str(self.tool), "--version"]])
+
+    def test_the_checked_version_is_remembered_until_the_binary_on_disk_changes(self):
+        cache = {}
+        usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version="1.6.3\n"), tool=self.tool, cache=cache)
+        usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version="1.6.3\n"), tool=self.tool, cache=cache)
+        self.assertEqual([arguments[1:] for arguments, _ in self.calls], [
+            ["--version"], ["usage", "--json"], ["usage", "--json"],
+        ])
+        self.calls.clear()
+        self.tool.write_text("#!/bin/sh\n# updated binary\n", "utf8")
+        with self.assertRaises(OSError):
+            usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version="1.5.27\n"), tool=self.tool, cache=cache)
+        with self.assertRaises(OSError):
+            usage_antigravity.read(NOW, run=self.run_with(answer(OWN), version="1.5.27\n"), tool=self.tool, cache=cache)
+        self.assertEqual([arguments[1:] for arguments, _ in self.calls], [["--version"]])
 
     def test_without_the_tool_nothing_is_run_and_there_is_no_usage(self):
         self.assertEqual(usage_antigravity.read(NOW, run=self.run_with(answer(OWN)), tool=None), ())

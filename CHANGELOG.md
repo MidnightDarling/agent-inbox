@@ -26,6 +26,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - Pressing the switch for an app that has no figures yet no longer makes its card disappear until the first answer. The card stays, and says that it is allowed to ask and has been told of no limit yet.
 - Usage no longer stays behind after two replies in quick succession: the second one, less than fifteen seconds after the first, was not asked for until five minutes later. After a question that failed, as when a Mac has just woken up, the next one comes in half a minute and no longer in five.
 - Howlbox leaves the folders of GPT, Antigravity and Hermes as it finds them. While one of these apps was closed, looking for its replies could put two small files beside its database (their names end in `-wal` and `-shm`), and they stayed until the app was opened and closed again. While it was open, looking could change the `-shm` that was there. Every version so far did this. Nothing an app had saved was touched by it, and nothing was lost. [PRIVACY.md](PRIVACY.md#what-is-read) names the one case in which such files can still be left there. History and settings load unchanged.
+- Asking Google's `agy` tool for Antigravity's usage now checks `agy --version` first and refuses versions older than 1.5.28, so an older copy of `agy` cannot run its startup clean-up on saved CLI conversations or plugin data.
 
 ## [2.0.0] - 2026-12-23
 
