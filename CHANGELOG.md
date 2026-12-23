@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Fixed
+
+- Howlbox leaves the folders of GPT, Antigravity and Hermes as it finds them. While one of these apps was closed, looking for its replies could put two small files beside its database (their names end in `-wal` and `-shm`), and they stayed until the app was opened and closed again. While it was open, looking could change the `-shm` that was there. Every version so far did this. Nothing an app had saved was touched by it, and nothing was lost. [PRIVACY.md](PRIVACY.md#what-is-read) names the one case in which such files can still be left there. History and settings load unchanged.
+
 ## [2.0.0] - 2026-12-22
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops it once at its first open, as it did 1.0.0, and the [README](README.md#macos) says how to go on.

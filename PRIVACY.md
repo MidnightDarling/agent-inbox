@@ -14,7 +14,7 @@ Howlbox shows you what your own AI agents said and how much of your own plans yo
 
 Howlbox reads the records that these five desktop apps already keep on your computer, to find the replies their agents finished and, for GPT, a question that waits for your choice: GPT (Codex desktop), Antigravity, Claude Code, Hermes and Grok Bot. On Windows those records sit in your home folder, `%APPDATA%` and `%LOCALAPPDATA%`; on macOS they sit in your home folder and in `~/Library/Application Support`.
 
-- The records are only read. Howlbox never writes to another app's files, and it opens another app's database read-only.
+- The records are only read. Howlbox never writes to another app's files. It opens another app's database read-only and adds no file beside it. If an app quits at the very moment its database is being read, the small working files that lie beside it as long as the app runs (their names end in `-wal` and `-shm`) can be left there until it quits the next time.
 - It reads no password, token, keychain entry or browser cookie.
 - Of Claude Code, only conversations are shown. A Claude that another conversation started in the background, to do something for it, writes a record of the same kind; its replies are not taken in.
 - Hermes keeps one record for its default agent and one for each further agent (profile) in its `profiles` folder; Howlbox reads all of them. For each agent that replied, the web panel also reads the look you gave it in Hermes, from that agent's `profile.yaml` (only its color and whether it is a picture or a shape) and `assets/avatar.png`, to show its name and face beside its replies. The picture is held in memory while the panel runs and is not copied into Howlbox's folder.
