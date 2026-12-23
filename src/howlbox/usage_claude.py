@@ -22,11 +22,15 @@ __all__ = ["Window", "ask", "find", "parse"]
 TOOL = "claude"
 # How long it may take to answer, in seconds.
 PATIENCE = 30
+# Once it has run for some five seconds it deletes conversations that are older than 30 days, or than the user told it.
+# Nobody is to lose one because figures were asked for, so while it is asked the period is this many days, which is what
+# Anthropic names for keeping them long. It takes no zero, and a period that an organization set goes before this one.
+KEEP_DAYS = 3650
 # It keeps to itself: it runs none of the user's hooks and none of their MCP servers, and keeps no record of a conversation.
 # The user's own settings do count, because they may say how it gets online.
 ARGUMENTS = ("--print", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
              "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "user",
-             "--settings", json.dumps({"disableAllHooks": True}))
+             "--settings", json.dumps({"disableAllHooks": True, "cleanupPeriodDays": KEEP_DAYS}))
 # Nor does it look for connectors of the account, or for an editor to connect to or to put its extension in.
 QUIET = {"ENABLE_CLAUDEAI_MCP_SERVERS": "false", "CLAUDE_CODE_AUTO_CONNECT_IDE": "0", "CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL": "1"}
 # The weekly limit that counts what one model uses, as the server names it.

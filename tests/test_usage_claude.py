@@ -117,6 +117,9 @@ class Ask(unittest.TestCase):
     def sent(self):
         return [json.loads(line)["request"] for line in self.notes.read_text("utf8").splitlines()]
 
+    def settings(self):
+        return json.loads(self.command[self.command.index("--settings") + 1])
+
     def test_it_is_asked_for_the_limits_alone_and_never_given_anything_to_do(self):
         found, = self.ask()
         self.assertEqual((found.kind, found.used, found.seen_at), ("seven_day", 41.0, NOW))
@@ -133,11 +136,16 @@ class Ask(unittest.TestCase):
         self.assertNotIn("shell", self.options)
         for option in ("--print", "--no-session-persistence", "--strict-mcp-config"):
             self.assertIn(option, self.command)
-        self.assertEqual(json.loads(self.command[self.command.index("--settings") + 1]), {"disableAllHooks": True})
+        self.assertEqual(self.settings(), {"disableAllHooks": True, "cleanupPeriodDays": usage_claude.KEEP_DAYS})
         self.assertEqual(self.command[self.command.index("--setting-sources") + 1], "user")
         self.assertEqual((self.nowhere, Path(self.options["cwd"]).exists()), ([], False), "an empty folder of its own, gone afterwards")
         self.assertEqual({name: self.options["env"][name] for name in usage_claude.QUIET}, usage_claude.QUIET)
         self.assertIn(str(Path.home() / ".local" / "bin"), self.options["env"]["PATH"].split(os.pathsep), "also when Howlbox has only the Dock's search path")
+
+    def test_nobody_loses_an_old_conversation_because_it_was_asked(self):
+        # The real one deletes those older than 30 days, or than the user chose, once it has run for some five seconds.
+        self.ask()
+        self.assertGreaterEqual(self.settings()["cleanupPeriodDays"], 3650)
 
     def test_a_tool_nobody_signed_in_to_says_so_and_is_asked_nothing_more(self):
         with self.assertRaises(vendor_tool.SignedOut):
