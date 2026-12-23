@@ -44,15 +44,15 @@ def _record_name(path):
         return ""
 
 
-def _value(path):
-    """What is saved in a record."""
+def value(path):
+    """What is saved in the file of a record."""
     text = path.read_bytes()
     return json.loads(text.partition(b"\n")[2] if path.suffix == NAMED_INSIDE else text)["value"]
 
 
 def signed_in():
     """The account in use in Grok Bot, or None after signing out."""
-    account = _value(_record(SLOT))
+    account = value(_record(SLOT))
     if account is not None and (not isinstance(account, str) or not account):
         raise ValueError("Unknown Grok account format")
     return account
@@ -82,7 +82,7 @@ def bots():
     if not paths:
         raise FileNotFoundError("No Grok bot list")
     for path in paths:
-        rows = _value(path)["rows"]
+        rows = value(path)["rows"]
         valid = [row for row in rows if isinstance(row, dict) and "lastMessageId" in row
                  and isinstance(row.get("id"), str) and re.fullmatch(BOT_ID, row["id"])]
         if rows and not valid:

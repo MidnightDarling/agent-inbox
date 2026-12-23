@@ -5,7 +5,7 @@ import sys
 import unittest
 
 import grok
-from tests.test_grok import SAVED_AS, SECOND, SECOND_SAVED_AS, GrokPanel
+from tests.test_grok import LONG, LONG_SAVED_AS, SAVED_AS, SECOND, SECOND_SAVED_AS, GrokPanel, filed
 from usage import Window
 import usage_grok
 
@@ -26,8 +26,9 @@ def present(used=42.5, age=60, left=2 * DAY, **more):
 class Week(GrokPanel):
     def keep(self, value, account=SAVED_AS, team="", at=None):
         """Write the record as Grok Bot names it, for a team where one is given, and as if it had been written `at` that time."""
-        path = grok._record(f"sand.client.slice.account.{account}.{team}weekly-usage.cache")
-        path.write_text(json.dumps({"schemaVersion": 2, "value": value}), "utf8")
+        file, text = filed(f"sand.client.slice.account.{account}.{team}weekly-usage.cache", json.dumps({"schemaVersion": 3, "value": value}))
+        path = self.root / file
+        path.write_text(text, "utf8")
         if at is not None:
             os.utime(path, (at, at))
         return path
@@ -87,6 +88,12 @@ class WhoseWeek(Week):
         self.assertEqual(self.used(), [10])
         self.keep({"kind": "absent", "selectedTeamId": 5, "expiresAtMs": 0}, team="team.5.", at=4000)
         self.assertEqual(self.used(), [], "the team that is open now has no week to tell of, and another's is not shown for it")
+
+    def test_a_record_whose_name_is_too_long_for_a_file_is_read_as_well(self):
+        # So it is for everybody who signs in with Google. Computed with the rule inside Grok Bot 1.15.0.
+        self.sign_in(LONG)
+        self.assertEqual(self.keep(present(30), account=LONG_SAVED_AS).name, "qiqt6wfnj5b2hdrjxp244lg22k6suxerw65du33zc6w622x5urwq.kblob")
+        self.assertEqual(self.used(), [30])
 
     def test_a_record_whose_name_only_begins_like_it_is_another_one(self):
         self.keep(present(10), at=1000)

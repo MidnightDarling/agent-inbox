@@ -7,7 +7,6 @@ this, and no login is opened.
 On The X Subscription the week is one allowance for Grok Bot, Grok Build and the Grok apps together. On an older plan
 it is Grok Bot's own.
 """
-import json
 import time
 
 import grok
@@ -19,7 +18,7 @@ RECORD = "weekly-usage.cache"
 WEEK = "seven_day"
 
 
-def _week(record):
+def _week(kept):
     """The window in what Grok Bot keeps of its last look, or None where there was no weekly limit to tell of.
 
     A plan without Grok Bot has none, nor has a trial: what that allows does not come back every week. Whoever has a seat
@@ -27,7 +26,6 @@ def _week(record):
     shown as that. The number of the record's format is not looked at: a newer one may only have more in it.
     """
     try:
-        kept = record["value"]
         if kept["kind"] == "absent":
             return None
         reading = kept["reading"]
@@ -51,9 +49,8 @@ def grok_bot(now=None):
     try:
         account = grok.signed_in()
         paths = [] if account is None else grok.saved(account, RECORD)
-        text = paths[-1].read_bytes() if paths else None
+        window = _week(grok.value(paths[-1])) if paths else None
     except FileNotFoundError:
         return ()
-    window = _week(json.loads(text)) if text is not None else None
     current = window and present(window, time.time() if now is None else now)
     return (current,) if current else ()
