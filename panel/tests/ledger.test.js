@@ -74,14 +74,14 @@ test('many models: the first ones have a line of their own and the last line sum
 test('what the app took to compact conversations is a line of its own after the models, and has its part in the whole', () => {
   const compacting = took(6, 1.2e6, 1.02e6, 0.03e6);
   const told = ledger({ ...TOLD, compacting }, en, 'en');
-  assert.deepEqual(told.lines.map((line) => [line.name, line.share]), [['All', ''], ['gemini-4-neon-xhigh', '80%'], ['claude-opus-5-5-high', '16%'], ['Auto-compact', '4%']], '80.2, 16.0 and 3.7');
-  assert.deepEqual(told.lines.at(-1), { name: 'Auto-compact', share: '4%', in: '1.2M', out: '30K', cached: '85%', tip: en.compactingTip });
+  assert.deepEqual(told.lines.map((line) => [line.name, line.share]), [['All', ''], ['gemini-4-neon-xhigh', '80%'], ['claude-opus-5-5-high', '16%'], ['Compaction', '4%']], '80.2, 16.0 and 3.7');
+  assert.deepEqual(told.lines.at(-1), { name: 'Compaction', share: '4%', in: '1.2M', out: '30K', cached: '85%', tip: en.compactingTip });
   assert.deepEqual(told.lines.slice(0, -1).filter((line) => 'tip' in line), [], 'only that line needs a word more');
   const names = (more) => ledger({ ...TOLD, compacting, ...more }, zh, 'zh-CN').lines.map((line) => line.name);
-  assert.deepEqual(names({ models: models('a', 'b', 'c', 'd', 'e') }), ['全部', 'a', 'b', 'c', 'd', 'e', '自动压缩'], 'it takes no line from the models');
-  assert.deepEqual(names({ models: models('a', 'b', 'c', 'd', 'e', 'f') }), ['全部', 'a', 'b', 'c', 'd', '另外 2 个', '自动压缩'], 'and is not one of the others');
-  assert.deepEqual(names({ models: models('a') }), ['全部', 'a', '自动压缩'], 'a model beside it is not everything');
-  assert.deepEqual(names({ models: [] }), ['自动压缩']);
+  assert.deepEqual(names({ models: models('a', 'b', 'c', 'd', 'e') }), ['全部', 'a', 'b', 'c', 'd', 'e', '压缩'], 'it takes no line from the models');
+  assert.deepEqual(names({ models: models('a', 'b', 'c', 'd', 'e', 'f') }), ['全部', 'a', 'b', 'c', 'd', '另外 2 个', '压缩'], 'and is not one of the others');
+  assert.deepEqual(names({ models: models('a') }), ['全部', 'a', '压缩'], 'a model beside it is not everything');
+  assert.deepEqual(names({ models: [] }), ['压缩']);
   for (const none of [null, undefined, 'much', took(0, 5, 5, 5)]) assert.deepEqual(names({ models: models('a', 'b'), compacting: none }), ['全部', 'a', 'b']);
 });
 

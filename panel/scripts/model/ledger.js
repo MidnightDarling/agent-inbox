@@ -38,7 +38,7 @@ export const hasLedger = (entry) => isRecord(entry?.ledger) && took(entry.ledger
 
 /**
  * The table: everything together, then each model with its share, the one that used most first, and last what the app
- * took to compact long conversations by itself (`compacting`), whose records name no model. A line that is alone is everything.
+ * took to compact conversations (`compacting`), whose records name no model. A line that is alone is everything.
  */
 function lines(all, given, compacting, words, short) {
   const line = (sum) => ({
