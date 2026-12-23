@@ -55,7 +55,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
   <a href="docs/screenshots/zh-CN-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-usage.png"><img src="docs/screenshots/zh-CN-panel-usage.webp" width="48%" alt="额度页正在工作：五个应用的列表先滚到底，每张卡片写着那一家的额度用掉了多少。随后那块发亮的水晶按键沿着一排应用滑动，依次到 Claude、GPT、Antigravity、Grok、Hermes，边滑边拉长、泛起光晕，再一口气滑回「全部」，按键的镀铬边一直在缓缓转动。下面的内容跟着它换：五小时、本周、本月，还有单个模型的本周额度，各自什么时候重置；近 7 天每天用了多少 token（一天一列圆点，旁边是合计）；Antigravity 和 Hermes 各有一张表，写着哪个模型用了多少；GPT 的卡片上还有一条提醒：本周额度 13 小时后用完"></picture></a>
 </p>
 
-<p align="center"><sub>收件箱（刚有回复的应用排到最上面，回复之间的等待剪短了）和额度页（先看全部五家，再一家一家看过去），图里都是演示数据。<br>这两张和下面那张，面板的<b>动效</b>选的都是<b>丰富</b>。刚装好时是<b>省电</b>：扫过每行的光和小家伙们的动作都歇着，有事发生才动。想要图里这样，在设置页里换成「丰富」。</sub></p>
+<p align="center"><sub>收件箱（刚有回复的应用排到最上面，回复之间的等待剪短了）和额度页（先看全部五家，再一家一家看过去），图里都是演示数据。<br>这两张和下面那张，面板的<b>动效</b>选的都是<b>丰富</b>。刚装好时是<b>省电</b>：扫过每行的光和小家伙们的动作都歇着，有事发生才动。在设置页里可以换。</sub></p>
 
 <a href="docs/screenshots/zh-CN-panel-row.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-panel-row.png"><img src="docs/screenshots/zh-CN-panel-row.webp" width="100%" alt="夜里的书桌上摊着诗《HOWL》的结尾，纸是深色的。面板盖住了右半页，诗的第一行正好断在 in the space between，一小段发光的字符从面板上的一条条回复上扫过。鼠标按下面板顶上的一个键，面板收成纸角上的一条细横条，整页诗都能读了。来了一条新回复，GPT 头像上的小数字从 1 变成 2。鼠标按下那个头像，面板就在那里展开，新回复排在最上面"></picture></a>
 
