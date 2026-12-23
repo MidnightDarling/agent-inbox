@@ -5,7 +5,7 @@ it runs: what is new goes into `-wal` and is folded in later, and `-shm` is shar
 both away when it quits, and SQLite would make them again for whoever comes to read, and leave them there. So as long as they are
 there, the database is read along with them, and the `-shm` is looked at but not written to (`readonly_shm`). Once they are gone,
 it is read as the file it is (`immutable`). That asks for no other file and takes no lock, so what was read then counts only if the
-app did not open its database meanwhile.
+app has not written meanwhile and does not have its database open by then.
 """
 from contextlib import closing, contextmanager
 import os
@@ -36,8 +36,8 @@ def _beside(path, ending):
 def _lying(path):
     """How a database lies there: the sizes of the `-wal` and the `-shm` beside it, its own size, and when it was last changed.
 
-    The database comes last. On Windows its time is not sure to be up to date until the app has closed it, and as long as the app
-    has not, the other two tell of it.
+    The database comes last. On Windows its time is not sure to be up to date until the app has closed it, and until just before
+    that the other two tell that it is open.
     """
     beside = _beside(path, "-wal"), _beside(path, "-shm")
     try:
@@ -88,14 +88,15 @@ def db(path):
                         timeout=0 if in_use else PATIENCE)
     failed = None
     with closing(c):
-        # Looked for as late as can be: the app may have quit just now.
+        # Looked for only now, because the app may have quit since the first look. Then, too, SQLite would make new ones.
         if in_use and _beside(path, "-shm") is None:
             raise _refusal(sqlite3.SQLITE_CANTOPEN, "what waits beside the database cannot be read without its -shm")
         try:
             yield c
         except sqlite3.Error as error:
             failed = error
-    # No lock kept the app from writing. If it opened its database, what was read is worth nothing, and the next look finds it all.
+    # No lock kept the app from writing. If it did, or has its database open now, what was read is worth nothing, and the next look
+    # finds it all.
     if alone and _lying(path) != before:
         raise _refusal(sqlite3.SQLITE_BUSY, "the app opened its database while it was read") from failed
     if failed:
