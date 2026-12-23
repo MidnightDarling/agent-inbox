@@ -10,7 +10,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Fixed
 
-- Grok's replies appear again with Grok Bot 1.15. It keeps some of its records in a new kind of file, and for many accounts, such as those signed in with Google, Howlbox no longer found the list of the bots there: nothing new came in from Grok.
+- Grok's replies appear again with Grok Bot 1.15. It keeps some of its records in a new kind of file. For many accounts, such as those signed in with Google, and for many teams Howlbox no longer found the list of the bots there, so nothing new came in from them.
 
 ## [2.0.0] - 2026-12-22
 

@@ -23,7 +23,7 @@ DAY = 86400
 
 
 def _record(name):
-    """The file of a saved record, named after it in lowercase base32 without padding."""
+    """The file of a saved record with a short name: that name in lowercase base32 without padding."""
     return RECORDS / (base64.b32encode(name.encode()).decode().rstrip("=").lower() + ".blob")
 
 
@@ -35,11 +35,16 @@ def _first_line(path):
 
 
 def _record_name(path):
-    """What the record in a file is called. Grok Bot 1.15 puts a name that is too long for a file's name into the first line."""
-    stem = path.stem.upper()
+    """What the record in a file is called, or nothing where that cannot be told.
+
+    Grok Bot 1.15 puts a name that is too long for a file's name into the first line.
+    """
     try:
-        return _first_line(path) if path.suffix == NAMED_INSIDE else base64.b32decode(stem + "=" * (-len(stem) % 8)).decode("utf8")
-    except (FileNotFoundError, ValueError):
+        if path.suffix == NAMED_INSIDE:
+            return _first_line(path)
+        stem = path.stem.upper()
+        return base64.b32decode(stem + "=" * (-len(stem) % 8)).decode("utf8")
+    except (OSError, ValueError):
         return ""
 
 
@@ -73,7 +78,7 @@ def _rosters(account):
 
 
 def bots():
-    """Every bot of the account in use. Lists left behind by other accounts are not opened."""
+    """Every bot of the account in use. Of lists left behind by other accounts no more than the name is read."""
     account = signed_in()
     if account is None:
         return []

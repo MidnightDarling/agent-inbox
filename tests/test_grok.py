@@ -137,18 +137,40 @@ class GrokTests(GrokPanel):
         self.write(bot("x"), account=LONG_SAVED_AS, part="transcript.replicas." + BOT)
         self.write(bot("y"), account="evil." + LONG_SAVED_AS)
         self.write(bot("z"), account=LONG_SAVED_AS, part="roster.last-roster-of-old")
-        for at, first in enumerate((b"", b"no name", b"5", b"[]", b'"\xff"', b"\x00\xff")):
-            (self.root / f"{at}.kblob").write_bytes(first + b"\n{}")
-        read, whole = [], Path.read_bytes
-        with patch.object(Path, "read_bytes", lambda path: read.append(path.name) or whole(path)):
-            self.assertEqual([row["id"] for row in grok.bots()], [BOT])
-        self.assertEqual(read, [grok._record(grok.SLOT).name, own.name])
+        named = sorted(path.name for path in self.root.glob("*.kblob"))
+        read, begun = [], []
 
-    @unittest.skipIf(sys.platform == "win32", "takes a right to make links that not every user has")
-    def test_a_file_grok_bot_takes_away_at_that_moment_is_passed_over(self):
+        def whole(path):
+            read.append(path.name)
+            with open(path, "rb") as file:
+                return file.read()
+
+        def begin(path, mode):
+            begun.append(path.name)
+            file = open(path, mode)
+            self.addCleanup(file.close)
+            # Of such a file nothing but its first line can be had.
+            return MagicMock(__enter__=lambda _: Mock(spec=["readline"], readline=file.readline))
+
+        with patch.object(Path, "read_bytes", whole), patch.object(Path, "open", begin):
+            for _ in range(2):
+                self.assertEqual([row["id"] for row in grok.bots()], [BOT])
+        self.assertEqual(read, [grok._record(grok.SLOT).name, own.name] * 2)
+        self.assertEqual(sorted(begun), named, "each once, for what a file is does not change")
+
+    def test_a_file_that_is_gone_or_cannot_be_opened_does_not_stop_the_others(self):
         self.sign_in(LONG)
         self.write(bot(), account=LONG_SAVED_AS)
-        os.symlink(self.root / "gone", self.root / "gone.kblob")
+        (self.root / "folder.kblob").mkdir()
+        if sys.platform != "win32":  # There it takes a right to make links that not every user has.
+            os.symlink(self.root / "gone", self.root / "gone.kblob")
+        self.assertEqual([row["id"] for row in grok.bots()], [BOT])
+
+    def test_a_first_line_that_names_nothing_is_no_list(self):
+        self.sign_in(LONG)
+        self.write(bot(), account=LONG_SAVED_AS)
+        for at, first in enumerate((b"", b"no name", b"5", b"[]", b'"\xff"', b"\x00\xff")):
+            (self.root / f"{at}.kblob").write_bytes(first + b"\n{}")
         self.assertEqual([row["id"] for row in grok.bots()], [BOT])
 
     def test_only_the_signed_in_account_is_read(self):
