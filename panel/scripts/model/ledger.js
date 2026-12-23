@@ -36,15 +36,21 @@ function shares(sums) {
 /** Whether an app's entry tells what was done on this computer. */
 export const hasLedger = (entry) => isRecord(entry?.ledger) && took(entry.ledger).steps > 0;
 
-/** The table: everything together, then each model with its share, the one that used most first. A model that is alone is everything. */
-function lines(all, given, words, short) {
-  const line = (sum) => ({ name: sum.name, in: short.format(sum.given), out: short.format(sum.out), cached: sum.given ? `${fromCache(sum)}%` : '—' });
+/**
+ * The table: everything together, then each model with its share, the one that used most first, and last what the app
+ * took to compact long conversations by itself (`compacting`), whose records name no model. A line that is alone is everything.
+ */
+function lines(all, given, compacting, words, short) {
+  const line = (sum) => ({
+    name: sum.name, in: short.format(sum.given), out: short.format(sum.out), cached: sum.given ? `${fromCache(sum)}%` : '—', ...(sum.tip ? { tip: sum.tip } : {}),
+  });
   const models = (Array.isArray(given) ? given : [])
     .map((raw) => ({ ...took(raw), name: typeof raw?.name === 'string' && raw.name ? raw.name : words.unnamedModel }))
     .filter((model) => model.steps);
   const fit = models.length > LINES ? models.slice(0, LINES - 1) : models;
   const rest = models.slice(fit.length);
-  const shown = [...fit, ...(rest.length ? [{ ...together(rest), name: words.moreModels(rest.length) }] : [])];
+  const itself = { ...took(compacting), name: words.compacting, tip: words.compactingTip };
+  const shown = [...fit, ...(rest.length ? [{ ...together(rest), name: words.moreModels(rest.length) }] : []), ...(itself.steps ? [itself] : [])];
   const percents = shares(shown);
   return [
     ...(shown.length === 1 ? [] : [{ ...line({ ...all, name: words.allModels }), share: '', sum: true }]),
@@ -75,7 +81,7 @@ export function ledger(raw, words, language) {
     // One kind alone needs no comparison: it is named beside the steps.
     note: [...(found.length === 1 ? [found[0].label] : []), words.steps(all.steps, new Intl.NumberFormat(language).format(all.steps))].join(' · '),
     kinds: found.length > 1 ? found : [],
-    lines: lines(all, raw.models, words, short),
+    lines: lines(all, raw.models, raw.compacting, words, short),
     hits: fromCache(all),
   };
 }

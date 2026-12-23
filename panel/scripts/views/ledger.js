@@ -26,6 +26,7 @@ function drawLines(body, lines) {
   lines.forEach((entry, at) => {
     const row = body.children[at];
     row.classList.toggle('sum', entry.sum === true);
+    mark(row, 'title', entry.tip);
     COLUMNS.forEach((column, place) => say(row.children[place], entry[column]));
   });
 }

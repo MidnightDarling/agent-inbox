@@ -1,8 +1,12 @@
 """Synthetic tests. No installed agent or live conversation is needed."""
+from concurrent.futures import ThreadPoolExecutor, wait
+from itertools import count
 import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -189,6 +193,116 @@ class FeedTests(unittest.TestCase):
             self.assertEqual([n.body for n in db.items(4)], ["Kept Grok"])
             db.collect(3, reader, 1)
             self.assertEqual(db.c.execute("select part,since from parts").fetchall(), [("scout", -20.0)])
+
+
+class Ended(BaseException):
+    """The program ends here."""
+
+
+class RenumberedOnce(unittest.TestCase):
+    """A history of seven apps, as Howlbox 1.0.0 kept it, has ZCode and Kimi at 3 and 4, Hermes at 5 and Grok at 6. When the
+    panel starts, its page and the watch over the records open the history at the same moment, and both find it so."""
+    FIVE = [(0, "GPT"), (1, "Antigravity"), (2, "Claude Code"), (3, "Hermes"), (4, "Grok")]
+    ALL = FIVE, [(app,) for app, _ in FIVE], [(3, "scout")]
+    LOOK = "pragma user_version"
+
+    def earlier(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "inbox.sqlite"
+        with closing(sqlite3.connect(path)) as c, c:
+            c.execute("create table notes(app integer,k text primary key,target text,title text,body text,at real,unread integer)")
+            c.execute("create table sync(app integer primary key, last real, born real)")
+            c.execute("create table parts(app integer, part text, since real, primary key(app, part))")
+            for app, name in enumerate(("GPT", "Antigravity", "Claude Code", "ZCode", "Kimi", "Hermes", "Grok")):
+                c.execute("insert into notes values(?,?,'t','title',?,1,1)", (app, str(app), name))
+                c.execute("insert into sync values(?,1,1)", (app,))
+            c.execute("insert into parts values(5,'scout',null)")
+        return path
+
+    def held(self, path):
+        with closing(sqlite3.connect(path)) as c:
+            return tuple(c.execute(f"select {what} order by 1").fetchall() for what in ("app,body from notes", "app from sync", "app,part from parts"))
+
+    def opened(self, path, moment, act):
+        """Open the history, and call `act` once, right before the first statement at which `moment` says so of the statements
+        up to it. Answers whether there was one."""
+        connect, said, ours, acted = sqlite3.connect, [], [], []
+
+        class First(sqlite3.Connection):
+            def execute(self, words, *given):
+                said.append(words)
+                if not acted and moment(said):
+                    acted.append(True)
+                    act()
+                return super().execute(words, *given)
+
+        def connecting(where, **given):
+            if ours:
+                return connect(where, **given)
+            ours.append(connect(where, factory=First, **given))
+            return ours[0]
+        with patch.object(sqlite3, "connect", connecting):
+            try:
+                feeds.Store(path)
+            except Ended:
+                pass
+        ours[0].close()
+        return bool(acted)
+
+    def test_however_often_it_is_opened(self):
+        path = self.earlier()
+        for _ in range(3):
+            feeds.Store(path).c.close()
+            self.assertEqual(self.held(path), self.ALL)
+
+    def test_another_opens_it_at_any_moment_of_the_first(self):
+        def another(path):
+            with closing(feeds.Store(path).c) as c:
+                return c.execute("select app,body from notes order by 1").fetchall()
+        with ThreadPoolExecutor(1) as aside:
+            for at in count(1):
+                path, asked = self.earlier(), []
+
+                def comes():
+                    asked.append(aside.submit(another, path))
+                    # It is done in a moment, unless it has to wait until the first is done.
+                    wait(asked, .1)
+                if not self.opened(path, lambda said: len(said) == at, comes):
+                    break
+                with self.subTest(at=at):
+                    self.assertEqual(asked[0].result(), self.FIVE, "what the other one finds")
+                    self.assertEqual(self.held(path), self.ALL)
+        self.assertGreater(at, 10, "so many moments there were")
+
+    def test_the_first_ends_at_any_moment_and_the_next_start_finds_all(self):
+        def ends():
+            raise Ended
+        for at in count(1):
+            path = self.earlier()
+            if not self.opened(path, lambda said: len(said) == at, ends):
+                break
+            with self.subTest(at=at):
+                feeds.Store(path).c.close()
+                self.assertEqual(self.held(path), self.ALL)
+        self.assertGreater(at, 10, "so many moments there were")
+
+    def test_another_program_opens_it_right_after_the_first_has_looked_what_it_is(self):
+        # Two panels can be open on one folder: what keeps two openers apart has to hold between programs, too.
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import feeds; feeds.Store(sys.argv[2]).c.close()"
+        for look in (1, 2):
+            path, others = self.earlier(), []
+
+            def comes():
+                others.append(subprocess.Popen([sys.executable, "-B", "-c", code, str(Path(feeds.__file__).parent), str(path)]))
+                try:
+                    others[0].wait(1)
+                except subprocess.TimeoutExpired:
+                    pass  # It waits until the first is done.
+            with self.subTest(look=look):
+                self.assertTrue(self.opened(path, lambda said: said.count(self.LOOK) == look and said[-1] != self.LOOK, comes))
+                self.assertEqual(others[0].wait(20), 0)
+                self.assertEqual(self.held(path), self.ALL)
 
 
 if __name__ == "__main__":
