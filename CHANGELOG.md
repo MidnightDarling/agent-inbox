@@ -8,6 +8,15 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **The way to a reply.** Open a reply of Claude, and under its words stands what it did to get there: the files it read, what it changed and by how many lines, what it ran and how long that took. Where Claude wrote itself a list for the work, as it does in its desktop app, the stages are those of the list. A fine line in Claude's colour runs beside them.
+- **What Claude is doing right now.** A conversation in which Claude is at work has a line of its own that says what it is doing, on top of the conversations. Opened, it shows the stages behind it, the one it is at and those still to come. Each thing it does sends one soft light down the line; when it does nothing, nothing moves. If it asks you something, the line says that it waits for you. Once it has answered, the line makes way for the reply. Commands, their results and what Claude thinks are not shown; [PRIVACY.md](PRIVACY.md) says what is read. The other apps do not have this yet. Settings and history from earlier versions load unchanged.
+
+### Changed
+
+- **The words come first in the inbox.** What an agent said is the largest and the brightest on the panel now. The name of the conversation stands above it, smaller, and beside it when it spoke last. A question that waits for you says so there.
+
 ## [2.0.0] - 2026-12-23
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops it once at its first open, as it did 1.0.0, and the [README](README.md#macos) says how to go on.

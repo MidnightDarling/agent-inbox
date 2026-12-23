@@ -3,6 +3,7 @@
 
 import { el, say } from '../dom.js';
 import { figure } from '../figures.js';
+import { ago } from '../model/time.js';
 
 function who(agent) {
   // An agent whose face is beside the title needs no initial of its own; where it goes through a route, that is named.
@@ -55,23 +56,29 @@ let made = 0;
 
 /**
  * Make the title line of one conversation. `env` gives `text()` for the current words.
- * `titleId` names the title, for the replies under it to point at.
+ * `says()` names what the replies under it point at: the title and, where it waits or is at work, the words for that.
  */
 export function headPart(env) {
   const slot = el('span', { class: 'gslot talk' });
   const titleId = `talk-${++made}`;
   const title = el('span', { class: 'rl title', id: titleId });
   const text = el('span', { class: 'ty' }, title);
-  const node = el('div', { class: 'hd' }, slot, text);
+  const whenId = `${titleId}-when`;
+  const when = el('span', { class: 'when', id: whenId });
+  let says = titleId;
+  const node = el('div', { class: 'hd' }, slot, text, when);
   const face = facePart(slot);
   const agent = agentPart(text, node);
   const update = (next) => {
     node.classList.toggle('lit', next.lit);
     face.update(next);
     agent.update(next.agent);
-    // A conversation with no title is named after its app; one that waits for a choice says so.
-    const named = next.title || env.text().conversation(next.appName ?? '');
-    say(title, next.question ? env.text().choose(named) : named);
+    // A conversation with no title is named after its app.
+    say(title, next.title || env.text().conversation(next.appName ?? ''));
+    // One that waits for a choice says so, and one at work that it is; of any other it says when it spoke last.
+    node.classList.toggle('waits', next.question === true);
+    says = next.question || next.live ? `${titleId} ${whenId}` : titleId;
+    say(when, next.question ? env.text().way.waits : next.live ? env.text().way.now : ago(env.now() - next.at, env.text()));
   };
-  return { node, update, titleId };
+  return { node, update, says: () => says };
 }

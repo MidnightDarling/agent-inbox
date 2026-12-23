@@ -128,5 +128,5 @@ export function stage(t, state, { calm = false } = {}) {
  * `ago` seconds old, and the newest `unread` of each unread.
  */
 export const talks = (app, count, { ago = 0, lately = 3, said = 1, unread = 0 } = {}) => Array.from({ length: count }, (_, at) => Array.from({ length: said }, (__, nth) => ({
-  id: `${app}-${at}-${nth}`, app, thread: `${app}-${at}`, at: NOW - ago - (at < lately ? 600 * (at + 1) : 86400 * (1 + (at * 5) / count)) - nth * 60, unread: nth < unread, title: `${app} ${at}`, body: `words ${app} ${at} ${nth}`, full: null, steps: [], agent: null,
+  id: `${app}-${at}-${nth}`, app, thread: `${app}-${at}`, at: NOW - ago - (at < lately ? 600 * (at + 1) : 86400 * (1 + (at * 5) / count)) - nth * 60, unread: nth < unread, title: `${app} ${at}`, body: `words ${app} ${at} ${nth}`, full: null, agent: null,
 }))).flat();

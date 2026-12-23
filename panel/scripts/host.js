@@ -33,6 +33,8 @@ export const host = {
   read: (id) => ask('read', id),
   /** Say which reply is open on the page, or null: the window keeps the way to its conversation while it is. */
   reading: (id) => ask('reading', id),
+  /** What was done on the way to a reply that was just opened; null where there is nothing to tell. */
+  steps: (id) => ask('steps', id),
   /** Open a reply's conversation in its own app. */
   open: (id) => ask('open', id),
   /** Keep what was changed in the settings; answers all of them as they are kept now. */

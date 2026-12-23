@@ -127,8 +127,8 @@ class Claude:
         self.cached={}
         self.offset={}
         self.pending={}
-    def scan(self,since):
-        if not CLAUDE.is_dir(): raise FileNotFoundError()
+    def look_up(self):
+        """Take in the names of the conversations that the desktop app lists."""
         for path in DESKTOP.glob('*/*/local_*.json'):
             try:
                 m=path.stat().st_mtime_ns
@@ -137,6 +137,9 @@ class Claude:
                 self.meta[d['cliSessionId']]=(d['sessionId'],clean(d.get('title'),96))
                 self.cached[path]=m
             except (ValueError,KeyError,OSError): continue
+    def scan(self,since):
+        if not CLAUDE.is_dir(): raise FileNotFoundError()
+        self.look_up()
         paths=[]
         for path in CLAUDE.glob('*/*.jsonl'):
             if not re.fullmatch(UUID,path.stem): continue

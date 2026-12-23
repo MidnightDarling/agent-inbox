@@ -1,0 +1,260 @@
+// The way an agent went: taken in with care, told in words, and drawn as a line that moves only when something was done.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { adopt } from '../scripts/data/adopt.js';
+import { whatWaits } from '../scripts/data/source.js';
+import { inStep } from '../scripts/data/step.js';
+import { atWork, groups, tabs, toggleReply } from '../scripts/model/inbox.js';
+import { doing, linesOf, since, summed, wayOf, workingOf } from '../scripts/model/way.js';
+import { createStore } from '../scripts/store.js';
+import { LANGUAGES, stringsFor } from '../scripts/strings.js';
+import { courseOf } from '../scripts/views/band.js';
+import { headPart } from '../scripts/views/head.js';
+import { replyPart } from '../scripts/views/reply.js';
+import { NOW, state } from './helpers.js';
+import { page } from './standin.js';
+
+const words = stringsFor('en').way;
+const step = (more) => ({ does: 'run', what: '', count: 1, more: 0, less: 0, bad: false, took: 0, ...more });
+const stage = (kind, more = {}) => ({ kind, said: '', deeds: [], ...step({}), ...more });
+const raw = (stages, more = {}) => ({ model: 'Opus 5.6', calls: 4, earlier: 0, took: null, began: NOW - 30, waits: false, stages, ...more });
+const live = (more = {}) => ({ id: 'live:a', app: 'claude', thread: 'shop', title: 'The shop', at: NOW - 1, work: raw([stage('past', { said: 'Look', took: 8 }), stage('here', { said: 'Mend', deeds: [step({ does: 'edit', what: 'cart.ts', more: 18, less: 3 }), step({ what: 'Run the tests', took: 9 })] }), stage('ahead', { said: 'Tell' })]), ...more });
+
+test('what makes no sense in a way is given a default, and one without stages is none', () => {
+  for (const none of [null, 'x', [], {}, { stages: 'x' }, { stages: [] }, { stages: [7] }]) assert.equal(wayOf(none), null);
+  const way = wayOf({ model: 5, calls: -3, took: 'long', stages: [{ kind: 'sideways', does: 'steal', what: {}, count: NaN, more: '9', bad: 'yes', deeds: [null, { does: 'read' }] }] });
+  assert.deepEqual([way.model, way.calls, way.took], ['', 0, null]);
+  const [one] = way.stages;
+  assert.deepEqual([one.kind, one.does, one.what, one.count, one.more, one.bad, one.deeds.length], ['past', 'use', '', 0, 0, false, 1]);
+});
+
+test('only those are taken to be at work who can be placed', () => {
+  assert.equal(workingOf([live()]).length, 1);
+  for (const wrong of [{ id: 'c:1' }, { app: '' }, { at: 'now' }, { work: null }]) assert.deepEqual(workingOf([live(wrong)]), [], JSON.stringify(wrong));
+  assert.deepEqual(workingOf('nobody'), []);
+});
+
+test('the lines name the stages, and beside them what they changed, how long they took or that they failed', () => {
+  const way = wayOf(raw([stage('past', { does: 'read', count: 7, took: 12 }), stage('past', { does: 'edit', what: 'field.js', more: 64, less: 21, took: 3 }), stage('past', { what: 'Render it', bad: true, took: 4 }), stage('past', { does: 'look', took: 0.2 })], { took: 128, earlier: 28 }));
+  assert.deepEqual(linesOf(way, words).map(({ kind, label, note }) => [kind, label, note]), [
+    ['earlier', '28 earlier steps', ''], ['past', 'Read 7 files', '12 s'], ['past', 'Changed field.js', '+64 \u221221'], ['past', 'Render it', 'did not work'], ['past', 'Searched once', '']]);
+  assert.equal(summed(way, words), 'Opus 5.6 · 4 actions · 2 min 08 s');
+});
+
+test('what is under way is told as such, with no time it would have taken', () => {
+  const [one] = workingOf([live()]);
+  assert.deepEqual(linesOf(one.way, words).map(({ kind, label, note, last }) => [kind, label, note, last ?? null]), [
+    ['past', 'Look', '8 s', null], ['here', 'Mend', '', null], ['deed', 'Changed cart.ts', '+18 \u22123', false], ['deed', 'Run the tests', '', true], ['ahead', 'Tell', '', null]]);
+  assert.equal(doing(one.way, words), 'Mend');
+  assert.equal(doing(wayOf(raw([stage('here', { does: 'read', what: 'a.py' })])), words), 'Reading a.py');
+});
+
+test('every language has words for whatever an agent does, once and several times', () => {
+  for (const { code } of LANGUAGES) {
+    const { did, does, took } = stringsFor(code).way;
+    assert.deepEqual(Object.keys(did), Object.keys(does));
+    for (const say of [...Object.values(did), ...Object.values(does)]) for (const given of [[1, ''], [3, ''], [1, 'x']]) assert.match(say(...given), /\S/, code);
+    assert.match(took(3725), /^1 \S+ 02 \S+$/);
+  }
+});
+
+test('one at work stands in its conversation, is lit and counts as nothing unread', () => {
+  const before = state({ working: workingOf([live({ thread: 'shop' })]) });
+  const rows = groups(before, NOW).find((group) => group.app.id === 'claude').rows;
+  assert.deepEqual(rows.slice(0, 2).map((row) => [row.kind, row.id, row.lit, row.live]), [['head', 'head:t:shop', true, true], ['reply', 'live:a', true, true]]);
+  assert.deepEqual(tabs(before, () => true).map((tab) => tab.count), tabs(state(), () => true).map((tab) => tab.count));
+});
+
+test('its last reply keeps the line the conversation has while it goes on working', () => {
+  const said = { id: 'c9', app: 'claude', thread: 'shop', at: NOW - 60, unread: true, title: 'The shop', body: 'before', full: null, agent: null };
+  const rows = groups(state({ replies: [said], working: workingOf([live()]) }), NOW).flatMap((group) => group.rows);
+  assert.deepEqual(rows.map((row) => row.id), ['head:t:shop', 'live:a', 'c9']);
+});
+
+/** Three conversations of Claude that spoke at these times, and those at work, in the view of every app. */
+function shownWith(spoke, atWorkNow, more = {}) {
+  const replies = Object.entries(spoke).map(([thread, [ago, unread = false]]) => ({ id: thread, app: 'claude', thread, at: NOW - ago, unread, title: thread, body: thread, full: null, agent: null }));
+  const working = workingOf(Object.entries(atWorkNow).map(([thread, [began, at]]) => live({ id: `live:${thread}`, thread, at: NOW - at, work: raw([stage('here')], { began: NOW - began }) })));
+  return groups(state({ replies, working, ...more }), NOW).flatMap((group) => group.rows).filter((one) => one.kind === 'reply').map((one) => one.id);
+}
+
+test('those at work take no place from what was said', () => {
+  const spoke = { a: [900], b: [800], c: [100, true] };
+  assert.deepEqual(shownWith(spoke, {}), ['c', 'b']);
+  assert.deepEqual(shownWith(spoke, { a: [50, 1], b: [40, 2] }), ['live:b', 'live:a', 'c']);
+});
+
+test('a reply that is being read stays, whoever begins to work', () => {
+  const ui = { view: 'inbox', app: 'all', openReply: 'o' };
+  assert.ok(shownWith({ o: [3000], x: [100], y: [90] }, { a: [50, 1], b: [40, 2] }, { ui }).includes('o'));
+});
+
+test('one at work stays on top however long a step takes and whoever answers meanwhile', () => {
+  assert.deepEqual(shownWith({ x: [100], y: [90] }, { a: [400, 300] }), ['live:a', 'y', 'x']);
+});
+
+test('those at work do not change places as each moves on', () => {
+  assert.deepEqual(shownWith({}, { a: [50, 1], b: [40, 9] }), shownWith({}, { a: [50, 9], b: [40, 1] }));
+});
+
+test('an app does not jump to the top with every step it takes', () => {
+  const said = { id: 'g9', app: 'gpt', at: NOW - 5, unread: true, title: 'T', body: 'B', full: null, agent: null };
+  const order = groups(state({ replies: [said], working: workingOf([live({ at: NOW })]) }), NOW).map((group) => group.app.id);
+  assert.deepEqual(order, ['gpt', 'claude']);
+});
+
+test('once it is done its line goes, and an open one does not hold the list in place', () => {
+  const open = toggleReply(state({ working: workingOf([live()]) }), 'live:a');
+  assert.equal(open.ui.openReply, 'live:a');
+  assert.equal(atWork(open, workingOf([live({ at: NOW })])).ui.openReply, 'live:a');
+  assert.equal(atWork(open, []).ui.openReply, null);
+  assert.equal(atWork(toggleReply(open, 'c1'), []).ui.openReply, 'c1', 'another that is open stays so');
+});
+
+test('lights are counted from what was done since, and never across two ways', () => {
+  const at = (calls, began = 1) => ({ calls, began });
+  assert.deepEqual([since(at(9), at(7)), since(at(9), null), since(at(9, 2), at(7, 1)), since(at(3), at(7))], [2, 0, 0, 0]);
+});
+
+test('the line bends out only where something is being done, ends at the ring, and is over with the last stage', () => {
+  const going = courseOf([{ kind: 'past', y: 50 }, { kind: 'here', y: 80 }, { kind: 'deed', y: 105 }, { kind: 'deed', y: 150 }, { kind: 'ahead', y: 180 }]);
+  assert.equal(going.ring.y, 150);
+  assert.ok(going.ring.x > going.points[0].x);
+  assert.ok(going.points.every((point, at) => !at || point.y > going.points[at - 1].y), 'it never turns back');
+  assert.ok(Math.max(...going.points.slice(1).map((point, at) => Math.abs(point.x - going.points[at].x))) < 1.2, 'and has no corner');
+  const straight = courseOf([{ kind: 'past', y: 50 }, { kind: 'here', y: 80 }]);
+  assert.deepEqual([straight.ring.x, straight.bent], [straight.points[0].x, false]);
+  const over = courseOf([{ kind: 'past', y: 50 }, { kind: 'past', y: 80 }]);
+  assert.equal(over.ring, null);
+  assert.ok(over.points.at(-1).y > 80);
+});
+
+/** A row for one at work on the stand-in page. `calm` says that the system asks for reduced motion. */
+function row(t, calm = false) {
+  Object.assign(globalThis, { document: page(), matchMedia: () => ({ matches: calm }) });
+  t.after(() => { delete globalThis.document; delete globalThis.matchMedia; });
+  const store = createStore(state({ working: workingOf([live()]) }));
+  const line = () => groups(store.get(), NOW).flatMap((group) => group.rows).find((one) => one.id === 'live:a');
+  const part = replyPart(line(), { store, now: () => NOW, text: () => stringsFor('en'), strip: '' });
+  document.body.append(part.node);
+  const draw = () => { if (line()) part.update(line()); };
+  store.subscribe(draw);
+  draw();
+  const go = (calls) => store.set((before) => atWork(before, workingOf([live({ work: { ...live().work, calls } })])));
+  return { store, part, go, lights: () => part.node.querySelectorAll('.band-light') };
+}
+
+test('the row says what is being done, and shut it sends out no light', (t) => {
+  const { part, go, lights } = row(t);
+  assert.equal(part.node.querySelector('.rx').textContent, 'Mend');
+  go(9);
+  assert.equal(lights().length, 0);
+});
+
+test('open, each thing done is one light, a few at most at once, and nothing done is none', async (t) => {
+  const { store, go, lights } = row(t);
+  store.set((before) => toggleReply(before, 'live:a'));
+  assert.equal(lights().length, 1, 'it is seen to be alive');
+  go(4);
+  assert.equal(lights().length, 1);
+  go(6);
+  assert.equal(lights().length, 3);
+  go(60);
+  assert.equal(lights().length, 6);
+  for (const light of lights()) for (const stroke of light.children) for (const run of stroke.played) run.finish();
+  await new Promise(setImmediate);
+  assert.equal(lights().length, 0, 'a light that has arrived is gone');
+});
+
+test('no light repeats, and where the system asks for reduced motion there is none', (t) => {
+  const moving = row(t);
+  moving.store.set((before) => toggleReply(before, 'live:a'));
+  for (const light of moving.lights()) for (const stroke of light.children) for (const { timing } of stroke.played) assert.equal(timing.iterations, undefined);
+  const calm = row(t, true);
+  calm.store.set((before) => toggleReply(before, 'live:a'));
+  assert.equal(calm.lights().length, 0);
+});
+
+test('the title line says when a conversation spoke last, that it waits, or that it is at work', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const said = (more) => {
+    const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
+    part.update({ app: 'claude', title: 'T', at: NOW - 240, lit: true, ...more });
+    return part.node.querySelector('.when').textContent;
+  };
+  assert.deepEqual([said({}), said({ question: true }), said({ live: true })], ['4 min', 'waits for you', 'right now']);
+});
+
+test('the way to a reply is asked for when it is opened, and shown only as long as it is the open one', async () => {
+  const first = { apps: [{ id: 'claude' }], replies: [{ id: 'c:1', app: 'claude', at: 1 }, { id: 'c:2', app: 'claude', at: 2 }], settings: { hidden: { claude: false } } };
+  const store = createStore(adopt(first));
+  const asked = [];
+  const answers = {};
+  const host = { read: () => {}, reading: () => {}, save: async () => true, steps: (id) => { asked.push(id); return new Promise((tell) => { answers[id] = tell; }); } };
+  const receive = inStep(store, host, true);
+  const settle = () => new Promise(setImmediate);
+  store.set((before) => toggleReply(before, 'c:1'));
+  store.set((before) => toggleReply(before, 'c:2'));
+  assert.deepEqual(asked, ['c:1', 'c:2']);
+  answers['c:1'](raw([stage('past')]));
+  await settle();
+  assert.deepEqual(store.get().ways, {}, 'it came too late');
+  answers['c:2'](raw([stage('past')]));
+  await settle();
+  assert.deepEqual(Object.keys(store.get().ways), ['c:2']);
+  receive({ working: [live()] });
+  assert.deepEqual([store.get().working.length, store.get().replies.length], [1, 2], 'a word of the work alone leaves the rest');
+  store.set((before) => toggleReply(before, 'live:a'));
+  assert.equal(asked.length, 2, 'one at work is told of without asking');
+  receive({ ...first, working: [] });
+  assert.deepEqual([store.get().working, store.get().ui.openReply], [[], null]);
+});
+
+test('one that asked the user something says that it waits', () => {
+  const [one] = workingOf([live({ work: { ...live().work, waits: true } })]);
+  assert.equal(doing(one.way, words), 'Has a question for you');
+  const head = groups(state({ working: [one] }), NOW).flatMap((group) => group.rows)[0];
+  assert.equal(head.question, true);
+});
+
+test('whoever hears the page read out is told that a row waits or is at work', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
+  const told = (more) => { part.update({ app: 'claude', title: 'T', at: NOW, lit: true, ...more }); return part.says().split(' ').map((id) => [...part.node.querySelectorAll('.title, .when')].find((node) => node.getAttribute('id') === id).textContent); };
+  assert.deepEqual([told({}), told({ question: true }), told({ live: true })], [['T'], ['T', 'waits for you'], ['T', 'right now']]);
+});
+
+test('a word of the work that comes before the page is ready does not push out the snapshot that waits', () => {
+  const whole = { replies: [1], working: [], settings: {} };
+  assert.deepEqual(whatWaits(whole, { working: [2] }), { ...whole, working: [2] });
+  assert.equal(whatWaits({ working: [2] }, whole), whole);
+  assert.deepEqual(whatWaits(null, { working: [2] }), { working: [2] });
+});
+
+test('a way that is no longer told of leaves no line behind when its reply is opened again', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const store = createStore(state({ ways: { c1: wayOf(raw([stage('past')])) }, ui: { view: 'inbox', app: 'all', openReply: 'c1' } }));
+  const line = () => groups(store.get(), NOW).flatMap((group) => group.rows).find((one) => one.id === 'c1');
+  const part = replyPart(line(), { store, now: () => NOW, text: () => stringsFor('en'), strip: '' });
+  const bands = () => part.node.querySelectorAll('.band').length;
+  part.update(line());
+  assert.equal(bands(), 1);
+  store.set((before) => ({ ...toggleReply(before, 'c1'), ways: {} }));
+  part.update(line());
+  assert.equal(bands(), 1, 'a drawer that shuts keeps what it holds until it is shut');
+  store.set((before) => toggleReply(before, 'c1'));
+  part.update(line());
+  assert.equal(bands(), 0);
+});
+
+test('lines on their way to a new place never make the list wider than the panel', () => {
+  // While they glide their group does not cut them off, and a long title would then stretch it to its own length.
+  const css = readFileSync(new URL('../styles/inbox.css', import.meta.url), 'utf8');
+  assert.match(css.match(/\.grp\.loose > \.grp-in \{([^}]*)\}/)[1], /min-width: 0;/);
+});

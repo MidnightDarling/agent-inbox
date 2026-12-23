@@ -115,7 +115,7 @@ test('the app bar counts up and down on one badge, and takes it off with the las
   const shown = () => claude.querySelectorAll('.nd').map((digit) => digit.textContent);
   assert.deepEqual(shown(), ['2']);
   const first = claude.querySelector('.nb');
-  const said = { id: 'c9', app: 'claude', at: NOW, unread: true, title: 'new', body: 'here', full: null, steps: [], agent: null };
+  const said = { id: 'c9', app: 'claude', at: NOW, unread: true, title: 'new', body: 'here', full: null, agent: null };
   store.set((before) => ({ ...before, replies: [said, ...before.replies] }));
   await finish(...claude.querySelectorAll('.nd'));
   assert.deepEqual([shown(), claude.querySelector('.nb') === first], [['3'], true]);

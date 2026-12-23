@@ -12,12 +12,13 @@ const HAN = /\p{Script=Han}/u;
 /** Every word of the made-up data that a person can read on the panel. */
 function words(state) {
   const replies = state.replies.flatMap((reply) => [
-    reply.title, reply.body, reply.full ?? '', ...reply.steps.map((step) => step.label), reply.agent?.route ?? '', reply.bot?.name ?? '',
+    reply.title, reply.body, reply.full ?? '', reply.agent?.route ?? '', reply.bot?.name ?? '',
   ]);
   const usage = Object.values(state.usage).flatMap((entry) => [
     ...entry.windows.map((window) => window.label ?? ''),
   ]);
-  return [...replies, ...usage];
+  const ways = [...state.working.map((one) => one.way), ...Object.values(state.ways)].flatMap((way) => way.stages.flatMap((one) => [one.said, one.what, ...one.deeds.map((deed) => deed.what)]));
+  return [...replies, ...usage, ...state.working.map((one) => one.title), ...ways];
 }
 
 function arrivals(code) {
@@ -27,7 +28,7 @@ function arrivals(code) {
 }
 
 /** What the made-up data says apart from its wording. */
-const shape = (state) => state.replies.map((reply) => [reply.id, reply.app, reply.thread, reply.at, reply.unread, reply.steps.length, reply.full !== null]);
+const shape = (state) => state.replies.map((reply) => [reply.id, reply.app, reply.thread, reply.at, reply.unread, reply.full !== null]);
 
 test('the made-up data speaks every language the panel speaks', () => {
   assert.deepEqual(CODES, ['zh-CN', 'en', 'de']);

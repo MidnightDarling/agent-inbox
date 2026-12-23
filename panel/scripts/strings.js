@@ -1,9 +1,12 @@
 // Every word the panel itself says, in each language it speaks. What an agent wrote is shown
 // as it was written. tests/strings.test.js checks that the three tables hold the same entries.
 
+import * as ways from './strings-way.js';
+
 const two = (number) => String(number).padStart(2, '0');
 
 const zh = {
+  way: ways.zh,
   switchView: '切换视图',
   windowKeys: '窗口',
   pin: '置顶',
@@ -21,7 +24,6 @@ const zh = {
   openConversation: '打开对话',
   nothingLately: '最近 24 小时没有新回复',
   nothingInRange: '这段时间没有对话',
-  choose: (title) => `请选择 · ${title}`,
   conversation: (name) => `${name} 对话`,
   finished: '已完成回答',
   justNow: '刚刚',
@@ -118,6 +120,7 @@ const zh = {
 };
 
 const en = {
+  way: ways.en,
   switchView: 'Switch view',
   windowKeys: 'Window',
   pin: 'Keep on top',
@@ -135,7 +138,6 @@ const en = {
   openConversation: 'Open conversation',
   nothingLately: 'No new replies in the last 24 hours',
   nothingInRange: 'No conversations in this time',
-  choose: (title) => `Please choose · ${title}`,
   conversation: (name) => `${name} conversation`,
   finished: 'Finished answering',
   justNow: 'now',
@@ -232,6 +234,7 @@ const en = {
 };
 
 const de = {
+  way: ways.de,
   switchView: 'Ansicht wechseln',
   windowKeys: 'Fenster',
   pin: 'Im Vordergrund halten',
@@ -249,7 +252,6 @@ const de = {
   openConversation: 'Unterhaltung öffnen',
   nothingLately: 'Keine neuen Antworten in den letzten 24 Stunden',
   nothingInRange: 'Keine Unterhaltungen in diesem Zeitraum',
-  choose: (title) => `Bitte wählen · ${title}`,
   conversation: (name) => `${name}-Unterhaltung`,
   finished: 'Antwort fertig',
   justNow: 'jetzt',
