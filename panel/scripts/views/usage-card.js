@@ -6,7 +6,7 @@ import { el, flag, mark, picture, replay, resize, say } from '../dom.js';
 import { figure } from '../figures.js';
 import { ALL } from '../model/inbox.js';
 import { withUi } from '../store.js';
-import { ledgerPlate } from './ledger.js';
+import { ledgerPlate, withSpread } from './ledger.js';
 
 const line = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 const CHEVRON = `<svg aria-hidden="true" class="chev2" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" stroke-width="1.5" ${line}/></svg>`;
@@ -161,7 +161,7 @@ export function quotaCard(appId, env) {
     say(refresh.age, card.updated);
     say(daysName, text.lastDays);
     say(daysSum, card.days?.total ?? '');
-    mark(daysTitle, 'title', text.lastDaysTip);
+    mark(daysTitle, 'title', withSpread(text.lastDaysTip, card.ledger, text));
     mark(dayRow, 'aria-label', card.days?.aria ?? '');
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);

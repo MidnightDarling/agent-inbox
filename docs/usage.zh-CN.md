@@ -17,9 +17,11 @@ Howlbox 还能读取订阅用量。这些数字显示在[面板](../README.zh-CN
 
 **Hermes 背后的 Kimi 套餐。** Hermes 自己没有限额，用的是你给它的套餐和密钥。如果它的主分身里有 Kimi coding plan 的密钥，Howlbox 可以问 Hermes 这个套餐用了多少，再由 Hermes 去问 Kimi。Hermes 目前自带的功能还做不到这一点，需要在它的文件夹里放一个 `kimi-coding` 的 provider 插件（`~/.hermes/plugins/model-providers/kimi-coding`，Windows 上是 `%LOCALAPPDATA%\hermes\plugins\model-providers\kimi-coding`）；没有插件，就不会出现这个开关。同一个套餐的所有密钥共用额度，所以卡片上是你们加起来的用量。老套餐有每周限额，新套餐没有。Kimi 没有公开说明这种查询方式，哪天它改了，这张卡片就可能消失。
 
-**近 7 天。** 展开 Claude、GPT 和 Antigravity 的卡片，还能看到最近七天每天用掉的 token（最右边是今天）和总数。它们由 Claude Code、Codex 和 Antigravity 写在本机会话记录里的数字加总得来，不联网，也不算从缓存里重复读的部分。在别的电脑或网页上的用量不在这些记录里，所以这个总数不等于订阅额度的计算口径。
+**近 7 天。** 展开 Claude、GPT、Antigravity 和 Hermes 的卡片，还能看到最近七天每天用掉的 token（最右边是今天）和总数。它们由 Claude Code、Codex、Antigravity 和 Hermes 写在本机会话记录里的数字加总得来，不联网，也不算从缓存里重复读的部分。Hermes 只记每段对话的总数，跨了几天的对话按每天回复的次数分到各天，所以它的每日数字是大致的；把指针停在卡片上会看到说明。在别的电脑或网页上的用量不在这些记录里，所以这个总数不等于订阅额度的计算口径。
 
 **本机统计。** Antigravity 的记录还写明了这些 token 是谁用掉的。它的卡片把你自己的对话和子代理分开（「子代理等」也包括已经不在 Antigravity 会话列表里的，例如归档的对话），并按模型列出占比、读入多少、写出多少，以及读入里有多少来自缓存。对话太长，或者你输入 `/compact` 时，Antigravity 会把前面的内容压缩成摘要，这也要用 token。记录里没写是哪个模型做的，所以单独列成一行「压缩」。占比和「近 7 天」一样，不算从缓存里重复读的部分；「读入」包括这部分，所以会比「近 7 天」的总数大得多。这些都不需要 `agy`，也不联网：没装或没允许 `agy` 时，卡片就单独显示本机的近 7 天。
+
+Hermes 的卡片也有同样的模型明细，把它所有分身加在一起，不管模型是从哪家接来的。这里算的是 Hermes 在这台电脑上用掉的，包括所有模型；上面的额度则是 Kimi 套餐的，算上了和你共用套餐的人。没有 Kimi 套餐可问时，卡片就单独显示近 7 天。
 
 读取 Claude 和本地 GPT 的用量时，不会打开任何登录信息或令牌。`agy`、`claude` 与 `codex` 使用的登录信息，以及 `hermes` 使用的密钥，Howlbox 也接触不到。数字过了重置时间就不再显示。Claude 针对单个模型的每周限额，只有询问 `claude` 时才知道。Grok 暂不支持。
 

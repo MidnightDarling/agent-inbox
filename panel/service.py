@@ -30,6 +30,7 @@ import usage_codex  # noqa: E402
 import usage_days  # noqa: E402
 import usage_hermes  # noqa: E402
 import usage_ledger  # noqa: E402
+import usage_ledger_hermes  # noqa: E402
 from desktop_feeds import hermes  # noqa: E402
 from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
@@ -78,7 +79,7 @@ TOOLS = {0: usage_codex.find, 1: usage_antigravity.find, 2: usage_claude.find, 3
 # own, and is looked through again this many seconds later.
 DAYS = {0: usage_days.codex_days, 2: usage_days.claude_days}
 # The same for an app whose records also tell who took the tokens, and with which model.
-LEDGERS = {1: usage_ledger.antigravity}
+LEDGERS = {1: usage_ledger.antigravity, 3: usage_ledger_hermes.hermes}
 ADD_UP = 60
 
 

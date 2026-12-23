@@ -80,6 +80,16 @@ test('the switch on the card of Hermes says whose usage is asked for, for Hermes
   assert.equal(card()[0], '已允许，hermes 还没有给出限额');
 });
 
+test('figures by day that had to be shared out say so where they are asked for, and exact ones do not', (t) => {
+  const { root, give } = mounted(t, ENTRIES.quota);
+  const tips = () => [root.querySelector('.days .wt'), root.querySelector('.ledger .wt')].map((node) => node.getAttribute('title').includes(zh.spreadTip));
+  assert.deepEqual(tips(), [false, false]);
+  give({ ...ENTRIES.quota, ledger: { ...ledger, spread: true } }, true);
+  assert.deepEqual(tips(), [true, true]);
+  give({ ...ENTRIES.local, ledger: { ...ledger, spread: true } });
+  assert.equal(root.querySelector('.ledger .wt').getAttribute('title').includes(zh.spreadTip), true);
+});
+
 test('where the window could not keep the leave the switch comes back', async (t) => {
   const { root, store } = mounted(t, ENTRIES.local, async () => false);
   root.querySelector('.uask-live .usw').click();
