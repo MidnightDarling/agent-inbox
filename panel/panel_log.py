@@ -5,24 +5,93 @@ have to stay the same. Our own modules see to it themselves: they write with `lo
 `type(error).__name__`. The window library writes down all that an error has to tell, such as a path with the name of the user's account
 in it, or the value that was wrong. So of a message that is not ours only the place and the kind of error get into the file. What
 that library shows on the terminal stays as it is.
+
+Earlier versions wrote those messages down whole. What they left in the file is cleared once, by the first start of this one. That is
+the case in a folder named with `--data=`, and where the program was run from source; 1.0.0 had its usual log in the folder `AgentInbox`,
+where nothing is touched.
 """
+from contextlib import suppress
 import logging
+import os
 from pathlib import Path
+import re
 import sys
+import tempfile
 import traceback
 
+from panel_lock import alone
+
 LOG = "panel.log"
+# How the file begins. An earlier version began it with a message, and every message begins with its time.
+FIRST = "What went wrong in Howlbox: when, where and what kind of error.\n"
+MESSAGE = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} ")
+# Other files of the panel, one of which lies beside every log that an earlier version wrote.
+BESIDE = ("inbox.sqlite", "panel.json")
 # The names of the two folders that our own modules lie in, from source and in the app alike.
 OURS = ("panel", "howlbox")
 
 
 def begin(folder):
     """Write down in `folder` what goes wrong from now on."""
+    # Where the log is a link, it is the file it leads to that counts.
+    path, trouble = (folder / LOG).resolve(), None
+    try:
+        if _old(folder, path):
+            with alone(folder):
+                # Another panel may have cleared it meanwhile, and written something down since.
+                if _old(folder, path):
+                    _clear(path)
+    except OSError as error:
+        trouble = type(error).__name__
     # The name of a gallery piece need not be proper text. What cannot be written as it is must not cost the line.
-    handler = logging.FileHandler(folder / LOG, encoding="utf8", errors="backslashreplace")
+    handler = File(path, encoding="utf8", errors="backslashreplace")
     handler.setLevel(logging.WARNING)
     handler.setFormatter(Line())
     logging.getLogger().addHandler(handler)
+    if trouble:
+        logging.warning("What an earlier version left in %s could not be cleared, and that is tried again at the next start: %s", LOG, trouble)
+
+
+def _old(folder, path):
+    """Whether the log is one that an earlier version wrote.
+
+    That began it with a message, but so does many another program, for the time at its head is how Python writes it. The folder can be
+    any that was named with `--data=`: where no other file of ours lies beside the log, it is not ours.
+    """
+    if not path.is_file():
+        return False
+    with path.open(encoding="utf8", errors="replace") as file:
+        head = file.read(len("2026-12-23 00:00:00,000 "))
+    return MESSAGE.match(head) is not None and any((folder / name).exists() for name in BESIDE)
+
+
+def _clear(path):
+    """Put a new log in the place of an old one.
+
+    It is made first, so that where there is no room for it the old one stays: a panel needs a log to start. And it is a file of its
+    own, not the old one emptied: an earlier version that is still running goes on writing into the old one, which nobody sees any more.
+    """
+    handle, new = tempfile.mkstemp(dir=path.parent, suffix=".log")
+    try:
+        with os.fdopen(handle, "w", encoding="utf8") as file:
+            file.write(FIRST)
+        os.replace(new, path)
+    except OSError:
+        Path(new).unlink(missing_ok=True)
+        raise
+
+
+class File(logging.FileHandler):
+    """The log. One that holds nothing yet begins with what it is."""
+
+    def _open(self):
+        file = super()._open()
+        # A start must not fail over this. On a full disk it waits for the next message, and where the log leads to is not always a file.
+        with suppress(OSError):
+            if not file.tell():
+                file.write(FIRST)
+                file.flush()
+        return file
 
 
 class Line(logging.Formatter):

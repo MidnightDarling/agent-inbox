@@ -1,18 +1,23 @@
 """The panel's log holds what goes wrong from the first moment of a start: when, where and what kind of error, and nothing else.
 Made-up records in throwaway folders. The window library need not be installed: what it writes is written here as it writes it."""
 from contextlib import contextmanager
+import errno
 import inspect
 import io
 import logging
+import os
 from pathlib import Path
+import re
 import sys
 import tempfile
+import threading
 import traceback
 import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app
+import panel_lock
 import panel_log
 import service
 from test_moving import HISTORY, Moving
@@ -24,6 +29,15 @@ PATH = "/Users/somebody/Library/Application Support/Howlbox/inbox.sqlite"
 KEY = "claude:11111111-2222-4333-8444-555555555555:7"
 SECRETS = (PATH, "somebody", "inbox.sqlite", KEY, "11111111", "Traceback", "Errno", "denied", 'File "')
 WHEN = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} "
+FIRST = "What went wrong in Howlbox: when, where and what kind of error.\n"
+# A log as an earlier version left it, with a whole error of the window library in it.
+OLD = f"""2026-12-20 10:00:00,000 Traceback (most recent call last):
+  File "/Users/somebody/howlbox/panel/.venv/lib/python3.14/site-packages/webview/util.py", line 255, in _call
+    result = func(*func_params)
+PermissionError: [Errno 13] Permission denied: '{PATH}'
+
+2026-12-20 10:00:01,000 Claude Code, replies: OSError
+"""
 
 
 @contextmanager
@@ -57,6 +71,159 @@ class Log(Moving):
         self.assertIn("DatabaseError", said)
         self.assertIn("Something later", said)
 
+    def test_the_log_in_the_old_folder_is_neither_brought_along_nor_touched(self):
+        (self.old / LOG).write_text(OLD, "utf8")
+        with started(["--no-wake"]):
+            pass
+        self.assertEqual((self.old / LOG).read_text("utf8"), OLD)
+        self.assertEqual((self.new / LOG).read_text("utf8"), FIRST)
+
+
+class Begun(unittest.TestCase):
+    """What a start makes of the log it finds."""
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.log = self.folder / LOG
+        self.enterContext(patch.object(service.alerts, "Player", Quiet))
+
+    def leave(self, log=OLD, beside="panel.json"):
+        """The folder as an earlier version leaves it: its log, and `beside` it another file of the panel."""
+        self.log.write_text(log, "utf8")
+        (self.folder / beside).write_text("{}" if beside == "panel.json" else "", "utf8")
+
+    def start(self, wrong="Something"):
+        """The panel is started, and something goes `wrong`. Gives what the log holds then."""
+        with started([f"--data={self.folder}", "--no-wake"]):
+            logging.warning(wrong)
+        return self.log.read_text("utf8")
+
+    def assertHolds(self, said, *messages, first=FIRST):
+        self.assertRegex(said, "^" + re.escape(first) + "".join(f"{WHEN}{message}\n" for message in messages) + "$")
+
+    def test_what_an_earlier_version_wrote_is_cleared_once(self):
+        for beside in ("panel.json", HISTORY):
+            with self.subTest(beside=beside):
+                self.leave(beside=beside)
+                self.assertHolds(self.start("One"), "One")
+                self.assertHolds(self.start("Two"), "One", "Two")
+                (self.folder / beside).unlink()
+
+    def test_a_log_that_holds_nothing_yet_begins_with_what_it_is(self):
+        with started([f"--data={self.folder}", "--no-wake"]):
+            self.assertEqual(self.log.read_text("utf8"), FIRST, "at once, or a panel that starts now would write it as well")
+        self.assertHolds(self.start("One"), "One")
+        self.log.write_text("", "utf8")
+        self.assertHolds(self.start("Two"), "Two")
+
+    def test_a_log_of_another_program_is_written_on_and_not_cleared(self):
+        # The folder of `--data=` can be any folder, and a time is how Python begins a message for whoever asks it to.
+        for theirs, beside in ((OLD, "notes.txt"), ("Panel 3: the door is open\n" + OLD, "panel.json")):
+            with self.subTest(beside=beside):
+                self.leave(theirs, beside)
+                self.assertHolds(self.start("One"), "One", first=theirs)
+
+    def test_a_log_that_is_not_text_is_written_on_as_well(self):
+        self.leave()
+        self.log.write_bytes(b"\xff\xfe\x00\x80\n")
+        with started([f"--data={self.folder}", "--no-wake"]):
+            logging.warning("One")
+        self.assertRegex(self.log.read_bytes(), b"^\xff\xfe\x00\x80\n" + WHEN.encode() + b"One\r?\n$")
+
+    def test_one_that_cannot_be_cleared_holds_nothing_up_and_is_cleared_at_the_next_start(self):
+        self.leave()
+        with patch.object(os, "replace", side_effect=PermissionError(13, "Permission denied", PATH)):
+            said = self.start("One")
+        self.assertHolds(said, "What an earlier version left in panel\\.log could not be cleared, .*: PermissionError", "One", first=OLD)
+        self.assertEqual({path.name for path in self.folder.iterdir()}, {LOG, "panel.json", "panel.lock"})
+        self.assertHolds(self.start("Two"), "Two")
+
+    def test_where_the_disk_has_no_room_for_a_new_file_the_old_one_stays_and_is_written_on(self):
+        # Taken away first, it would leave the panel without a log, and where not even an empty file can be made without a start.
+        self.leave()
+        with patch.object(tempfile, "mkstemp", side_effect=OSError(errno.ENOSPC, "No space left on device", PATH)):
+            said = self.start("One")
+        self.assertHolds(said, "What an earlier version left in panel\\.log could not be cleared, .*: OSError", "One", first=OLD)
+
+    def test_nor_does_a_start_fail_where_the_first_line_finds_no_room(self):
+        # It is written with the first message that does. The disk is full when the log is opened, and no longer after that.
+        file, full = io.StringIO(), OSError(errno.ENOSPC, "No space left on device")
+        with patch.object(file, "flush", side_effect=[full, None, None]), patch.object(logging.FileHandler, "_open", return_value=file), \
+                started([f"--data={self.folder}", "--no-wake"]):
+            logging.warning("One")
+            said = file.getvalue()
+        self.assertHolds(said, "One")
+
+    def test_while_another_panel_has_the_lock_an_old_log_is_left_as_it_is(self):
+        self.leave()
+        with patch.object(panel_lock, "LIMIT", .05), panel_lock.alone(self.folder):
+            self.assertHolds(self.start("One"), "What an earlier version left in panel\\.log could not be cleared, .*: Busy", "One", first=OLD)
+
+    def test_a_start_that_has_nothing_to_clear_waits_for_nobody(self):
+        # A panel that moves in has the lock for as long as it takes to copy the history.
+        with patch.object(panel_lock, "LIMIT", .05), panel_lock.alone(self.folder):
+            self.assertHolds(self.start("One"), "One")
+            self.assertHolds(self.start("Two"), "One", "Two")
+
+    def test_what_another_panel_has_begun_meanwhile_is_not_cleared(self):
+        # The second has looked before the first cleared anything, and gets its turn when the first has written something down.
+        self.leave()
+        alone, first = panel_lock.alone, []
+
+        def after_another(folder):
+            if not first:
+                first.append(None)
+                self.start("One")
+            return alone(folder)
+        with patch.object(panel_log, "alone", after_another):
+            self.assertHolds(self.start("Two"), "One", "Two")
+
+    def test_a_log_that_is_emptied_goes_on_for_the_panel_that_has_it_open(self):
+        with started([f"--data={self.folder}", "--no-wake"]):
+            os.truncate(self.log, 0)
+            self.start("Two")
+            logging.warning("One")
+        self.assertHolds(self.log.read_text("utf8"), "Two", "One")
+
+    @unittest.skipIf(sys.platform == "win32", "Windows lets nobody replace a file that a program has open: it is tried again")
+    def test_an_earlier_version_that_is_still_running_does_not_write_into_the_new_file(self):
+        self.leave()
+        with self.log.open("a", encoding="utf8") as theirs:
+            self.start("One")
+            theirs.write(OLD)
+            theirs.flush()
+            self.assertHolds(self.log.read_text("utf8"), "One")
+
+    @unittest.skipIf(sys.platform == "win32", "Windows lets not everybody make a link")
+    def test_a_log_that_is_a_link_stays_one(self):
+        self.leave()
+        elsewhere = self.folder / "elsewhere.log"
+        self.log.replace(elsewhere)
+        for leads, wanted in ((elsewhere, True), (Path(os.devnull), False)):
+            with self.subTest(leads=leads.name):
+                self.log.unlink(missing_ok=True)
+                self.log.symlink_to(leads)
+                said = self.start("One")
+                self.assertTrue(self.log.is_symlink())
+                self.assertHolds(said, *["One"] * wanted, first=FIRST * wanted)
+
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "only where there are named pipes")
+    def test_a_log_that_leads_to_no_file_is_not_waited_for(self):
+        # Somebody may have it go to a terminal or to another program. Reading there would wait until something is typed.
+        self.leave()
+        self.log.unlink()
+        os.mkfifo(self.log)
+        with open(os.open(self.log, os.O_RDONLY | os.O_NONBLOCK), "rb") as reader:
+            def start():
+                with started([f"--data={self.folder}", "--no-wake"]):
+                    logging.warning("One")
+            starting = threading.Thread(target=start, daemon=True)
+            starting.start()
+            starting.join(10)
+            self.assertFalse(starting.is_alive())
+            self.assertRegex(reader.read().decode("utf8"), f"^{WHEN}One\n$")
+
 
 class Told(unittest.TestCase):
     """What gets into the log of a panel that has started on a folder of its own."""
@@ -72,7 +239,9 @@ class Told(unittest.TestCase):
         self.bridge = self.enterContext(started([f"--data={self.folder}", "--no-wake"]))
 
     def lines(self):
-        return (self.folder / LOG).read_text("utf8").splitlines()
+        first, *lines = (self.folder / LOG).read_text("utf8").splitlines(keepends=True)
+        self.assertEqual(first, FIRST)
+        return lines
 
     def call(self, name, *given):
         """The page asks for something. Where that fails, the window library writes the whole error down, as text (its `js_bridge_call`)."""
@@ -85,10 +254,10 @@ class Told(unittest.TestCase):
         return patch.object(self.bridge._service, name, side_effect=error)
 
     def assertOneLine(self, wanted):
-        """The log is one line, which is `wanted` (a pattern) after the time, and tells nothing it may not tell."""
+        """The log holds one message, which is `wanted` (a pattern) after the time, and tells nothing it may not tell."""
         lines = self.lines()
         self.assertEqual(len(lines), 1, lines)
-        self.assertRegex(lines[0], f"^{WHEN}{wanted}$")
+        self.assertRegex(lines[0], f"^{WHEN}{wanted}\n$")
         self.assertEqual([secret for secret in SECRETS if secret in lines[0]], [])
 
 
@@ -165,7 +334,7 @@ class TheWindowLibrary(Told):
 
 class Others(Told):
     def test_what_an_earlier_start_wrote_stays_whatever_script_it_is_in(self):
-        earlier = "2026-12-22 10:00:00,000 Piece 蟹.howl.txt left out: not text\n"
+        earlier = FIRST + "2026-12-22 10:00:00,000 Piece 蟹.howl.txt left out: not text\n"
         with tempfile.TemporaryDirectory() as folder, patch.object(logging.root, "handlers", []) as handlers:
             (Path(folder) / LOG).write_text(earlier, "utf8")
             panel_log.begin(Path(folder))
@@ -179,7 +348,7 @@ class Others(Told):
             panel_log.begin(Path(folder))
             logging.warning("Something later")
             handlers[-1].close()
-            self.assertRegex((Path(folder) / LOG).read_text("utf8"), f"^{WHEN}Something later\n$")
+            self.assertRegex((Path(folder) / LOG).read_text("utf8"), f"{WHEN}Something later\n$")
 
     def test_another_library_is_not_taken_for_the_window_library(self):
         logging.getLogger("concurrent.futures").error("exception calling callback for %s", PATH)
