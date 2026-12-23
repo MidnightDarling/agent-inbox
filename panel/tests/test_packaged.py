@@ -15,6 +15,7 @@ PANEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PANEL))
 import app
 import packaged
+import panel_aside
 import service
 
 SHARED_READERS = {"alerts", "claude_views", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system",
@@ -225,15 +226,15 @@ class Shown(unittest.TestCase):
     def test_a_history_that_changes_every_time_it_is_copied_is_not_reported_as_settled(self):
         self.connect("Claude Code")
         self.note(2, "claude-1", True)
-        with patch.object(packaged, "same", return_value=False) as compared:
-            with self.assertRaises(packaged.Unsettled):
+        with patch.object(panel_aside, "same", return_value=False) as compared:
+            with self.assertRaises(panel_aside.Unsettled):
                 packaged.shown(self.folder)
-        self.assertEqual(compared.call_count, packaged.TRIES)
+        self.assertEqual(compared.call_count, panel_aside.TRIES)
 
     def test_a_file_beside_the_history_that_goes_away_while_it_is_copied_makes_the_copy_be_taken_again(self):
         self.connect("Claude Code")
         self.note(2, "claude-1", True)
-        real, real_copy, asked, copied = packaged.present, shutil.copyfile, [], []
+        real, real_copy, asked, copied = panel_aside.present, shutil.copyfile, [], []
 
         def present(folder):
             asked.append(folder)
@@ -247,7 +248,7 @@ class Shown(unittest.TestCase):
                 # The first copy is behind from here on. Going on with it would tell of one reply.
                 self.note(2, "claude-2", True)
             return result
-        with patch.object(packaged, "present", side_effect=present), patch.object(packaged.shutil, "copyfile", side_effect=copy):
+        with patch.object(panel_aside, "present", side_effect=present), patch.object(shutil, "copyfile", side_effect=copy):
             self.assertEqual(packaged.shown(self.folder)["replies"], {"claude": 2})
         self.assertEqual(copied.count("inbox.sqlite"), 2)
 
@@ -281,17 +282,17 @@ class Shown(unittest.TestCase):
     def test_the_history_is_looked_for_under_the_name_the_panel_gives_it(self):
         store = service.Service(self.folder, figures={}, asking={}).store()
         store.c.close()
-        self.assertEqual([path.name for path in self.folder.iterdir()], [packaged.HISTORY])
+        self.assertEqual([path.name for path in self.folder.iterdir()], [panel_aside.HISTORY])
 
     def test_only_the_panels_own_three_files_are_looked_at(self):
         (self.folder / "state_5.sqlite").write_bytes(b"another program's records")
         seen = []
-        with patch.object(packaged.shutil, "copyfile", side_effect=lambda source, target: seen.append(Path(source).name)):
+        with patch.object(shutil, "copyfile", side_effect=lambda source, target: seen.append(Path(source).name)):
             packaged.shown(self.folder)
         self.assertEqual(seen, [])
         self.connect("Claude Code")
         self.note(2, "claude-1", True)
-        with patch.object(packaged.shutil, "copyfile", wraps=packaged.shutil.copyfile) as copied:
+        with patch.object(shutil, "copyfile", wraps=shutil.copyfile) as copied:
             packaged.shown(self.folder)
         self.assertEqual(sorted(Path(call.args[0]).name for call in copied.call_args_list), ["inbox.sqlite", "settings.json"])
 
@@ -338,7 +339,7 @@ class Starting(unittest.TestCase):
 
     def test_a_history_that_will_not_settle_ends_the_check_with_a_plain_sentence(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        with patch.object(packaged, "shown", side_effect=packaged.Unsettled):
+        with patch.object(packaged, "shown", side_effect=panel_aside.Unsettled):
             code, out, err = self.run_main(packaged.CHECK, f"--data={folder}")
         self.assertEqual((code, out), (3, ""))
         self.assertIn("being written", err)
