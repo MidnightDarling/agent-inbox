@@ -464,11 +464,12 @@ class Service(Kept):
 
         Nothing that goes wrong in one look may end the watch: it is written down and the next look goes ahead.
         """
-        store = self.store()
-        sources, receipts, questions = readers(), Receipts(), Questions()
+        store, sources, receipts, questions = None, readers(), Receipts(), Questions()
         due, failure = True, None
         while not self.stopped.is_set():
             try:
+                # Opening the history is part of the look: one that cannot be opened just now is tried again at the next.
+                store = store or self.store()
                 due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
                 if due:
                     push(self.snapshot())
@@ -479,4 +480,5 @@ class Service(Kept):
                     logging.warning("Looking at the records failed: %s", type(error).__name__)
                 failure = type(error).__name__
             self.stopped.wait(pause)
-        store.c.close()
+        if store:
+            store.c.close()

@@ -1,5 +1,5 @@
 """The panel's link to the real records, checked on made-up records in a throwaway folder."""
-from contextlib import closing
+from contextlib import ExitStack, closing, contextmanager
 import json
 from pathlib import Path
 import sys
@@ -37,6 +37,19 @@ def setUpModule():
     silence = unittest.mock.patch.object(service.alerts, "Player", Quiet)
     silence.start()
     unittest.addModuleCleanup(silence.stop)
+
+
+@contextmanager
+def no_history(path):
+    """For as long as this lasts, what lies at `path` is no history and cannot be opened as one. Afterwards what was there is back."""
+    held = path.read_bytes() if path.exists() else None
+    path.write_bytes(b"This is no history. " * 100)
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
+        if held is not None:
+            path.write_bytes(held)
 
 
 def answered():
@@ -580,6 +593,34 @@ class Watch(Folder):
             subject.watch(push, pause=0)
         self.assertEqual(len(pushes), 2, "the snapshot that could not be handed over is handed over again")
         self.assertEqual(len(logs.output), 1)
+
+    def test_a_history_that_cannot_be_opened_at_first_is_opened_as_soon_as_it_can_be(self):
+        subject = self.service(visible=["Hermes"], sync_reads=False)
+        looks, pushes, broken = [], [], ExitStack()
+        broken.enter_context(no_history(self.folder / "inbox.sqlite"))
+        self.addCleanup(broken.close)
+
+        def between(pause):
+            looks.append(len(pushes))
+            if len(looks) == 3:
+                broken.close()
+            if pushes or len(looks) > 9:
+                subject.stopped.set()
+
+        said = [lambda since: ()] * len(service.IDS)
+        said[3] = lambda since: [Note(3, "h:new", "target", "title", "said meanwhile", subject.started + 1)]
+        with unittest.mock.patch.object(service, "readers", lambda: said), \
+                unittest.mock.patch.object(subject.stopped, "wait", between), self.assertLogs(level="WARNING") as logs:
+            subject.watch(pushes.append)
+        self.assertEqual(looks, [0, 0, 0, 1])
+        self.assertEqual([(reply["id"], reply["unread"]) for reply in pushes[0]["replies"]], [("h:new", True)])
+        self.assertEqual(len(logs.output), 1, "it is written down once")
+
+    def test_a_watch_that_never_got_its_history_open_ends_when_it_is_told_to(self):
+        subject = self.service(visible=[])
+        with no_history(self.folder / "inbox.sqlite"), self.assertLogs(level="WARNING"), \
+                unittest.mock.patch.object(subject.stopped, "wait", lambda pause: subject.stopped.set()):
+            subject.watch(lambda snapshot: self.fail("there was nothing to hand over"))
 
 
 class Bots(Folder):

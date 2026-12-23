@@ -195,6 +195,18 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(db.c.execute("select part,since from parts").fetchall(), [("scout", -20.0)])
 
 
+class Unopened(unittest.TestCase):
+    def test_a_history_that_cannot_be_opened_is_not_left_open(self):
+        # The panel tries again every few seconds, for as long as it takes: each try would leave one more file open.
+        path, connect, made = Path(self.enterContext(tempfile.TemporaryDirectory())) / "inbox.sqlite", sqlite3.connect, []
+        path.write_bytes(b"This is no history. " * 100)
+        with patch.object(sqlite3, "connect", lambda *given, **named: made.append(connect(*given, **named)) or made[0]):
+            with self.assertRaises(sqlite3.DatabaseError):
+                feeds.Store(path)
+        with self.assertRaisesRegex(sqlite3.ProgrammingError, "closed"):
+            made[0].execute("select 1")
+
+
 class Ended(BaseException):
     """The program ends here."""
 
