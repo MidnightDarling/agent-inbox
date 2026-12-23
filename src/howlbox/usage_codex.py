@@ -5,31 +5,31 @@ its `token_count` events: for each window, how much is used, how long the
 window lasts, and when it resets. Reading those logs opens no login or token
 and uses no network, and gives a snapshot as of the last local Codex turn.
 
-When the user has installed the `codex` command-line tool and allowed asking
-for GPT's usage, `ask()` starts `codex app-server` over standard input and
-output and sends one read-only `account/rateLimits/read` request under this
-panel's own client name. It never opens `~/.codex/auth.json` and never starts
-a conversation turn.
+When the user has the `codex` command-line tool, on its own or as part of the
+ChatGPT app, and allowed asking for GPT's usage, `ask()` starts
+`codex app-server` over standard input and output and sends one read-only
+`account/rateLimits/read` request under this panel's own client name. It never
+opens `~/.codex/auth.json` and never starts a conversation turn.
 """
-from contextlib import suppress
 import json
 import os
 from pathlib import Path
-import shutil
 import stat
 import subprocess
 import sys
-import threading
 import time
 
 import alerts
 import feeds
 from questions import session_path
 from usage import Window, _number, present
+import vendor_tool
 
 __all__ = ["Window", "ask", "codex", "find", "parse_limits"]
 
 TOOL = "codex"
+# Codex's desktop app is called ChatGPT now. On a Mac it brings a copy of the tool, and this is what starts it.
+COPY = Path("ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
 PATIENCE = 30
 # Plans whose primary window is monthly when the server omits `windowDurationMins`.
 _MONTHLY_PLANS = {"free", "go"}
@@ -137,32 +137,27 @@ def codex(now=None, root=None):
     return max(snapshots, key=lambda windows: windows[0].seen_at, default=())
 
 
-def _extra_paths():
-    if sys.platform == "darwin":
-        return ("/opt/homebrew/bin", "/usr/local/bin")
-    if sys.platform == "win32" and os.environ.get("APPDATA"):
-        return (str(Path(os.environ["APPDATA"]) / "npm"),)
-    return ()
+def _apps():
+    """The folders a Mac keeps its apps in. On Windows the app does not let another program start its copy of the tool."""
+    return (Path("/Applications"), Path.home() / "Applications") if sys.platform == "darwin" else ()
 
 
-def find(path=None, home=None):
+def find(path=None, home=None, apps=None):
     """The `codex` command-line tool on this computer, or None.
 
-    Only full paths on `PATH` (plus standard package-manager bin folders when
-    `path` is not overridden) or `~/.local/bin` count, so a file in the current
-    working folder is never run in the tool's place.
+    The copy that the ChatGPT app brings goes first: it needs nothing else
+    installed and is as new as the app itself, and both use the same login.
+    Without it the tool is looked for where `vendor_tool.find` looks. `apps` are
+    the folders apps are kept in. With a `path` given they count only if they are
+    given too.
     """
-    entries = (os.environ.get("PATH", "").split(os.pathsep) + list(_extra_paths())) if path is None else path.split(os.pathsep)
-    safe = os.pathsep.join(entry for entry in entries if entry and Path(entry).is_absolute())
-    found = shutil.which(TOOL, path=safe) if safe else None
-    if found and Path(found).is_absolute():
-        return Path(found)
-    local_bin = (Path.home() if home is None else Path(home)) / ".local" / "bin"
-    if local_bin.is_absolute():
-        in_home = shutil.which(TOOL, path=str(local_bin))
-        if in_home and Path(in_home).is_absolute():
-            return Path(in_home)
-    return None
+    if apps is None:
+        apps = _apps() if path is None else ()
+    for folder in apps:
+        copy = folder / COPY
+        if copy.is_file() and os.access(copy, os.X_OK):
+            return copy
+    return vendor_tool.find(TOOL, path, home)
 
 
 def _rpc_window(raw, fallback_minutes, now):
@@ -196,18 +191,12 @@ def parse_limits(result, now):
     return tuple(window for name, fallback in defaults if (window := _rpc_window(snapshot.get(name), fallback, now)) is not None)
 
 
-def _await_reply(stream, request_id):
-    """Read newline-delimited JSON messages until the response for `request_id` arrives."""
-    for line in stream:
-        try:
-            message = json.loads(line)
-        except (ValueError, RecursionError):
-            continue
-        if isinstance(message, dict) and message.get("id") == request_id:
-            if "error" in message:
-                raise OSError("codex app-server refused the request")
-            return message.get("result")
-    raise OSError("codex app-server closed before answering")
+def _reply(talk, request_id):
+    """What the app server answers to the request with this id."""
+    message = talk.hear(lambda message: message.get("id") == request_id)
+    if "error" in message:
+        raise OSError("codex app-server refused the request")
+    return message.get("result")
 
 
 def ask(now=None, popen=subprocess.Popen, tool=find):
@@ -215,44 +204,12 @@ def ask(now=None, popen=subprocess.Popen, tool=find):
     path = tool() if callable(tool) else tool
     if path is None:
         return ()
-    command = [str(path), "app-server"]
-    flags = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" and hasattr(subprocess, "CREATE_NO_WINDOW") else {}
-    process = popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                    text=True, encoding="utf-8", errors="replace", **flags)
-    timed_out = threading.Event()
-
-    def stop():
-        timed_out.set()
-        with suppress(OSError):
-            process.kill()
-
-    timer = threading.Timer(PATIENCE, stop)
-    timer.daemon = True
-    timer.start()
-    try:
-        init = {"id": 1, "method": "initialize",
-                "params": {"clientInfo": {"name": "howlbox", "title": "Howlbox", "version": alerts.VERSION}}}
-        process.stdin.write(json.dumps(init) + "\n")
-        process.stdin.flush()
-        if not isinstance(_await_reply(process.stdout, 1), dict):
+    with vendor_tool.talking([str(path), "app-server"], PATIENCE, popen, env=vendor_tool.environment()) as talk:
+        talk.say({"id": 1, "method": "initialize",
+                  "params": {"clientInfo": {"name": "howlbox", "title": "Howlbox", "version": alerts.VERSION}}})
+        if not isinstance(_reply(talk, 1), dict):
             raise ValueError("codex app-server did not initialize")
-        process.stdin.write(json.dumps({"method": "initialized"}) + "\n")
-        read_limits = {"id": 2, "method": "account/rateLimits/read", "params": {"excludeResetCreditDetails": True}}
-        process.stdin.write(json.dumps(read_limits) + "\n")
-        process.stdin.flush()
-        result = _await_reply(process.stdout, 2)
-    except BaseException as error:
-        if timed_out.is_set():
-            raise subprocess.TimeoutExpired(command, PATIENCE) from error
-        raise
-    finally:
-        timer.cancel()
-        for pipe in (process.stdin, process.stdout):
-            with suppress(OSError):
-                pipe.close()
-        if process.poll() is None:
-            with suppress(OSError):
-                process.kill()
-        with suppress(OSError):
-            process.wait(timeout=1)
+        talk.say({"method": "initialized"})
+        talk.say({"id": 2, "method": "account/rateLimits/read", "params": {"excludeResetCreditDetails": True}})
+        result = _reply(talk, 2)
     return parse_limits(result, time.time() if now is None else now)

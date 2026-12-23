@@ -189,7 +189,7 @@ class Parts(Case):
         with patch.object(usage_ledger.feeds, "db", wraps=usage_ledger.feeds.db) as opened, patch.object(usage_ledger.sqlite3, "connect", wraps=sqlite3.connect) as connected:
             self.week()
         opened.assert_called_once_with(self.root / "conversation_summaries.db")
-        self.assertEqual([call.args[0][-8:] for call in connected.call_args_list], ["?mode=ro"])
+        self.assertEqual({call.args[0].partition("?")[2].partition("&")[0] for call in connected.call_args_list}, {"mode=ro"})
         self.assertEqual((self.root / "conversation_summaries.db").read_bytes(), before)
         self.assertEqual(sorted(path.name for path in self.root.iterdir()), ["brain", "conversation_summaries.db"])
 

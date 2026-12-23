@@ -2,7 +2,7 @@
 
 import { arrange, el } from '../dom.js';
 import { host } from '../host.js';
-import { cards, withLeave } from '../model/usage.js';
+import { cards, outdated, withLeave } from '../model/usage.js';
 import { scrollBody } from './inbox.js';
 import { localCard } from './local-card.js';
 import { agentsCard, askCard, quotaCard } from './usage-card.js';
@@ -29,6 +29,11 @@ function cardPart(card, env) {
   };
   return { node, update };
 }
+
+const isShowing = (state) => state.ui.view === 'usage' && !state.ui.compact;
+
+/** Whether somebody has just come to look at the view: from another one, by unfolding the panel, or because the panel is back in sight, when it is drawn again as it was. */
+const cameToLook = (state, before) => Boolean(before) && isShowing(state) && (state === before || !isShowing(before));
 
 /** Bring the usage view to life. Returns the function that redraws it for a state. */
 export function mountUsage(root, store, now) {
@@ -63,8 +68,10 @@ export function mountUsage(root, store, now) {
       }
     },
   };
-  return (state, text) => {
+  return (state, text, before = null) => {
     words = text;
     parts = arrange(content, parts, cards(state, now(), text), (card) => card.app.id, (card) => cardPart(card, env));
+    // Without a live window there is nobody to ask, and the made-up figures stay as they are.
+    if (cameToLook(state, before)) outdated(state, now()).forEach((id) => host.refresh(id));
   };
 }

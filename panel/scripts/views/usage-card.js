@@ -6,7 +6,7 @@ import { el, flag, mark, picture, replay, resize, say } from '../dom.js';
 import { figure } from '../figures.js';
 import { ALL } from '../model/inbox.js';
 import { withUi } from '../store.js';
-import { ledgerPlate } from './ledger.js';
+import { ledgerPlate, withSpread } from './ledger.js';
 
 const line = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 const CHEVRON = `<svg aria-hidden="true" class="chev2" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" stroke-width="1.5" ${line}/></svg>`;
@@ -111,17 +111,34 @@ export function cardFace(appId, env, instrument) {
   return { node, update };
 }
 
-/** The line that offers to ask the app's vendor as well: its switch is the permission. Given, it says so until there is an answer to show. */
+/** Whether the vendor's tool cannot answer until the user has done something about it. */
+const helpless = (card) => card.signedOut === true || card.tooOld === true;
+
+/** What the switch for asking does, in full: through which tool, and whose usage. Hermes has none of its own; it is asked for that of a plan it runs on. */
+const askWords = ({ app }, text) => text.askOnlineOf(text.plans?.[app.id] ?? app.name, text.tools?.[app.id]);
+
+/** What a card says of the vendor's tool in the place of its switch, or beside it: what the user has to do for it, that an answer is awaited, or that it can be asked. */
+function toolWords(card, text) {
+  const tool = text.tools?.[card.app.id];
+  if (card.signedOut) return text.signedOut(tool, text.signIn[card.app.id]);
+  if (card.tooOld) return text.tooOld(tool, text.update[card.app.id]);
+  if (card.waits) return text.waitsFor(tool);
+  return text.plans?.[card.app.id] ? askWords(card, text) : text.askOnline(tool);
+}
+
+/**
+ * The line that offers to ask the app's vendor as well: its switch is the permission. Given, it says so until there is
+ * an answer to show, and says what to do where the tool cannot answer without that.
+ */
 export function askLine(appId, env) {
   const words = el('span');
   const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const node = el('div', { class: 'uask uask-live' }, words, flip);
   const update = (card, text) => {
-    node.hidden = !card.canAsk && !card.waits;
+    node.hidden = !card.canAsk && !card.waits && !helpless(card);
     flip.hidden = !card.canAsk;
-    const tool = text.tools?.[card.app.id];
-    say(words, card.waits ? text.waitsFor(tool) : text.askOnline(tool));
-    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, tool));
+    say(words, toolWords(card, text));
+    mark(flip, 'aria-label', askWords(card, text));
   };
   return { node, update };
 }
@@ -148,7 +165,7 @@ export function quotaCard(appId, env) {
     say(refresh.age, card.updated);
     say(daysName, text.lastDays);
     say(daysSum, card.days?.total ?? '');
-    mark(daysTitle, 'title', text.lastDaysTip);
+    mark(daysTitle, 'title', withSpread(text.lastDaysTip, card.ledger, text));
     mark(dayRow, 'aria-label', card.days?.aria ?? '');
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
@@ -175,7 +192,7 @@ export function agentsCard(appId) {
   return { nodes: [node], update };
 }
 
-/** The inside of the card of an app that has not been allowed yet: one switch, which is the permission. */
+/** The inside of the card of an app that has nothing to show yet: one switch, which is the permission. Once it is given, the card says that an answer is awaited, or what the tool needs for one. */
 export function askCard(appId, env) {
   const face = figure(appId);
   face.light(false);
@@ -183,9 +200,9 @@ export function askCard(appId, env) {
   const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const node = el('div', { class: 'uask' }, el('span', { class: 'gslot' }, face.node), words, flip);
   const update = (card, text) => {
-    const tool = text.tools?.[card.app.id];
-    say(words, text.askOnline(tool));
-    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, tool));
+    flip.hidden = card.waits === true || helpless(card);
+    say(words, toolWords(card, text));
+    mark(flip, 'aria-label', askWords(card, text));
   };
   return { nodes: [node], update };
 }

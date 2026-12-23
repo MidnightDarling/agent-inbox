@@ -15,6 +15,7 @@ import system
 
 RECORDS = system.client_data() / "Grok Bot/sand-client-persistence"
 SLOT = "sand.client.slice.client-meta.account-slot"
+ROSTER = "roster.last-roster"
 NAMED_INSIDE = ".kblob"
 BOT_ID = r"[A-Za-z0-9_-]{1,128}"
 # A turn's own prompt and its attachments end in "u". Offers to buy more usage aren't replies.
@@ -48,15 +49,15 @@ def _record_name(path):
         return ""
 
 
-def _value(path):
-    """What is saved in a record."""
+def value(path):
+    """What is saved in the file of a record."""
     text = path.read_bytes()
     return json.loads(text.partition(b"\n")[2] if path.suffix == NAMED_INSIDE else text)["value"]
 
 
 def signed_in():
     """The account in use in Grok Bot, or None after signing out."""
-    account = _value(_record(SLOT))
+    account = value(_record(SLOT))
     if account is not None and (not isinstance(account, str) or not account):
         raise ValueError("Unknown Grok account format")
     return account
@@ -69,11 +70,11 @@ def in_use():
         return False
 
 
-def _rosters(account):
-    """The saved bot lists of an account, oldest first. Each of its teams has its own."""
+def saved(account, name):
+    """The files of an account's record of this name, oldest first. Each of its teams has its own."""
     owner = quote(account, safe="!~*'()").replace(".", "%2E")
-    name = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(team\.[^.]+\.)?roster\.last-roster")
-    return sorted((path for path in RECORDS.glob("*.*blob") if name.fullmatch(_record_name(path))),
+    whole = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(team\.[^.]+\.)?{re.escape(name)}")
+    return sorted((path for path in RECORDS.glob("*.*blob") if whole.fullmatch(_record_name(path))),
                   key=lambda path: path.stat().st_mtime)
 
 
@@ -82,11 +83,11 @@ def bots():
     account = signed_in()
     if account is None:
         return []
-    paths, found = _rosters(account), {}
+    paths, found = saved(account, ROSTER), {}
     if not paths:
         raise FileNotFoundError("No Grok bot list")
     for path in paths:
-        rows = _value(path)["rows"]
+        rows = value(path)["rows"]
         valid = [row for row in rows if isinstance(row, dict) and "lastMessageId" in row
                  and isinstance(row.get("id"), str) and re.fullmatch(BOT_ID, row["id"])]
         if rows and not valid:

@@ -55,6 +55,9 @@ const ARRIVALS = [
 // app's own five-hour or weekly one carries its own label, named here by its key among the words.
 const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR, label });
 const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
+const month = (used, daysRun) => ({ kind: 'month', used, run: daysRun * DAY, span: 30 * DAY });
+/** Limits that carry a name: that of the plan Hermes works with, or that of the one model they count. */
+const named = (group, windows) => windows.map((window) => ({ ...window, group }));
 
 // Who took Antigravity's tokens of the last days, and with which model. The sums agree with each other and with the days.
 const took = (steps, given, cached, out, more = {}) => ({ steps, in: given * 1e6, cached: cached * 1e6, out: out * 1e6, ...more });
@@ -69,10 +72,24 @@ const LEDGER = {
   compacting: took(6, 1.2, 1.02, 0.03),
 };
 
+// The same for Hermes, which tells no conversations from subagents. It keeps one sum for each conversation, so its days are only close.
+const HERMES_LEDGER = {
+  ...took(223, 15, 12, 0.38),
+  parts: null,
+  models: [took(148, 9.6, 7.9, 0.21, { name: 'k3.2-flash' }), took(52, 4.3, 3.4, 0.12, { name: 'k3.1-pro' }), took(23, 1.1, 0.7, 0.05, { name: 'deepseek-reasoner' })],
+  compacting: null,
+  spread: true,
+};
+
+// Some figures only the vendor's own tool knows. Those cards show it as asked a moment ago, with the key that asks again.
+const TOLD = { onRequest: true, age: 12 };
+
 const USAGE = {
-  claude: { windows: [five(62, 228), week(38, 4.6)], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8] },
+  claude: { windows: [five(62, 228), week(38, 4.6), ...named('Fable', [week(21, 4.6)])], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8], ...TOLD },
   gpt: { windows: [five(41, 140), week(73, 1.5)], days: [0, 3.2, 6.6, 4.1, 0.4, 5.9, 3.7] },
-  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER },
+  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER, ...TOLD },
+  grok: { windows: [week(34, 2.6)] },
+  hermes: { windows: named('Kimi', [five(31, 118), week(24, 2.2), month(35, 13)]), days: [0.4, 0.7, 0.2, 0.9, 0.1, 0.6, 0.48], ledger: HERMES_LEDGER, ...TOLD },
 };
 
 /** The words for `language`, or the first ones written when the panel does not speak it. */
@@ -122,11 +139,8 @@ export function snapshot(now, language, newer = false) {
     version: '2.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
-    usage: {
-      ...Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, words, entry)])),
-      hermes: { agents: Object.keys(AGENTS).map((key) => ({ name: AGENTS[key].name, route: words.routes[key] })) },
-    },
-    usageAllowed: { claude: true, gpt: true, ag: true },
+    usage: Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, words, entry)])),
+    usageAllowed: { claude: true, gpt: true, ag: true, grok: true, hermes: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
     settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },
     update: newer ? { version: '2.1.0', skipped: false } : null,

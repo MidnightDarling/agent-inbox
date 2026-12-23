@@ -1,0 +1,7 @@
+name: kimi-coding-usage
+kind: model-provider
+version: 1.0.0
+description: Lets Hermes tell how much of a Kimi coding plan is used, in /usage and `hermes usage`
+author: Claude Opus 5.6, for Howlbox
+homepage: https://github.com/MidnightDarling/agent-inbox/tree/main/plugins/kimi-coding-usage
+license: MIT

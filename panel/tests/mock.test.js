@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { arrival, snapshot } from '../scripts/data/mock.js';
-import { LANGUAGES } from '../scripts/strings.js';
+import { cards } from '../scripts/model/usage.js';
+import { LANGUAGES, stringsFor } from '../scripts/strings.js';
 
 const NOW = 1_000_000;
 const CODES = LANGUAGES.map((language) => language.code);
@@ -14,7 +15,7 @@ function words(state) {
     reply.title, reply.body, reply.full ?? '', ...reply.steps.map((step) => step.label), reply.agent?.route ?? '', reply.bot?.name ?? '',
   ]);
   const usage = Object.values(state.usage).flatMap((entry) => [
-    ...(entry.windows ?? []).map((window) => window.label ?? ''), ...(entry.agents ?? []).map((agent) => agent.route),
+    ...entry.windows.map((window) => window.label ?? ''),
   ]);
   return [...replies, ...usage];
 }
@@ -72,5 +73,44 @@ test('the made-up data shows only the five apps we use ourselves', () => {
     assert.deepEqual(state.apps.map((app) => app.id), ours);
     assert.deepEqual([...new Set([...state.replies, ...arrivals(code)].map((reply) => reply.app))].filter((app) => !ours.includes(app)), []);
     assert.deepEqual(Object.keys(state.usage).filter((app) => !ours.includes(app)), []);
+  }
+});
+
+test('the made-up data shows the usage of every app that has any, and only where a switch was needed is one pressed already', () => {
+  const { usage, usageAllowed } = snapshot(NOW, 'en');
+  assert.deepEqual(Object.keys(usage).sort(), ['ag', 'claude', 'gpt', 'grok', 'hermes']);
+  assert.deepEqual(usage.grok.windows.map((window) => window.kind), ['seven_day'], 'Grok Bot writes down its week and nothing else');
+  assert.deepEqual([usage.grok.days, usage.grok.onRequest, usageAllowed.grok], [null, false, true]);
+  // The week of a single model, Antigravity's limits and those of the plan behind Hermes are known to the vendor's tool alone.
+  assert.deepEqual(Object.keys(usage).filter((app) => usage[app].onRequest).sort(), ['ag', 'claude', 'hermes']);
+});
+
+test('Claude has the week of a single model beside its own', () => {
+  for (const [code, week] of [['en', 'Fable, this week'], ['de', 'Fable, diese Woche'], ['zh-CN', 'Fable 本周']]) {
+    const claude = cards(snapshot(NOW, code), NOW, stringsFor(code)).find((card) => card.app.id === 'claude');
+    assert.equal(claude.others.at(-1).label, week);
+  }
+});
+
+test('Hermes has the card the program makes for it: the limits of a Kimi plan, then its days and its models', () => {
+  const state = snapshot(NOW, 'en');
+  const card = cards({ ...state, ui: { ...state.ui, view: 'usage', app: 'hermes' } }, NOW, stringsFor('en')).find(({ app }) => app.id === 'hermes');
+  assert.deepEqual([card.kind, card.label, ...card.others.map((window) => window.label)], ['quota', 'Kimi, 5 hours', 'Kimi, this week', 'Kimi, this month']);
+  assert.equal(card.chip, '', 'nothing runs out in the made-up plan');
+  // Hermes tells no conversations from subagents, and one sum for a conversation of several days.
+  assert.deepEqual([card.ledger.kinds, card.ledger.spread], [[], true]);
+  assert.ok(card.ledger.lines.length > 2);
+});
+
+test('who took the tokens agrees with the days, in all and model by model', () => {
+  const { usage } = snapshot(NOW, 'en');
+  const used = (sum) => sum.in - sum.cached + sum.out;
+  const told = Object.entries(usage).filter(([, entry]) => entry.ledger);
+  assert.deepEqual(told.map(([id]) => id), ['ag', 'hermes']);
+  for (const [id, { days, ledger }] of told) {
+    const parts = [...ledger.models, ...(ledger.compacting ? [ledger.compacting] : [])];
+    for (const name of ['steps', 'in', 'cached', 'out']) assert.equal(Math.round(parts.reduce((all, part) => all + part[name], 0)), Math.round(ledger[name]), `${id}: ${name}`);
+    assert.equal(days.reduce((all, day) => all + day.tokens, 0), Math.round(used(ledger)), id);
+    assert.deepEqual(ledger.models.map(used), ledger.models.map(used).sort((a, b) => b - a), `${id}: the one that used most first`);
   }
 });

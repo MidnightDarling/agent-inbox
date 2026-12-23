@@ -87,7 +87,7 @@ class OnlyConnected(Case):
 
     def test_with_made_up_figures_no_real_ledger_is_kept(self):
         self.assertEqual(service.Service(self.folder, figures={}, roster=list, asking={})._ledgers, {})
-        self.assertEqual(set(service.Service(self.folder)._ledgers), {AG})
+        self.assertEqual(set(service.Service(self.folder)._ledgers), {AG, service.IDS.index("hermes")})
 
 
 class Route(Case):

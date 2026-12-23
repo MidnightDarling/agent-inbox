@@ -56,6 +56,18 @@ test('a quota card warns with the window that runs out, otherwise says when the 
   assert.equal(warned.chip, '本周 13 小时后用完');
 });
 
+test('an app that writes down nothing but its week has a card with that week alone, and it says how old it is', () => {
+  const week = { kind: 'seven_day', used: 42, span: 7 * 86400, resetsAt: NOW + 2 * 86400, group: null };
+  const card = (age) => {
+    const usage = { grok: { windows: [week], days: null, onRequest: false, updatedAt: NOW - age } };
+    return cards(state({ apps: [{ id: 'grok', name: 'Grok' }], usage, usageAllowed: { grok: true }, ui: { view: 'usage', app: 'grok' } }), NOW, en)[0];
+  };
+  const fresh = card(60);
+  assert.deepEqual([fresh.kind, fresh.label, fresh.figure, fresh.reset, fresh.chip], ['quota', 'This week', '42', 'resets in 2 d', '']);
+  assert.deepEqual([fresh.others, fresh.days, fresh.ledger, fresh.canAsk, fresh.onRequest], [[], null, null, false, false]);
+  assert.equal(card(3 * 3600).reset, 'updated 3 h ago');
+});
+
 const byDay = (...tokens) => tokens.map((count, at) => ({ date: `2027-01-${String(9 + at).padStart(2, '0')}`, tokens: count }));
 const withDays = (days, words = zh, language = 'zh-CN') => quota({ windows: [{ kind: 'five_hour', used: 5, span: 18000, resetsAt: NOW + 60 }], days }, NOW, words, language).days;
 
@@ -150,6 +162,8 @@ test('an app whose vendor has to be asked offers the switch first, and shows fig
   assert.equal(kindOf({ windows: [], askable: true }, true), null, 'allowed, and the answer has not come yet');
   assert.equal(kindOf({ windows: [{}], askable: true }, true), 'quota');
   assert.equal(kindOf({ windows: [] }, false), null);
+  assert.equal(kindOf({ windows: [], onRequest: true }, true), 'ask', 'the leave is there, and an answer is awaited');
+  assert.equal(kindOf({ windows: [], onRequest: true, signedOut: true }, true), 'ask', 'or cannot come, because nobody signed in to the tool');
 });
 
 test('a window of another allowance of the same app says which one', () => {
@@ -215,6 +229,65 @@ test('gateway spend limits keep their period, draw a full bar past 100%, warn of
   assert.equal(unperioded.chip, '花费上限已超额');
   assert.equal(unperioded.resets[1].degrees, 0);
   assert.equal(root.querySelector('.pl i').style.width, '100%');
+});
+
+test('Claude tells the weekly limit of a single model beside its own, by the name of the model', () => {
+  const week = (used, group = null) => ({ kind: 'seven_day', used, span: 604800, resetsAt: NOW + 86400, group });
+  const names = (words, language) => { const card = quota({ windows: [week(41), week(44, 'Fable')] }, NOW, words, language); return [card.label, card.others[0].label, card.others[0].percent]; };
+  assert.deepEqual(names(zh, 'zh-CN'), ['本周', 'Fable 本周', 44]);
+  assert.deepEqual(names(en, 'en'), ['This week', 'Fable, this week', 44]);
+  assert.deepEqual(names(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, diese Woche', 44]);
+});
+
+test('the limits of the plan Hermes runs on carry its name, and the month has one, too', () => {
+  const limit = (kind, used, span, left) => ({ kind, used, span, resetsAt: NOW + left, group: 'Kimi' });
+  const entry = { updatedAt: NOW, windows: [limit('five_hour', 7, 18000, 7200), limit('seven_day', 10, 604800, 100800), limit('month', 40, 30 * 86400, 5 * 86400)] };
+  const names = (words, language) => { const card = quota(entry, NOW, words, language); return [card.label, ...card.others.map((other) => `${other.label} ${other.percent}`)]; };
+  assert.deepEqual(names(zh, 'zh-CN'), ['Kimi 5 小时', 'Kimi 本周 10', 'Kimi 本月 40']);
+  assert.deepEqual(names(en, 'en'), ['Kimi, 5 hours', 'Kimi, this week 10', 'Kimi, this month 40']);
+  assert.deepEqual(names(stringsFor('de'), 'de'), ['Kimi, 5 Stunden', 'Kimi, diese Woche 10', 'Kimi, dieser Monat 40']);
+  assert.equal(quota(entry, NOW, zh, 'zh-CN').chip, '', 'at this rate all three last until they reset');
+  entry.windows[2].used = 90;
+  assert.match(quota(entry, NOW, zh, 'zh-CN').chip, /Kimi 本月/, 'the month warns as well');
+});
+
+test('a figure that is older than the rest of its card says so itself', () => {
+  const window = (kind, used, extra = {}) => ({ kind, used, span: kind === 'five_hour' ? 18000 : 604800, resetsAt: NOW + 3600, group: null, ...extra });
+  const old = { updatedAt: NOW - 3 * 86400 };
+  const card = (...windows) => quota({ windows, onRequest: true, updatedAt: NOW - 60 }, NOW, zh, 'zh-CN');
+  const model = card(window('seven_day', 8), window('seven_day', 4, { group: 'Fable', ...old }));
+  assert.deepEqual([model.label, model.reset, model.others[0].label], ['本周', '1 小时 00 分后重置', 'Fable 本周 · 3 天前更新']);
+  assert.deepEqual(model.resets.map((reset) => reset.label), ['本周', 'Fable 本周'], 'once is enough');
+  const first = card(window('five_hour', 8, old), window('seven_day', 4));
+  assert.deepEqual([first.reset, first.others[0].label], ['3 天前更新', '本周'], 'the large figure says it where it always does');
+  const both = quota({ windows: [window('five_hour', 8), window('seven_day', 4)], ...old }, NOW, zh, 'zh-CN');
+  assert.deepEqual([both.reset, both.others[0].label], ['3 天前更新', '本周'], 'and for a card that is old as a whole that will do');
+  const little = card(window('seven_day', 8), window('seven_day', 4, { group: 'Fable', updatedAt: NOW - 300 }));
+  assert.equal(little.others[0].label, 'Fable 本周', 'a few minutes are not worth a word');
+});
+
+test('a tool that cannot answer until the user did something is told of by its name, with the command that helps', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const env = { store: { set: () => {} }, refresh: () => {}, allow: () => {} };
+  const cases = [['claude', { signedOut: true }, 'claude auth login'], ['grok', { signedOut: true }, 'grok login'], ['grok', { tooOld: true }, 'grok update']];
+  for (const [id, stuck, command] of cases) {
+    const card = askCard(id, env);
+    const root = document.createElement('div');
+    root.append(...card.nodes);
+    const said = () => root.querySelector('.uask').children[1].textContent;
+    for (const code of ['zh-CN', 'en', 'de']) {
+      const words = stringsFor(code);
+      card.update({ app: { id, name: 'An app' }, ...stuck }, words);
+      assert.ok(said().startsWith(`${id} `) && said().includes(command), `${code}: ${said()}`);
+      assert.equal(root.querySelector('.usw').hidden, true);
+      card.update({ app: { id, name: 'An app' }, waits: true }, words);
+      assert.deepEqual([said(), root.querySelector('.usw').hidden], [words.waitsFor(id), true]);
+      card.update({ app: { id, name: 'An app' } }, words);
+      assert.equal(root.querySelector('.usw').hidden, false);
+      assert.match(said(), new RegExp(id));
+    }
+  }
 });
 
 test('both vendor switches tell the user before pressing that querying goes online via the vendor tool', (t) => {

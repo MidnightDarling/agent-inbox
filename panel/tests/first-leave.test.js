@@ -34,7 +34,7 @@ function sheetOf(t, app) {
   const leave = mountLeave(root, within, { text: TEXTS.en, connect: acts.connect, disconnect: acts.disconnect, allow: acts.allow });
   const line = () => root.querySelector('.ck[role=switch]');
   const shows = () => [line().getAttribute('aria-checked'), line().disabled];
-  return { asked, acts, leave, open, line, shows, key: () => root.querySelector('.leave-foot button') };
+  return { root, asked, acts, leave, open, line, shows, key: () => root.querySelector('.leave-foot button') };
 }
 
 test('a vendor line switched on shows it at once, and stays on when the window kept it', async (t) => {
@@ -122,4 +122,35 @@ test('an app with both local records and a vendor tool shows both lines and lets
   assert.deepEqual(sheet.shows(), ['false', false]);
   sheet.line().click();
   assert.deepEqual(sheet.shows(), ['true', false]);
+});
+
+test('the leave for Grok names Grok Bot, whose records are read, and does not promise what was said in a terminal', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  for (const text of Object.values(TEXTS)) {
+    const says = (id) => {
+      const [root, within] = [document.createElement('div'), document.createElement('div')];
+      document.body.append(within);
+      within.append(root);
+      mountLeave(root, within, { text, connect: () => {}, disconnect: () => {}, allow: () => {} }).show({ id, label: id, usage: 'both', connected: false, asking: false }, 0, null);
+      return root.querySelector('.leave-lines').children.map((row) => row.querySelector('.leave-what').children[1].textContent);
+    };
+    assert.deepEqual(says('gpt'), [text.replies, text.usageHere, text.usageAsks]);
+    const [replies, here, asks] = says('grok');
+    assert.deepEqual([replies, here].map((what) => what.includes('Grok Bot')), [true, true]);
+    assert.equal(asks, text.usageAsks);
+  }
+});
+
+test('the line on the sheet of Hermes names the plan that is asked for, and says that others may share it', (t) => {
+  const { root, leave } = sheetOf(t, { id: 'hermes', label: 'Hermes' });
+  leave.show({ id: 'hermes', label: 'Hermes', usage: 'asks', connected: false, asking: false }, 0, null);
+  // A stand-in tells its own text only, so the words of all its parts are put together.
+  const words = (node) => [node.textContent, ...node.children.map(words)].join(' ');
+  const said = () => words(root.querySelector('.leave-lines'));
+  assert.match(said(), /Have hermes ask for the usage of a Kimi plan/);
+  assert.doesNotMatch(said(), /vendor's own tool/);
+  leave.show({ id: 'ag', label: 'Antigravity', usage: 'asks', connected: false, asking: false }, 0, null);
+  assert.match(said(), /Ask its vendor's own tool for the usage/);
+  for (const text of Object.values(TEXTS)) assert.match(text.usagePlans.hermes.tip, /Kimi/);
 });

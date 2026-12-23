@@ -263,7 +263,7 @@ class LeaveFromTheOldFolder(Keeping):
     def test_an_app_the_user_had_allowed_stays_allowed_and_no_other_is(self):
         snapshot = self.first_start("panel.json", visible=[GPT, AG], usage_allowed=[AG])
         self.assertEqual(snapshot["usageAllowed"], {"ag": True})
-        self.assertEqual(snapshot["usage"], {"gpt": {"windows": [], "askable": True}}, "GPT still waits for its own switch")
+        self.assertEqual(snapshot["usage"], {"gpt": {"windows": [], "askable": True}, "ag": {"windows": [], "onRequest": True}}, "GPT still waits for its own switch")
         self.assertEqual(len(self.wanted), 1, "only Antigravity is asked")
 
     def test_the_settings_of_agent_inbox_allow_no_app(self):

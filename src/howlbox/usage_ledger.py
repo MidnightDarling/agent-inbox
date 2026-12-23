@@ -119,6 +119,15 @@ def _by_model(week):
     return {"models": [{"name": model, **took.told()} for model, took in ordered], "compacting": compacting and compacting.told()}
 
 
+def summed(week, first, parts=None):
+    """A week in the shape the page draws: the tokens of each day from `first` on, what was done in all, by whom (`parts`), and with which model.
+
+    `week` holds what each conversation took, by the day and by who took it.
+    """
+    return {"days": _by_day(week, first), **_all(took for sums in week.values() for took in sums.values()).told(),
+            "parts": parts, **_by_model(week)}
+
+
 class Ledger:
     """The sums of the last days. Each call reads only what was added to the logs since the one before."""
 
@@ -210,8 +219,7 @@ class Ledger:
         parts = None if held is None else {
             "own": _part({talk: sums for talk, sums in week.items() if talk in held}),
             "others": _part({talk: sums for talk, sums in week.items() if talk not in held})}
-        return ({"days": _by_day(week, first), **_all(took for sums in week.values() for took in sums.values()).told(),
-                 "parts": parts, **_by_model(week)},)
+        return (summed(week, first, parts),)
 
 
 def antigravity(root=None, **options):
