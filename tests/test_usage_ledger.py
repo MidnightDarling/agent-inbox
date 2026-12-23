@@ -33,6 +33,11 @@ def step(when=None, new=0, cached=0, out=0, model=NEON, **more):
             "tool_calls": [{"args": "private words"}], **more}
 
 
+def compacted(when=None, **more):
+    """What the app writes when it has compacted a long conversation by itself: the tokens that took, and no model."""
+    return {name: value for name, value in {**step(when, **more), "type": "CHECKPOINT"}.items() if name != "model" or "model" in more}
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -92,6 +97,24 @@ class Sums(Case):
             {"name": NEON, "steps": 1, "in": 905, "cached": 900, "out": 2},
             {"name": None, "steps": 3, "in": 2, "cached": 0, "out": 2}], "by what the days count: reading a cache again is not using much")
 
+    def test_what_the_app_took_to_compact_a_conversation_counts_like_a_step_and_is_no_models(self):
+        self.write(1, step(new=100, cached=50, out=10), compacted(new=40, cached=500, out=6), compacted(at(1), out=4), step(new=1, model=None))
+        week = self.week()
+        self.assertEqual(self.tokens()[-2:], [4, 157])
+        self.assertEqual((week["steps"], week["in"], week["cached"], week["out"]), (4, 691, 550, 20))
+        self.assertEqual(week["compacting"], {"steps": 2, "in": 540, "cached": 500, "out": 10})
+        self.assertEqual([(model["name"], model["steps"]) for model in week["models"]], [(NEON, 1), (None, 1)], "a step that names no model is something else")
+
+    def test_where_nothing_was_compacted_or_it_took_nothing_there_is_nothing_to_tell_of_it(self):
+        self.write(1, step(out=3))
+        self.assertIsNone(self.week()["compacting"])
+        self.write(1, step(out=3), compacted(), {"type": "CHECKPOINT", "content": "private words"}, touched=NOW + 1)
+        self.assertEqual((self.week()["compacting"], self.week()["steps"]), (None, 1))
+
+    def test_compacting_that_names_its_model_is_that_models(self):
+        self.write(1, step(out=3), compacted(out=5, model=CARBON))
+        self.assertEqual(([model["name"] for model in self.week()["models"]], self.week()["compacting"]), ([CARBON, NEON], None))
+
     @unittest.skipUnless(hasattr(time, "tzset"), "the zone cannot be changed while a program runs there")
     def test_the_days_are_those_of_this_computers_clock_wherever_it_stands(self):
         self.addCleanup(time.tzset)
@@ -126,6 +149,13 @@ class Parts(Case):
         self.assertEqual(week["parts"], {
             "own": {"conversations": 2, "steps": 2, "in": 41, "cached": 30, "out": 2},
             "others": {"conversations": 2, "steps": 3, "in": 10, "cached": 0, "out": 3}})
+
+    def test_what_compacting_took_belongs_to_the_conversation_that_was_compacted(self):
+        self.listed(1)
+        self.write(1, step(out=2), compacted(new=10, out=1))
+        self.write(2, step(out=5), compacted(new=20, out=3))
+        parts = self.week()["parts"]
+        self.assertEqual([(parts[who]["steps"], parts[who]["in"], parts[who]["out"]) for who in ("own", "others")], [(2, 10, 3), (2, 20, 8)])
 
     def test_only_conversations_with_something_in_these_days_are_counted(self):
         self.listed(1, 2, 3)

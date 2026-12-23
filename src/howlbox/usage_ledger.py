@@ -1,9 +1,10 @@
 """What Antigravity did on this computer in the last seven days: tokens by day, by who took them and by model.
 
 Antigravity's desktop app keeps a log beside each conversation and adds a line for every step a model took, with the
-tokens of that step. Those numbers are added up. Only the numbers, their time and the model's name are taken from a line;
-what was said, thought or done is not looked at. Nothing is written, no login is read and no network is used. The sums
-live in memory and are gone with the program. They are of this computer only, so they are not the plan's own figure.
+tokens of that step, and one for each time it compacted a conversation that had grown long. Those numbers are added up.
+Only the numbers, their time and the model's name are taken from a line; what was said, thought or done is not looked at.
+Nothing is written, no login is read and no network is used. The sums live in memory and are gone with the program. They
+are of this computer only, so they are not the plan's own figure.
 
 The app's list of conversations names only those the user holds. A subagent has a log of its own and no entry there. So
 the logs are found by their folders, and the list only tells which of them belong to a conversation of the user's.
@@ -23,8 +24,13 @@ from usage_days import BREATH, DAYS, _count
 
 __all__ = ["Ledger", "antigravity"]
 
-# What a step of a model is called among the other lines of a log, and where the log lies in a conversation's folder.
-STEP = "PLANNER_RESPONSE"
+# What a step of a model is called among the other lines of a log, and what the app writes when it has compacted the
+# conversation by itself. Both take tokens, but the second does not say which model it was.
+STEP, COMPACTED = "PLANNER_RESPONSE", "CHECKPOINT"
+MARKS = tuple(f'"{kind}"'.encode() for kind in (STEP, COMPACTED))
+# Stands where a model's name would, for what compacting took.
+COMPACTING = object()
+# Where the log lies in a conversation's folder.
 LOG = Path(".system_generated", "logs", "transcript.jsonl")
 # The most characters of a model's name that are taken.
 NAME = 80
@@ -55,17 +61,22 @@ class Took:
 
 
 def _step(line):
-    """The step in a line of a log: when it was, its model's name or None, and what it took. None where there is none."""
-    if f'"{STEP}"'.encode() not in line:
+    """The step in a line of a log: when it was, who took it, and what it took. None where there is none.
+
+    Who took it is the model's name, or None where a step names none. Compacting is a step as well: under the model's
+    name if it gives one, which the app does not do so far, and else under COMPACTING.
+    """
+    if not any(mark in line for mark in MARKS):
         return None
     entry = json.loads(line)
-    if entry["type"] != STEP:
+    if entry["type"] not in (STEP, COMPACTED):
         return None
     new, cached, kept, out = (_count(entry.get(f"{name}_tokens")) for name in ("input", "cache_read", "cache_write", "output"))
     if not new + cached + kept + out:
         return None
-    model = entry.get("model")
-    return feeds.stamp(entry["created_at"]), model[:NAME] if isinstance(model, str) and model else None, Took(1, new + cached + kept, cached, out)
+    model, unnamed = entry.get("model"), COMPACTING if entry["type"] == COMPACTED else None
+    who = model[:NAME] if isinstance(model, str) and model else unnamed
+    return feeds.stamp(entry["created_at"]), who, Took(1, new + cached + kept, cached, out)
 
 
 def _logs(folder):
@@ -98,13 +109,14 @@ def _by_day(week, first):
 
 
 def _by_model(week):
-    """What each model took, the one that used most first. Steps that name no model stand under None."""
+    """What each model took, the one that used most first, and what compacting took, or None. Steps that name no model stand under None."""
     models = {}
     for sums in week.values():
-        for (_, model), took in sums.items():
-            models[model] = models.get(model, Took()) + took
+        for (_, who), took in sums.items():
+            models[who] = models.get(who, Took()) + took
+    compacting = models.pop(COMPACTING, None)
     ordered = sorted(models.items(), key=lambda entry: (-entry[1].used, entry[0] or ""))
-    return [{"name": model, **took.told()} for model, took in ordered]
+    return {"models": [{"name": model, **took.told()} for model, took in ordered], "compacting": compacting and compacting.told()}
 
 
 class Ledger:
@@ -114,7 +126,7 @@ class Ledger:
         self._root = root
         self._clock = clock
         self._breath = breath
-        # What is known of each conversation's log, in the shape of NOTHING. Its steps are summed up by day and model.
+        # What is known of each conversation's log, in the shape of NOTHING. Its steps are summed up by day and by who took them.
         self._known = {}
         # The conversations the user holds, as the app last listed them, or None as long as the list could not be read.
         self._held = None
@@ -145,8 +157,8 @@ class Ledger:
                     found = _step(line)
                     if found is None:
                         continue
-                    at, model, took = found
-                    key = date.fromtimestamp(at), model
+                    at, who, took = found
+                    key = date.fromtimestamp(at), who
                 except (ValueError, RecursionError, KeyError, TypeError, AttributeError, OverflowError, OSError):
                     continue
                 sums[key] = sums.get(key, Took()) + took
@@ -199,7 +211,7 @@ class Ledger:
             "own": _part({talk: sums for talk, sums in week.items() if talk in held}),
             "others": _part({talk: sums for talk, sums in week.items() if talk not in held})}
         return ({"days": _by_day(week, first), **_all(took for sums in week.values() for took in sums.values()).told(),
-                 "parts": parts, "models": _by_model(week)},)
+                 "parts": parts, **_by_model(week)},)
 
 
 def antigravity(root=None, **options):
