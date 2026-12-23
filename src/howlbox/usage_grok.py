@@ -31,19 +31,23 @@ RECORD = "weekly-usage.cache"
 WEEK = "seven_day"
 BOT, BUILD = "Grok Bot", "Grok Build"
 TOOL = "grok"
-# The oldest version that is asked. One from before it may delete conversations as soon as it runs, and is only asked which
-# it is: 1.0.13 deleted those older than 30 days. This one was tried with old conversations, and they were all left.
-OLDEST = (1, 0, 116)
-# From this one on it has a command that prints the usage. A 1.x tells it to programs that talk with it, as editors do.
-PRINTS = (2,)
+# What it says to `--version`. Another program of that name says something else, if only without the mark of its build.
+NAMED = re.compile(r"grok (\d+)\.(\d+)\.(\d+)\S* \([0-9a-f]{7,}")
+# The oldest versions that are asked: a public one, and one of the 2.x, which are a channel of their own and made out of the
+# public ones. One from before may delete conversations as soon as it runs, and is only asked which it is: 1.0.13 deleted
+# those older than 30 days. These two were tried with old conversations, and all were left.
+OLDEST, OLDEST_2 = (1, 0, 116), (2, 0, 25)
 # How long it may take to answer, in seconds. A 2.x first starts a service of its own in the background.
 PATIENCE = 60
 # Meanwhile it does not update itself, and does not clear away the copies of projects it made for conversations (worktrees).
 QUIET = {"GROK_DISABLE_AUTOUPDATER": "1", "GROK_WORKTREE_AUTO_GC": "0"}
 # How it calls the time an allowance is for, and the window that is: its kind and how long it lasts in seconds.
 PERIODS = {"weekly": (WEEK, SPANS[WEEK]), "monthly": ("month", 31 * 86400)}
-# The error by which a program is told, in the protocol a 1.x speaks, that nobody is signed in.
-NOBODY = -32000
+# The error by which a program is told, in the protocol a 1.x speaks, that a login is missing, and what it adds where there is
+# one that is not xAI's, as of a company of one's own.
+NOBODY, ANOTHER_LOGIN = -32000, "requires auth with grok.com"
+# What a 2.x says in the place of figures where the login has no allowance of its own.
+WITHOUT = {"managedByTeam", "apiKey", "modelEndpoint", "selfMetered", "noBillingData"}
 
 
 def _whole(used):
@@ -94,15 +98,14 @@ def grok_bot(now=None):
 def find(path=None, home=None):
     """The command-line `grok` on this computer, or None: where xAI's installer puts it, or else where `vendor_tool.find` looks.
 
-    Its own folder goes first, because another program goes by that name, too.
+    That folder goes first, because another program goes by that name, too.
     """
-    own = (Path.home() if home is None else Path(home)) / ".grok" / "bin"
-    return vendor_tool.find(TOOL, str(own), home) or vendor_tool.find(TOOL, path, home)
+    return vendor_tool.find(TOOL, path, home, first=((Path.home() if home is None else Path(home)) / ".grok" / "bin",))
 
 
 def _version(path, options):
     """Which version the tool is. Another program of that name is not asked for anything else: it could take it for a prompt."""
-    named = re.match(r"grok (\d+)\.(\d+)\.(\d+)", vendor_tool.run([str(path), "--version"], PATIENCE, **options).stdout)
+    named = NAMED.match(vendor_tool.run([str(path), "--version"], PATIENCE, **options).stdout)
     if not named:
         raise OSError("this grok is not the one of xAI")
     return tuple(map(int, named.groups()))
@@ -113,9 +116,14 @@ def _request(talk, number, method, params):
     talk.say({"jsonrpc": "2.0", "id": number, "method": method, "params": params})
     # It may have questions of its own, which it counts by itself.
     message = talk.hear(lambda message: message.get("id") == number and "method" not in message)
-    if "error" in message:
-        raise (vendor_tool.SignedOut if message["error"].get("code") == NOBODY else OSError)(f"grok refused {method}")
-    return message["result"]
+    if "error" not in message:
+        return message["result"]
+    if message["error"].get("code") != NOBODY:
+        raise OSError(f"grok refused {method}")
+    if ANOTHER_LOGIN in str(message["error"].get("data")):
+        # It has no plan at xAI. To sign in there as well could change who pays, so nobody is told to.
+        return {"config": None}
+    raise vendor_tool.SignedOut("nobody signed in to grok")
 
 
 def _asked(path, options):
@@ -140,11 +148,20 @@ def _figures(answer):
     There is none for a login without a plan, such as an API key, or where a team looks after it.
     """
     if "status" in answer:
-        return (answer["period"], answer["usedPercent"], answer["resetsAt"]) if answer["status"] == "ok" else None
+        if answer["status"] in WITHOUT:
+            return None
+        if answer["status"] != "ok":
+            raise ValueError("Unknown Grok usage format")
+        return answer["period"], answer["usedPercent"], answer.get("resetsAt")
     config = answer["config"] or {}
-    period = config.get("currentPeriod")
+    period, used = config.get("currentPeriod"), config.get("creditUsagePercent")
+    if not period:
+        return None
+    if used is None and (config.get("used") or {}).get("val"):
+        # An older form of the answer, which counts in money.
+        raise ValueError("Unknown Grok usage format")
     # The server leaves out a figure that is zero.
-    return period and (period["type"].rpartition("_")[2].lower(), config.get("creditUsagePercent", 0), period.get("end"))
+    return period["type"].rpartition("_")[2].lower(), 0 if used is None else used, period.get("end")
 
 
 def parse(answer, now):
@@ -196,9 +213,10 @@ def ask(now=None, popen=subprocess.Popen, tool=find):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as nowhere:
         options = {"popen": popen, "cwd": nowhere, "env": vendor_tool.environment(**QUIET)}
         version = _version(path, options)
-        if version < OLDEST:
-            raise vendor_tool.TooOld("this grok cannot tell the usage yet")
-        answer = (_printed if version >= PRINTS else _asked)(path, options)
+        prints = version >= (2,)
+        if version < (OLDEST_2 if prints else OLDEST):
+            raise vendor_tool.TooOld("this grok is not asked")
+        answer = (_printed if prints else _asked)(path, options)
     now = time.time() if now is None else now
     told = parse(answer, now)
     return _beside(told, now) if told else ()

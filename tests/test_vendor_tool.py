@@ -49,6 +49,10 @@ class Find(Folder):
         on_path = self.tool("somewhere")
         self.assertEqual(vendor_tool.find("howler", path=str(on_path.parent), home=self.folder), on_path)
 
+    def test_a_folder_of_the_vendors_own_goes_before_the_search_path(self):
+        on_path, own = self.tool("somewhere"), self.tool("vendor")
+        self.assertEqual(vendor_tool.find("howler", path=str(on_path.parent), home=self.folder, first=(self.folder / "nowhere", own.parent)), own)
+
     def test_a_tool_installed_with_npm_into_the_users_own_folder_is_found(self):
         self.assertIsNone(vendor_tool.find("howler", path="", home=self.folder))
         with_npm = self.tool(".npm-global", "bin")
@@ -121,6 +125,7 @@ class Run(Started):
 
     def test_a_tool_that_waits_for_somebody_to_type_is_told_that_nobody_will(self):
         self.assertEqual(self.run_it("import sys; print(repr(sys.stdin.read()))").stdout.strip(), "''")
+        self.assertIs(self.options["stdin"], subprocess.DEVNULL, "also where the tests themselves could be typed to")
 
     def test_a_tool_that_takes_too_long_is_ended(self):
         began = time.monotonic()

@@ -50,14 +50,15 @@ def _own(home=None):
     return tuple(str(home / folder / "bin") for folder in (".local", ".npm-global"))
 
 
-def find(name, path=None, home=None):
+def find(name, path=None, home=None, first=()):
     """The tool called `name` on this computer, or None: on the search path, or else where installers put it.
 
     Only full paths count, so that a file of that name in the folder Howlbox happens to run in is never started
     in the tool's place. A `path` given here stands for the search path and the folders everybody shares.
+    `first` are folders of the vendor's own, which go before all others.
     """
     entries = (*os.environ.get("PATH", "").split(os.pathsep), *_shared()) if path is None else path.split(os.pathsep)
-    for folder in (*entries, *_own(home)):
+    for folder in (*map(str, first), *entries, *_own(home)):
         found = shutil.which(name, path=folder) if folder and Path(folder).is_absolute() else None
         if found and Path(found).is_absolute():
             return Path(found)

@@ -78,12 +78,22 @@ class Parse(unittest.TestCase):
     def test_a_1_x_leaves_out_a_figure_that_is_zero(self):
         self.assertEqual([usage_grok.parse(billing(used), NOW).used for used in (None, 0)], [0, 0])
 
+    def test_one_that_counts_only_in_money_is_not_taken_for_zero(self):
+        answer = billing(None, monthlyLimit={"val": 2000})
+        for spent, used in (({}, 0), ({"val": 1234}, None)):
+            answer["config"]["used"] = spent
+            if used is None:
+                self.assertRaises(ValueError, usage_grok.parse, answer, NOW)
+            else:
+                self.assertEqual(usage_grok.parse(answer, NOW).used, used)
+
     def test_a_2_x_leaves_out_one_it_could_not_fetch(self):
         with self.assertRaises(OSError):
             usage_grok.parse(printed(usedPercent=None, partialFailure="usage"), NOW)
 
     def test_a_reset_nobody_told_of_is_unknown(self):
-        for answer in (billing(currentPeriod={"type": "USAGE_PERIOD_TYPE_WEEKLY"}), printed(resetsAt=None)):
+        without = {key: value for key, value in printed().items() if key != "resetsAt"}
+        for answer in (billing(currentPeriod={"type": "USAGE_PERIOD_TYPE_WEEKLY"}), printed(resetsAt=None), without):
             self.assertEqual(usage_grok.parse(answer, NOW), Window("seven_day", 42, NOW, None, WEEK))
 
     def test_a_login_without_an_allowance_of_its_own_has_none(self):
@@ -94,9 +104,9 @@ class Parse(unittest.TestCase):
 
     def test_an_answer_in_another_shape_is_refused(self):
         week = "USAGE_PERIOD_TYPE_WEEKLY"
-        ones = [billing("42"), billing(True), billing(-1), billing(period="HOURLY"),
+        ones = [billing("42"), billing(""), billing(True), billing(False), billing(-1), billing(period="HOURLY"),
                 *(billing(currentPeriod=period) for period in ("weekly", {"end": ENDS}, {"type": week, "end": "soon"}, {"type": week, "end": 5}))]
-        for wrong in (None, [], {}, "text", {"config": [1]}, *ones, printed(period="hourly"), printed(usedPercent="42"), printed(resetsAt="soon"), {"status": "ok"}):
+        for wrong in (None, [], {}, "text", {"config": [1]}, *ones, printed(period="hourly"), printed(usedPercent="42"), printed(resetsAt="soon"), {"status": "ok"}, printed(status="unavailable"), printed(status=None)):
             with self.subTest(wrong=str(wrong)[:110]), self.assertRaises(ValueError):
                 usage_grok.parse(wrong, NOW)
 
@@ -149,6 +159,11 @@ class Asked(unittest.TestCase):
         with self.assertRaises(vendor_tool.SignedOut):
             self.ask(ONE, {"error": {"code": -32000, "message": "Authentication required", "data": "Authentication required to fetch billing data"}})
 
+    def test_a_login_that_is_not_one_of_xai_has_no_plan_and_nobody_is_told_to_sign_in(self):
+        # Of a company of one's own, say. Signing in once more could change who pays.
+        why = "Billing data requires auth with grok.com. Run `grok login` to authenticate."
+        self.assertEqual(self.ask(ONE, {"error": {"code": -32000, "message": "Authentication required", "data": why}}), ())
+
     def test_a_1_x_that_cannot_reach_its_server_is_an_error_of_another_kind(self):
         with self.assertRaises(OSError) as raised:
             self.ask(ONE, {"error": {"code": -32603, "message": "Internal error", "data": "Failed to fetch billing data"}})
@@ -172,14 +187,16 @@ class WithoutAProcess(unittest.TestCase):
 
     def test_a_version_from_before_it_could_tell_is_only_asked_which_it_is(self):
         # 1.0.13 deletes conversations that are older than 30 days as soon as it runs.
-        for version in ("grok 1.0.13 (5e9a58528b76)", "grok 1.0.115 (0123456789ab)", "grok 0.9.200 (0123456789ab)"):
+        # A 2.x is made out of a public version, so an early one can have come with the same habit.
+        for version in ("grok 1.0.13 (5e9a58528b76)", "grok 1.0.115 (0123456789ab)", "grok 0.9.200 (0123456789ab)",
+                        "grok 2.0.24 (0123456789ab, public 1.0.115) [unified]", "grok 2.0.0 (0123456789ab, public 1.0.13) [unified]"):
             with self.subTest(version=version), self.assertRaises(vendor_tool.TooOld):
                 self.ask(version)
             self.assertEqual(self.started, [["--version"]])
 
     def test_so_is_another_program_of_that_name(self):
-        # One that others made takes every word after its name for a prompt.
-        for version in ("0.0.34", "grok-cli 1.2.3", "", "grok version 2"):
+        # One that others made takes every word after its name for a prompt. An older one reads logs and is called the same.
+        for version in ("0.0.34", "grok-cli 1.2.3", "", "grok version 2", "grok 1.20110708.1", "grok 2.0.25"):
             with self.subTest(version=version), self.assertRaises(OSError) as raised:
                 self.ask(version)
             self.assertEqual((type(raised.exception), self.started), (OSError, [["--version"]]))
@@ -188,6 +205,8 @@ class WithoutAProcess(unittest.TestCase):
         for version in ("grok 1.0.117-alpha.2 (0123456789ab)", "grok 1.1.0 (0123456789ab)"):
             with self.subTest(version=version):
                 self.assertEqual(([window.used for window in self.ask(version)], self.started), ([42], [["--version"], ["talk"]]))
+        version = "grok 2.1.0 (0123456789ab, public 1.1.0) [unified]"
+        self.assertEqual(([window.used for window in self.ask(version, (0, json.dumps(printed()), ""))], self.started), ([42], [["--version"], ["usage", "--json"]]))
 
     def test_a_2_x_nobody_signed_in_to_says_so_in_words(self):
         for words in ("Error: Not signed in. To authenticate without a browser, run:\n  grok login --device-code\n",
@@ -221,6 +240,8 @@ class Find(unittest.TestCase):
         self.assertIsNone(usage_grok.find(path="", home=home))
         elsewhere = put("somewhere")
         self.assertEqual(usage_grok.find(path=str(elsewhere.parent), home=home), elsewhere)
+        put(".npm-global", "bin")
+        self.assertEqual(usage_grok.find(path=str(elsewhere.parent), home=home), elsewhere, "where others may put a program of that name, it is looked for last")
         own = put(".grok", "bin")
         self.assertEqual(usage_grok.find(path=str(elsewhere.parent), home=home), own)
 
