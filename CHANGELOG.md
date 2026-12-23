@@ -35,6 +35,7 @@ It is 2.0.0 because Howlbox moves into a data folder of its own and no longer re
 - Grok's replies appear again with Grok Bot 1.15. It keeps some of its records in a new kind of file. For many accounts, such as those signed in with Google, and for many teams Howlbox no longer found the list of the bots there, so nothing new came in from them.
 - The panel goes on by itself when its history cannot be opened for a moment at the start. Until now it took in no more replies until it was started again.
 - `panel.log` has what goes wrong from the first moment of a start. Until now a warning that came early, such as that your settings could not be read, was not written down, and neither was anything else until the next start.
+- **`panel.log` holds what [PRIVACY.md](PRIVACY.md#what-is-kept-and-where) says, and no more**: when something went wrong, where, and what kind of error. Until now the library that draws the window wrote its own messages into it as well. When the panel could not do what you asked of it, such as save a setting, that was the whole error, with the path of your data folder in it and so the name of your account. Now it leaves one line, with the kind of error and its place in the program's code. The log of 1.0.0 stays in the old folder `AgentInbox` and can hold such messages: if somebody who helps you asks for yours, send the one in the `Howlbox` folder. Where you had 1.0.0 keep its data in a folder you named (`--data=`), the log in that one is cleared once, at the first start.
 
 ### Removed
 

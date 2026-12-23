@@ -23,6 +23,7 @@ import panel_dock
 import panel_frame
 import panel_gallery
 import panel_hall
+import panel_log
 import panel_wake
 import panel_windows
 
@@ -49,7 +50,6 @@ OPTIONS = {"--mock": "mock", "--demo": "demo", "--rich": "motion=rich", "--updat
 DATA = "--data="
 # The language the made-up data is to speak. With the real records the saved setting stands.
 LANGUAGE = "--language="
-LOG = "panel.log"
 RECEIVE = "window.agentInbox && window.agentInbox.receive(%s)"
 
 MEASURE = "Math.ceil(document.getElementById('stage').getBoundingClientRect().height)"
@@ -337,9 +337,8 @@ def create(arguments):
         named = data_folder(arguments)
         folder = Path(named) if named else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
-        # What goes wrong is written beside the panel's history. Only kinds of error are written, never what a record says. This comes
-        # before the service is made: that carries over what an earlier version kept, and the first warning settles where all of them go.
-        logging.basicConfig(filename=folder / LOG, level=logging.WARNING, format="%(asctime)s %(message)s", encoding="utf8")
+        # Before the service is made: that carries over what an earlier version kept, and what goes wrong there is written down, too.
+        panel_log.begin(folder)
         live = Service(named)
     bridge = Bridge(live)
     pinned = live.prefs().get("pinned", True) is not False if live else True

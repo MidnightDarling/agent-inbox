@@ -202,6 +202,7 @@ Measured on an M4 MacBook Air on 2026-12-18, idle, summed over the program and t
 - `panel_prefs.py`: the panel's settings, and the checks on what the page sends back.
 - `panel_keeping.py`: keeping them in `panel.json`; `panel_lock.py`: the lock held meanwhile. See [Settings](#settings).
 - `panel_moving.py`: carrying over what an earlier version kept in the folder `AgentInbox`, at every start until all of it is there. `panel_aside.py`: copying a history aside as it stands at one moment, for that and for `--self-check`, so that nothing changes where it lies.
+- `panel_log.py`: what gets into `panel.log`, which is when, where and what kind of error. The window library's messages say more than that, so of those only the kind and the place are written down; the terminal shows them whole. Earlier versions wrote them down whole, too, and what they left in the file is cleared once.
 - `panel_links.py`: opening a reply's conversation in its own app.
 - `panel_update.py`: whether a newer version is out, and when to look. See [A newer version](#a-newer-version).
 - `panel_shapes.py`: records in the shapes the page draws. `panel_asking.py`: usage that a vendor's own tool has to be asked for, only after the user allowed it, and the last answer, kept in a file (`antigravity-usage.json`, `gpt-usage.json`) for as long as that holds.
