@@ -50,13 +50,18 @@ def wanted(was_seen, arguments, live):
 
 
 def places():
-    """Where each app, in the order of feeds.NAMES, leaves its records on this computer."""
+    """Where each app, in the order of feeds.NAMES, leaves its records on this computer.
+
+    Who uses Grok only in a terminal has no records here that are read, but a tool that can be asked for the usage.
+    """
     import desktop_feeds
     import feeds
     import grok
+    import usage_grok
 
+    tool = usage_grok.find()
     return ((feeds.CODEX / "thread_history_1.sqlite",), (feeds.AG,), (feeds.CLAUDE, feeds.DESKTOP),
-            (desktop_feeds.HERMES_DB, desktop_feeds.HERMES_DB.parent / "profiles"), (grok.RECORDS,))
+            (desktop_feeds.HERMES_DB, desktop_feeds.HERMES_DB.parent / "profiles"), (grok.RECORDS, *([tool] if tool else [])))
 
 
 def _there(path):

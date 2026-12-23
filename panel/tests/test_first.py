@@ -105,9 +105,19 @@ class Found(unittest.TestCase):
         self.assertEqual(len(first.places()), len(service.feeds.NAMES))
         self.assertEqual(len(service.IDS), len(service.feeds.NAMES))
 
+    def test_who_uses_grok_only_in_a_terminal_is_offered_it_too(self):
+        import grok
+        import usage_grok
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(grok, "RECORDS", Path(tmp) / "nowhere"):
+            for tool, there in ((None, False), (Path(tmp), True)):
+                with patch.object(usage_grok, "find", return_value=tool):
+                    self.assertIs(first.found()[service.GROK], there)
+
     def test_each_app_is_found_by_its_own_records_and_by_no_other_apps(self):
         import desktop_feeds
         import grok
+        import usage_grok
 
         feeds = service.feeds
         # Where each app's records are looked for, and what stands there when it has some.
@@ -119,7 +129,7 @@ class Found(unittest.TestCase):
                 root = Path(tmp)
                 with patch.multiple(feeds, CODEX=root / "gpt", AG=root / "ag", CLAUDE=root / "claude", DESKTOP=root / "desktop"), \
                         patch.object(desktop_feeds, "HERMES_DB", root / "hermes"), \
-                        patch.object(grok, "RECORDS", root / "grok"):
+                        patch.object(grok, "RECORDS", root / "grok"), patch.object(usage_grok, "find", return_value=None):
                     self.assertEqual(first.found(), NONE)
                     (root / record).parent.mkdir(exist_ok=True)
                     (root / record).touch()

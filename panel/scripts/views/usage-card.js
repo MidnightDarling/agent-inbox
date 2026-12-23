@@ -111,23 +111,27 @@ export function cardFace(appId, env, instrument) {
   return { node, update };
 }
 
-/** What a card says of the vendor's tool in the place of its switch, or beside it: how to sign in, that an answer is awaited, or that it can be asked. */
+/** Whether the vendor's tool cannot answer until the user has done something about it. */
+const helpless = (card) => card.signedOut === true || card.tooOld === true;
+
+/** What a card says of the vendor's tool in the place of its switch, or beside it: what the user has to do for it, that an answer is awaited, or that it can be asked. */
 function toolWords(card, text) {
   const tool = text.tools?.[card.app.id];
   if (card.signedOut) return text.signedOut(tool, text.signIn[card.app.id]);
+  if (card.tooOld) return text.tooOld(tool, text.update[card.app.id]);
   return card.waits ? text.waitsFor(tool) : text.askOnline(tool);
 }
 
 /**
  * The line that offers to ask the app's vendor as well: its switch is the permission. Given, it says so until there is
- * an answer to show, and says how to sign in where the tool cannot answer for want of that.
+ * an answer to show, and says what to do where the tool cannot answer without that.
  */
 export function askLine(appId, env) {
   const words = el('span');
   const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const node = el('div', { class: 'uask uask-live' }, words, flip);
   const update = (card, text) => {
-    node.hidden = !card.canAsk && !card.waits && !card.signedOut;
+    node.hidden = !card.canAsk && !card.waits && !helpless(card);
     flip.hidden = !card.canAsk;
     say(words, toolWords(card, text));
     mark(flip, 'aria-label', text.askOnlineOf(card.app.name, text.tools?.[card.app.id]));
@@ -184,7 +188,7 @@ export function agentsCard(appId) {
   return { nodes: [node], update };
 }
 
-/** The inside of the card of an app that has nothing to show yet: one switch, which is the permission. Once it is given, the card says that an answer is awaited, or how to sign in to the tool. */
+/** The inside of the card of an app that has nothing to show yet: one switch, which is the permission. Once it is given, the card says that an answer is awaited, or what the tool needs for one. */
 export function askCard(appId, env) {
   const face = figure(appId);
   face.light(false);
@@ -192,7 +196,7 @@ export function askCard(appId, env) {
   const flip = el('button', { type: 'button', class: 'usw', role: 'switch', 'aria-checked': 'false', on: { click: () => env.allow(appId) } }, el('i'));
   const node = el('div', { class: 'uask' }, el('span', { class: 'gslot' }, face.node), words, flip);
   const update = (card, text) => {
-    flip.hidden = card.waits === true || card.signedOut === true;
+    flip.hidden = card.waits === true || helpless(card);
     say(words, toolWords(card, text));
     mark(flip, 'aria-label', text.askOnlineOf(card.app.name, text.tools?.[card.app.id]));
   };

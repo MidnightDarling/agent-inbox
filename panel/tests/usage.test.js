@@ -254,24 +254,27 @@ test('a figure that is older than the rest of its card says so itself', () => {
   assert.equal(little.others[0].label, 'Fable 本周', 'a few minutes are not worth a word');
 });
 
-test('a tool that nobody signed in to is told of by its name, with the command that signs in', (t) => {
+test('a tool that cannot answer until the user did something is told of by its name, with the command that helps', (t) => {
   globalThis.document = page();
   t.after(() => { delete globalThis.document; });
   const env = { store: { set: () => {} }, refresh: () => {}, allow: () => {} };
-  const card = askCard('claude', env);
-  const root = document.createElement('div');
-  root.append(...card.nodes);
-  for (const code of ['zh-CN', 'en', 'de']) {
-    const words = stringsFor(code);
-    card.update({ app: { id: 'claude', name: 'Claude Code' }, signedOut: true }, words);
-    const said = root.querySelector('.uask').children[1].textContent;
-    assert.ok(said.startsWith('claude ') && said.includes('claude auth login'), `${code}: ${said}`);
-    assert.equal(root.querySelector('.usw').hidden, true);
-    card.update({ app: { id: 'claude', name: 'Claude Code' }, waits: true }, words);
-    assert.deepEqual([root.querySelector('.uask').children[1].textContent, root.querySelector('.usw').hidden], [words.waitsFor('claude'), true]);
-    card.update({ app: { id: 'claude', name: 'Claude Code' } }, words);
-    assert.equal(root.querySelector('.usw').hidden, false);
-    assert.match(root.querySelector('.uask').children[1].textContent, /claude/);
+  const cases = [['claude', { signedOut: true }, 'claude auth login'], ['grok', { signedOut: true }, 'grok login'], ['grok', { tooOld: true }, 'grok update']];
+  for (const [id, stuck, command] of cases) {
+    const card = askCard(id, env);
+    const root = document.createElement('div');
+    root.append(...card.nodes);
+    const said = () => root.querySelector('.uask').children[1].textContent;
+    for (const code of ['zh-CN', 'en', 'de']) {
+      const words = stringsFor(code);
+      card.update({ app: { id, name: 'An app' }, ...stuck }, words);
+      assert.ok(said().startsWith(`${id} `) && said().includes(command), `${code}: ${said()}`);
+      assert.equal(root.querySelector('.usw').hidden, true);
+      card.update({ app: { id, name: 'An app' }, waits: true }, words);
+      assert.deepEqual([said(), root.querySelector('.usw').hidden], [words.waitsFor(id), true]);
+      card.update({ app: { id, name: 'An app' } }, words);
+      assert.equal(root.querySelector('.usw').hidden, false);
+      assert.match(said(), new RegExp(id));
+    }
   }
 });
 

@@ -94,15 +94,16 @@ def _drawn(window, newest):
             "resetsAt": window.resets_at, "group": window.group, **({"updatedAt": window.seen_at} if window.seen_at < newest else {})}
 
 
-def usage_entry(windows, on_request=False, askable=False, days=(), ledger=None, signed_out=False):
+def usage_entry(windows, on_request=False, askable=False, days=(), ledger=None, helpless=None):
     """An app's usage in the shape the page draws, or None when there is nothing to show and nobody to ask.
 
     `windows` are its allowances and `days` its tokens of the last days. `ledger` tells who took those, and with which
     model, for an app that records it on this computer; that is shown where no allowance is known, too. An app that has
     neither has the switch for asking its vendor and nothing else, or, once that is on (`on_request`), the word that an
-    answer is awaited. `signed_out` says that there will be none because nobody signed in to the tool that asks.
+    answer is awaited. `helpless` names why there will be none until the user does something about the tool that asks:
+    sign in to it (`signedOut`), or bring it up to date (`tooOld`).
     """
-    beside = {**({"askable": True} if askable else {}), **({"signedOut": True} if signed_out else {})}
+    beside = {**({"askable": True} if askable else {}), **({helpless: True} if helpless else {})}
     if not windows and not ledger:
         beside = {**({"onRequest": True} if on_request else {}), **beside}
         return {"windows": [], **beside} if beside else None

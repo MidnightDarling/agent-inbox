@@ -135,6 +135,16 @@ test('a tool that nobody signed in to says what to do, in the place of the switc
   assert.equal(root.querySelector('.uask-live').hidden, true, 'signed in, it is gone');
 });
 
+test('so does one that is too old, on each kind of card', (t) => {
+  const { root, give } = mounted(t, { windows: [], onRequest: true, tooOld: true }, undefined, { app: { id: 'grok', name: 'Grok' } });
+  const said = () => { const node = root.querySelector('.uask'); return [node.querySelector('.usw').hidden, node.children.some((part) => part.textContent.endsWith('grok update 即可'))]; };
+  assert.deepEqual(said(), [true, true]);
+  for (const entry of [told(300), { ...ENTRIES.local, askable: false, onRequest: true }]) {
+    give({ ...entry, tooOld: true }, true);
+    assert.deepEqual(said(), [true, true]);
+  }
+});
+
 test('without any figures the switch leaves a word that an answer is awaited, and who comes back to look asks again', async (t) => {
   const { root, has, go, give, asked } = visits(t, ENTRIES.ask);
   root.querySelector('.usw').click();
