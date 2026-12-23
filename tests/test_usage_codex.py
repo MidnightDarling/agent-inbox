@@ -1,11 +1,11 @@
 """Codex usage, read from made-up session logs or stand-in app-server answers."""
 import contextlib
 from contextlib import closing
-import io
 import json
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -206,40 +206,31 @@ def rpc_window(used, minutes=None, resets_at=NOW + 3600):
     return {"usedPercent": used, "windowDurationMins": minutes, "resetsAt": resets_at}
 
 
+SERVER = """
+import sys
+sys.stdout.write(sys.argv[1])
+sys.stdout.flush()
+with open(sys.argv[2], "w", encoding="utf-8") as notes:
+    notes.write(sys.stdin.read())
+"""
+
+
 class AppServer(unittest.TestCase):
     def setUp(self):
-        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
         self.tool = self.folder / named()
         self.tool.write_text("#!/bin/sh\n", "utf8")
         self.tool.chmod(0o755)
         self.calls = []
 
     def popen_with(self, lines):
-        sent = io.StringIO()
-
-        class FakeProcess:
-            def __init__(self):
-                self.stdin = sent
-                self.stdout = io.StringIO("".join(json.dumps(line) + "\n" if isinstance(line, dict) else line for line in lines))
-                self.killed = False
-
-            def poll(self):
-                return 0 if self.killed else None
-
-            def kill(self):
-                self.killed = True
-
-            def wait(self, timeout=None):
-                return 0
-
-        process = FakeProcess()
+        """Starts a program that says these lines whatever it is told, and notes what that was."""
+        said = "".join(json.dumps(line) + "\n" if isinstance(line, dict) else line for line in lines)
 
         def popen(arguments, **options):
-            self.calls.append((arguments, options, sent, process))
-            # Prevent finally from closing StringIO before the test inspects what was written.
-            sent.close = lambda: None
-            return process
-
+            self.calls.append((arguments, options))
+            self.process = subprocess.Popen([sys.executable, "-I", "-c", SERVER, said, str(self.folder / "notes")], **options)
+            return self.process
         return popen
 
     def test_parse_limits_prefers_the_codex_bucket_and_falls_back_by_plan_duration(self):
@@ -276,11 +267,11 @@ class AppServer(unittest.TestCase):
         ]
         found = usage_codex.ask(NOW, popen=self.popen_with(lines), tool=self.tool)
         self.assertEqual([(w.kind, w.used) for w in found], [("five_hour", 22.0), ("seven_day", 55.0)])
-        (arguments, options, sent, process), = self.calls
+        (arguments, options), = self.calls
         self.assertEqual(arguments, [str(self.tool), "app-server"])
         self.assertNotIn("shell", options)
-        self.assertTrue(process.killed)
-        written = [json.loads(line) for line in sent.getvalue().splitlines()]
+        self.assertEqual(self.process.returncode, 0, "it could end by itself")
+        written = [json.loads(line) for line in (self.folder / "notes").read_text("utf8").splitlines()]
         self.assertEqual([item.get("method") for item in written], ["initialize", "initialized", "account/rateLimits/read"])
         self.assertEqual(written[0]["params"]["clientInfo"]["name"], "howlbox")
 
@@ -308,6 +299,38 @@ class AppServer(unittest.TestCase):
             for path in (".", "", os.pathsep + "nowhere"):
                 with self.subTest(path=path):
                     self.assertIsNone(usage_codex.find(path=path, home=self.folder / "nowhere"))
+
+    @unittest.skipIf(WINDOWS, "the app on Windows does not let another program start its copy")
+    def test_the_copy_the_chatgpt_app_brings_goes_first_and_needs_nothing_installed(self):
+        copy = self.folder / "Applications" / "ChatGPT.app" / "Contents" / "Resources" / "codex-cli" / "bin" / "codex"
+        copy.parent.mkdir(parents=True)
+        copy.write_text("#!/bin/sh\n", "utf8")
+        nowhere, apps = self.folder / "nowhere", (self.folder / "missing", self.folder / "Applications")
+        self.assertIsNone(usage_codex.find(path="", home=nowhere, apps=apps), "a file that cannot be started is no tool")
+        copy.chmod(0o755)
+        self.assertEqual(usage_codex.find(path="", home=nowhere, apps=apps), copy)
+        self.assertEqual(usage_codex.find(path=str(self.folder), home=nowhere, apps=apps), copy)
+        self.assertEqual(usage_codex.find(path=str(self.folder), home=nowhere, apps=()), self.tool)
+
+    def test_that_copy_is_looked_for_where_a_mac_keeps_its_apps(self):
+        copy = self.folder / usage_codex.COPY
+        copy.parent.mkdir(parents=True)
+        copy.write_text("#!/bin/sh\n", "utf8")
+        copy.chmod(0o755)
+        with mock.patch.object(usage_codex, "_apps", return_value=(self.folder,)):
+            self.assertEqual(usage_codex.find(home=self.folder / "nowhere"), copy)
+        with mock.patch.object(sys, "platform", "darwin"):
+            self.assertEqual(usage_codex._apps(), (Path("/Applications"), Path.home() / "Applications"))
+        with mock.patch.object(sys, "platform", "win32"):
+            self.assertEqual(usage_codex._apps(), ())
+
+    def test_a_tool_that_is_a_script_for_node_can_find_node(self):
+        lines = [{"id": 1, "result": {}}, {"id": 2, "result": {"rateLimits": {"primary": rpc_window(100, 300, NOW + 900)}}}]
+        with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}):
+            found = usage_codex.ask(NOW, popen=self.popen_with(lines), tool=self.tool)
+        self.assertEqual([window.used for window in found], [100.0], "a window that is used up is still told")
+        (_, options), = self.calls
+        self.assertIn(str(Path.home() / ".local" / "bin"), options["env"]["PATH"].split(os.pathsep))
 
 
 if __name__ == "__main__":
