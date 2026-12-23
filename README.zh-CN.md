@@ -147,6 +147,7 @@ Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#q
 - [隐私说明](PRIVACY.md) 与 [贡献约定](CONTRIBUTING.md)（英文）
 - [面板说明](panel/README.md)（英文）：选项、文件与测试
 - [`howl`](plugins/howl/README.md)（英文）：邀请 Agent 用字符创作的画室插件（`/howl`）
+- [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md)（英文）：给 Hermes 装的小插件，让 Howlbox 能显示 Kimi coding plan 用了多少
 
 ## 从 Ming 开始
 

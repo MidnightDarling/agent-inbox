@@ -6,7 +6,8 @@ that tells such limits, `hermes usage`. This module runs that command and nothin
 talks to Kimi itself and never sends a prompt, so asking takes nothing from the plan.
 
 As Hermes comes, the command cannot tell Kimi's limits. It can where a provider plugin for Kimi lies in Hermes's own
-folder. Without one there is nothing to ask for, so `find` finds no tool, and the switch is not offered.
+folder, such as the one in `plugins/kimi-coding-usage/`, which the user installs with Hermes's own command. Without one
+there is nothing to ask for, so `find` finds no tool, and the switch is not offered.
 
 Everybody who holds a key of the plan draws on the same limits. What is told is the use of all of them together.
 """
@@ -28,6 +29,9 @@ __all__ = ["Window", "ask", "find", "parse"]
 TOOL = "hermes"
 # The provider to ask for, as Hermes calls it, and the name its limits have on the card.
 PROVIDER, PLAN = "kimi-coding", "Kimi"
+# Where such a plugin lies among those of Hermes: ours, in a folder that goes by the name in its manifest, as Hermes
+# installs it, or a provider for Kimi that was put in the place of Hermes's own by hand.
+TAUGHT = (Path("kimi-coding-usage"), Path("model-providers", PROVIDER))
 # Hermes keeps its agents apart, each with keys of its own, and starts as the one that was used last. So the main one is
 # asked for by name: its folder is the one `find` looks into.
 ARGUMENTS = ("-p", "default", "usage", "--provider", PROVIDER, "--json")
@@ -52,8 +56,8 @@ def find(path=None, home=None, data=None):
 
     `vendor_tool.find` says where the tool is looked for; `data` stands for Hermes's own folder.
     """
-    folder = system.hermes_data() if data is None else Path(data)
-    taught = (folder / "plugins" / "model-providers" / PROVIDER / "__init__.py").is_file()
+    folder = (system.hermes_data() if data is None else Path(data)) / "plugins"
+    taught = any((folder / place / "__init__.py").is_file() for place in TAUGHT)
     return vendor_tool.find(TOOL, path, home) if taught else None
 
 
