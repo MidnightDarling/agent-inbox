@@ -27,7 +27,7 @@ import time
 
 import system
 
-__all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "record_status", "current", "present"]
+__all__ = ["Window", "SPANS", "claude", "claude_history", "claude_status", "record_status", "believable", "current", "present"]
 
 HISTORY = system.client_data() / "Claude/plan-usage-history.json"
 STATUS = system.data_dir() / "claude-usage.json"
@@ -220,6 +220,12 @@ def _believable(window, now):
     return window
 
 
+def believable(window):
+    """A window that carries its own length, without its reset time if that lies further away than the window lasts."""
+    beyond = window.resets_at is not None and window.span is not None and window.resets_at > window.seen_at + window.span + SKEW
+    return replace(window, resets_at=None) if beyond else window
+
+
 def present(window, now):
     """A window that carries its own length, as far as it still describes the present, or None.
 
@@ -229,8 +235,7 @@ def present(window, now):
     """
     if window.span is None or window.seen_at > now + SKEW:
         return None
-    if window.resets_at is not None and window.resets_at > window.seen_at + window.span + SKEW:
-        window = replace(window, resets_at=None)
+    window = believable(window)
     if window.resets_at is not None:
         return window if window.resets_at > now else None
     return window if now - window.seen_at < window.span else None

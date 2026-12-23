@@ -8,6 +8,20 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **Claude's usage as it is now.** Where the command-line `claude` is installed in the usual place, Claude's usage card and the first run offer a switch that asks it for your limits. Until now the card had only what Claude's desktop app writes down now and then, which could be a day old and had no reset times. With the switch on the card keeps up, says when each window resets, and also shows the weekly limit that counts a single model, such as Fable. The switch is off until you turn it on. `claude` goes online with its own login, which Howlbox never reads, and it is given nothing to do, so asking takes nothing from your allowance. It has to be signed in once, in a terminal; as long as it is not, the card says how. Settings and history from earlier versions load unchanged.
+
+### Changed
+
+- Usage is fresh when you look at it. Coming to the usage view, unfolding the panel on it or bringing it back into sight asks again for the figures that are more than a minute old, for each app you allowed to ask its vendor's own tool.
+
+### Fixed
+
+- The switch for GPT's live usage is there on every Mac with the ChatGPT app, which brings the `codex` tool with it. Until now `codex` had to be installed separately, and when Howlbox was opened from the Dock one that npm had put in `~/.npm-global` was not found, and one that needs Node.js could not start.
+- Pressing the switch for an app that has no figures yet no longer makes its card disappear until the first answer. The card stays, and says that it is allowed to ask and has been told of no limit yet.
+- Usage no longer stays behind after two replies in quick succession: the second one, less than fifteen seconds after the first, was not asked for until five minutes later. After a question that failed, as when a Mac has just woken up, the next one comes in half a minute and no longer in five.
+
 ## [2.0.0] - 2026-12-23
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops it once at its first open, as it did 1.0.0, and the [README](README.md#macos) says how to go on.

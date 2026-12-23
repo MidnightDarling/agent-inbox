@@ -270,15 +270,21 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 52px;
+  /* As high as the words need: what to do about a missing sign-in takes more than one line. */
+  min-height: 52px;
   box-sizing: border-box;
   padding: 0 14px;
   font-size: 12.5px;
   color: rgb(var(--ink-rgb) / .76);
 }
 
+/* The command that signs in to a tool stands on a line of its own, so that it can be typed as it is. */
+.uask > span {
+  white-space: pre-line;
+}
+
 .uask-live {
-  height: 36px;
+  min-height: 36px;
   padding: 0 14px 12px;
   font-size: 11.5px;
   color: rgb(var(--ink-rgb) / .56);

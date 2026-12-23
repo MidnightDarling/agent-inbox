@@ -140,9 +140,9 @@ test('as soon as its switch is pressed the card says that asking is allowed, and
   const { canAsk, waits, ...rest } = card(withLeave(before, 'gpt'));
   assert.deepEqual([canAsk, waits], [false, true]);
   assert.deepEqual({ ...rest, canAsk: true, waits: false }, card(before));
-  // An app that had the switch and nothing else has no card until the answer comes, as before.
+  // An app that had the switch and nothing else keeps its place, and says that an answer is awaited.
   const bare = state({ usage: { gpt: { windows: [], askable: true } }, usageAllowed: {}, ui: { app: 'gpt' } });
-  assert.deepEqual([card(bare).kind, card(withLeave(bare, 'gpt'))], ['ask', undefined]);
+  assert.deepEqual([card(bare), card(withLeave(bare, 'gpt'))].map((one) => [one.kind, one.waits]), [['ask', false], ['ask', true]]);
   assert.deepEqual(withLeave(state({ usage: {} }), 'gpt').usage, {});
 });
 
@@ -203,7 +203,7 @@ test('the card without an allowance has a skyline for a ruler, and the switch on
   const line = () => { const node = root.querySelector('.uask-live'); return [node.hidden, node.children[0].textContent, node.children[1].hidden]; };
   assert.deepEqual(line(), [false, '通过 agy 联网查询用量', false]);
   update(local({ ...entry, askable: false, onRequest: true }, zh, 'zh-CN'));
-  assert.deepEqual(line(), [false, '已允许，等 agy 回答', true], 'allowed: the line says so until the answer comes');
+  assert.deepEqual(line(), [false, '已允许，agy 还没有给出限额', true], 'allowed: the line says so until the answer comes');
   update(local({ ...entry, askable: false }, zh, 'zh-CN'));
   assert.equal(line()[0], true, 'nobody to ask');
 });

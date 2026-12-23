@@ -27,7 +27,7 @@ class Keeping(unittest.TestCase):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.wanted = []
         # Asking a vendor is stood in for: every time an answer is wanted is counted, and no tool is run.
-        asked = Mock(get=lambda turn: self.wanted.append(1) or ())
+        asked = Mock(get=lambda turn: self.wanted.append(1) or (), failed_with=lambda kind: False)
         self.enterContext(patch.object(service, "Asked", lambda reader, **kept: asked))
         # A test must not make a sound: a reply that arrives here rings the stand-in, and no player is started.
         self.enterContext(patch.object(service.alerts, "Player", Quiet))

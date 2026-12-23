@@ -18,6 +18,8 @@ from usage import Window, _load, _number, _replace
 # Seconds between two scheduled questions to the same vendor, and the shortest pause before asking again on demand.
 EVERY = 300
 SOONEST = 15
+# Seconds from a question that failed to the next. Each further failure doubles them, up to the usual pause.
+AGAIN = 30
 # What the thread of a question is called, so that it can be told from the others and waited for.
 THREAD = "asking"
 
@@ -95,8 +97,11 @@ class Asked:
         self._asked_at = None
         # How long after the last question the next one is due.
         self._pause = every
+        # The same for a question that fails.
+        self._again = AGAIN
         self.turn = 0
         self._asking = False
+        # What kind of error the last question ended in, or None when it was answered.
         self._failure = None
 
     def _start(self):
@@ -120,17 +125,28 @@ class Asked:
             return self._answer
 
     def refresh(self, turn=None):
-        """Put the question again ahead of schedule, unless one is running or just ran within `soonest` seconds."""
+        """Put the question again ahead of schedule, unless one is running or just ran within `soonest` seconds.
+
+        What there is to ask for may have come too late for that one, so the next `get` after those seconds puts it again.
+        """
         with self._lock:
             if not self._may_start(self._soonest, turn):
+                if turn in (None, self.turn):
+                    self._pause = min(self._pause, self._soonest)
                 return False
             self._start()
             return True
+
+    def failed_with(self, kind):
+        """Whether the last question ended in an error of this kind."""
+        with self._lock:
+            return self._failure is not None and issubclass(self._failure, kind)
 
     def forget(self):
         """Drop what was told, here and in its file: the leave to ask for it is gone. Given again, it is asked for anew."""
         with self._lock:
             self._answer, self.turn, self._pause = (), self.turn + 1, self._soonest
+            self._failure, self._again = None, AGAIN
             if self._kept:
                 self._kept.clear()
 
@@ -139,11 +155,17 @@ class Asked:
             answer, failure = tuple(self._reader()), None
             self._check()
         except Exception as error:  # Whatever the vendor's tool does, the panel carries on with what it had.
-            answer, failure = None, type(error).__name__
+            answer, failure = None, type(error)
         with self._lock:
             if failure and failure != self._failure:
-                logging.warning(self._failed, failure)
+                logging.warning(self._failed, failure.__name__)
             self._failure = failure
+            if failure:
+                # Often it is over soon, as after a Mac woke up and has no network yet. A tool that hung gets the same pause after that.
+                took = self._clock() - self._asked_at
+                self._pause, self._again = min(self._pause, took + self._again), min(self._every, 2 * self._again)
+            else:
+                self._again = AGAIN
             if answer is not None and turn == self.turn:
                 self._answer = answer
                 if self._kept:

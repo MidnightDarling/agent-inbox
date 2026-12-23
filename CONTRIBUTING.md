@@ -15,7 +15,7 @@ Howlbox is a desktop panel, for macOS and for Windows, that shows two things in 
 
 Every change keeps these. A pull request that breaks one is not merged. What users are told about them is in [PRIVACY.md](PRIVACY.md); a change that makes that page untrue changes the page in the same pull request. A rule found broken in the code is a security problem and is reported as [SECURITY.md](SECURITY.md) says.
 
-- **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only.
+- **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only. A vendor's tool that Howlbox starts must not cost the user a conversation either: some delete old ones by themselves, a few seconds after they start. Before a tool is started for users, leave it open for a minute in a throwaway home full of old files, and look at what is gone.
 - **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service.
 - **No telemetry, and no network use the user was not told of.** The program reports nothing to anyone, ever. It makes one network request of its own, for the number of the newest version (`panel/panel_update.py`): once a day, with nothing in it about the user, and with a switch in setup. Any other it comes to make is described in `PRIVACY.md` first. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
 - **Connect before read.** The web panel reads an app's records only after the user ticked that app. Asking a vendor's tool for usage is a second, separate yes, per app, and is off until given.
@@ -32,7 +32,7 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_days.py`, `usage_ledger.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_days.py`, `usage_ledger.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |

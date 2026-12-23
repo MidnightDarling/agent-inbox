@@ -22,6 +22,8 @@ const PILL = 19;
  * is asked every five minutes, so by then two of its answers are missing.
  */
 const FRESH = 720;
+/** For this long, in seconds, a figure says it was updated just now, and whoever comes to look is content with it. */
+const JUST_NOW = 60;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -67,7 +69,8 @@ export function pace(windows) {
  * Which card an app gets: `agents` for a container app, `quota` for an app allowed to show
  * its figures, `local` for one that has none to show but tells what it did on this computer
  * (that was read with its records, so it needs no further leave), `ask` for one that has
- * figures but is not allowed yet, null for none.
+ * figures but is not allowed yet, or that may ask its vendor and has nothing to show for it
+ * yet, null for none.
  */
 export function kindOf(entry, allowed) {
   if (!entry) return null;
@@ -76,7 +79,17 @@ export function kindOf(entry, allowed) {
   if (figures && allowed) return 'quota';
   if (hasLedger(entry)) return 'local';
   // An app whose vendor has to be asked offers the switch before there are any figures.
-  return !allowed && (figures || entry.askable === true) ? 'ask' : null;
+  // One that may ask keeps its place there until there is an answer.
+  return entry.onRequest === true || (!allowed && (figures || entry.askable === true)) ? 'ask' : null;
+}
+
+/** When a window was last observed: a figure older than the rest of its card says so itself. */
+const seenAt = (entry, window) => window.updatedAt ?? entry.updatedAt;
+
+/** The apps on screen whose vendor is asked again when somebody comes to look: those that may ask, and have no figure or one that is more than a moment old. */
+export function outdated(state, now) {
+  const oldest = (entry) => Math.min(entry.updatedAt, ...(entry.windows ?? []).map((window) => seenAt(entry, window)));
+  return shownApps(state).map((app) => app.id).filter((id) => state.usage[id]?.onRequest === true && !(now - oldest(state.usage[id]) < JUST_NOW));
 }
 
 /** Whether an app has something to show in the usage view without asking first. */
@@ -122,10 +135,11 @@ function days(given, words, language) {
   };
 }
 
-function updated(entry, now, words) {
-  if (!Number.isFinite(entry.updatedAt)) return '';
-  const age = now - entry.updatedAt;
-  return age < 60 ? words.updatedNow : words.updatedAgo(span(age / 3600, words));
+/** How long ago a figure was observed, in words. */
+function updated(at, now, words) {
+  if (!Number.isFinite(at)) return '';
+  const age = now - at;
+  return age < JUST_NOW ? words.updatedNow : words.updatedAgo(span(age / 3600, words));
 }
 
 /** The one warning a card may carry: a window that exceeded its cap, is used up, or will run out before it resets. */
@@ -145,17 +159,17 @@ function nameOf(window, words) {
     : window.span > 0 ? span(window.span / 3600, words) : String(window.kind);
   // An app with more than one allowance says which one a window belongs to.
   if (window.group === 'third_party') return words.thirdParty(length);
-  return typeof window.group === 'string' && window.group ? `${window.group} ${length}` : length;
+  return typeof window.group === 'string' && window.group ? words.ofGroup(window.group, length) : length;
 }
 
-const isOld = (entry, now) => Number.isFinite(entry.updatedAt) && now - entry.updatedAt > FRESH;
+const isOld = (at, now) => Number.isFinite(at) && now - at > FRESH;
 
 /**
  * The quiet line at the top of a card: when the first window resets, or, for a figure that
  * is not live (it has no reset time, or was recorded a while ago), how old it is.
  */
-function note(entry, first, now, words) {
-  return !Number.isFinite(first.resetsAt) || isOld(entry, now) ? updated(entry, now, words) : countdown(first.resetsAt - now, words);
+function note(first, now, words) {
+  return !Number.isFinite(first.resetsAt) || isOld(first.at, now) ? updated(first.at, now, words) : countdown(first.resetsAt - now, words);
 }
 
 /** Everything a quota card shows, ready to draw. */
@@ -166,20 +180,24 @@ export function quota(entry, now, words, language) {
     fill: percent(window.used),
     label: nameOf(window, words),
     share: elapsedShare(window, now),
+    at: seenAt(entry, window),
   }));
   const [first, ...others] = windows;
   const chip = warning(windows, words);
+  const withAge = (window) => `${window.label} · ${updated(window.at, now, words)}`;
   return {
     percent: first.used,
     figure: String(first.used),
     unit: '%',
     // A warning stands where an old figure would say how old it is, so then the window's name says it.
-    label: chip && isOld(entry, now) ? `${first.label} · ${updated(entry, now, words)}` : first.label,
+    label: chip && isOld(first.at, now) ? withAge(first) : first.label,
     chip,
-    reset: note(entry, first, now, words),
+    reset: note(first, now, words),
     ruler: ruler(first.fill, first.share),
     barLabel: words.used(first.label, first.used),
-    others: others.map((window) => ({ label: window.label, percent: window.used, fill: window.fill, aria: words.used(window.label, window.used) })),
+    // What is as old as the whole card needs no word of its own.
+    others: others.map((window) => ({ ...window, label: window.updatedAt && isOld(window.at, now) ? withAge(window) : window.label }))
+      .map(({ label, used, fill }) => ({ label, percent: used, fill, aria: words.used(label, used) })),
     pills: others.length * PILL + 2,
     days: days(entry.days, words, language),
     ledger: hasLedger(entry) ? ledger(entry.ledger, words, language) : null,
@@ -190,7 +208,8 @@ export function quota(entry, now, words, language) {
     })),
     onRequest: entry.onRequest === true,
     canAsk: entry.askable === true && entry.onRequest !== true,
-    updated: updated(entry, now, words),
+    signedOut: entry.signedOut === true,
+    updated: updated(entry.updatedAt, now, words),
   };
 }
 
@@ -221,6 +240,7 @@ export function local(entry, words, language) {
     days: week,
     ledger: { ...told, title: words.models, kinds: [] },
     canAsk: entry.askable === true && entry.onRequest !== true,
+    signedOut: entry.signedOut === true,
     // Its vendor may be asked, and has not told of an allowance yet.
     waits: entry.onRequest === true,
   };
@@ -235,6 +255,7 @@ export function cards(state, now, words) {
       const kind = kindOf(entry, state.usageAllowed[app.id] === true);
       const single = chosen === app.id;
       const base = { app, kind, shown: chosen === ALL ? kind !== 'ask' : single };
+      if (kind === 'ask') return { ...base, waits: entry.onRequest === true, signedOut: entry.signedOut === true };
       if (kind === 'agents') return { ...base, agents: entry.agents };
       if (kind !== 'quota' && kind !== 'local') return base;
       const open = single || (chosen === ALL && openUsage === app.id);
