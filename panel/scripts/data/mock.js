@@ -56,8 +56,8 @@ const ARRIVALS = [
 const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR, label });
 const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
 const month = (used, daysRun) => ({ kind: 'month', used, run: daysRun * DAY, span: 30 * DAY });
-/** Limits that belong to a plan by its name, as those of the Kimi plan Hermes works with do. */
-const ofPlan = (group, windows) => windows.map((window) => ({ ...window, group }));
+/** Limits that carry a name: that of the plan Hermes works with, or that of the one model they count. */
+const named = (group, windows) => windows.map((window) => ({ ...window, group }));
 
 // Who took Antigravity's tokens of the last days, and with which model. The sums agree with each other and with the days.
 const took = (steps, given, cached, out, more = {}) => ({ steps, in: given * 1e6, cached: cached * 1e6, out: out * 1e6, ...more });
@@ -81,12 +81,15 @@ const HERMES_LEDGER = {
   spread: true,
 };
 
+// Some figures only the vendor's own tool knows. Those cards show it as asked a moment ago, with the key that asks again.
+const TOLD = { onRequest: true, age: 12 };
+
 const USAGE = {
-  claude: { windows: [five(62, 228), week(38, 4.6)], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8] },
+  claude: { windows: [five(62, 228), week(38, 4.6), ...named('Fable', [week(21, 4.6)])], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8], ...TOLD },
   gpt: { windows: [five(41, 140), week(73, 1.5)], days: [0, 3.2, 6.6, 4.1, 0.4, 5.9, 3.7] },
-  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER },
+  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER, ...TOLD },
   grok: { windows: [week(34, 2.6)] },
-  hermes: { windows: ofPlan('Kimi', [five(31, 118), week(24, 2.2), month(35, 13)]), days: [0.4, 0.7, 0.2, 0.9, 0.1, 0.6, 0.48], ledger: HERMES_LEDGER },
+  hermes: { windows: named('Kimi', [five(31, 118), week(24, 2.2), month(35, 13)]), days: [0.4, 0.7, 0.2, 0.9, 0.1, 0.6, 0.48], ledger: HERMES_LEDGER, ...TOLD },
 };
 
 /** The words for `language`, or the first ones written when the panel does not speak it. */

@@ -81,6 +81,15 @@ test('the made-up data shows the usage of every app that has any, and only where
   assert.deepEqual(Object.keys(usage).sort(), ['ag', 'claude', 'gpt', 'grok', 'hermes']);
   assert.deepEqual(usage.grok.windows.map((window) => window.kind), ['seven_day'], 'Grok Bot writes down its week and nothing else');
   assert.deepEqual([usage.grok.days, usage.grok.onRequest, usageAllowed.grok], [null, false, true]);
+  // The week of a single model, Antigravity's limits and those of the plan behind Hermes are known to the vendor's tool alone.
+  assert.deepEqual(Object.keys(usage).filter((app) => usage[app].onRequest).sort(), ['ag', 'claude', 'hermes']);
+});
+
+test('Claude has the week of a single model beside its own', () => {
+  for (const [code, week] of [['en', 'Fable, this week'], ['de', 'Fable, diese Woche'], ['zh-CN', 'Fable 本周']]) {
+    const claude = cards(snapshot(NOW, code), NOW, stringsFor(code)).find((card) => card.app.id === 'claude');
+    assert.equal(claude.others.at(-1).label, week);
+  }
 });
 
 test('Hermes has the card the program makes for it: the limits of a Kimi plan, then its days and its models', () => {
