@@ -9,13 +9,19 @@ Howlbox 还能读取订阅用量。这些数字显示在[面板](../README.zh-CN
 | Claude | 5 小时、每周、单个模型的每周限额、花费上限 | Claude 桌面版保存的用量历史，可能滞后一天以上，也没有重置时间。命令行版 Claude Code 可以通过状态栏提供更新的数字和重置时间（含网关花费上限）。经你允许后，还可以直接问命令行程序 `claude`，用的是它自己 `/usage` 页面背后的请求（`get_usage`）。这样得到的是实时数字，也包括单个模型（例如 Fable）的每周限额。 | 默认否；开启实时询问后，在下面列出的时机查询 |
 | GPT | 5 小时、每周 | Codex 写入本地会话日志的额度信息（以最近一次本地回复为准）；还可开启通过 `codex app-server`（`account/rateLimits/read`）获取实时额度。在 Mac 上，ChatGPT 应用自带所需的 `codex`；其他情况需要已安装 `codex`。 | 默认否；开启实时询问后，在下面列出的时机查询 |
 | Antigravity | 5 小时、每周 | 通过 Google 官方命令 `agy usage --json` 查询，需要已安装该工具。 | 是，仅在你允许后，在下面列出的时机查询 |
-| Hermes | 5 小时、每周、每月 | Hermes 所用的 Kimi coding plan 的额度，通过 Hermes 自己的命令 `hermes usage --json` 查询，需要 Hermes 装有能查询它的插件。 | 是，仅在你允许后，在下面列出的时机查询 |
+| Hermes | 5 小时、每周、每月 | Hermes 所用的 Kimi coding plan 的额度，通过 Hermes 自己的命令 `hermes usage --json` 查询。Hermes 需要先装一个小插件，我们已经写好。 | 是，仅在你允许后，在下面列出的时机查询 |
 
 **什么时候询问。** 面板启动时、那个应用有新回复时、你来看用量页而其中的数字已超过一分钟时，以及你点刷新时；平时最多每五分钟一次。两次询问至少间隔十五秒。询问失败后，半分钟再试一次，之后间隔逐次拉长。
 
 **Claude 的实时用量**需要这台电脑上的命令行程序 `claude` 已登录你的 Claude 账号。Claude 桌面版用的是它自己的登录，不算在内：请在终端运行一次 `claude auth login`。还没登录时，卡片会直接说明。Howlbox 不给 `claude` 任何提示词，所以询问不消耗你的额度。Anthropic 把这个请求标为实验性质。如果新版 `claude` 改动了它，卡片会退回到用量历史，并标明那是多久以前的数字；只有 `claude` 才知道的限额会留到它重置为止，也标明是多久以前的。
 
-**Hermes 背后的 Kimi 套餐。** Hermes 自己没有限额，用的是你给它的套餐和密钥。如果它的主分身里有 Kimi coding plan 的密钥，Howlbox 可以问 Hermes 这个套餐用了多少，再由 Hermes 去问 Kimi。Hermes 目前自带的功能还做不到这一点，需要在它的文件夹里放一个 `kimi-coding` 的 provider 插件（`~/.hermes/plugins/model-providers/kimi-coding`，Windows 上是 `%LOCALAPPDATA%\hermes\plugins\model-providers\kimi-coding`）；没有插件，就不会出现这个开关。同一个套餐的所有密钥共用额度，所以卡片上是你们加起来的用量。老套餐有每周限额，新套餐没有。Kimi 没有公开说明这种查询方式，哪天它改了，这张卡片就可能消失。
+**Hermes 背后的 Kimi 套餐。** Hermes 自己没有限额，用的是你给它的套餐和密钥。如果它的主分身里有 Kimi coding plan 的密钥，Howlbox 可以问 Hermes 这个套餐用了多少，再由 Hermes 去问 Kimi。Hermes 目前自带的功能还做不到这一点，需要装上[我们写的一个小插件](../plugins/kimi-coding-usage/README.md)（英文说明）。在终端运行一次：
+
+```bash
+hermes -p default plugins install MidnightDarling/agent-inbox/plugins/kimi-coding-usage
+```
+
+Hermes 可能会提示插件没有启用，不用管，它一装上就能用。装好之后，用量页会出现开关；没装插件，就没有这个开关。同一个套餐的所有密钥共用额度，所以卡片上是你们加起来的用量。老套餐有每周限额，新套餐没有。Kimi 没有公开说明这种查询方式，哪天它改了，这张卡片就可能消失。
 
 **近 7 天。** 展开 Claude、GPT、Antigravity 和 Hermes 的卡片，还能看到最近七天每天用掉的 token（最右边是今天）和总数。它们由 Claude Code、Codex、Antigravity 和 Hermes 写在本机会话记录里的数字加总得来，不联网，也不算从缓存里重复读的部分。Hermes 只记每段对话的总数，跨了几天的对话按每天回复的次数分到各天，所以它的每日数字是大致的；把指针停在卡片上会看到说明。在别的电脑或网页上的用量不在这些记录里，所以这个总数不等于订阅额度的计算口径。
 

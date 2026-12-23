@@ -1,8 +1,10 @@
 """The usage of a plan that Hermes runs on, parsed from made-up answers of its command. Hermes itself is never run here."""
 from datetime import datetime, timezone
+import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +17,8 @@ from usage import present
 
 NOW = datetime(2026, 12, 23, 3, tzinfo=timezone.utc).timestamp()
 DAY = 86400
+# The plugin for Hermes that we offer. It runs in Hermes, never here.
+PLUGIN = Path(__file__).resolve().parents[1] / "plugins" / "kimi-coding-usage"
 
 
 def row(label, used, resets="2026-12-23T05:21:00+00:00"):
@@ -172,24 +176,52 @@ class Find(unittest.TestCase):
     def find(self):
         return usage_hermes.find(path="", home=self.home, data=self.data)
 
-    def teach(self, provider="kimi-coding"):
-        plugin = self.data / "plugins" / "model-providers" / provider / "__init__.py"
+    def teach(self, *place):
+        plugin = self.data.joinpath("plugins", *place, "__init__.py")
         plugin.parent.mkdir(parents=True)
         plugin.write_text("", "utf8")
 
     def test_hermes_as_it_comes_cannot_tell_so_there_is_nothing_to_ask(self):
         self.assertIsNone(self.find())
-        self.teach("another")
-        self.assertIsNone(self.find())
+        for place in (("another",), ("model-providers", "another"), ("kimi-coding",)):
+            self.teach(*place)
+            self.assertIsNone(self.find(), place)
 
-    def test_with_a_plugin_for_the_plan_it_can(self):
-        self.teach()
+    def test_with_a_provider_for_the_plan_that_was_put_there_by_hand_it_can(self):
+        self.teach("model-providers", "kimi-coding")
         self.assertEqual(self.find(), self.tool)
 
+    def test_with_our_plugin_as_hermes_installs_it_it_can(self):
+        # Hermes puts a plugin into a folder that goes by the name in its manifest.
+        self.teach(re.search(r"(?m)^name: (\S+)$", (PLUGIN / "plugin.yaml").read_text("utf8"))[1])
+        self.assertEqual(self.find(), self.tool)
+
+    def test_what_is_left_of_a_plugin_that_was_taken_out_is_none(self):
+        (self.data / "plugins" / "kimi-coding-usage" / "__pycache__").mkdir(parents=True)
+        self.assertIsNone(self.find())
+
     def test_a_plugin_without_hermes_is_not_enough(self):
-        self.teach()
+        self.teach("model-providers", "kimi-coding")
         self.tool.unlink()
         self.assertIsNone(self.find())
+
+
+class Offered(unittest.TestCase):
+    """Our plugin and this module have to agree, though they never meet: Hermes stands between them."""
+
+    def test_the_limits_the_plugin_tells_are_the_ones_shown(self):
+        spec = importlib.util.spec_from_file_location("limits_of_kimi", PLUGIN / "limits.py")
+        limits = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(limits)
+        told = limits.windows({
+            "limits": [{"window": {"duration": 300, "timeUnit": "TIME_UNIT_MINUTE"}, "detail": {"limit": "100", "used": "7", "resetTime": "2026-12-23T05:21:00Z"}}],
+            "usage": {"limit": "100", "used": "10", "resetTime": "2026-12-24T07:21:00Z"},
+            "usages": {"limit_month_total": {"used_ratio": 0.4, "reset_time": "2026-12-28T00:00:00Z"}}})
+        rows = [row(name, used, resets.isoformat()) for name, used, resets in told]
+        self.assertEqual(usage_hermes.parse(answer(*rows), NOW), usage_hermes.parse(answer(*ROWS), NOW))
+
+    def test_the_plugin_goes_by_the_moment_until_which_the_answer_is_waited_for(self):
+        self.assertIn(f'UNTIL = "{usage_hermes.UNTIL}"', (PLUGIN / "__init__.py").read_text("utf8"))
 
 
 if __name__ == "__main__":

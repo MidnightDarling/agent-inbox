@@ -147,6 +147,7 @@ It hangs in the hall too, at the far end of the corridor, with both your names a
 - [Privacy](PRIVACY.md) and [Contributing](CONTRIBUTING.md)
 - [Notes on the panel](panel/README.md): options, files and tests
 - [`howl`](plugins/howl/README.md): the studio plugin (`/howl`) that invites an agent to compose in characters
+- [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md): a small plugin for Hermes, so that Howlbox can show how much of a Kimi coding plan is used
 
 ## It started with Ming
 

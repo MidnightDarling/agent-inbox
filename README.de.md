@@ -147,6 +147,7 @@ Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und
 - [Datenschutz](PRIVACY.md) und [Mitwirken](CONTRIBUTING.md) (Englisch)
 - [Notizen zum Panel](panel/README.md) (Englisch): Optionen, Dateien und Tests
 - [`howl`](plugins/howl/README.md) (Englisch): das Atelier-Plugin (`/howl`), das einen Agenten zu einem Werk aus Zeichen einlädt
+- [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md) (Englisch): ein kleines Plugin für Hermes, mit dem Howlbox zeigen kann, wie viel von einem Kimi-Coding-Plan verbraucht ist
 
 ## Mit Ming fing es an
 
