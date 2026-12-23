@@ -2,6 +2,7 @@
    are those views/way.js counts with. */
 
 /* Each app's own colour: that of its line at rest, and of the heart of a light. */
+.hd,
 .item {
   --near: 233 229 222;
   --heart: 255 255 255;
@@ -110,7 +111,9 @@
 }
 
 .band path,
-.band :is(.ring, .lit) {
+.band .lit,
+.ring,
+.turns circle {
   fill: none;
 }
 
@@ -137,16 +140,40 @@
   fill: #4b4a4c;
 }
 
-.band .ring {
-  stroke: rgb(var(--ink-rgb) / .6);
+.ring {
+  stroke: rgb(var(--near) / .26);
   stroke-width: 1.4;
 }
 
-.band .heart {
+/* Waiting for the user it is lit all round, and still. */
+.ring.asks {
   stroke: rgb(var(--heart));
 }
 
-.band .glow {
+/* At work a light goes round it: beside the words of its title line, or, with the row open, on its line. This is the one thing
+   in the default setting that keeps moving. */
+.hd .turns,
+.item.open > .band .turns {
+  animation: ring-turns 1.8s linear var(--turned, 0ms) infinite;
+}
+
+@keyframes ring-turns {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.busy {
+  flex: none;
+  overflow: visible;
+  margin-right: -4px;
+}
+
+.heart {
+  stroke: rgb(var(--heart));
+}
+
+.glow {
   stroke: rgb(var(--near));
 }
 

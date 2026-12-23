@@ -37,12 +37,12 @@ export function wayPart(text) {
   const update = (way, top, open) => {
     const words = text().way;
     const lines = linesOf(way, words);
-    const shape = JSON.stringify([lines, summed(way, words), top]);
+    const shape = JSON.stringify([lines, summed(way, words), top, way.waits]);
     if (shape !== drawn) {
       by.textContent = summed(way, words);
       list.replaceChildren(...lines.map(line));
       const marks = marksOf(lines, top);
-      band.draw(marks, marks.at(-1).y + STAGE);
+      band.draw(marks, marks.at(-1).y + STAGE, way.waits);
       drawn = shape;
     }
     // Each thing it has done meanwhile is one light. One that opens the row of somebody at work sees it is alive.

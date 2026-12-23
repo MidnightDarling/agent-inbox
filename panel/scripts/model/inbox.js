@@ -61,6 +61,8 @@ function talkRows(talk, least, openReply, appName, ways) {
     newest: newest.id,
     at: newest.at,
     live: newest.live === true,
+    // Whether the row of the one at work is open.
+    watched: said.some((reply) => reply.live && reply.open),
     title: newest.title,
     question: newest.question,
     agent: newest.agent,

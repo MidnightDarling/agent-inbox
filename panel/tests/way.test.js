@@ -169,6 +169,31 @@ test('open, each thing done is one light, a few at most at once, and nothing don
   assert.equal(lights().length, 0, 'a light that has arrived is gone');
 });
 
+test('the ring turns while somebody is at work, and stands still, lit, while they wait for the user', (t) => {
+  const { store, part } = row(t);
+  const ring = () => [part.node.querySelectorAll('.turns').length, part.node.querySelectorAll('.ring.asks').length];
+  assert.deepEqual(ring(), [1, 0]);
+  store.set((before) => atWork(before, workingOf([live({ work: { ...live().work, waits: true } })])));
+  assert.deepEqual(ring(), [0, 1]);
+});
+
+test('beside the title a small ring turns for somebody at work, until the row is opened or the user is asked', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
+  const turns = (more) => { part.update({ app: 'claude', title: 'T', at: NOW, lit: true, ...more }); return part.node.querySelectorAll('.busy').length; };
+  assert.deepEqual([turns({}), turns({ live: true }), turns({ live: true }), turns({ live: true, watched: true }), turns({ live: true, question: true }), turns({ live: true }), turns({})], [0, 1, 1, 0, 0, 1, 0]);
+  const heads = (state) => groups(state, NOW).flatMap((group) => group.rows).filter((one) => one.kind === 'head' && one.live).map((one) => one.watched);
+  const working = state({ working: workingOf([live()]) });
+  assert.deepEqual([heads(working), heads(toggleReply(working, 'live:a'))], [[false], [true]]);
+});
+
+test('laid out anew, the ring goes on turning from where it was', (t) => {
+  t.mock.method(performance, 'now', () => 5000);
+  const { part } = row(t);
+  assert.equal(part.node.querySelector('.turns').style.properties.get('--turned'), '-1400ms');
+});
+
 test('no light repeats, and where the system asks for reduced motion there is none', (t) => {
   const moving = row(t);
   moving.store.set((before) => toggleReply(before, 'live:a'));

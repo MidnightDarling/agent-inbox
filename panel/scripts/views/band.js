@@ -1,9 +1,11 @@
 // The line beside an agent's steps. At rest it is a hair of the agent's colour, with a point for each stage and an open ring
 // where the agent is now; what is still to come is the same hair without the colour. Each thing the agent does sends one soft
-// stretch of light down the line, once, and then the line is still again.
+// stretch of light down the line, once, and then the line is still again. Round the ring a light goes for as long as the agent
+// is at work (ring.js).
 
 import { shape } from '../dom.js';
 import { still } from '../feel.js';
+import { turning } from './ring.js';
 
 /** Where the line runs, from the left: under the agent's figure, and beside it where it bends out to what is being done. */
 const MAIN = 25.5;
@@ -47,6 +49,13 @@ function comingPath({ ring }, ahead) {
   return ring.x === MAIN ? `M${MAIN} ${top}V${last}` : `M${ring.x} ${top}C${ring.x} ${top + 12} ${MAIN} ${top + 7} ${MAIN} ${top + 21}V${last}`;
 }
 
+/** The light that goes round the ring at `x`, `y`. */
+function lightAt({ x, y }) {
+  const place = shape('g', { transform: `translate(${x.toFixed(2)} ${y.toFixed(2)})` });
+  place.append(turning(RING));
+  return place;
+}
+
 /** One light goes down the line, `wait` ms from now. It takes itself off the page at its end. */
 function send(layer, { points, long, ring }, id, wait) {
   const light = shape('g', { class: 'band-light', mask: `url(#${id})` });
@@ -69,7 +78,7 @@ function send(layer, { points, long, ring }, id, wait) {
   answer.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: 900, delay: wait + TRAVEL * 0.8, easing: 'ease-out', fill: 'both' }).finished.then(over, over);
 }
 
-/** The line for one way. `draw(marks, height)` lays it out; `light(count)` lets that many lights run down it, one after the other. */
+/** The line for one way. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other. */
 export function bandPart() {
   const id = `band-${++made}`;
   const svg = shape('svg', { class: 'band', width: 60, height: 0, 'aria-hidden': 'true' });
@@ -78,8 +87,8 @@ export function bandPart() {
   svg.append(lines, lights);
   let course = null;
   let laid = null;
-  const draw = (marks, height) => {
-    const as = JSON.stringify(marks);
+  const draw = (marks, height, asks) => {
+    const as = JSON.stringify([marks, asks]);
     if (as === laid) return;
     laid = as;
     course = courseOf(marks);
@@ -103,7 +112,8 @@ export function bandPart() {
       ...(ahead.length && course.ring ? [shape('path', { d: comingPath(course, ahead), class: 'coming' })] : []),
       ...ahead.map(({ y }) => shape('circle', { cx: MAIN, cy: y, r: 1.8, class: 'unmade' })),
       ...points.map(({ y }) => shape('circle', { cx: MAIN, cy: y, r: 2.4, class: 'stop' })),
-      ...(course.ring ? [shape('circle', { cx: course.ring.x, cy: course.ring.y, r: RING, class: 'ring' })] : []));
+      ...(course.ring ? [shape('circle', { cx: course.ring.x, cy: course.ring.y, r: RING, class: asks ? 'ring asks' : 'ring' })] : []),
+      ...(course.ring && !asks ? [lightAt(course.ring)] : []));
   };
   const light = (count) => {
     if (!course || still()) return;

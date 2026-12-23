@@ -4,6 +4,7 @@
 import { el, say } from '../dom.js';
 import { figure } from '../figures.js';
 import { ago } from '../model/time.js';
+import { smallRing } from './ring.js';
 
 function who(agent) {
   // An agent whose face is beside the title needs no initial of its own; where it goes through a route, that is named.
@@ -66,10 +67,15 @@ export function headPart(env) {
   const whenId = `${titleId}-when`;
   const when = el('span', { class: 'when', id: whenId });
   let says = titleId;
+  let ring = null;
   const node = el('div', { class: 'hd' }, slot, text, when);
+  let app = null;
   const face = facePart(slot);
   const agent = agentPart(text, node);
   const update = (next) => {
+    if (app !== next.app) node.classList.remove(`v-${app}`);
+    app = next.app;
+    node.classList.add(`v-${app}`);
     node.classList.toggle('lit', next.lit);
     face.update(next);
     agent.update(next.agent);
@@ -77,6 +83,10 @@ export function headPart(env) {
     say(title, next.title || env.text().conversation(next.appName ?? ''));
     // One that waits for a choice says so, and one at work that it is; of any other it says when it spoke last.
     node.classList.toggle('waits', next.question === true);
+    // While somebody is at work a light goes round beside the words. With the row open, that is the ring on its line.
+    const busy = next.live === true && !next.question && !next.watched;
+    if (busy && !ring) when.before(ring = smallRing());
+    else if (!busy && ring) ring = ring.remove() ?? null;
     says = next.question || next.live ? `${titleId} ${whenId}` : titleId;
     say(when, next.question ? env.text().way.waits : next.live ? env.text().way.now : ago(env.now() - next.at, env.text()));
   };
