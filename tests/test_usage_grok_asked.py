@@ -17,6 +17,7 @@ WINDOWS = sys.platform == "win32"
 MONTH = 31 * DAY
 RESETS_AT = NOW + 2 * DAY
 RESET = "2027-01-17T08:00:00Z"
+BEGAN, ENDS = "2027-01-10T08:00:00.000+00:00", "2027-01-17T08:00:00.000+00:00"
 ONE, TWO = "grok 1.0.116 (d45bc0d81417)", "grok 2.0.25 (d45bc0d81417, public 1.0.116) [unified]"
 # It notes each way it is started and each request it is sent, and says what it is given to say. Before each answer it has
 # news of its own, and a question whose number is that of the request.
@@ -46,10 +47,10 @@ HELLO = {"result": {"protocolVersion": 1, "agentCapabilities": {}, "authMethods"
 
 
 def billing(used=42.5, period="WEEKLY", **more):
-    """What a 1.x answers, by the source xAI published. The server leaves out a figure that is zero, and so does None here."""
-    config = {"creditUsagePercent": used, "currentPeriod": {"type": f"USAGE_PERIOD_TYPE_{period}", "start": "2027-01-10T08:00:00Z", "end": RESET},
-              "onDemandCap": {"val": 5000}, "onDemandUsed": {"val": 700}, "prepaidBalance": {}, "isUnifiedBillingUser": True, **more}
-    return {"config": {name: value for name, value in config.items() if value is not None}, "on_demand_enabled": True, "subscription_tier": "Made-up"}
+    """What a 1.x answers, in the form a real 1.0.116 did. By the source xAI published the server leaves out a figure that is zero, and so does None here."""
+    config = {"creditUsagePercent": used, "currentPeriod": {"type": f"USAGE_PERIOD_TYPE_{period}", "start": BEGAN, "end": ENDS},
+              "prepaidBalance": {"val": 0}, "isUnifiedBillingUser": True, "billingPeriodStart": BEGAN, "billingPeriodEnd": ENDS, **more}
+    return {"config": {name: value for name, value in config.items() if value is not None}, "subscription_tier": "Made-up"}
 
 
 def printed(**more):
@@ -94,7 +95,7 @@ class Parse(unittest.TestCase):
     def test_an_answer_in_another_shape_is_refused(self):
         week = "USAGE_PERIOD_TYPE_WEEKLY"
         ones = [billing("42"), billing(True), billing(-1), billing(period="HOURLY"),
-                *(billing(currentPeriod=period) for period in ("weekly", {"end": RESET}, {"type": week, "end": "soon"}, {"type": week, "end": 5}))]
+                *(billing(currentPeriod=period) for period in ("weekly", {"end": ENDS}, {"type": week, "end": "soon"}, {"type": week, "end": 5}))]
         for wrong in (None, [], {}, "text", {"config": [1]}, *ones, printed(period="hourly"), printed(usedPercent="42"), printed(resetsAt="soon"), {"status": "ok"}):
             with self.subTest(wrong=str(wrong)[:110]), self.assertRaises(ValueError):
                 usage_grok.parse(wrong, NOW)
