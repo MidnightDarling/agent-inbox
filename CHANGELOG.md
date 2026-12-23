@@ -10,6 +10,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Fixed
 
+- **An upgrade that something gets in the way of is made good at the next start.** Coming from 1.0.0 or from Agent Inbox, a history that could not be copied at the first start was never tried again: the panel showed none of your old replies and did not say why. That happened where the earlier panel had been ended by force while it was writing, or where the disk was full. Where another program was holding the history, the panel did not come up at all until it let go. Now a history that was left half written is put right in a copy and comes along at once, nobody is waited for, and whatever cannot be copied is tried again at every start until it is there. What came in meanwhile stays, settings you have made since are not written over, and the old folder is left as it is. What you had not read before the upgrade is unread once the old history is there, also the few replies that Howlbox showed as read until then. If 2.0.0 did not bring your history along, quit Howlbox, put an empty file called `carry-over.json` into [its folder](PRIVACY.md#what-is-kept-and-where) and start it again. History and settings of earlier versions load as before.
 - The panel goes on by itself when its history cannot be opened for a moment at the start. Until now it took in no more replies until it was started again.
 
 ## [2.0.0] - 2026-12-22

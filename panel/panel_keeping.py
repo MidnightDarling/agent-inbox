@@ -3,12 +3,10 @@
 More than one panel can be open on the same folder. So every write is a change made to what the file holds at that
 moment, never a copy of what a panel read earlier, and only one panel at a time makes one.
 """
-from contextlib import closing
 import json
 import logging
 import os
 from pathlib import Path
-import sqlite3
 import tempfile
 import threading
 
@@ -18,54 +16,8 @@ from panel_prefs import load, page_settings, parsed, settings_in, shown, written
 # The panel's own settings. An earlier Agent Inbox settings file is read once, on the first run, and never written.
 OWN = "panel.json"
 OLD = "settings.json"
-LEGACY_DIR = "AgentInbox"
-HISTORY = "inbox.sqlite"
-CARRIED = (OWN, OLD, "wake-last.txt", "wake-seen.json", "first-run-seen.txt", "claude-usage.json")
-MARKERS = (HISTORY, OWN, OLD, "first-run-seen.txt")
 # How often a change is begun again because the settings were written while it was at work, by someone without the lock.
 TURNS = 3
-
-
-def migrate_from_legacy(folder):
-    """Carry history and settings over once from a sibling AgentInbox folder when Howlbox has none yet.
-
-    The Howlbox gallery subfolder may already exist before the panel's first start after renaming, so migration checks
-    for the panel's own state files rather than folder existence, and copies atomically without altering AgentInbox.
-    """
-    folder = Path(folder)
-    old = folder.with_name(LEGACY_DIR)
-    if old == folder or not old.is_dir() or any((folder / name).exists() for name in MARKERS):
-        return False
-    folder.mkdir(parents=True, exist_ok=True)
-    copied = False
-    old_db = old / HISTORY
-    if old_db.is_file():
-        handle, tmp = tempfile.mkstemp(dir=folder, suffix=".sqlite")
-        os.close(handle)
-        try:
-            with closing(sqlite3.connect(old_db.as_uri() + "?mode=ro", uri=True, timeout=2)) as src, \
-                    closing(sqlite3.connect(tmp)) as dst:
-                src.backup(dst)
-            os.replace(tmp, folder / HISTORY)
-            copied = True
-        except (OSError, sqlite3.Error) as error:
-            Path(tmp).unlink(missing_ok=True)
-            logging.warning("History in %s could not be carried over: %s", old_db.name, type(error).__name__)
-    for name in CARRIED:
-        src = old / name
-        if not src.is_file() or (folder / name).exists():
-            continue
-        handle, tmp = tempfile.mkstemp(dir=folder, suffix=".tmp")
-        try:
-            data = src.read_bytes()
-            with os.fdopen(handle, "wb") as out:
-                out.write(data)
-            os.replace(tmp, folder / name)
-            copied = True
-        except OSError as error:
-            Path(tmp).unlink(missing_ok=True)
-            logging.warning("File %s could not be carried over: %s", name, type(error).__name__)
-    return copied
 
 
 class Kept:
@@ -73,8 +25,7 @@ class Kept:
 
     def __init__(self, folder):
         self.folder = folder
-        own = folder / OWN
-        self._prefs = load(own) if own.is_file() else load(folder / OLD)
+        self._prefs = self._saved()
         # Goes up whenever this panel comes to go by other settings, so that of two sets the newer one can be told.
         self._revision = 0
         # What the page was last told of them, by a snapshot or by the answer to a save, and what they were at the
@@ -85,6 +36,16 @@ class Kept:
         self._lock = threading.Lock()
         # Whether the settings could not be read again when they should have been: until they are, no vendor is asked.
         self._unsure = False
+
+    def _saved(self):
+        """The settings as a start finds them: the panel's own or, as long as there are none, those of an earlier Agent Inbox."""
+        own = self.folder / OWN
+        return load(own) if own.is_file() else load(self.folder / OLD)
+
+    def load_again(self):
+        """Go by the settings as a start finds them. For settings that were put there after this panel had started."""
+        with self._lock:
+            self._go_by(self._saved())
 
     def prefs(self):
         with self._lock:

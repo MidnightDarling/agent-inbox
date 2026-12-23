@@ -37,9 +37,10 @@ from panel_asking import Asked, LastAnswer  # noqa: E402
 from panel_shapes import bot_looks, reply, usage_entry  # noqa: E402
 from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
-from panel_keeping import Kept, migrate_from_legacy  # noqa: E402
+from panel_keeping import Kept  # noqa: E402
+from panel_moving import Move  # noqa: E402
 from panel_update import Updates, is_version  # noqa: E402
-from panel_prefs import IDS, RECENT, SHOWN, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
+from panel_prefs import HELD, IDS, RECENT, SHOWN, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
 
 GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
@@ -57,9 +58,6 @@ HANDED = ("select * from notes where app=?1 and (unread or rowid in "
           "case target when '' then k else target end as talk from notes where app=?1)) "
           "where place<=?4 and latest>=?3)) order by at desc,rowid desc")
 DAY = 86400
-# For how many days a read reply is held at least, so that the user can look further back than now. With all of them
-# wanted, none is dropped.
-HELD = max(days for days in RECENT.values() if days)
 LONGEST_KEY = 400
 
 
@@ -138,8 +136,8 @@ class Service(Kept):
         default_folder = folder is None
         folder = Path(folder) if folder else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
-        if default_folder:
-            migrate_from_legacy(folder)
+        self.started = time.time()
+        self._move = Move(folder, self.started, default_folder)
         super().__init__(folder)
         self._errors = {}
         self._usage = None
@@ -158,7 +156,6 @@ class Service(Kept):
                         for app, reader in (ASKING if asking is None else asking).items()}
         self._tools = (TOOLS if asking is None else {}) if tools is None else tools
         self._updates = Updates(folder)
-        self.started = time.time()
         # When the last look began that could read the settings.
         self._looked = self.started
         self.stopped = threading.Event()
@@ -166,8 +163,14 @@ class Service(Kept):
         # The reply that is open on the page, as the store had it when it was opened.
         self._open, self._reading = None, threading.Lock()
 
+    def _settle(self):
+        """Called before anything of our own is begun or changed, the history or the settings. An OSError while neither may
+        begin, because what an earlier version kept is not here and not even that could be noted (`Move`)."""
+        self._move.settle(self.load_again)
+
     def store(self):
         """A connection to the reply store, for the thread that asks for it."""
+        self._settle()
         return feeds.Store(self.folder / "inbox.sqlite")
 
     def snapshot(self):
@@ -372,6 +375,7 @@ class Service(Kept):
 
     def change(self, alter):
         """Keep the settings as `Kept.change` does, and let go at once of what the new ones no longer allow to be held."""
+        self._settle()
         kept = super().change(alter)
         self._let_go(_on(_connected(kept)))
         self._with_leave(kept)
