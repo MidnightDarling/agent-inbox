@@ -188,10 +188,47 @@ test('beside the title a small ring turns for somebody at work, until the row is
   assert.deepEqual([heads(working), heads(toggleReply(working, 'live:a'))], [[false], [true]]);
 });
 
-test('laid out anew, the ring goes on turning from where it was', (t) => {
-  t.mock.method(performance, 'now', () => 5000);
-  const { part } = row(t);
-  assert.equal(part.node.querySelector('.turns').style.properties.get('--turned'), '-1400ms');
+test('the ring turns by the clock: begun late, begun again or laid out anew, it is where it would have been', (t) => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const { store, part } = row(t);
+  const ring = () => part.node.querySelector('.turns');
+  const turned = () => ring().style.properties.get('--turned');
+  assert.equal(turned(), '-1000ms');
+  assert.equal(ring().tagName, 'svg', 'a shape that turns inside a picture is drawn anew for every frame');
+  // The line is laid out while the row is shut, and the light only sets out once it is open, or shown again.
+  now = 5000;
+  for (const begins of ring().listeners.get('animationstart')) begins();
+  assert.equal(turned(), '-1400ms');
+  // A second later its line is laid out anew: a second further on, and at no other place.
+  now = 6000;
+  const before = ring();
+  store.set((state) => atWork(state, workingOf([live({ work: raw([stage('here', { said: 'Mend' })]) })])));
+  assert.notEqual(ring(), before);
+  assert.equal(turned(), `-${(1400 + 1000) % 1800}ms`);
+});
+
+test('the light only goes round where it is seen, and in one place', (t) => {
+  const { store, part } = row(t);
+  const head = headPart({ now: () => NOW, text: () => stringsFor('en') });
+  const box = (name, ...held) => { const node = document.createElement('div'); node.className = name; node.append(...held); return node; };
+  const group = box('grp', head.node, part.node);
+  const view = box('view on', group);
+  const shell = box('shell', view);
+  const root = box('', shell);
+  const sheet = readFileSync(new URL('../styles/way.css', import.meta.url), 'utf8');
+  const [, shown, selector] = /\n(html:not\(\[data-paused\]\)) ([^{}]+?) \{\s*animation: ring-turns/.exec(sheet) ?? [];
+  assert.ok(shown, 'a panel that is not on screen plays none');
+  const turning = (watched) => { head.update({ app: 'claude', title: 'T', at: NOW, lit: true, live: true, watched }); return [...root.querySelectorAll(selector)].map((ring) => (head.node.contains(ring) ? 'title' : 'line')); };
+  assert.deepEqual(turning(false), ['title']);
+  store.set((state) => toggleReply(state, 'live:a'));
+  assert.deepEqual(turning(true), ['line']);
+  for (const [node, name, on] of [[shell, 'small', true], [view, 'on', false], [group, 'shut', true]]) {
+    node.classList.toggle(name, on);
+    assert.deepEqual([turning(true), turning(false)], [[], []], name);
+    node.classList.toggle(name, !on);
+  }
+  assert.deepEqual(turning(true), ['line']);
 });
 
 test('no light repeats, and where the system asks for reduced motion there is none', (t) => {

@@ -20,7 +20,7 @@ test('nothing repeats outside the rich motion sheet, but the ring of somebody at
     assert.doesNotMatch(read(`styles/${name}`), /\binfinite\b/, `${name} holds a repeating animation`);
   }
   const repeating = rules(read('styles/way.css')).filter(([, body]) => /\binfinite\b/.test(body)).map(([selector]) => selector);
-  assert.deepEqual(repeating, ['.hd .turns,\n.item.open > .band .turns']);
+  assert.deepEqual(repeating, ['html:not([data-paused]) .shell:not(.small) .view.on .grp:not(.shut) :is(.hd, .item.open .band) .turns']);
 });
 
 test('every animation in the rich motion sheet is scoped to the rich setting', () => {

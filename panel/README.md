@@ -175,7 +175,7 @@ The page is handed a new snapshot when any setting it shows has changed, and tak
 
 ## Motion
 
-Economy is the default: nothing moves while the panel is idle. Motion answers an event (a reply arrives, the pointer, a switch) and stops. What weighs something moves on a spring. `scripts/physics.js` works each spring out ahead of time, frame by frame, so that it needs no curve that the web engine of an older macOS does not know. The lines that fold are moved by plain numbers, which web engines know since 2023; in one from before that they are covered up where they lie, and the rest moves as it does everywhere. Nothing is stretched on the way: a figure keeps its proportions, and a line that folds is drawn flatter, as one that leans away from the eye is seen. Only as it lands the row gives as a whole, by a few percent. Rich adds what keeps moving; all of it lives in `styles/motion-rich.css`, scoped to that setting. Everything holds while the panel is not on screen, and the system's "reduce motion" setting turns all motion off. `tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
+Economy is the default: nothing moves while the panel is idle. Motion answers an event (a reply arrives, the pointer, a switch) and stops. One thing goes on: while an agent is at work, a light goes round a small ring in its conversation, by a rule in `styles/way.css`, and only where it is seen: not while the panel is folded, nor in a view or an app's list that is not showing. What weighs something moves on a spring. `scripts/physics.js` works each spring out ahead of time, frame by frame, so that it needs no curve that the web engine of an older macOS does not know. The lines that fold are moved by plain numbers, which web engines know since 2023; in one from before that they are covered up where they lie, and the rest moves as it does everywhere. Nothing is stretched on the way: a figure keeps its proportions, and a line that folds is drawn flatter, as one that leans away from the eye is seen. Only as it lands the row gives as a whole, by a few percent. Rich adds the rest of what keeps moving; all of that lives in `styles/motion-rich.css`, scoped to that setting. Everything holds while the panel is not on screen, and the system's "reduce motion" setting turns all motion off. `tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
 
 Measured on an M4 MacBook Air on 2026-12-18, idle, summed over the program and the web engine's three helper processes (processor time over 15 s, resident memory from `ps`):
 
@@ -183,6 +183,8 @@ Measured on an M4 MacBook Air on 2026-12-18, idle, summed over the program and t
 |---------|----------|--------|
 | Economy | 0.3 % | 172 MB |
 | Rich | 40 % | 329 MB |
+
+The ring of an agent at work, measured in the same way on 2026-12-23 but over 6 s at a time and with made-up data: 0.8 to 1.7 % of a core while it turns, 0.3 to 0.7 % with it stopped. It is that cheap because the ring is a picture of its own that is turned as a whole; as a shape turning inside a larger picture it took 25 to 30 %.
 
 ## Files
 

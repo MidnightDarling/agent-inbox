@@ -110,6 +110,15 @@
   opacity: 1;
 }
 
+.band > * {
+  display: block;
+}
+
+.band .turns {
+  position: absolute;
+  overflow: visible;
+}
+
 .band path,
 .band .lit,
 .ring,
@@ -151,9 +160,9 @@
 }
 
 /* At work a light goes round it: beside the words of its title line, or, with the row open, on its line. This is the one thing
-   in the default setting that keeps moving. */
-.hd .turns,
-.item.open > .band .turns {
+   in the default setting that keeps moving, so it only does where it is seen: not while the panel is folded or off the screen,
+   nor in a view or a group that is shut. */
+html:not([data-paused]) .shell:not(.small) .view.on .grp:not(.shut) :is(.hd, .item.open .band) .turns {
   animation: ring-turns 1.8s linear var(--turned, 0ms) infinite;
 }
 
