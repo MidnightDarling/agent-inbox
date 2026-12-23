@@ -62,10 +62,11 @@ const LEDGER = {
   ...took(339, 37.1, 32.6, 0.72),
   parts: { own: took(201, 23.7, 21.3, 0.46, { conversations: 5 }), others: took(138, 13.4, 11.3, 0.26, { conversations: 7 }) },
   models: [
-    took(212, 21.4, 19.3, 0.42, { name: 'gemini-4-neon-xhigh' }),
+    took(206, 20.2, 18.28, 0.39, { name: 'gemini-4-neon-xhigh' }),
     took(96, 11.8, 10.2, 0.21, { name: 'gemini-4-carbon-high' }),
     took(31, 3.9, 3.1, 0.09, { name: 'claude-opus-5-5-high' }),
   ],
+  compacting: took(6, 1.2, 1.02, 0.03),
 };
 
 const USAGE = {
@@ -118,7 +119,7 @@ const usage = (now, words, entry) => ({
 export function snapshot(now, language, newer = false) {
   const words = wordsFor(language);
   return {
-    version: '1.0.0',
+    version: '2.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
     usage: {
@@ -128,7 +129,7 @@ export function snapshot(now, language, newer = false) {
     usageAllowed: { claude: true, gpt: true, ag: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
     settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },
-    update: newer ? { version: '1.1.0', skipped: false } : null,
+    update: newer ? { version: '2.1.0', skipped: false } : null,
     ui: initialUi(),
   };
 }

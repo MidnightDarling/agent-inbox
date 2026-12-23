@@ -39,7 +39,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 ## 我们的立场（也是它能为你做的事）
 
 - **只听完成的回复，不窥探未说出口的草稿。** 扫描你电脑上各桌面应用的本地记录，把各家已经说完的回复按对话归在一起——从不读取或展示隐藏的中间推理步骤——点一下即可唤回对应的应用（或在客户端支持时直达那场对话）。
-- **读过就是读过。** 在原来的应用里读过的回复，这里不再提醒你。依据是那个应用自己的记录；对 Claude，还看你有没有接着写下一句，在 Mac 上也看你的鼠标有没有放进那段对话的输入框。窗口只是开着不算，拿不准的就留着未读。
+- **读过就是读过。** 在原来的应用里读过的回复，这里不再提醒你。依据是那个应用自己的记录；对 Claude，还看你有没有接着写下一句，在 Mac 上也看你的鼠标有没有放进那段对话的输入框，窗口只是开着不算。拿不准的就留着未读。
 - **额度还剩多少。** 显示 **Claude**、**GPT** 与 **Antigravity** 各时间窗已用比例与重置时刻；哪一项额度撑不到重置，会提前提醒。展开卡片，还能看到近 7 天每天用了多少 token，都是从你自己电脑上的记录里加起来的；Antigravity 的卡片还写着是哪个模型用掉的。
 - **你的东西留在你的电脑上。** 不用账号、不用 API 密钥、不抓取登录凭证、零遥测、没有服务器。新面板只读你勾选的应用（从原版面板升级时，会沿用原先已勾选的应用）；实时额度由各家自己的工具（`claude`、`codex`、Google 的 `agy`）去查，每个应用都要你亲手打开独立开关后才会查。面板每天问一次 GitHub 最新的版本号，不说任何关于你的事，在设置里可以关掉。详见 [PRIVACY.md](PRIVACY.md)（英文）。
 - **安静也是尊重。** 从不抢夺你的键盘焦点。默认省电设置下，没有事情发生时面板上没有任何东西跳动。
@@ -67,16 +67,16 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 一身黑的新面板，现在是一个独立的应用：`Howlbox.app`，装在一个磁盘映像里，打开后把它拖进「应用程序」即可。应用自带它需要的一切，运行它的 Mac 不必安装 Python。已在搭载 Apple 芯片的 macOS 26 上测试。
 
-下载适用于 Apple 芯片 Mac 的 [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
+下载适用于 Apple 芯片 Mac 的 [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 ```
 
 磁盘映像完好时会显示 `OK`。这只说明文件完整地下载下来了，并不能证明是谁发布的。打开磁盘映像，把 Howlbox 拖到旁边的「应用程序」文件夹，再从那里打开它。
 
-下载的是 1.0.0 版，本页说的是源代码现在的样子。之后的改动列在[更新日志](CHANGELOG.md)（英文）的 *Unreleased* 一节，会随下一个版本发布；想现在就用上，可以自己构建。
+下载的是 2.0.0 版，本页说的是源代码现在的样子。之后的改动列在[更新日志](CHANGELOG.md)（英文）的 *Unreleased* 一节，会随下一个版本发布；想现在就用上，可以自己构建。
 
 如果想自己构建磁盘映像，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
@@ -88,7 +88,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-1.0.0-arm64.dmg`，两者都已自动检查过，打开方法同上。
+完成后，`dist/` 里会有 `Howlbox.app` 和一个以版本号与 Mac 类型命名的磁盘映像，例如 `Howlbox-2.0.0-arm64.dmg`，两者都已自动检查过，打开方法同上。
 
 **第一次打开。** 先是一个单独的窗口念出 [`HOWL.md`](HOWL.md)，Howlbox 的名字就来自这首诗；随后在诗的下方，一个接一个列出这台电脑上留有记录的应用。点一个名字，可以看到接入它会读取什么，再接入你想要的那些；在那之前，任何应用都不会被读取。名字下方有一个小按键，按下后进入面板，面板出现在屏幕右上角。也可以什么都不接入就离开，这时面板停在设置页，可以在那里勾选应用。从第二次打开起，先醒来的是一幅字符作品。
 
@@ -108,7 +108,7 @@ open /Applications/Howlbox.app --args --mock
 
 ### Windows
 
-Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#quick-start)）：从源码在 Windows 11 上启动时，首次引导、开机画、展馆与面板都能在透明底上正常运行且不抢占键盘焦点；真实记录尚未在 Windows 上实测，目前也还没有打包好的 Howlbox Windows 安装包。Ming 制作的原版 Windows 单文件面板（`AgentInbox.exe`，仅显示回复）位于上游仓库 [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox)。
+Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#quick-start)）：从源码在 Windows 11 上启动时，首次引导、开机画、展馆与面板都能在透明底上正常运行，其中开机画和面板不抢占键盘焦点；真实记录尚未在 Windows 上实测，目前也还没有打包好的 Howlbox Windows 安装包。Ming 制作的原版 Windows 单文件面板（`AgentInbox.exe`，仅显示回复）位于上游仓库 [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox)。
 
 ## 没有尺寸高墙的暗房长廊
 
