@@ -7,6 +7,7 @@ this, and no login is opened.
 On The X Subscription the week is one allowance for Grok Bot, Grok Build and the Grok apps together. On an older plan
 it is Grok Bot's own.
 """
+import math
 import time
 
 import grok
@@ -16,6 +17,11 @@ __all__ = ["Window", "grok_bot"]
 
 RECORD = "weekly-usage.cache"
 WEEK = "seven_day"
+
+
+def _whole(used):
+    """A figure in whole percents as Grok's own screens have it, so that both say the same: a begun percent does not count, but the first one does."""
+    return float(min(max(math.floor(used), 1), 100)) if used > 0 else 0.0
 
 
 def _week(kept):
@@ -38,7 +44,7 @@ def _week(kept):
         raise ValueError("Unknown Grok usage format") from error
     if not known or used is None or used < 0 or seen is None:
         raise ValueError("Unknown Grok usage format")
-    return Window(WEEK, min(used, 100.0), seen / 1000, resets and resets / 1000, SPANS[WEEK]) if weekly else None
+    return Window(WEEK, _whole(used), seen / 1000, resets and resets / 1000, SPANS[WEEK]) if weekly else None
 
 
 def grok_bot(now=None):
