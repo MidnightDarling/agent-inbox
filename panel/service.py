@@ -29,7 +29,9 @@ import usage_claude  # noqa: E402
 import usage_codex  # noqa: E402
 import usage_days  # noqa: E402
 import usage_grok  # noqa: E402
+import usage_hermes  # noqa: E402
 import usage_ledger  # noqa: E402
+import usage_ledger_hermes  # noqa: E402
 from desktop_feeds import hermes  # noqa: E402
 from questions import Questions  # noqa: E402
 from receipts import Receipts  # noqa: E402
@@ -67,18 +69,18 @@ LONGEST_KEY = 400
 # What reads each app's usage from the records it leaves on this computer, by the app's place in feeds.NAMES.
 FIGURES = {0: usage_codex.codex, 2: usage.claude, 4: usage_grok.grok_bot}
 # What asks an app's vendor for its usage, through the vendor's own tool. Only for an app the user has allowed.
-ASKING = {0: usage_codex.ask, 1: usage_antigravity.read, 2: usage_claude.ask, 4: usage_grok.ask}
+ASKING = {0: usage_codex.ask, 1: usage_antigravity.read, 2: usage_claude.ask, 3: usage_hermes.ask, 4: usage_grok.ask}
 # The file, beside the panel's settings, that keeps what an app's vendor last told, by the app's name in lower case.
 TOLD = "{}-usage.json"
 # What finds that tool on this computer. Where it is missing there is nothing to allow, so the switch is not offered.
-TOOLS = {0: usage_codex.find, 1: usage_antigravity.find, 2: usage_claude.find, 4: usage_grok.find}
+TOOLS = {0: usage_codex.find, 1: usage_antigravity.find, 2: usage_claude.find, 3: usage_hermes.find, 4: usage_grok.find}
 # Why such a tool cannot answer where only the user can change that, and by which name the page is told.
 HELPLESS = {SignedOut: "signedOut", TooOld: "tooOld"}
 # What adds up an app's tokens by day from its records here. A week of records takes a while, so it has a thread of its
 # own, and is looked through again this many seconds later.
 DAYS = {0: usage_days.codex_days, 2: usage_days.claude_days}
 # The same for an app whose records also tell who took the tokens, and with which model.
-LEDGERS = {1: usage_ledger.antigravity}
+LEDGERS = {1: usage_ledger.antigravity, 3: usage_ledger_hermes.hermes}
 ADD_UP = 60
 
 

@@ -32,7 +32,7 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_days.py`, `usage_ledger.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_hermes.py`, `usage_days.py`, `usage_ledger.py`, `usage_ledger_hermes.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
 | Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |

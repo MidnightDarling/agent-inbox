@@ -31,6 +31,9 @@ function drawLines(body, lines) {
   });
 }
 
+/** What a figure says of itself where it is asked for, and that it is only close where days had to be shared out. */
+export const withSpread = (tip, told, text) => (told?.spread ? `${tip}\n${text.spreadTip}` : tip);
+
 /** Returns the plate and the function that redraws it for what `ledger` in model/ledger.js worked out. */
 export function ledgerPlate() {
   const name = el('span');
@@ -44,7 +47,7 @@ export function ledgerPlate() {
   const update = (told, text) => {
     say(name, told.title);
     say(note, told.note);
-    mark(title, 'title', text.ledgerTip);
+    mark(title, 'title', withSpread(text.ledgerTip, told, text));
     drawKinds(kinds, bar, told.kinds, text);
     [text.lastDays, text.shareOf, text.givenIn, text.putOut, text.fromCache].forEach((word, at) => say(heads[at], word));
     drawLines(body, told.lines);

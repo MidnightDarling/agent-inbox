@@ -6,7 +6,7 @@ import { el, flag, mark, picture, replay, resize, say } from '../dom.js';
 import { figure } from '../figures.js';
 import { ALL } from '../model/inbox.js';
 import { withUi } from '../store.js';
-import { ledgerPlate } from './ledger.js';
+import { ledgerPlate, withSpread } from './ledger.js';
 
 const line = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 const CHEVRON = `<svg aria-hidden="true" class="chev2" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" stroke-width="1.5" ${line}/></svg>`;
@@ -114,12 +114,16 @@ export function cardFace(appId, env, instrument) {
 /** Whether the vendor's tool cannot answer until the user has done something about it. */
 const helpless = (card) => card.signedOut === true || card.tooOld === true;
 
+/** What the switch for asking does, in full: through which tool, and whose usage. Hermes has none of its own; it is asked for that of a plan it runs on. */
+const askWords = ({ app }, text) => text.askOnlineOf(text.plans?.[app.id] ?? app.name, text.tools?.[app.id]);
+
 /** What a card says of the vendor's tool in the place of its switch, or beside it: what the user has to do for it, that an answer is awaited, or that it can be asked. */
 function toolWords(card, text) {
   const tool = text.tools?.[card.app.id];
   if (card.signedOut) return text.signedOut(tool, text.signIn[card.app.id]);
   if (card.tooOld) return text.tooOld(tool, text.update[card.app.id]);
-  return card.waits ? text.waitsFor(tool) : text.askOnline(tool);
+  if (card.waits) return text.waitsFor(tool);
+  return text.plans?.[card.app.id] ? askWords(card, text) : text.askOnline(tool);
 }
 
 /**
@@ -134,7 +138,7 @@ export function askLine(appId, env) {
     node.hidden = !card.canAsk && !card.waits && !helpless(card);
     flip.hidden = !card.canAsk;
     say(words, toolWords(card, text));
-    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, text.tools?.[card.app.id]));
+    mark(flip, 'aria-label', askWords(card, text));
   };
   return { node, update };
 }
@@ -161,7 +165,7 @@ export function quotaCard(appId, env) {
     say(refresh.age, card.updated);
     say(daysName, text.lastDays);
     say(daysSum, card.days?.total ?? '');
-    mark(daysTitle, 'title', text.lastDaysTip);
+    mark(daysTitle, 'title', withSpread(text.lastDaysTip, card.ledger, text));
     mark(dayRow, 'aria-label', card.days?.aria ?? '');
     say(resetTitle, text.resets);
     drawWells(dayRow, resetList, card);
@@ -198,7 +202,7 @@ export function askCard(appId, env) {
   const update = (card, text) => {
     flip.hidden = card.waits === true || helpless(card);
     say(words, toolWords(card, text));
-    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, text.tools?.[card.app.id]));
+    mark(flip, 'aria-label', askWords(card, text));
   };
   return { nodes: [node], update };
 }

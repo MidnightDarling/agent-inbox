@@ -69,8 +69,8 @@ function kinds(parts, words, short) {
 
 /**
  * What the ledger shows, ready to draw: its `title` and how much was done (`note`), the two `kinds` of conversations
- * where there are both, the `lines` of the table, and how much of what the models read came from their cache (`hits`,
- * in percent).
+ * where there are both, the `lines` of the table, how much of what the models read came from their cache (`hits`, in
+ * percent), and whether the figures by day are only close (`spread`).
  */
 export function ledger(raw, words, language) {
   const all = took(raw);
@@ -83,5 +83,7 @@ export function ledger(raw, words, language) {
     kinds: found.length > 1 ? found : [],
     lines: lines(all, raw.models, raw.compacting, words, short),
     hits: fromCache(all),
+    // Where an app keeps one sum for a whole conversation, one that ran over several days had to be shared out among them.
+    spread: raw.spread === true,
   };
 }

@@ -239,6 +239,18 @@ test('Claude tells the weekly limit of a single model beside its own, by the nam
   assert.deepEqual(names(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, Diese Woche', 44]);
 });
 
+test('the limits of the plan Hermes runs on carry its name, and the month has one, too', () => {
+  const limit = (kind, used, span, left) => ({ kind, used, span, resetsAt: NOW + left, group: 'Kimi' });
+  const entry = { updatedAt: NOW, windows: [limit('five_hour', 7, 18000, 7200), limit('seven_day', 10, 604800, 100800), limit('month', 40, 30 * 86400, 5 * 86400)] };
+  const names = (words, language) => { const card = quota(entry, NOW, words, language); return [card.label, ...card.others.map((other) => `${other.label} ${other.percent}`)]; };
+  assert.deepEqual(names(zh, 'zh-CN'), ['Kimi 5 小时', 'Kimi 本周 10', 'Kimi 本月 40']);
+  assert.deepEqual(names(en, 'en'), ['Kimi, 5 hours', 'Kimi, this week 10', 'Kimi, this month 40']);
+  assert.deepEqual(names(stringsFor('de'), 'de'), ['Kimi, 5 Stunden', 'Kimi, Diese Woche 10', 'Kimi, Dieser Monat 40']);
+  assert.equal(quota(entry, NOW, zh, 'zh-CN').chip, '', 'at this rate all three last until they reset');
+  entry.windows[2].used = 90;
+  assert.match(quota(entry, NOW, zh, 'zh-CN').chip, /Kimi 本月/, 'the month warns as well');
+});
+
 test('a figure that is older than the rest of its card says so itself', () => {
   const window = (kind, used, extra = {}) => ({ kind, used, span: kind === 'five_hour' ? 18000 : 604800, resetsAt: NOW + 3600, group: null, ...extra });
   const old = { updatedAt: NOW - 3 * 86400 };
