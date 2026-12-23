@@ -87,25 +87,32 @@ def migrate_from_legacy(folder, now):
     old = folder.with_name(LEGACY_DIR)
     if old == folder:
         return
-    if not old.is_dir() or not _left(folder, now):
-        # Nothing to do. A start that was cut short can have left copies all the same.
-        shutil.rmtree(folder / ASIDE, ignore_errors=True)
+    # Copies that lie there are of a start that was cut short, or another panel is at them right now.
+    copies = (folder / ASIDE).exists()
+    if not copies and not (old.is_dir() and _left(folder, now)):
         return
-    # Nobody else changes the settings meanwhile. A second panel that starts now waits, looks again, and finds it done.
+    # Nobody else changes the settings or is at the copies meanwhile. A second panel that starts now waits, looks again, and finds it done.
     with alone(folder):
-        left = _left(folder, now)
+        left = old.is_dir() and _left(folder, now)
         if left:
             starts, names = left
             _note(folder, starts, names)
             _note(folder, starts, _carry(old, folder, starts, names))
+        else:
+            shutil.rmtree(folder / ASIDE, ignore_errors=True)
 
 
 def _left(folder, now):
-    """The starts at which our own history can have begun, with this one, and what is still to be carried over; None where nothing is."""
+    """The starts at which our own history can have begun, with this one, and what is still to be carried over; None where nothing is.
+
+    The files are looked at before the note. A panel that is moving in just now has put its note there before the first of them:
+    looked at the other way round, half a move could be taken for one that is done.
+    """
+    found = any(_ours(folder / name) for name in MARKERS)
     try:
         text = (folder / NOTE).read_bytes()
     except FileNotFoundError:
-        return None if any(_ours(folder / name) for name in MARKERS) else ([now], list(CARRIED))
+        return None if found else ([now], list(CARRIED))
     try:
         said = json.loads(text)
         return [*map(float, said["starts"]), now], [name for name in CARRIED if name in said["left"]]

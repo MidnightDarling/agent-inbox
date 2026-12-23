@@ -3,7 +3,7 @@ records in throwaway folders."""
 from contextlib import ExitStack, closing, contextmanager
 import builtins
 import io
-from itertools import count
+from itertools import count, product
 import json
 import os
 from pathlib import Path
@@ -18,9 +18,10 @@ from unittest.mock import patch
 
 PANEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PANEL))
+# This one first: it brings the shared readers along, also where the file is run alone.
+from test_moving import HISTORY, NOTE, Moving, cut_short
 import panel_lock
 import panel_moving
-from test_moving import HISTORY, NOTE, Moving, cut_short
 from test_service import no_history
 
 
@@ -144,6 +145,83 @@ class CutShort(Moving):
 
 
 class AtOnce(Moving):
+    # How often the one has looked, and how many files the other has put in their places by then: up to all of its move.
+    ORDERS = tuple(product(range(1, 5), range(1, 9)))
+
+    def overtaken(self, looks, files):
+        """Two panels start. The second is held up when it has looked at our folder so many times, until the first has put so many
+        `files` in their places. The first goes on when the second is through, or waits for its turn. Answers when each had started."""
+        looked, put, through, seen, placed, starts = threading.Event(), threading.Event(), threading.Event(), [], [], []
+        ours, read, replace, alone = panel_moving._ours, Path.read_bytes, os.replace, panel_moving.alone
+
+        def looking(look, path):
+            try:
+                return look(path)
+            finally:
+                if threading.current_thread() is second and not through.is_set():
+                    seen.append(path)
+                    if len(seen) == looks:
+                        looked.set()
+                        put.wait(30)
+
+        def putting(source, target):
+            replace(source, target)
+            if threading.current_thread() is first:
+                placed.append(target)
+                if len(placed) == files:
+                    put.set()
+                    through.wait(30)
+
+        def turn(folder):
+            if threading.current_thread() is second:
+                looked.set()
+                through.set()
+            return alone(folder)
+
+        def begin(*reached):
+            try:
+                starts.append(self.service().started)
+            finally:
+                for one in reached:
+                    one.set()
+        first, second = threading.Thread(target=begin, args=(put,)), threading.Thread(target=begin, args=(looked, through))
+        with patch.object(panel_moving, "_ours", lambda path: looking(ours, path)), patch.object(os, "replace", putting), \
+                patch.object(Path, "read_bytes", lambda path: looking(read, path) if path.name == NOTE else read(path)), \
+                patch.object(panel_moving, "alone", turn), patch.object(panel_lock, "LIMIT", 60):
+            second.start()
+            looked.wait(30)
+            first.start()
+            first.join(60)
+            second.join(60)
+        return sorted(starts)
+
+    def test_a_panel_that_is_overtaken_while_it_looks_does_not_take_half_a_move_for_the_whole(self):
+        for looks, files in self.ORDERS:
+            self.leave()
+            with self.subTest(looks=looks, files=files), self.assertNoLogs(level="WARNING"):
+                self.assertEqual(len(self.overtaken(looks, files)), 2)
+                self.assert_moved()
+
+    def test_a_panel_that_is_overtaken_by_one_that_cannot_copy_is_noted_as_well(self):
+        # Were its start not in the note, its history would count as begun later, and what was said between the two versions be missed.
+        for looks, files in self.ORDERS:
+            self.leave()
+            with self.subTest(looks=looks, files=files), no_history(self.old / HISTORY), self.assertLogs(level="WARNING"):
+                starts = self.overtaken(looks, files)
+                noted = json.loads((self.new / NOTE).read_text("utf8"))
+                self.assertEqual((sorted(noted["starts"]), noted["left"]), (starts, [HISTORY]))
+
+    def test_copies_that_another_panel_may_be_at_are_left_alone(self):
+        self.start()
+        shutil.rmtree(self.old)
+        aside = self.new / "carry-over"
+        aside.mkdir()
+        with panel_lock.alone(self.new), patch.object(panel_lock, "LIMIT", .05), self.assertLogs(level="WARNING"):
+            live = self.service()
+            self.assertTrue(aside.exists())
+        live.store().c.close()
+        self.assertFalse(aside.exists(), "left by a start that was cut short, they go once nobody can be at them")
+
     def test_two_panels_that_start_at_the_same_moment_move_in_once(self):
         # A busy machine may keep one of them waiting; what is tried here is what comes of it, not how long it takes.
         with patch.object(panel_lock, "LIMIT", 60):

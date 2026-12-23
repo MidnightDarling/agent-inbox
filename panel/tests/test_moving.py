@@ -372,10 +372,14 @@ class TriedAgain(Moving):
         left = self.new / "carry-over" / "copies"
         left.mkdir(parents=True)
         shutil.copyfile(self.old / HISTORY, left / HISTORY)
-        shutil.rmtree(self.old)
+        away = self.old.rename(self.root / "away")
         with self.assertNoLogs(level="WARNING"):
             self.service()
         self.assertFalse((self.new / "carry-over").exists())
+        # It was gone only for a while, and what is missing is still noted.
+        away.rename(self.old)
+        self.start()
+        self.assert_moved()
 
 
 if __name__ == "__main__":
