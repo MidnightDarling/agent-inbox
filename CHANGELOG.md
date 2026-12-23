@@ -11,6 +11,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Added
 
 - **Claude's usage as it is now.** Where the command-line `claude` is installed in the usual place, Claude's usage card and the first run offer a switch that asks it for your limits. Until now the card had only what Claude's desktop app writes down now and then, which could be a day old and had no reset times. With the switch on the card keeps up, says when each window resets, and also shows the weekly limit that counts a single model, such as Fable. The switch is off until you turn it on. `claude` goes online with its own login, which Howlbox never reads, and it is given nothing to do, so asking takes nothing from your allowance. It has to be signed in once, in a terminal; as long as it is not, the card says how. Settings and history from earlier versions load unchanged.
+- **How much of the Kimi plan behind Hermes is used.** Hermes can have a usage card, too, if it works with the key of a Kimi coding plan: five hours, the week (older plans have one) and the month, and when each of them resets. Hermes asks Kimi with the key it already has, which Howlbox never sees. The figures are those of the whole plan, so they include what others use with a key of the same plan. It takes a plugin in Hermes's own folder, because Hermes cannot ask for this by itself yet; the [usage guide](docs/usage.md) says where it goes. Where there is one, the usage view and the first run offer the switch, which is off until you turn it on. Without one nothing changes.
 
 ### Changed
 

@@ -13,6 +13,12 @@ export const TEXTS = {
     usageHereTip: '同样只读本机的记录，不联网。',
     usageAsks: '向它厂商自己的工具询问用量',
     usageAsksTip: '这一项会联网：由厂商自己的工具去问，面板每次启动、收到新回复、你来看用量页或点刷新时问一次，平时大约每五分钟一次。不打开就不问；断开应用时一起收回。',
+    usagePlans: {
+      hermes: {
+        line: '请 hermes 去问 Kimi 套餐的用量',
+        tip: '这一项会联网：hermes 用它自己存着的密钥去问 Kimi。问到的是整个套餐的用量，和你共用这个套餐的人也算在内。面板每次启动、收到新回复、你来看用量页或点刷新时问一次，平时大约每五分钟一次。不打开就不问；断开应用时一起收回。',
+      },
+    },
     connect: '连接',
     disconnect: '断开',
   },
@@ -28,6 +34,12 @@ export const TEXTS = {
     usageHereTip: 'Also read from this computer only, without the network.',
     usageAsks: 'Ask its vendor\'s own tool for the usage',
     usageAsksTip: 'This line uses the network: the vendor\'s own tool asks when the panel starts, after a new reply, when you look at the usage view or refresh it, and otherwise about every five minutes. Left off, nothing is asked; disconnecting the app takes it back.',
+    usagePlans: {
+      hermes: {
+        line: 'Have hermes ask for the usage of a Kimi plan',
+        tip: 'This line uses the network: hermes asks Kimi, with the key it keeps for itself. The figures are those of the whole plan, so they include whoever shares it with you. It asks when the panel starts, after a new reply, when you look at the usage view or refresh it, and otherwise about every five minutes. Left off, nothing is asked; disconnecting the app takes it back.',
+      },
+    },
     connect: 'Connect',
     disconnect: 'Disconnect',
   },
@@ -43,6 +55,12 @@ export const TEXTS = {
     usageHereTip: 'Ebenfalls nur von diesem Computer gelesen, ohne Netzwerk.',
     usageAsks: 'Das eigene Werkzeug des Anbieters nach der Nutzung fragen',
     usageAsksTip: 'Diese Zeile nutzt das Netzwerk: Das Werkzeug des Anbieters fragt beim Start des Panels, nach einer neuen Antwort, wenn du die Nutzungsansicht ansiehst oder aktualisierst, und sonst etwa alle fünf Minuten. Ausgeschaltet wird nichts gefragt; mit dem Trennen der App endet es.',
+    usagePlans: {
+      hermes: {
+        line: 'hermes nach der Nutzung eines Kimi-Plans fragen lassen',
+        tip: 'Diese Zeile nutzt das Netzwerk: hermes fragt Kimi, mit dem Schlüssel, den es selbst aufbewahrt. Die Werte gelten für den ganzen Plan, also auch für alle, die ihn mit dir teilen. Gefragt wird beim Start des Panels, nach einer neuen Antwort, wenn du die Nutzungsansicht ansiehst oder aktualisierst, und sonst etwa alle fünf Minuten. Ausgeschaltet wird nichts gefragt; mit dem Trennen der App endet es.',
+      },
+    },
     connect: 'Verbinden',
     disconnect: 'Trennen',
   },

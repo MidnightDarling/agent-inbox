@@ -111,11 +111,15 @@ export function cardFace(appId, env, instrument) {
   return { node, update };
 }
 
+/** What the switch for asking does, in full: through which tool, and whose usage. Hermes has none of its own; it is asked for that of a plan it runs on. */
+const askWords = ({ app }, text) => text.askOnlineOf(text.plans?.[app.id] ?? app.name, text.tools?.[app.id]);
+
 /** What a card says of the vendor's tool in the place of its switch, or beside it: how to sign in, that an answer is awaited, or that it can be asked. */
 function toolWords(card, text) {
   const tool = text.tools?.[card.app.id];
   if (card.signedOut) return text.signedOut(tool, text.signIn[card.app.id]);
-  return card.waits ? text.waitsFor(tool) : text.askOnline(tool);
+  if (card.waits) return text.waitsFor(tool);
+  return text.plans?.[card.app.id] ? askWords(card, text) : text.askOnline(tool);
 }
 
 /**
@@ -130,7 +134,7 @@ export function askLine(appId, env) {
     node.hidden = !card.canAsk && !card.waits && !card.signedOut;
     flip.hidden = !card.canAsk;
     say(words, toolWords(card, text));
-    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, text.tools?.[card.app.id]));
+    mark(flip, 'aria-label', askWords(card, text));
   };
   return { node, update };
 }
@@ -194,7 +198,7 @@ export function askCard(appId, env) {
   const update = (card, text) => {
     flip.hidden = card.waits === true || card.signedOut === true;
     say(words, toolWords(card, text));
-    mark(flip, 'aria-label', text.askOnlineOf(card.app.name, text.tools?.[card.app.id]));
+    mark(flip, 'aria-label', askWords(card, text));
   };
   return { nodes: [node], update };
 }
