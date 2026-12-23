@@ -67,7 +67,7 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 一身黑的新面板，现在是一个独立的应用：`Howlbox.app`，装在一个磁盘映像里，打开后把它拖进「应用程序」即可。应用自带它需要的一切，运行它的 Mac 不必安装 Python。已在搭载 Apple 芯片的 macOS 26 上测试。
 
-下载适用于 Apple 芯片 Mac 的 [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
+下载适用于 Apple 芯片 Mac 的 [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
 
 ```bash
 cd ~/Downloads
@@ -81,7 +81,7 @@ shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 如果想自己构建磁盘映像，要用到 git 和 [python.org 的 Python 3.14](https://www.python.org/downloads/macos/)：
 
 ```bash
-git clone https://github.com/MidnightDarling/agent-inbox.git howlbox
+git clone https://github.com/MidnightDarling/howlbox.git
 cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt

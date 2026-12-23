@@ -42,7 +42,7 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 - The tag is put on the commit that holds that change.
 - The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0` and `v2.0.0` are [the exceptions](#the-exceptions-v100-and-v200).
 - The notes of the GitHub release are that changelog section, as it is written. Nothing is generated from commit messages.
-- **A release has to appear where every copy looks for it.** For as long as it is used, a copy of Howlbox asks `https://github.com/MidnightDarling/agent-inbox/releases/latest` for the newest version (`PAGE` in `panel/panel_update.py`). It is told of a release once that is published there, under a tag `vX.Y.Z` and not marked as a pre-release. The download links in the READMEs lead to the same repository. It has to be one that everybody can open: for a private one GitHub answers everybody else that there is nothing, and no copy would ever hear of a release. Should releases ever be published somewhere else, one last release at this address has to take people along. A trial build carries the plain number of the release it leads up to, so it is not told of that release, only of the one after it.
+- **A release has to appear where every copy looks for it.** For as long as it is used, a copy of Howlbox asks `https://github.com/MidnightDarling/agent-inbox/releases/latest` for the newest version (`PAGE` in `panel/panel_update.py`). It is told of a release once that is published there, under a tag `vX.Y.Z` and not marked as a pre-release. The READMEs lead to `MidnightDarling/howlbox`, the repository people are sent to, so every release goes there as well, with the same tag and the same files. Both have to be open to everybody: for a private one GitHub answers everybody else that there is nothing, and no copy would ever hear of a release. Should releases ever be published somewhere else, one last release at this address has to take people along. A trial build carries the plain number of the release it leads up to, so it is not told of that release, only of the one after it.
 
 | Platform | Files | State |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ GitHub does not run this repository's workflows at the moment, because of a bill
 3. It is merged. With Alice's yes, the tag `vX.Y.Z` goes on that merge commit on `main`. Put a trial tag first if the builds have not been tried on real machines.
 4. The workflows build the installers and their checksum files from the tag. For `v1.0.0` and `v2.0.0`, see [the exceptions](#the-exceptions-v100-and-v200).
 5. A person tries the built files, as the second list says.
-6. Alice publishes the GitHub release for the tag in `MidnightDarling/agent-inbox`, [where every copy looks for it](#a-release-is-a-tag), with the installers, their checksum files and this version's changelog section as the notes.
+6. Alice publishes the GitHub release for the tag twice, in `MidnightDarling/howlbox`, where the READMEs lead, and in `MidnightDarling/agent-inbox`, [where every copy looks for it](#a-release-is-a-tag), each with the installers, their checksum files and this version's changelog section as the notes.
 
 After publishing: open the download links in the three READMEs and confirm they fetch the new files. Then open a copy of the version before it and press the key at the foot of setup that looks for a new version: it has to name the new one. (1.0.0 has no such key yet.)
 
