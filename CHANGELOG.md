@@ -18,6 +18,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Fixed
 
+- Grok's replies appear again with Grok Bot 1.15. It keeps some of its records in a new kind of file. For many accounts, such as those signed in with Google, and for many teams Howlbox no longer found the list of the bots there, so nothing new came in from them.
 - The switch for GPT's live usage is there on every Mac with the ChatGPT app, which brings the `codex` tool with it. Until now `codex` had to be installed separately, and when Howlbox was opened from the Dock one that npm had put in `~/.npm-global` was not found, and one that needs Node.js could not start.
 - Pressing the switch for an app that has no figures yet no longer makes its card disappear until the first answer. The card stays, and says that it is allowed to ask and has been told of no limit yet.
 - Usage no longer stays behind after two replies in quick succession: the second one, less than fifteen seconds after the first, was not asked for until five minutes later. After a question that failed, as when a Mac has just woken up, the next one comes in half a minute and no longer in five.
