@@ -3,7 +3,7 @@
 //
 // replies: by reply id, [title, first words, the whole reply or null, what each step did]
 // arrivals: in the order they arrive, [title, first words]; a bot's reply is titled with its name
-// bots, routes, windows: the names and labels the made-up data needs
+// bots, routes: the names and labels the made-up data needs
 
 const zh = {
   replies: {
@@ -34,7 +34,6 @@ const zh = {
   ],
   bots: { reader: '读书搭子', planner: '行程管家' },
   routes: { scout: 'Codex · 订阅', muse: 'OpenRouter · API' },
-  windows: { five: '第三方 5 小时', week: '第三方 本周' },
 };
 
 const en = {
@@ -66,7 +65,6 @@ const en = {
   ],
   bots: { reader: 'Reading buddy', planner: 'Trip planner' },
   routes: { scout: 'Codex · subscription', muse: 'OpenRouter · API' },
-  windows: { five: 'Third-party 5 hours', week: 'Third-party this week' },
 };
 
 const de = {
@@ -98,7 +96,6 @@ const de = {
   ],
   bots: { reader: 'Lesefreund', planner: 'Reiseplaner' },
   routes: { scout: 'Codex · Abo', muse: 'OpenRouter · API' },
-  windows: { five: 'Drittanbieter 5 Stunden', week: 'Drittanbieter diese Woche' },
 };
 
 /** The made-up data was written in Chinese first, and that is what it speaks when no language is asked for. */

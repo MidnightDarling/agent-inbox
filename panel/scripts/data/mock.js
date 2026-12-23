@@ -51,12 +51,11 @@ const ARRIVALS = [
   ['grok', null, 'planner'],
 ];
 
-// One window of an allowance: percent used and how long it has run. A window that is not an
-// app's own five-hour or weekly one carries its own label, named here by its key among the words.
-const five = (used, minutesRun, label) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR, label });
-const week = (used, daysRun, label) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY, label });
+// One window of an allowance: percent used and how long it has run.
+const five = (used, minutesRun) => ({ kind: 'five_hour', used, run: minutesRun * MINUTE, span: 5 * HOUR });
+const week = (used, daysRun) => ({ kind: 'seven_day', used, run: daysRun * DAY, span: 7 * DAY });
 const month = (used, daysRun) => ({ kind: 'month', used, run: daysRun * DAY, span: 30 * DAY });
-/** Limits that carry a name: that of the plan Hermes works with, or that of the one model they count. */
+/** Limits that belong to a group: the plan Hermes works with, the one model they count, or Claude's models in Antigravity. */
 const named = (group, windows) => windows.map((window) => ({ ...window, group }));
 
 // Who took Antigravity's tokens of the last days, and with which model. The sums agree with each other and with the days.
@@ -87,7 +86,7 @@ const TOLD = { onRequest: true, age: 12 };
 const USAGE = {
   claude: { windows: [five(62, 228), week(38, 4.6), ...named('Fable', [week(21, 4.6)])], days: [2.1, 9.4, 14.6, 5.4, 1.6, 17.2, 12.8], ...TOLD },
   gpt: { windows: [five(41, 140), week(73, 1.5)], days: [0, 3.2, 6.6, 4.1, 0.4, 5.9, 3.7] },
-  ag: { windows: [five(27, 150), week(44, 3.2), five(12, 150, 'five'), week(20, 3.2, 'week')], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER, ...TOLD },
+  ag: { windows: [five(27, 150), week(44, 3.2), ...named('third_party', [five(12, 150), week(20, 3.2)])], days: [0.3, 0.9, 1.4, 0.2, 0, 1.5, 0.92], ledger: LEDGER, ...TOLD },
   grok: { windows: [week(34, 2.6)] },
   hermes: { windows: named('Kimi', [five(31, 118), week(24, 2.2), month(35, 13)]), days: [0.4, 0.7, 0.2, 0.9, 0.1, 0.6, 0.48], ledger: HERMES_LEDGER, ...TOLD },
 };
@@ -124,8 +123,8 @@ const lastDays = (now, millions) => millions.map((million, at) => {
   return { date, tokens: Math.round(million * 1e6) };
 });
 
-const usage = (now, words, entry) => ({
-  windows: entry.windows.map(({ run, label, ...window }) => ({ ...window, ...(label ? { label: words.windows[label] } : {}), resetsAt: now + window.span - run })),
+const usage = (now, entry) => ({
+  windows: entry.windows.map(({ run, ...window }) => ({ ...window, resetsAt: now + window.span - run })),
   days: entry.days ? lastDays(now, entry.days) : null,
   ...(entry.ledger ? { ledger: entry.ledger } : {}),
   onRequest: entry.onRequest === true,
@@ -139,7 +138,7 @@ export function snapshot(now, language, newer = false) {
     version: '2.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
-    usage: Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, words, entry)])),
+    usage: Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, entry)])),
     usageAllowed: { claude: true, gpt: true, ag: true, grok: true, hermes: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
     settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },

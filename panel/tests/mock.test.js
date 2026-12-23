@@ -85,17 +85,17 @@ test('the made-up data shows the usage of every app that has any, and only where
   assert.deepEqual(Object.keys(usage).filter((app) => usage[app].onRequest).sort(), ['ag', 'claude', 'hermes']);
 });
 
-test('Claude has the week of a single model beside its own', () => {
+test('Claude has the week of a single model under its own', () => {
   for (const [code, week] of [['en', 'Fable, this week'], ['de', 'Fable, diese Woche'], ['zh-CN', 'Fable 本周']]) {
     const claude = cards(snapshot(NOW, code), NOW, stringsFor(code)).find((card) => card.app.id === 'claude');
-    assert.equal(claude.others.at(-1).label, week);
+    assert.equal(claude.more.at(-1).label, week);
   }
 });
 
 test('Hermes has the card the program makes for it: the limits of a Kimi plan, then its days and its models', () => {
   const state = snapshot(NOW, 'en');
   const card = cards({ ...state, ui: { ...state.ui, view: 'usage', app: 'hermes' } }, NOW, stringsFor('en')).find(({ app }) => app.id === 'hermes');
-  assert.deepEqual([card.kind, card.label, ...card.others.map((window) => window.label)], ['quota', 'Kimi, 5 hours', 'Kimi, this week', 'Kimi, this month']);
+  assert.deepEqual([card.kind, card.label, ...[...card.more, ...card.others].map((window) => window.label)], ['quota', 'Kimi, this week', 'Kimi, this month', 'Kimi, 5 hours']);
   assert.equal(card.chip, '', 'nothing runs out in the made-up plan');
   // Hermes tells no conversations from subagents, and one sum for a conversation of several days.
   assert.deepEqual([card.ledger.kinds, card.ledger.spread], [[], true]);

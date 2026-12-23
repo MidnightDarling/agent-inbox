@@ -1,5 +1,5 @@
-// One app's usage card. A quota card shows the first window as a large figure over a tick
-// ruler, the other windows as pills, and unfolds into the last days, the reset times and, for an
+// One app's usage card. A quota card shows each week as a large figure over a tick ruler, one
+// line under the other, the other windows as pills, and unfolds into the last days, the reset times and, for an
 // app whose records tell, who took the tokens of those days.
 
 import { el, flag, mark, picture, replay, resize, say } from '../dom.js';
@@ -79,34 +79,54 @@ function refreshKey(appId, env) {
   return { node, age };
 }
 
-/**
- * The key that is a card's face and unfolds it: a line of words, the large figure with the smaller ones beside it, and
- * under them the card's `instrument`. Returns its node and the function that redraws it.
- */
-export function cardFace(appId, env, instrument) {
+/** One large figure: a line of words that may end in `sign`, the figure with the smaller ones beside it, and under them its `instrument`. */
+function faceLine(instrument, sign = null) {
   const label = el('span', { class: 'ulab' });
   const note = el('span');
-  const top = el('span', { class: 'wa' }, label, note, picture(CHEVRON));
+  const top = el('span', { class: 'wa' }, label, note, ...(sign ? [sign] : []));
   const big = document.createTextNode('');
   const unit = el('i');
   const pills = el('span', { class: 'wk' });
   const middle = el('span', { class: 'wb' }, el('span', { class: 'upct' }, big, unit), pills);
+  const update = (line) => {
+    say(label, line.label);
+    note.className = line.chip ? 'uchip' : 'urst';
+    say(note, line.chip || line.reset);
+    top.classList.toggle('man', line.onRequest === true);
+    if (big.data !== line.figure) big.data = line.figure;
+    say(unit, line.unit);
+    middle.style.setProperty('--pills', `${line.pills ?? 0}px`);
+    drawPills(pills, line.others ?? []);
+    instrument.update(line);
+  };
+  return { node: el('span', { class: 'uln' }, top, middle, instrument.node), update };
+}
+
+/**
+ * The key that is a card's face and unfolds it: its large figure over the card's `instrument`, and under that a line with
+ * a ruler for each further one. Returns its node and the function that redraws it.
+ */
+export function cardFace(appId, env, instrument) {
+  const first = faceLine(instrument, picture(CHEVRON));
+  const more = [];
   const toggle = () => env.store.set((state) => (state.ui.app === ALL ? withUi(state, { openUsage: state.ui.openUsage === appId ? null : appId }) : state));
-  const node = el('button', { type: 'button', class: 'ubtn', on: { click: toggle } }, top, middle, instrument.node);
+  const node = el('button', { type: 'button', class: 'ubtn', on: { click: toggle } }, first.node);
   const update = (card, text) => {
+    const further = card.more ?? [];
     // One chosen app's card is always open and does not fold, so it claims no such state.
     if (card.hero) node.removeAttribute('aria-expanded');
     else flag(node, 'aria-expanded', card.open);
-    mark(node, 'aria-label', [text.usageOf(card.app.name), card.barLabel, card.chip || card.reset].filter(Boolean).join(', '));
-    say(label, card.label);
-    note.className = card.chip ? 'uchip' : 'urst';
-    say(note, card.chip || card.reset);
-    top.classList.toggle('man', card.onRequest === true);
-    if (big.data !== card.figure) big.data = card.figure;
-    say(unit, card.unit);
-    middle.style.setProperty('--pills', `${card.pills}px`);
-    drawPills(pills, card.others);
-    instrument.update(card);
+    // A key is read out by its label alone, so that names the small figures as well.
+    const small = card.more ? card.others.map((window) => window.aria) : [];
+    mark(node, 'aria-label', [text.usageOf(card.app.name), ...[card, ...further].flatMap((line) => [line.barLabel, line.chip || line.reset]), ...small].filter(Boolean).join(', '));
+    first.update(card);
+    while (more.length > further.length) more.pop().node.remove();
+    while (more.length < further.length) {
+      const line = faceLine(ruler(appId));
+      more.push(line);
+      node.append(line.node);
+    }
+    further.forEach((line, at) => more[at].update(line));
   };
   return { node, update };
 }
