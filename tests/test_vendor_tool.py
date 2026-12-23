@@ -160,6 +160,28 @@ signal.signal(signal.SIGTERM, end); print("{{}}", flush=True); time.sleep(60)
             talk.hear(lambda message: True)
         self.assertTrue(done.is_file(), "it may be in the middle of renewing its login")
 
+    @unittest.skipIf(WINDOWS, "Windows only knows the hard way")
+    def test_so_is_what_it_started_even_if_the_starter_is_gone_at_once(self):
+        done, ready = self.folder / "done", self.folder / "ready"
+        real = f"""
+import signal, sys, time
+def end(*_):
+    time.sleep(.5); open({str(done)!r}, "w").close(); sys.exit()
+signal.signal(signal.SIGTERM, end); open({str(ready)!r}, "w").close(); time.sleep(60)
+"""
+        with self.assertRaises(subprocess.TimeoutExpired), self.talk(f"import subprocess, sys; subprocess.run([sys.executable, '-c', {real!r}])", patience=1.5) as talk:
+            talk.hear(lambda message: True)
+        self.assertTrue(ready.is_file(), "it was up in time")
+        self.assertTrue(done.is_file())
+
+    @unittest.skipIf(WINDOWS, "Windows has no way to end a tool together with what it started")
+    def test_what_does_not_listen_is_made_to_end_even_if_the_starter_is_gone(self):
+        real = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(15)"
+        began = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired), self.talk(f"import subprocess, sys; subprocess.run([sys.executable, '-c', {real!r}])", patience=1) as talk:
+            talk.hear(lambda message: True)
+        self.assertLess(time.monotonic() - began, 10)
+
     def test_a_tool_that_is_given_the_time_ends_by_itself(self):
         done = self.folder / "done"
         program = f"import sys, time; print('{{}}', flush=True); sys.stdin.read(); time.sleep(.2); open({str(done)!r}, 'w').close()"

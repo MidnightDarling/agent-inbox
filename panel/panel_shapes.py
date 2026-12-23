@@ -50,9 +50,18 @@ def reply(note, bots=None):
             "question": note.key.startswith(QUESTION)}
 
 
+def _length(window):
+    return window.span or usage.SPANS.get(window.kind) or float("inf")
+
+
+def _limit(window):
+    """What tells a limit from the others of its app. Not every length has a kind of its own."""
+    return window.kind, _length(window), window.group
+
+
 def _place(window):
     """Where a limit stands among an app's limits: the app's own first, the shorter one before the longer, then those of single models."""
-    return window.group is not None, window.group or "", window.span or usage.SPANS.get(window.kind) or float("inf")
+    return window.group is not None, window.group or "", _length(window)
 
 
 def fresher(here, told, now):
@@ -61,19 +70,22 @@ def fresher(here, told, now):
     The vendor names every limit there is. So a figure from here counts only if it is newer than the answer, however new
     the others beside it are. Where its record knows no reset time it has the one the vendor told, and is over with it.
     """
-    limits = {(window.kind, window.group): kept for window in told if (kept := usage.present(window, now)) is not None}
-    resets = {(window.kind, window.group): window.resets_at for window in told}
-    answered = max((window.seen_at for window in told), default=None)
+    if not told:
+        return here
+    answered = max(window.seen_at for window in told)
+    resets = {_limit(window): usage.believable(window).resets_at for window in told}
+    newer = {}
     for window in here:
-        limit = window.kind, window.group
-        if answered is not None and window.seen_at <= answered:
+        limit = _limit(window)
+        if window.seen_at <= answered:
             continue
         reset = resets.get(limit) if window.resets_at is None else None
         if reset is None or reset <= window.seen_at:
-            limits[limit] = window
+            newer[limit] = window
         elif reset > now:
-            limits[limit] = replace(window, resets_at=reset)
-    return tuple(sorted(limits.values(), key=_place)) if told else here
+            newer[limit] = replace(window, resets_at=reset)
+    limits = [kept for window in told if _limit(window) not in newer and (kept := usage.present(window, now)) is not None]
+    return tuple(sorted([*limits, *newer.values()], key=_place)) if newer else tuple(limits)
 
 
 def _drawn(window, newest):

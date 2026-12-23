@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import service  # first: it puts the modules the panel shares on the path
+from panel_shapes import fresher
 from test_service import Folder, Quiet
 from vendor_tool import SignedOut
 
@@ -126,6 +127,31 @@ class EachLimitByItself(Case):
         self.assertAlmostEqual(time.time() - entry["updatedAt"], 600, delta=60)
         self.assertNotIn("updatedAt", entry["windows"][0])
         self.assertEqual(entry["windows"][1]["updatedAt"], told[1].seen_at)
+
+
+class EveryLimitThatWasTold(unittest.TestCase):
+    """Putting the two together must not cost an app a limit, and changes nothing where there is nothing newer here."""
+    DAY, MONTH = 86400, 30 * 86400
+
+    def used(self, told, here=()):
+        return [window.used for window in fresher(here, told, time.time())]
+
+    def test_limits_without_a_name_are_told_apart_by_their_length(self):
+        told = (week(97, 60, span=self.DAY, kind="window"), week(30, 60, span=self.MONTH, kind="window"))
+        self.assertEqual(self.used(told), [97, 30])
+        self.assertEqual(self.used(told, (week(98, 0, span=self.DAY, kind="window"),)), [98, 30])
+
+    def test_two_that_cannot_be_told_apart_are_both_shown(self):
+        told = tuple(week(used, 60, group="third_party") for used in (10, 20))
+        self.assertEqual(self.used(told), [10, 20])
+
+    def test_an_answer_with_nothing_newer_beside_it_keeps_its_order(self):
+        told = (week(5, 60, span=self.MONTH, kind="month"), week(9, 60))
+        self.assertEqual((self.used(told), self.used(told, (week(1, 9000),))), ([5, 9], [5, 9]))
+
+    def test_a_reset_time_that_cannot_be_is_not_handed_on(self):
+        found, = fresher((week(8, 0, None, span=None),), (week(7, 60, 400 * self.DAY),), time.time())
+        self.assertEqual((found.used, found.resets_at), (8, None))
 
 
 class NoFiguresYet(Case):

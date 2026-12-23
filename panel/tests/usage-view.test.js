@@ -65,7 +65,7 @@ test('the switch on the card of what was done here gives the leave, and the card
   const { root, store, has, give } = mounted(t, ENTRIES.local, async (id) => asked.push(id) > 0);
   assert.deepEqual(line(root), ['通过 agy 联网查询用量', false]);
   root.querySelector('.uask-live .usw').click();
-  assert.deepEqual(line(root), ['已允许，等 agy 回答', true], 'at once');
+  assert.deepEqual(line(root), ['已允许，agy 还没有给出限额', true], 'at once');
   await new Promise((done) => { setTimeout(done); });
   assert.deepEqual([asked, store.get().usageAllowed.ag, line(root)[1]], [['ag'], true, true]);
   give(ENTRIES.quota, true);
@@ -139,7 +139,7 @@ test('without any figures the switch leaves a word that an answer is awaited, an
   const { root, has, go, give, asked } = visits(t, ENTRIES.ask);
   root.querySelector('.usw').click();
   const said = () => [has(), root.querySelector('.uask').children[1].textContent, root.querySelector('.usw').hidden];
-  assert.deepEqual(said(), [['ask'], '已允许，等 agy 回答', true], 'at once');
+  assert.deepEqual(said(), [['ask'], '已允许，agy 还没有给出限额', true], 'at once');
   for (const entry of [{ windows: [], onRequest: true }, { windows: [], onRequest: true, signedOut: true }]) {
     give(entry, true);
     go({ view: 'inbox' });

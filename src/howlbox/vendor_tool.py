@@ -15,6 +15,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 
 __all__ = ["SignedOut", "environment", "find", "talking"]
 
@@ -100,6 +101,17 @@ def _signal(process, how):
         os.killpg(process.pid, how)
 
 
+def _runs(process):
+    """Whether the tool, or anything it started, is still there."""
+    if process.poll() is None:
+        return True
+    try:
+        os.killpg(process.pid, 0)
+    except OSError:
+        return False
+    return True
+
+
 def _stop(process):
     """End a tool. It is asked to first, for it may be in the middle of renewing its login. Windows only knows the hard way."""
     if sys.platform == "win32":
@@ -107,9 +119,12 @@ def _stop(process):
             process.kill()
         return
     _signal(process, signal.SIGTERM)
-    with suppress(subprocess.TimeoutExpired):
-        process.wait(timeout=NOTICE)
-    _signal(process, signal.SIGKILL)
+    end = time.monotonic() + NOTICE
+    while _runs(process):
+        if time.monotonic() > end:
+            _signal(process, signal.SIGKILL)
+            return
+        time.sleep(0.05)
 
 
 def _end(process, leave):
