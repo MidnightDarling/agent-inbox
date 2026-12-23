@@ -1,8 +1,11 @@
 """Grok Bot notifications from a synthetic copy of the desktop app's bot list."""
+import base64
+import hashlib
 import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, Mock, patch
@@ -13,8 +16,18 @@ from receipts import Receipts
 
 ACCOUNT, SAVED_AS = "some.one+x@example|1", "some%2Eone%2Bx%40example%7C1"
 SECOND, SECOND_SAVED_AS = "other@example|2", "other%40example%7C2"
+# As long as the ids of those who sign in with Google. The names of their records do not fit into a file's name.
+LONG, LONG_SAVED_AS = "google-oauth2|123456789012345678901", "google-oauth2%7C123456789012345678901"
 BOT = "11111111-2222-4333-8444-555555555555"
 OTHER = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+
+
+def filed(name, text):
+    """The file Grok Bot 1.15 keeps a record in, and what it writes there. A name that is too long goes into the first line, and the file is called by its digest."""
+    def letters(data):
+        return base64.b32encode(data).decode().rstrip("=").lower()
+    file = letters(name.encode()) + ".blob"
+    return (file, text) if len(file) <= 135 else (letters(hashlib.sha256(name.encode()).digest()) + ".kblob", json.dumps(name) + "\n" + text)
 
 
 def bot(sid=BOT, message="t3s1", at=100, viewed=50, **changes):
@@ -39,8 +52,9 @@ class GrokPanel(unittest.TestCase):
         grok._record(grok.SLOT).write_text(json.dumps(dict(schemaVersion=1, value=account)), "utf8")
 
     def write(self, *rows, account=SAVED_AS, part="roster.last-roster"):
-        path = grok._record(f"sand.client.slice.account.{account}.{part}")
-        path.write_text(json.dumps(dict(schemaVersion=4, value=dict(rows=rows))), "utf8")
+        file, text = filed(f"sand.client.slice.account.{account}.{part}", json.dumps(dict(schemaVersion=4, value=dict(rows=rows))))
+        path = self.root / file
+        path.write_text(text, "utf8")
         return path
 
     def store(self):
@@ -93,6 +107,48 @@ class GrokTests(GrokPanel):
         self.write(bot("x"), part="transcript.replicas." + BOT)
         self.write(bot("y"), account="evil." + SAVED_AS)
         (self.root / "not base32!.blob").write_text("{}")
+        self.assertEqual([row["id"] for row in grok.bots()], [BOT])
+
+    def test_a_list_whose_name_is_too_long_for_a_file_is_found_by_its_first_line(self):
+        self.sign_in(LONG)
+        # Both computed with the rule inside Grok Bot 1.15.0.
+        self.assertEqual(self.write(bot(), account=LONG_SAVED_AS).name, "d236hhvwlvpvu4ftbwcdarereblgkg6lgoqrt64tfk3rqbljfrsa.kblob")
+        self.assertEqual([n.key for n in grok.Grok().scan(0)], [f"x:{BOT}:t3s1"])
+        self.assertEqual(self.write(bot(OTHER), account=LONG_SAVED_AS, part="team.7.roster.last-roster").name,
+                         "lxuhk4a5znabtecrynsc2jn3j35sjgdekyhszbib2r6pzw77z7ka.kblob")
+        self.assertEqual({row["id"] for row in grok.bots()}, {BOT, OTHER})
+
+    def test_a_list_that_moves_to_such_a_file_announces_nothing_again(self):
+        # What an update of Grok Bot does while the panel runs: it writes the new file, and then removes the old one.
+        source = grok.Grok()
+        self.sign_in(LONG)
+        old = grok._record(f"sand.client.slice.account.{LONG_SAVED_AS}.roster.last-roster")
+        old.write_text(json.dumps(dict(schemaVersion=3, value=dict(rows=[bot(at=6000)]))), "utf8")
+        os.utime(old, (1000, 1000))
+        self.assertEqual([n.key for n in source.scan(5000)], [f"x:{BOT}:t3s1"])
+        self.write(bot(message="t4s1", at=7000), account=LONG_SAVED_AS)
+        self.assertEqual([n.key for n in source.scan(6500)], [f"x:{BOT}:t4s1"], "of the two the newer one counts")
+        old.unlink()
+        self.assertEqual(list(source.scan(8000)), [])
+
+    def test_of_a_record_that_is_no_list_only_the_name_is_read(self):
+        self.sign_in(LONG)
+        own = self.write(bot(), account=LONG_SAVED_AS)
+        self.write(bot("x"), account=LONG_SAVED_AS, part="transcript.replicas." + BOT)
+        self.write(bot("y"), account="evil." + LONG_SAVED_AS)
+        self.write(bot("z"), account=LONG_SAVED_AS, part="roster.last-roster-of-old")
+        for at, first in enumerate((b"", b"no name", b"5", b"[]", b'"\xff"', b"\x00\xff")):
+            (self.root / f"{at}.kblob").write_bytes(first + b"\n{}")
+        read, whole = [], Path.read_bytes
+        with patch.object(Path, "read_bytes", lambda path: read.append(path.name) or whole(path)):
+            self.assertEqual([row["id"] for row in grok.bots()], [BOT])
+        self.assertEqual(read, [grok._record(grok.SLOT).name, own.name])
+
+    @unittest.skipIf(sys.platform == "win32", "takes a right to make links that not every user has")
+    def test_a_file_grok_bot_takes_away_at_that_moment_is_passed_over(self):
+        self.sign_in(LONG)
+        self.write(bot(), account=LONG_SAVED_AS)
+        os.symlink(self.root / "gone", self.root / "gone.kblob")
         self.assertEqual([row["id"] for row in grok.bots()], [BOT])
 
     def test_only_the_signed_in_account_is_read(self):
