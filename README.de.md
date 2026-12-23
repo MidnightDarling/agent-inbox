@@ -39,7 +39,7 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 ## Wofür es steht (und was du bekommst)
 
 - **Jede fertige Antwort, kein Ausspähen ungesagter Entwürfe.** Durchsucht die lokalen Aufzeichnungen deiner Desktop-Apps, um zu zeigen, was jeder Agent zu Ende gesagt hat, geordnet nach Gesprächen — ohne verborgene Zwischenschritte zu lesen oder anzuzeigen — und holt die App (oder das Gespräch selbst, wo der Client es erlaubt) wieder nach vorn.
-- **Gelesen ist gelesen.** Was du in der App selbst gelesen hast, meldet sich hier nicht mehr. Howlbox richtet sich nach den Aufzeichnungen dieser App. Bei Claude zählt auch die Zeile, die du zurückschreibst, und auf dem Mac dein Mauszeiger im Eingabefeld des Gesprächs. Dass ein Fenster nur offen steht, zählt nicht, und im Zweifel bleibt eine Antwort ungelesen.
+- **Gelesen ist gelesen.** Was du in der App selbst gelesen hast, meldet sich hier nicht mehr. Howlbox richtet sich nach den Aufzeichnungen dieser App. Bei Claude zählt auch die Zeile, die du zurückschreibst, und auf dem Mac dein Mauszeiger im Eingabefeld des Gesprächs; dass das Fenster nur offen steht, zählt dort nicht. Im Zweifel bleibt eine Antwort ungelesen.
 - **Was von deinem Abo übrig ist.** Zeigt für **Claude**, **GPT** und **Antigravity**, wie viel jedes Nutzungsfensters verbraucht ist und wann es zurückgesetzt wird, mit einer rechtzeitigen Warnung, wenn ein Limit vor dem Zurücksetzen zur Neige geht. Aufgeklappt zählt eine Karte auch die Token der letzten sieben Tage zusammen, aus den Aufzeichnungen auf deinem eigenen Rechner, und die von Antigravity sagt, welches Modell sie verbraucht hat.
 - **Deines bleibt auf deinem Rechner.** Kein Konto, kein API-Schlüssel, kein Auslesen gespeicherter Zugangsdaten, keine Telemetrie, kein Server. Das neue Panel liest nur die Apps, die du ankreuzt (beim Wechsel vom ursprünglichen Panel werden die dort bereits angekreuzten Apps übernommen). Nach den Limits von Antigravity wird Googles eigenes Werkzeug `agy` erst gefragt, nachdem du den Schalter dafür selbst eingeschaltet hast. Einmal am Tag fragt das Panel GitHub nach der Nummer der neuesten Version; das sagt nichts über dich und lässt sich in den Einstellungen abschalten. Siehe [PRIVACY.md](PRIVACY.md) (Englisch).
 - **Stille ist Respekt.** Nimmt dir nie den Tastaturfokus weg. In der sparsamen Grundeinstellung bewegt sich auf dem Panel nichts, solange nichts geschieht.
@@ -67,16 +67,16 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 
 Das neue Panel, ganz in Schwarz, als eigene App: `Howlbox.app` in einem Disk-Image, das du öffnest, um die App auf „Programme“ zu ziehen. Die App bringt alles mit, was sie braucht; auf dem Mac, auf dem sie läuft, muss kein Python installiert sein. Getestet unter macOS 26 auf Apple Silicon.
 
-Lade [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
+Lade [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 ```
 
 Ist das Disk-Image unversehrt, steht da `OK`. Das zeigt, dass der Download vollständig angekommen ist; wer ihn veröffentlicht hat, beweist es nicht. Öffne das Disk-Image, zieh Howlbox auf den Ordner „Programme“ daneben und öffne es von dort.
 
-Der Download ist Version 1.0.0. Diese Seite zeigt den Quellcode, wie er jetzt ist: Was sich seitdem geändert hat, steht im [Changelog](CHANGELOG.md) (Englisch) unter *Unreleased* und kommt mit der nächsten Version, oder schon heute, wenn du die App selbst baust.
+Der Download ist Version 2.0.0. Diese Seite zeigt den Quellcode, wie er jetzt ist: Was sich seitdem geändert hat, steht im [Changelog](CHANGELOG.md) (Englisch) unter *Unreleased* und kommt mit der nächsten Version, oder schon heute, wenn du die App selbst baust.
 
 Willst du das Disk-Image lieber selbst bauen, brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
@@ -88,7 +88,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-1.0.0-arm64.dmg`; beide sind geprüft. Du öffnest es genauso.
+Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Version und der Art des Mac benannt ist, etwa `Howlbox-2.0.0-arm64.dmg`; beide sind geprüft. Du öffnest es genauso.
 
 **Das erste Öffnen.** Ein eigenes Fenster trägt [`HOWL.md`](HOWL.md) vor, das Gedicht, dem Howlbox seinen Namen verdankt, und nennt danach die Apps, die auf diesem Computer Aufzeichnungen haben, eine unter der anderen. Ein Druck auf einen Namen zeigt, was das Verbinden lesen würde; verbinde die, die du möchtest. Vorher wird aus keiner App etwas gelesen. Eine kleine Taste unter den Namen führt ins Panel, das seinen Platz in der oberen rechten Ecke des Bildschirms einnimmt. Du kannst die Seite auch verlassen, ohne etwas zu verbinden: Dann öffnet sich das Panel in der Ansicht „Setup“, wo Apps angekreuzt werden. Ab dem zweiten Öffnen erwacht zuerst ein Werk aus Schriftzeichen.
 
@@ -108,7 +108,7 @@ Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das We
 
 ### Windows
 
-Das Panel von Howlbox ist ebenfalls für Windows geschrieben ([`panel/README.md`](panel/README.md#quick-start)): Aus dem Quellcode unter Windows 11 mit Beispieldaten gestartet, erscheinen Erststart, Startbild, Galerie und Panel auf durchsichtigem Grund, ohne den Tastaturfokus zu übernehmen. Mit echten Daten ist es dort noch nicht erprobt, und einen fertigen Windows-Download von Howlbox gibt es noch nicht. Mings ursprüngliches Einzeldatei-Panel für Windows (`AgentInbox.exe`, nur Antworten) liegt im Upstream-Repository [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
+Das Panel von Howlbox ist ebenfalls für Windows geschrieben ([`panel/README.md`](panel/README.md#quick-start)): Aus dem Quellcode unter Windows 11 mit Beispieldaten gestartet, erscheinen Erststart, Startbild, Galerie und Panel auf durchsichtigem Grund; Startbild und Panel übernehmen dabei nicht den Tastaturfokus. Mit echten Daten ist es dort noch nicht erprobt, und einen fertigen Windows-Download von Howlbox gibt es noch nicht. Mings ursprüngliches Einzeldatei-Panel für Windows (`AgentInbox.exe`, nur Antworten) liegt im Upstream-Repository [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
 
 ## Ein dunkler Gang ohne Größenmauern
 

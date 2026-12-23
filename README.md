@@ -39,7 +39,7 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 ## Where it stands (and what you get)
 
 - **Every finished reply, no prying into drafts.** Scans the local records of your desktop apps to show what each agent finished saying, grouped by conversation — never reading or displaying hidden reasoning steps — and brings the app (or the conversation itself, where the client allows) back to the front.
-- **What you have read is read.** A reply you read in its own app stops asking for you here. Howlbox goes by that app’s own record. For Claude it also goes by the line you write back and, on a Mac, by your pointer in the conversation’s text box. A window that merely stands open does not count, and where it is not certain, a reply stays unread.
+- **What you have read is read.** A reply you read in its own app stops asking for you here. Howlbox goes by that app’s own record. For Claude it also goes by the line you write back and, on a Mac, by your pointer in the conversation’s text box; that the window merely stands open does not count there. Where it is not certain, a reply stays unread.
 - **What is left of your plan.** Shows how much of each usage window is spent and when it resets for **Claude**, **GPT** and **Antigravity**, warning early when a limit will run out before its reset. Unfolded, a card also adds up the tokens of the last seven days from the records on your own computer, and Antigravity’s says which model took them.
 - **Yours stays on your machine.** No account, no API keys, no scraped tokens, no telemetry, no server. The new panel reads only the apps you tick (carrying over the apps already shown if you upgrade from the original panel). Antigravity’s limits are asked of Google’s official `agy` tool only after you switch that on yourself. Once a day the panel asks GitHub for the number of the newest version, which says nothing about you and has a switch in setup. See [PRIVACY.md](PRIVACY.md).
 - **Stillness is respect.** Never steals keyboard focus. Under the default economy setting, nothing on the panel moves while nothing is happening.
@@ -67,16 +67,16 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 
 The new panel, drawn in black, as an app of its own: `Howlbox.app`, in a disk image that you open to drag the app onto Applications. The app carries everything it needs, so the Mac it runs on needs no Python. Tested on macOS 26 on Apple silicon.
 
-Download [Howlbox-1.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v1.0.0/Howlbox-1.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
+Download [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-1.0.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 ```
 
 It prints `OK` when the disk image is intact. That shows the download arrived whole; it does not prove who published it. Open the disk image, drag Howlbox onto the Applications folder beside it, and open it from there.
 
-The download is version 1.0.0. This page shows the source as it is now: what has changed since is listed under *Unreleased* in the [changelog](CHANGELOG.md), and comes with the next version, or today if you build the app yourself.
+The download is version 2.0.0. This page shows the source as it is now: what has changed since is listed under *Unreleased* in the [changelog](CHANGELOG.md), and comes with the next version, or today if you build the app yourself.
 
 To build the disk image yourself instead, you need git and [Python 3.14 from python.org](https://www.python.org/downloads/macos/):
 
@@ -88,7 +88,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-1.0.0-arm64.dmg`, and checks both; open it the same way.
+This leaves `Howlbox.app` in `dist/`, with a disk image named after the version and the kind of Mac, such as `Howlbox-2.0.0-arm64.dmg`, and checks both; open it the same way.
 
 **The first open.** A window of its own recites [`HOWL.md`](HOWL.md), the poem that gave Howlbox its name, and then names the apps that have records on this computer, one under the other. Press a name to see what connecting it would read, and connect the ones you want; nothing is read from an app before that. A small key under the names leads into the panel, which takes its place in the top right corner of the screen. You can also leave without connecting anything: the panel then opens on its setup view, where apps are ticked. From the second open on, a piece of text art wakes first.
 
@@ -108,7 +108,7 @@ It is still young. There is no menu bar icon yet, so putting the panel away ends
 
 ### Windows
 
-Howlbox's panel is written for Windows too ([`panel/README.md`](panel/README.md#quick-start)): started from source on Windows 11 with made-up data, the first run, the wake screen, the hall and the panel come up on see-through grounds without stealing keyboard focus. Real records have not been tried there yet, and there is no packaged Windows download of Howlbox yet. Ming’s original single-file Windows panel (`AgentInbox.exe`, replies only) lives upstream at [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
+Howlbox's panel is written for Windows too ([`panel/README.md`](panel/README.md#quick-start)): started from source on Windows 11 with made-up data, the first run, the wake screen, the hall and the panel come up on see-through grounds, and neither the wake screen nor the panel takes the keyboard. Real records have not been tried there yet, and there is no packaged Windows download of Howlbox yet. Ming’s original single-file Windows panel (`AgentInbox.exe`, replies only) lives upstream at [`dunsberg/agent-inbox`](https://github.com/dunsberg/agent-inbox).
 
 ## A darkroom corridor without walls
 

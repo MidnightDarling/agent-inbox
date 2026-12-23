@@ -119,7 +119,7 @@ const usage = (now, words, entry) => ({
 export function snapshot(now, language, newer = false) {
   const words = wordsFor(language);
   return {
-    version: '1.0.0',
+    version: '2.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
     usage: {
@@ -129,7 +129,7 @@ export function snapshot(now, language, newer = false) {
     usageAllowed: { claude: true, gpt: true, ag: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
     settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: true, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },
-    update: newer ? { version: '1.1.0', skipped: false } : null,
+    update: newer ? { version: '2.1.0', skipped: false } : null,
     ui: initialUi(),
   };
 }
