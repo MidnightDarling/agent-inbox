@@ -261,8 +261,9 @@ const de = {
   yesterday: 'gestern',
   usageOf: (name) => `Nutzung von ${name}`,
   windows: { five_hour: '5 Stunden', seven_day: 'Diese Woche', month: 'Dieser Monat', spend_day: 'Tageslimit', spend_week: 'Wochenlimit', spend_month: 'Monatslimit', spend_limit: 'Ausgabenlimit' },
-  thirdParty: (window) => `Andere Anbieter, ${window}`,
-  ofGroup: (name, window) => `${name}, ${window}`,
+  // "Diese Woche" begins a line with a capital, and has none behind a comma. "Stunden" keeps its own.
+  thirdParty: (window) => `Andere Anbieter, ${window.replace(/^Diese/, 'diese')}`,
+  ofGroup: (name, window) => `${name}, ${window.replace(/^Diese/, 'diese')}`,
   used: (label, percent) => `${label}: ${percent} % verbraucht`,
   resetsIn: (hours, minutes) => (hours ? `neu in ${hours} Std. ${two(minutes)} Min.` : `neu in ${minutes} Min.`),
   resetsInDays: (count) => `neu in ${count} T.`,

@@ -1,4 +1,4 @@
-// A window's name can be long ("Andere Anbieter, Diese Woche"). Node has no layout, so what lets a
+// A window's name can be long ("Andere Anbieter, diese Woche"). Node has no layout, so what lets a
 // usage card take such a name in without cutting a figure off is held by reading its style sheets.
 
 import assert from 'node:assert/strict';

@@ -236,7 +236,7 @@ test('Claude tells the weekly limit of a single model beside its own, by the nam
   const names = (words, language) => { const card = quota({ windows: [week(41), week(44, 'Fable')] }, NOW, words, language); return [card.label, card.others[0].label, card.others[0].percent]; };
   assert.deepEqual(names(zh, 'zh-CN'), ['本周', 'Fable 本周', 44]);
   assert.deepEqual(names(en, 'en'), ['This week', 'Fable, this week', 44]);
-  assert.deepEqual(names(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, Diese Woche', 44]);
+  assert.deepEqual(names(stringsFor('de'), 'de'), ['Diese Woche', 'Fable, diese Woche', 44]);
 });
 
 test('the limits of the plan Hermes runs on carry its name, and the month has one, too', () => {
@@ -245,7 +245,7 @@ test('the limits of the plan Hermes runs on carry its name, and the month has on
   const names = (words, language) => { const card = quota(entry, NOW, words, language); return [card.label, ...card.others.map((other) => `${other.label} ${other.percent}`)]; };
   assert.deepEqual(names(zh, 'zh-CN'), ['Kimi 5 小时', 'Kimi 本周 10', 'Kimi 本月 40']);
   assert.deepEqual(names(en, 'en'), ['Kimi, 5 hours', 'Kimi, this week 10', 'Kimi, this month 40']);
-  assert.deepEqual(names(stringsFor('de'), 'de'), ['Kimi, 5 Stunden', 'Kimi, Diese Woche 10', 'Kimi, Dieser Monat 40']);
+  assert.deepEqual(names(stringsFor('de'), 'de'), ['Kimi, 5 Stunden', 'Kimi, diese Woche 10', 'Kimi, dieser Monat 40']);
   assert.equal(quota(entry, NOW, zh, 'zh-CN').chip, '', 'at this rate all three last until they reset');
   entry.windows[2].used = 90;
   assert.match(quota(entry, NOW, zh, 'zh-CN').chip, /Kimi 本月/, 'the month warns as well');
