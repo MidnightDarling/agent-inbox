@@ -67,7 +67,7 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 
 Das neue Panel, ganz in Schwarz, als eigene App: `Howlbox.app` in einem Disk-Image, das du öffnest, um die App auf „Programme“ zu ziehen. Die App bringt alles mit, was sie braucht; auf dem Mac, auf dem sie läuft, muss kein Python installiert sein. Getestet unter macOS 26 auf Apple Silicon.
 
-Lade [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/agent-inbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
+Lade [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
 
 ```bash
 cd ~/Downloads
@@ -81,7 +81,7 @@ Der Download ist Version 2.0.0. Diese Seite zeigt den Quellcode, wie er jetzt is
 Willst du das Disk-Image lieber selbst bauen, brauchst du git und [Python 3.14 von python.org](https://www.python.org/downloads/macos/):
 
 ```bash
-git clone https://github.com/MidnightDarling/agent-inbox.git howlbox
+git clone https://github.com/MidnightDarling/howlbox.git
 cd howlbox
 python3.14 -m venv panel/.venv
 panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.txt
