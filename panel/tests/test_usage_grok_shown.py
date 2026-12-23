@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -81,7 +82,7 @@ class AskedOfTheTool(Case):
     def after(self, panel):
         """What the page is given of Grok once the question that is out has been answered, or has failed."""
         panel.snapshot()
-        end = time.time() + 5
+        end = time.time() + 30
         while panel._asking[GROK]._asking and time.time() < end:
             time.sleep(.005)
         return panel.snapshot()["usage"].get("grok")
@@ -121,19 +122,21 @@ class AskedOfTheTool(Case):
         self.assertEqual(self.after(self.panel(tell=tuple)), {"windows": [], "askable": True}, "and before that the switch")
 
     def test_what_only_the_user_can_change_is_said_and_beside_the_figure_there_is(self):
-        def cannot(kind):
-            def tell():
-                raise kind("made up")
-            return tell
         for kind, word in ((SignedOut, "signedOut"), (TooOld, "tooOld")):
+            may_answer = threading.Event()
+
+            def tell():
+                may_answer.wait(30)
+                raise kind("made up")
             with self.subTest(word=word):
-                self.assertEqual(self.after(self.panel(tell=cannot(kind), **self.LEAVE)), {"windows": [], "onRequest": True, word: True})
-                panel = self.panel(week(40, 600), tell=cannot(kind), **self.LEAVE)
-                self.assertTrue(self.look(panel))
+                panel = self.panel(week(40, 600), tell=tell, **self.LEAVE)
+                self.assertTrue(self.look(panel), "the figure is there at once")
+                may_answer.set()
                 entry = self.after(panel)
                 self.assertEqual((self.figures(entry), entry[word]), ([(None, "seven_day", 40)], True))
                 self.assertTrue(self.look(panel), "the page is told of it")
                 self.assertFalse(self.look(panel), "once")
+                self.assertEqual(self.after(self.panel(tell=tell, **self.LEAVE)), {"windows": [], "onRequest": True, word: True}, "and without a figure")
 
     def look(self, panel):
         """One look at the records. Answers whether the page is told of a change."""
