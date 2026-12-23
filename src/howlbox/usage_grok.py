@@ -13,6 +13,7 @@ one. On an older plan each has its own, and each is called by its name.
 """
 from dataclasses import replace
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -45,6 +46,11 @@ PERIODS = {"weekly": (WEEK, SPANS[WEEK]), "monthly": ("month", 31 * 86400)}
 NOBODY = -32000
 
 
+def _whole(used):
+    """A figure in whole percents as Grok's own screens have it, so that both say the same: a begun percent does not count, but the first one does."""
+    return float(min(max(math.floor(used), 1), 100)) if used > 0 else 0.0
+
+
 def _week(kept):
     """The window in what Grok Bot keeps of its last look, or None where there was no weekly limit to tell of.
 
@@ -67,7 +73,7 @@ def _week(kept):
         raise ValueError("Unknown Grok usage format") from error
     if not known or used is None or used < 0 or seen is None:
         raise ValueError("Unknown Grok usage format")
-    return Window(WEEK, min(used, 100.0), seen / 1000, resets and resets / 1000, SPANS[WEEK], group) if weekly else None
+    return Window(WEEK, _whole(used), seen / 1000, resets and resets / 1000, SPANS[WEEK], group) if weekly else None
 
 
 def grok_bot(now=None):
@@ -159,7 +165,7 @@ def parse(answer, now):
     used = _number(used)
     if used is None or used < 0:
         raise ValueError("Unknown Grok usage format")
-    return Window(kind, min(used, 100.0), now, ends, span)
+    return Window(kind, _whole(used), now, ends, span)
 
 
 def _beside(told, now):

@@ -50,7 +50,7 @@ class Shown(Case):
         keep("sand.client.slice.account.me.weekly-usage.cache", {"kind": "present", "reading": {"usage": usage, "readAtMs": now * 1000}})
         (self.folder / "panel.json").write_text(json.dumps({"visible": [NAME]}), "utf8")
         panel = service.Service(self.folder, figures={GROK: service.FIGURES[GROK]}, roster=list, asking={}, days={}, ledgers={})
-        self.assertEqual([(window["kind"], window["used"]) for window in panel.snapshot()["usage"]["grok"]["windows"]], [("seven_day", 42.5)])
+        self.assertEqual([(window["kind"], window["used"]) for window in panel.snapshot()["usage"]["grok"]["windows"]], [("seven_day", 42)])
 
     def test_the_week_has_a_card_and_no_switch(self):
         now = time.time()

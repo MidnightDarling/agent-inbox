@@ -63,14 +63,16 @@ class Parse(unittest.TestCase):
 
     def test_the_week_comes_with_its_reset(self):
         for answer in (billing(), printed()):
-            self.assertEqual(usage_grok.parse(answer, NOW), Window("seven_day", 42.5, NOW, RESETS_AT, WEEK))
+            self.assertEqual(usage_grok.parse(answer, NOW), Window("seven_day", 42, NOW, RESETS_AT, WEEK))
 
     def test_a_plan_that_counts_by_the_month_has_a_window_of_a_month(self):
         for answer in (billing(period="MONTHLY"), printed(period="monthly")):
-            self.assertEqual(usage_grok.parse(answer, NOW), Window("month", 42.5, NOW, RESETS_AT, MONTH))
+            self.assertEqual(usage_grok.parse(answer, NOW), Window("month", 42, NOW, RESETS_AT, MONTH))
 
-    def test_a_figure_beyond_the_limit_is_all_of_it(self):
-        self.assertEqual([usage_grok.parse(answer, NOW).used for answer in (billing(104.2), printed(usedPercent=104.2))], [100, 100])
+    def test_the_figure_is_the_one_groks_own_screens_show(self):
+        for used, whole in {0: 0, 0.2: 1, 49.5775: 49, 99.994: 99, 104.2: 100}.items():
+            with self.subTest(used=used):
+                self.assertEqual([usage_grok.parse(answer, NOW).used for answer in (billing(used), printed(usedPercent=used))], [whole, whole])
 
     def test_a_1_x_leaves_out_a_figure_that_is_zero(self):
         self.assertEqual([usage_grok.parse(billing(used), NOW).used for used in (None, 0)], [0, 0])
@@ -81,7 +83,7 @@ class Parse(unittest.TestCase):
 
     def test_a_reset_nobody_told_of_is_unknown(self):
         for answer in (billing(currentPeriod={"type": "USAGE_PERIOD_TYPE_WEEKLY"}), printed(resetsAt=None)):
-            self.assertEqual(usage_grok.parse(answer, NOW), Window("seven_day", 42.5, NOW, None, WEEK))
+            self.assertEqual(usage_grok.parse(answer, NOW), Window("seven_day", 42, NOW, None, WEEK))
 
     def test_a_login_without_an_allowance_of_its_own_has_none(self):
         without = [{"config": config} for config in (None, {}, {"prepaidBalance": {"val": 500}})]
@@ -125,7 +127,7 @@ class Asked(unittest.TestCase):
         # The Dock gives a program no more of a search path than this.
         with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}):
             found, = self.ask(ONE, {"result": billing()})
-        self.assertEqual((found.kind, found.used, found.group), ("seven_day", 42.5, None))
+        self.assertEqual((found.kind, found.used, found.group), ("seven_day", 42, None))
         started, asked = self.noted()
         self.assertEqual(started, [["--version"], ["agent", "--no-leader", "stdio"]])
         self.assertEqual(asked, [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": 1, "clientCapabilities": {}}},
@@ -139,7 +141,7 @@ class Asked(unittest.TestCase):
         self.assertIn(str(Path.home() / ".local" / "bin"), env["PATH"].split(os.pathsep))
 
     def test_a_2_x_prints_what_it_has_to_tell(self):
-        self.assertEqual([window.used for window in self.ask(TWO, prints=(0, json.dumps(printed()), ""))], [42.5])
+        self.assertEqual([window.used for window in self.ask(TWO, prints=(0, json.dumps(printed()), ""))], [42])
         self.assertEqual(self.noted(), ([["--version"], ["usage", "--json"]], []))
 
     def test_a_1_x_nobody_signed_in_to_says_so(self):
@@ -184,7 +186,7 @@ class WithoutAProcess(unittest.TestCase):
     def test_the_versions_after_it_are_asked_as_it_is(self):
         for version in ("grok 1.0.117-alpha.2 (0123456789ab)", "grok 1.1.0 (0123456789ab)"):
             with self.subTest(version=version):
-                self.assertEqual(([window.used for window in self.ask(version)], self.started), ([42.5], [["--version"], ["talk"]]))
+                self.assertEqual(([window.used for window in self.ask(version)], self.started), ([42], [["--version"], ["talk"]]))
 
     def test_a_2_x_nobody_signed_in_to_says_so_in_words(self):
         for words in ("Error: Not signed in. To authenticate without a browser, run:\n  grok login --device-code\n",
@@ -232,16 +234,16 @@ class BesideGrokBot(Week):
     def test_a_plan_for_all_of_grok_has_one_allowance_and_the_tools_figure_is_the_newer_one(self):
         for left, why in ((2 * DAY, "the same moment"), (2 * DAY + 90, "clocks may differ a little"), (None, "one that says nothing of the reset does not speak against it")):
             self.keep(present(40, age=300, left=left))
-            self.assertEqual(self.told(), [(None, "seven_day", 42.5)], why)
+            self.assertEqual(self.told(), [(None, "seven_day", 42)], why)
 
     def test_on_an_older_plan_there_are_two_and_each_has_its_name(self):
         self.keep(present(40, unifiedPlanName=None))
-        self.assertEqual(self.told(), [("Grok Bot", "seven_day", 40), ("Grok Build", "seven_day", 42.5)], "also when both end at the same moment")
+        self.assertEqual(self.told(), [("Grok Bot", "seven_day", 40), ("Grok Build", "seven_day", 42)], "also when both end at the same moment")
         self.assertEqual(self.told(billing(12, "MONTHLY")), [("Grok Bot", "seven_day", 40), ("Grok Build", "month", 12)])
 
     def test_so_there_are_where_somebody_else_is_signed_in(self):
         self.keep(present(40, left=5 * DAY))
-        self.assertEqual(self.told(), [(None, "seven_day", 40), ("Grok Build", "seven_day", 42.5)])
+        self.assertEqual(self.told(), [(None, "seven_day", 40), ("Grok Build", "seven_day", 42)])
 
     def test_a_week_and_a_month_are_two_even_where_both_end_at_the_same_moment(self):
         self.keep(present(40))
@@ -251,7 +253,7 @@ class BesideGrokBot(Week):
         for value in (present(40, age=DAY, left=-1, unifiedPlanName=None), {"kind": "elsewhere"}, None, []):
             with self.subTest(value=str(value)[:60]):
                 self.keep(value)
-                self.assertEqual(self.told(), [(None, "seven_day", 42.5)])
+                self.assertEqual(self.told(), [(None, "seven_day", 42)])
 
     def test_a_tool_without_an_allowance_to_tell_of_says_nothing_of_grok_bots_either(self):
         self.keep(present(40, unifiedPlanName=None))

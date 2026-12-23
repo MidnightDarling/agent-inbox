@@ -40,19 +40,23 @@ class Week(GrokPanel):
 class WhatIsTold(Week):
     def test_the_week_comes_with_its_reset_and_the_moment_grok_bot_looked(self):
         self.keep(present())
-        self.assertEqual(usage_grok.grok_bot(NOW), (Window("seven_day", 42.5, NOW - 60, NOW + 2 * DAY, WEEK),))
+        self.assertEqual(usage_grok.grok_bot(NOW), (Window("seven_day", 42, NOW - 60, NOW + 2 * DAY, WEEK),))
 
-    def test_a_week_that_was_used_up_and_more_is_used_up(self):
-        self.keep(present(104.2))
-        self.assertEqual(self.used(), [100])
+    def test_the_figure_is_the_one_grok_bot_shows(self):
+        # By the rule inside Grok Bot 1.15.0: a percent that is only begun does not count, but the first one does.
+        shown = {0: 0, 0.2: 1, 1.9: 1, 49.5775: 49, 99.994: 99, 100: 100, 104.2: 100}
+        for used, whole in shown.items():
+            with self.subTest(used=used):
+                self.keep(present(used))
+                self.assertEqual(self.used(), [whole])
 
     def test_a_week_without_a_reset_time_is_told_without_one(self):
         self.keep(present(left=None))
-        self.assertEqual(usage_grok.grok_bot(NOW), (Window("seven_day", 42.5, NOW - 60, None, WEEK),))
+        self.assertEqual(usage_grok.grok_bot(NOW), (Window("seven_day", 42, NOW - 60, None, WEEK),))
 
     def test_a_seat_in_a_team_has_its_week_though_its_owner_is_still_on_trial(self):
         self.keep(present(isSandTrial=True, isTeamSeat=True))
-        self.assertEqual(self.used(), [42.5])
+        self.assertEqual(self.used(), [42])
 
     def test_a_reset_that_lies_further_away_than_a_week_is_not_believed(self):
         self.keep(present(left=30 * DAY))
