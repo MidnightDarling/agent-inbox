@@ -36,6 +36,15 @@ def read(path):
     return json.loads(path.read_text("utf8"))
 
 
+def said(page):
+    """The words of a page's `strings.js`, each as it is in English, Chinese and German."""
+    entries = {}
+    for _, code, table in re.findall(r"^( *)(?:const )?'?(zh|en|de)(?:-CN')?(?: =|:) \{$(.*?)^\1\}[;,]$", (ROOT / page).read_text("utf8"), re.M | re.S):
+        for name, words in re.findall(r"^ +(\w+): '(.*)',$", table, re.M):
+            entries.setdefault(name, {})[code] = words
+    return {(entry.get("en"), entry.get("zh"), entry.get("de")) for entry in entries.values()}
+
+
 class Package(unittest.TestCase):
     """What each agent goes by when it takes the plugin."""
 
@@ -73,15 +82,28 @@ class Package(unittest.TestCase):
                     named = [re.sub(r"[^\w -]", "", line.lstrip("# ").lower()).replace(" ", "-") for line in there.read_text("utf8").splitlines() if line.startswith("#")]
                     self.assertIn(section, named, f"{text.name}: {target}")
 
-    def test_the_buttons_it_names_are_on_the_panel(self):
-        """In English, which Howlbox speaks until its user chooses another language."""
-        guide = "".join(path.read_text("utf8") for path in (SKILL / "SKILL.md", *(SKILL / "references").glob("*.md")))
-        first, gate, panel, languages = ((ROOT / name).read_text("utf8") for name in
-                                         ("panel/first/strings.js", "panel/first/gate.js", "panel/scripts/strings.js", "src/howlbox/languages.py"))
+    def test_the_buttons_it_names_are_on_the_panel_in_every_language_it_speaks(self):
+        skill = (SKILL / "SKILL.md").read_text("utf8")
+        guide = "".join((skill, *(path.read_text("utf8") for path in (SKILL / "references").glob("*.md"))))
+        table = skill.split("## What the buttons say\n")[1].split("\n## ")[0]
+        buttons = [tuple(row.split(" | ")) for row in re.findall(r"^\| (.+) \|$", table, re.M)[2:]]
+        self.assertLessEqual({"Skip", "Connect", "Not now", "Language", "Apps", "Start at login", "Open conversation"}, {english for english, _, _ in buttons})
+        there = said("panel/first/strings.js") | said("panel/scripts/strings.js")
+        for button in buttons:
+            self.assertIn(button, there)
+            self.assertIn(f"**{button[0]}**", guide)
+        # What is spelled in dots has no other language: its letters are written into the page itself.
+        for word, page in {"LISTEN": "panel/first/gate.js", "INBOX": "panel/scripts/rail.js", "SETUP": "panel/scripts/rail.js"}.items():
+            self.assertIn(f"**{word}**", table)
+            self.assertIn(f"'{word}'", (ROOT / page).read_text("utf8"))
+
+    def test_the_languages_it_says_howlbox_speaks_are_those(self):
+        languages = (ROOT / "src" / "howlbox" / "languages.py").read_text("utf8")
+        self.assertIn('LANGUAGES = {"en": "English", "zh-CN": "简体中文", "de": "Deutsch"}', languages)
         self.assertIn('DEFAULT = "en"', languages)
-        for button, there in {"Skip": first, "Connect": first, "Not now": first, "LISTEN": gate, "Language": panel, "Apps": panel, "Start at login": panel, "Open conversation": panel}.items():
-            self.assertIn(f"**{button}**", guide)
-            self.assertIn(f"'{button}'", there)
+        skill = (SKILL / "SKILL.md").read_text("utf8")
+        for words in ("Howlbox speaks English, Simplified Chinese and German.", "and English if none is."):
+            self.assertIn(words, skill)
 
     def test_the_guide_never_gets_round_a_check_of_the_system(self):
         script = SCRIPT.read_text("utf8")

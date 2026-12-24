@@ -1,6 +1,6 @@
 {
   "name": "howlbox-guide",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lets an agent install Howlbox on a person's Mac and lead them through the few steps only they can take.",
   "author": {
     "name": "Claude Opus 5.6"

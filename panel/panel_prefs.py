@@ -140,8 +140,8 @@ def merged(prefs, settings):
     now = page_settings(prefs)
     language, motion, volume = settings.get("language"), settings.get("motion"), settings.get("volume")
     tones, hidden = settings.get("tones"), settings.get("hidden")
-    if isinstance(language, str) and language in languages.LANGUAGES:
-        now["language"] = language
+    # Only a language the user chose is kept. Until then the panel goes by the system's, whatever else is changed.
+    chosen = {"language": language} if isinstance(language, str) and language in languages.LANGUAGES else {}
     if isinstance(motion, str) and motion in MOTIONS:
         now["motion"] = motion
     if isinstance(settings.get("recent"), str) and settings["recent"] in RECENT:
@@ -158,5 +158,5 @@ def merged(prefs, settings):
     visible = [feeds.NAMES[at] for at, name in enumerate(IDS) if not now["hidden"][name]]
     # Leave to ask a vendor ends when its app is disconnected: connecting the app again asks the user again.
     asking = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on and name in visible]
-    return {**prefs, "language": now["language"], "motion": now["motion"], "recent": now["recent"], "sync_reads": now["sync"], "wake": now["wake"], "perch": now["perch"], "updates": now["updates"],
+    return {**prefs, **chosen, "motion": now["motion"], "recent": now["recent"], "sync_reads": now["sync"], "wake": now["wake"], "perch": now["perch"], "updates": now["updates"],
             "sound": now["sound"], "volume": now["volume"], "tones": [now["tones"][name] for name in IDS], "visible": visible, "usage_allowed": asking}

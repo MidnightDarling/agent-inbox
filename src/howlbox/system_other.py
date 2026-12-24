@@ -9,7 +9,7 @@ from pathlib import Path
 from landing import leads_to
 
 __all__ = [
-    "client_data", "data_dir", "user",
+    "client_data", "data_dir", "user", "preferred_languages",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup", "open_again", "open_already",
@@ -32,6 +32,11 @@ def hermes_data():
 
 def user():
     return getpass.getuser()
+
+
+def preferred_languages():
+    """Not asked here, so the panel speaks English until the user chooses."""
+    return []
 
 
 def app_files():
