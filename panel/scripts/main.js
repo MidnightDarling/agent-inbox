@@ -84,7 +84,8 @@ async function start() {
   watchVisibility(() => {
     if (!entered) enter(document);
     entered = true;
-    // Countdowns and ages are not kept ticking; they are worked out again each time the panel is looked at.
+    // Countdowns and ages are not kept ticking here. They are worked out again when the panel comes on screen, and whenever the
+    // window tells of something, which it does once a minute at least (SILENCE in service.py).
     draw(store.get(), store.get());
   });
   if (options.has('demo')) demonstrate(store);

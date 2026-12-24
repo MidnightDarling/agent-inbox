@@ -15,6 +15,7 @@ import { courseOf } from '../scripts/views/band.js';
 import { headPart } from '../scripts/views/head.js';
 import { replyPart } from '../scripts/views/reply.js';
 import { NOW, state } from './helpers.js';
+import { stage as inboxOn } from './stage.js';
 import { page } from './standin.js';
 
 const words = stringsFor('en').way;
@@ -249,6 +250,17 @@ test('the title line says when a conversation spoke last, that it waits, or that
     return part.node.querySelector('.when').textContent;
   };
   assert.deepEqual([said({}), said({ question: true }), said({ live: true })], ['4 min', 'waits for you', 'right now']);
+});
+
+test('told anything, the page says anew how long ago a conversation spoke', (t) => {
+  let now = NOW;
+  const inbox = inboxOn(t, state(), { now: () => now });
+  const receive = inStep(inbox.store, {}, true);
+  const said = () => inbox.root.querySelector('.when').textContent;
+  const before = said();
+  now += 7200;
+  receive({ working: [] });
+  assert.deepEqual([before, said()], ['now', '2 h']);
 });
 
 test('the way to a reply is asked for when it is opened, and shown only as long as it is the open one', async () => {

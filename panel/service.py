@@ -53,6 +53,8 @@ GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
+# After how many seconds without news the page is told who is at work all the same. Told anything, it works out anew how long ago everybody spoke.
+SILENCE = 60
 # How many of an app's newest replies are handed to the page. Every reply that is still unread is handed over
 # besides, however old: the page counts the unread ones, and what it counts must be there to be opened. So are the
 # last few of every conversation within the days the user chose, for the page shows them (SAID in model/inbox.js).
@@ -469,18 +471,17 @@ class Service(Steps, Kept):
         Nothing that goes wrong in one look may end the watch: it is written down and the next look goes ahead.
         """
         store, sources, receipts, questions = None, readers(), Receipts(), Questions()
-        due, moved, failure = True, False, None
+        due, moved, told, failure = True, False, 0, None
         while not self.stopped.is_set():
             try:
                 # Opening the history is part of the look: one that cannot be opened just now is tried again at the next.
                 store = store or self.store()
                 due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
-                moved = self.follow_work() or moved
-                if due:
-                    push(self.snapshot())
-                elif moved:
+                moved = self.follow_work() or moved or not 0 <= time.time() - told < SILENCE
+                if due or moved:
                     # Somebody at work moves on every few seconds: the page is told of that alone.
-                    push({"working": self.working()})
+                    push(self.snapshot() if due else {"working": self.working()})
+                    told = time.time()
                 due = moved = False
                 failure = None
             except Exception as error:

@@ -1,6 +1,7 @@
 """What the page is told of steps: only while Claude is connected, and only what changed."""
 from pathlib import Path
 import sys
+import time
 import unittest
 from unittest.mock import patch
 
@@ -33,11 +34,17 @@ class Told(Folder):
         self.enterContext(patch.object(panel_steps.claude_steps, "Working", lambda: follower))
         return subject, follower
 
-    def watch(self, subject, looks):
-        """What a watch of that many looks hands to the page, with no reply and no figure that changes."""
-        pushes, left = [], [None] * (looks - 1)
+    def watch(self, subject, looks, apart=()):
+        """What a watch of that many looks hands to the page, with no reply and no figure that changes. The clock stands still between
+        two looks, or goes on by the seconds in `apart`."""
+        pushes, left, clock, apart = [], [None] * (looks - 1), [time.time()], list(apart)
+
+        def wait(_):
+            clock[0] += apart.pop(0) if apart else 0
+            left.pop() if left else subject.stopped.set()
         self.enterContext(patch.object(service, "readers", lambda: (lambda since: (),) * len(service.IDS)))
-        self.enterContext(patch.object(subject.stopped, "wait", lambda _: left.pop() if left else subject.stopped.set()))
+        self.enterContext(patch.object(service.time, "time", lambda: clock[0]))
+        self.enterContext(patch.object(subject.stopped, "wait", wait))
         subject.watch(pushes.append)
         return pushes
 
@@ -68,6 +75,22 @@ class Told(Folder):
         first, *others = self.watch(subject, 5)
         self.assertEqual((first["working"], "replies" in first), ([ONE], True))
         self.assertEqual(others, [{"working": [later]}, {"working": []}])
+
+    def test_where_nothing_happens_the_page_is_told_once_a_minute_and_so_says_anew_how_long_ago_everybody_spoke(self):
+        subject, _ = self.following([])
+        whole, *others = self.watch(subject, 7, apart=[25] * 6)
+        self.assertIn("replies", whole)
+        self.assertEqual(others, [{"working": []}] * 2, "after 75 s and after 150 s")
+
+    def test_the_minute_counts_from_the_last_thing_the_page_was_told(self):
+        subject, _ = self.following([], [], [ONE])
+        _, *others = self.watch(subject, 5, apart=[25] * 4)
+        self.assertEqual(others, [{"working": [ONE]}], "told after 50 s, and not again before 110 s have gone by")
+
+    def test_a_clock_that_was_set_back_does_not_leave_the_page_waiting(self):
+        subject, _ = self.following([])
+        _, *others = self.watch(subject, 4, apart=[-3600, 25, 25])
+        self.assertEqual(others, [{"working": []}])
 
     def test_what_could_not_be_handed_over_is_handed_over_again(self):
         subject, _ = self.following([ONE], [], [], [])

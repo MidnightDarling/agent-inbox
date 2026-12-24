@@ -44,8 +44,8 @@ function valueAt({ frames, timing }, name, time) {
   return before + (after - before) * (place - Math.floor(place));
 }
 
-/** The inbox for `replies` on its stage. `calm` says that the system asks for reduced motion. */
-export function stage(t, state, { calm = false } = {}) {
+/** The inbox for `replies` on its stage. `calm` says that the system asks for reduced motion, `now()` what time it is. */
+export function stage(t, state, { calm = false, now = () => NOW } = {}) {
   const clock = { now: 0 };
   const doc = page();
   const [folds, fades] = [new Map(), new Map()];
@@ -102,7 +102,7 @@ export function stage(t, state, { calm = false } = {}) {
   const root = doc.createElement('div');
   doc.body.append(root);
   const store = createStore(state);
-  const update = mountInbox(root, store, () => NOW);
+  const update = mountInbox(root, store, now);
   const text = stringsFor('en');
   store.subscribe((next, before) => update(next, text, before));
   update(store.get(), text, null);
