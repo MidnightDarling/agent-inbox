@@ -146,14 +146,14 @@ class Working:
     """The conversations in which Claude is at work. Each look reads only what was written since the one before."""
 
     def __init__(self, clock=time.time):
-        self._clock, self._known, self._listed = clock, {}, feeds.Claude()
+        self._clock, self._known, self._listed = clock, None, feeds.Claude()
 
     def look(self):
         """Who is at work now, the one that did something last first."""
         self._listed.look_up()
-        known, found = {}, []
+        followed, known, found = self._known or {}, {}, []
         for path, size in self._written_to():
-            known[path] = follower = self._known.get(path) or Follower(path)
+            known[path] = follower = followed.get(path) or Follower(path)
             try:
                 follower.follow(size)
             except OSError:
@@ -166,7 +166,9 @@ class Working:
 
     def _written_to(self):
         """The transcripts written to of late, and how long each is. Of a conversation that went on in another folder only the later one."""
-        latest, waiting = {}, {path for path, known in self._known.items() if known.way and known.way.waits()}
+        # A question may have waited since before the panel was opened: the first look goes through all of the last day.
+        first = self._known is None
+        latest, waiting = {}, {path for path, known in (self._known or {}).items() if known.way and known.way.waits()}
         for path in feeds.CLAUDE.glob("*/*.jsonl"):
             if not re.fullmatch(feeds.UUID, path.stem):
                 continue
@@ -174,7 +176,7 @@ class Working:
                 state = path.stat()
             except OSError:
                 continue
-            patience = DAY if waiting and path in waiting else LONG
+            patience = DAY if first or waiting and path in waiting else LONG
             if self._clock() - state.st_mtime <= patience and (path.stem not in latest or latest[path.stem][0] < state.st_mtime):
                 latest[path.stem] = state.st_mtime, path, state.st_size
         return [(path, size) for _, path, size in latest.values()]

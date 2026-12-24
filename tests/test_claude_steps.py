@@ -338,6 +338,17 @@ class Planned(MadeUp):
         self.assertEqual([round(stage["took"]) for stage in work["stages"]], [4, 278, 42])
         self.assertLessEqual(sum(stage["took"] for stage in work["stages"]), work["took"])
 
+    def test_a_stage_that_was_begun_again_took_both_times(self):
+        self.asks()
+        self.plan(items=[{"content": "Look", "status": "in_progress"}, {"content": "Write", "status": "pending"}])
+        self.now += 100
+        self.plan(done=[1], start=2)
+        self.now += 30
+        self.plan(done=[2], start=1)
+        self.now += 50
+        self.does("Read", file_path="a.py")
+        self.assertEqual([round(stage["took"]) for stage in claude_steps.behind(self.says())["stages"]], [156, 32])
+
     def test_a_stage_that_was_never_begun_says_no_time(self):
         self.asks()
         self.plan(items=[{"content": "Look", "status": "completed"}, {"content": "Skip", "status": "completed"}, {"content": "Later", "status": "pending"}])
@@ -427,9 +438,12 @@ class AtWork(MadeUp):
         self.listed()
         self.asks()
         self.does("Read", file_path="a.py")
+        self.look()
         self.now += claude_steps.LONG + 1
         with patch.object(claude_steps.Follower, "follow", side_effect=AssertionError("opened")):
             self.assertEqual(self.look(), [])
+            self.now += claude_steps.DAY
+            self.assertEqual(claude_steps.Working(clock=lambda: self.now).look(), [], "nor at the first look, after a day")
 
     def test_a_long_command_is_waited_for_longer(self):
         self.listed()
@@ -471,6 +485,14 @@ class AtWork(MadeUp):
             self.assertEqual(len(self.look()), seen, hours)
         self.ends(asked)
         self.assertFalse(self.look()[0]["work"]["waits"], "answered at last, it goes on")
+
+    def test_a_question_asked_before_the_panel_was_opened_is_found_at_its_first_look(self):
+        self.listed()
+        self.asks()
+        self.starts("AskUserQuestion", questions=[])
+        self.now += 3 * 3600
+        self.assertTrue(self.look()[0]["work"]["waits"])
+        self.assertEqual(len(self.look()), 1, "and it stays")
 
     def test_thinking_for_some_minutes_is_work_too(self):
         self.listed()
