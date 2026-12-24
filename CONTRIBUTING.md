@@ -65,7 +65,7 @@ A reader opens another app's SQLite database with `db()` from `app_database.py` 
 └── docs/            screenshots and longer documents
 ```
 
-`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore`, `.gitattributes` and `.claude-plugin/marketplace.json`, the list by which Claude Code, Codex, Grok Build and `npx skills` find our plugins: they look for it in the root and nowhere else.
+`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore`, `.gitattributes` and the list by which agents find our plugins, once for each place they look in, which is the root and nowhere else: `.claude-plugin/marketplace.json` for Claude Code, Grok Build and `npx skills`, `.agents/plugins/marketplace.json` for Codex and ChatGPT, `.cursor-plugin/marketplace.json` for the window of Grok Build.
 
 The rules behind the tree:
 
