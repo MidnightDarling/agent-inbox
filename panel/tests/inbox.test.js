@@ -17,7 +17,7 @@ test('with every app on screen each app shows only its newest replies', () => {
 });
 
 test('the app that spoke last comes first, whichever app is chosen; the app bar keeps its order', () => {
-  const said = { id: 'h1', app: 'hermes', at: NOW, unread: true, title: 'new', body: '', full: null, steps: [], agent: null };
+  const said = { id: 'h1', app: 'hermes', at: NOW, unread: true, title: 'new', body: '', full: null, agent: null };
   const order = (from) => groups(from).map((group) => group.app.id);
   const before = state();
   assert.deepEqual(order(before), ['claude', 'gpt']);
@@ -28,7 +28,7 @@ test('the app that spoke last comes first, whichever app is chosen; the app bar 
   assert.deepEqual(before.apps.map((app) => app.id), ['claude', 'gpt', 'hermes'], 'the earlier state is untouched');
 });
 
-const aged = (id, days, more = {}) => ({ id, app: 'claude', at: NOW - days * 86400, unread: false, title: id, body: '', full: null, steps: [], agent: null, ...more });
+const aged = (id, days, more = {}) => ({ id, app: 'claude', at: NOW - days * 86400, unread: false, title: id, body: '', full: null, agent: null, ...more });
 const shownIn = (from) => groups(from).flatMap((group) => replies(group).map((row) => row.id));
 
 test('a chosen app goes back as far as the range picked, and all of it is all there is', () => {
@@ -113,7 +113,7 @@ test('leaving for a conversation reads the reply and shuts its row', () => {
 });
 
 test('a reply that arrives goes first, and replaces an earlier copy of itself', () => {
-  const fresh = { id: 'g1', app: 'gpt', at: NOW, unread: true, title: 'again', body: '', full: null, steps: [], agent: null };
+  const fresh = { id: 'g1', app: 'gpt', at: NOW, unread: true, title: 'again', body: '', full: null, agent: null };
   const next = receive(state(), fresh);
   assert.equal(next.replies.length, 4);
   assert.equal(next.replies[0].title, 'again');
@@ -156,7 +156,7 @@ test('the drum shows the current word with its neighbours above and below', () =
 
 // Three conversations of one app: `a` has four replies, of which the two oldest are unread; `b`
 // and `c` have one each. They were written in turns, so by time alone they lie mixed together.
-const said = (id, thread, age, unread = false) => ({ id, app: 'claude', thread, at: NOW - age, unread, title: thread, body: id, full: null, steps: [], agent: null });
+const said = (id, thread, age, unread = false) => ({ id, app: 'claude', thread, at: NOW - age, unread, title: thread, body: id, full: null, agent: null });
 const talks = (ui = {}) => state({ replies: [
   said('a4', 'a', 10), said('b1', 'b', 20), said('a3', 'a', 30), said('c1', 'c', 40), said('a2', 'a', 50, true), said('a1', 'a', 60, true),
 ], ui });

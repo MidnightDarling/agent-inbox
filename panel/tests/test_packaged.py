@@ -18,7 +18,7 @@ import packaged
 import panel_aside
 import service
 
-SHARED_READERS = {"alerts", "claude_views", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system",
+SHARED_READERS = {"alerts", "claude_steps", "claude_views", "claude_way", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system",
                   "usage", "usage_antigravity", "usage_claude", "usage_codex", "usage_grok", "usage_hermes", "vendor_tool"}
 
 

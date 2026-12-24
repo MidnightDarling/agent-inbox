@@ -44,8 +44,8 @@ function valueAt({ frames, timing }, name, time) {
   return before + (after - before) * (place - Math.floor(place));
 }
 
-/** The inbox for `replies` on its stage. `calm` says that the system asks for reduced motion. */
-export function stage(t, state, { calm = false } = {}) {
+/** The inbox for `replies` on its stage. `calm` says that the system asks for reduced motion, `now()` what time it is. */
+export function stage(t, state, { calm = false, now = () => NOW } = {}) {
   const clock = { now: 0 };
   const doc = page();
   const [folds, fades] = [new Map(), new Map()];
@@ -102,7 +102,7 @@ export function stage(t, state, { calm = false } = {}) {
   const root = doc.createElement('div');
   doc.body.append(root);
   const store = createStore(state);
-  const update = mountInbox(root, store, () => NOW);
+  const update = mountInbox(root, store, now);
   const text = stringsFor('en');
   store.subscribe((next, before) => update(next, text, before));
   update(store.get(), text, null);
@@ -128,5 +128,5 @@ export function stage(t, state, { calm = false } = {}) {
  * `ago` seconds old, and the newest `unread` of each unread.
  */
 export const talks = (app, count, { ago = 0, lately = 3, said = 1, unread = 0 } = {}) => Array.from({ length: count }, (_, at) => Array.from({ length: said }, (__, nth) => ({
-  id: `${app}-${at}-${nth}`, app, thread: `${app}-${at}`, at: NOW - ago - (at < lately ? 600 * (at + 1) : 86400 * (1 + (at * 5) / count)) - nth * 60, unread: nth < unread, title: `${app} ${at}`, body: `words ${app} ${at} ${nth}`, full: null, steps: [], agent: null,
+  id: `${app}-${at}-${nth}`, app, thread: `${app}-${at}`, at: NOW - ago - (at < lately ? 600 * (at + 1) : 86400 * (1 + (at * 5) / count)) - nth * 60, unread: nth < unread, title: `${app} ${at}`, body: `words ${app} ${at} ${nth}`, full: null, agent: null,
 }))).flat();

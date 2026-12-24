@@ -42,7 +42,7 @@ function shown(item) {
 }
 
 const unread = (count, app = 'claude') => Array.from({ length: count }, (_, at) => (
-  { id: `${app}-${at}`, app, at: NOW - at, unread: true, title: 'a', body: 'b', full: null, steps: [], agent: null }
+  { id: `${app}-${at}`, app, at: NOW - at, unread: true, title: 'a', body: 'b', full: null, agent: null }
 ));
 
 test('each shown app has its figure; one with unread replies is raised and carries their number at its corner, one with none sinks and has no badge', (t) => {
@@ -81,7 +81,7 @@ test('a number that changes is read out of the flicker again, on its own badge a
   store.set((before) => withUi(before, { compact: false }));
   assert.deepEqual(again(), [false, false, false]);
   // Nor is a number that changes on the open panel read out, then or when the panel is folded.
-  store.set((before) => receive(before, { id: 'c9', app: 'claude', at: NOW, unread: true, title: 'new', body: 'here', full: null, steps: [], agent: null }));
+  store.set((before) => receive(before, { id: 'c9', app: 'claude', at: NOW, unread: true, title: 'new', body: 'here', full: null, agent: null }));
   assert.deepEqual(again(), [false, false, false]);
   store.set((before) => withUi(before, { compact: true }));
   assert.deepEqual(again(), [false, false, false]);
@@ -93,7 +93,7 @@ test('a reply that arrives lands on its app alone; reading one lands nowhere', (
   const { node, store } = row(t, state({ ui: { compact: true } }));
   const landed = () => node.children.map((item) => item.classList.contains('land'));
   assert.deepEqual(landed(), [false, false, false]);
-  store.set((before) => receive(before, { id: 'h1', app: 'hermes', at: NOW, unread: true, title: 'new', body: 'here', full: null, steps: [], agent: null }));
+  store.set((before) => receive(before, { id: 'h1', app: 'hermes', at: NOW, unread: true, title: 'new', body: 'here', full: null, agent: null }));
   assert.deepEqual(landed(), [false, false, true]);
   assert.equal(shown(node.children[2]).digits, '1');
   node.children[2].classList.remove('land');

@@ -15,10 +15,12 @@ function rules(css) {
   return [...plain.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]);
 }
 
-test('nothing repeats outside the rich motion sheet', () => {
-  for (const name of sheets.filter((sheet) => sheet !== RICH)) {
+test('nothing repeats outside the rich motion sheet, but the ring of somebody at work', () => {
+  for (const name of sheets.filter((sheet) => sheet !== RICH && sheet !== 'way.css')) {
     assert.doesNotMatch(read(`styles/${name}`), /\binfinite\b/, `${name} holds a repeating animation`);
   }
+  const repeating = rules(read('styles/way.css')).filter(([, body]) => /\binfinite\b/.test(body)).map(([selector]) => selector);
+  assert.deepEqual(repeating, ['html:not([data-paused]) .shell:not(.small) .view.on .grp:not(.shut) :is(.hd, .item.open .band) .turns']);
 });
 
 test('every animation in the rich motion sheet is scoped to the rich setting', () => {

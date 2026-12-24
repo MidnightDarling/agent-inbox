@@ -1,5 +1,6 @@
 /* Motion that answers one event and then stops. Nothing in this file, or in any file but
-   motion-rich.css, repeats: an idle panel does not move. tests/motion.test.js holds that line. */
+   motion-rich.css, repeats, except the ring of an agent at work in way.css: an idle panel does not move.
+   tests/motion.test.js holds that line. */
 
 /* Until the panel has something to show and comes on screen, it is not drawn at all. */
 .shell:not(.rise),
