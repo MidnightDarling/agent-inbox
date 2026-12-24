@@ -31,6 +31,8 @@ class Keeping(unittest.TestCase):
         self.enterContext(patch.object(service, "Asked", lambda reader, **kept: asked))
         # A test must not make a sound: a reply that arrives here rings the stand-in, and no player is started.
         self.enterContext(patch.object(service.alerts, "Player", Quiet))
+        # Nor may it depend on which language the computer it runs on speaks: here none is told.
+        self.enterContext(patch.object(service.system, "preferred_languages", return_value=[]))
 
     def saved(self, **prefs):
         (self.folder / "panel.json").write_text(json.dumps(prefs), "utf8")

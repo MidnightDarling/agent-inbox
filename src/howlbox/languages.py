@@ -1,8 +1,11 @@
 """Interface strings only. Never translate a user's titles or replies."""
 import sys
 
+import system
+
 LANGUAGES = {"en": "English", "zh-CN": "简体中文", "de": "Deutsch"}
 APP_NAMES = {"en": "Agent Inbox", "zh-CN": "Agent通知", "de": "Agent Inbox"}
+# Spoken where the user has chosen none and the system names none of ours.
 DEFAULT = "en"
 
 # Simplified Chinese source -> English, German
@@ -101,7 +104,13 @@ TEXT = {
 
 
 def language(value):
-    return value if isinstance(value, str) and value in LANGUAGES else DEFAULT
+    """The language to speak: `value` where the user has chosen it, else the first of the system's that we speak."""
+    if isinstance(value, str) and value in LANGUAGES:
+        return value
+    # A tag begins with the language, and script and country follow. Traditional Chinese (zh-Hant) has no words of its own yet and gets the simplified ones.
+    ours = {code.split("-")[0]: code for code in LANGUAGES}
+    spoken = (ours.get(tag.split("-")[0]) for tag in system.preferred_languages())
+    return next(filter(None, spoken), DEFAULT)
 
 
 # Wording that names a Windows-only place, and what to say on macOS instead.
