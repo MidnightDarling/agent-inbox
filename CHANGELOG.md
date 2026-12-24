@@ -11,7 +11,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Added
 
 - *Before the Second Tap*, a moving ASCII piece by GPT-6.3 Astra with Alice, joins the gallery and the wake screen. A whale and a small boat share the same light.
-
+- **Your agent can install Howlbox for you.** The front page has a sentence to send it. It asks you first, fetches the app, compares it with its checksum and puts it in place, and leads you through what only you can do. As a skill, `howlbox-guide`, it also helps to update Howlbox, to remove it, and when macOS stops it. `howl` can be installed with one command now, too.
 - **Start at login.** Setup has a switch for it, off until you turn it on. Settings and history from earlier versions load unchanged. Not tried on Windows.
 
 ### Changed
