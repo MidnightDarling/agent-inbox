@@ -86,6 +86,15 @@ export function settings(raw) {
   };
 }
 
+/**
+ * Why the window left starting at login as it was, by a name the panel has words for, or null where it did as it was asked. `kept`
+ * is its answer to a save, and false where it could not carry the save out at all.
+ */
+export function refusal(kept) {
+  if (!kept) return 'failed';
+  return typeof kept.refused === 'string' ? kept.refused : null;
+}
+
 const VERSION = /^\d{1,4}(?:\.\d{1,4}){2}$/;
 
 /** The newer version that is out and whether the user skipped it, or null. */

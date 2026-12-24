@@ -83,6 +83,13 @@ After an upgrade the folder `AgentInbox` beside it still holds what the earlier 
 
 Your gallery is the folder `gallery` inside it, unless you named another one: the `howl` plugin puts pieces there, and the hall can open it for you, making it first if it is not there.
 
+Switching on "Start at login" adds one entry outside this folder. It holds the path of the program, and switching it off deletes it, so do that before you delete Howlbox. If you switch it off in the system's own settings instead, or move Howlbox, the entry stays until you delete it. To show the switch as it stands, Howlbox reads this entry, and whether you have switched it off there. On Windows it also deletes the note that Windows keeps of that, under the same name in `StartupApproved\Run`.
+
+| System | Entry |
+| --- | --- |
+| macOS | the file `~/Library/LaunchAgents/io.github.midnightdarling.howlbox.plist` |
+| Windows | the value `Howlbox` under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` |
+
 On macOS the web panel is drawn by the system's own web engine, which makes two folders of its own for whatever program uses it: `~/Library/Caches/io.github.midnightdarling.howlbox` and `~/Library/WebKit/io.github.midnightdarling.howlbox` for Howlbox.app, and the same two under the name `org.python.python` when the panel is run from source. What is in them is the web engine's own housekeeping: the page itself keeps nothing between two starts and fetches nothing.
 
 To start over, quit the program and delete the folder. **Take `gallery` out of it first if you want to keep your pieces.** If a folder `AgentInbox` lies beside it, delete that one as well, unless you still use Agent Inbox: Howlbox would copy it again at its next start. The web panel's `--data=FOLDER` option keeps the history and the settings in a folder you name instead; your gallery and what the status line command records stay where they are.

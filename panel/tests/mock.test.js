@@ -39,6 +39,10 @@ test('the made-up data speaks every language the panel speaks', () => {
   }
 });
 
+test('in the made-up data starting at login is off, as it is for everybody who has not switched it on', () => {
+  for (const code of CODES) assert.equal(snapshot(NOW, code).settings.startup, false, code);
+});
+
 test('the English and the German made-up data hold no Chinese', () => {
   for (const code of ['en', 'de']) {
     const read = [...words(snapshot(NOW, code)), ...arrivals(code).flatMap((reply) => [reply.title, reply.body, reply.agent?.route ?? '', reply.bot?.name ?? ''])];

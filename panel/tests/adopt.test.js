@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { adopt, records } from '../scripts/data/adopt.js';
+import { adopt, records, refusal, settings as settingsIn } from '../scripts/data/adopt.js';
 
 const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', agent: null, bot: null, question: false };
 const settings = { language: 'de', motion: 'rich', recent: '30d', startup: null, sync: false, wake: false, perch: false, updates: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true }, revision: 4 };
@@ -81,4 +81,17 @@ test("a bot of Grok is given its photo by name, and keeps its drawn head where t
 test('settings that make no sense fall back one by one', () => {
   const state = adopt({ settings: { language: 5, motion: 'frantic', recent: 'toString', startup: 'maybe', sync: 1, wake: 'no', perch: 0, updates: 'off', sound: 'on', volume: 400, tones: { claude: 3, gpt: 'wood' }, hidden: { claude: 'no', gpt: true }, revision: 'late' } });
   assert.deepEqual(state.settings, { language: 'en', motion: 'calm', recent: '7d', startup: null, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true }, revision: 0 });
+});
+
+test('whether the panel starts at login is taken over only as a plain yes or no', () => {
+  for (const [given, taken] of [[true, true], [false, false], [null, null], [undefined, null], ['true', null], [1, null]]) {
+    assert.equal(settingsIn({ startup: given }).startup, taken, String(given));
+  }
+});
+
+test('why the window left something as it was is a name, or nothing where it did as it was asked', () => {
+  assert.equal(refusal({ ...settings, refused: 'denied' }), 'denied');
+  assert.equal(refusal(settings), null);
+  assert.equal(refusal({ ...settings, refused: { toString: 'x' } }), null);
+  assert.equal(refusal(false), 'failed', 'the window could not carry it out at all');
 });
