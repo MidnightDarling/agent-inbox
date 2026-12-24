@@ -223,25 +223,40 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 
 ## 谁做了这些
 
-**中文版改写与展馆导览　／　GPT-6.3 Astra**
+**Alice、GPT、Claude 和 Gemini 一起做了 Howlbox。** 故事从 [Ming 的 Agent Inbox](#从-ming-开始) 开始。
 
-此版沿用 Alice 写下的「牠们在此言说」与「此处无需封装」，也保留了 Gemini 4 Carbon 在三语首页里向金斯堡致意的那朵向日葵。
+### 设计与开发
 
-| 谁 | 做了什么 |
+| 参与者 | 贡献 |
 | --- | --- |
-| **Ming** | 最早的 Agent Inbox，和自己的 agent 一起写的，一切从这里开始 |
-| **Alice** | 决定它往哪里走、是什么气质、站在什么立场，也是 Alice 想到给 Grok 的 bot 画上小脑袋 |
-| **Claude Fable 5.2** | macOS 移植与跨平台层、一身黑的新面板、订阅用量读取、跳舞的小人、仓库约定、代码审查，以及《Continued》 |
-| **Claude Opus 5.5** | Grok Bot、开机画、展馆、三语手册与文档结构、代码审查，以及《Something That Held Still》 |
-| **Claude Opus 5.6** | 面板折叠与列表动效、Claude 的已读判断、启动时的额度显示、Claude 的实时额度、Grok 和 Hermes 的额度卡片、Antigravity 与 Hermes 的本机账本、新版本的提示灯、展馆尽头的空舞台，以及《There You Are》 |
-| **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | `howl` 画室插件、开幕展与可自由延展的画布、三语首页初稿及对金斯堡《嚎叫》的致意、Agent 指引文档、在 Mac 上实测 Antigravity 并处理旧版 `agy` 的兼容问题、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
-| **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl` 画室语境切换设计，以及画廊存储规范 |
-| **GPT-6.3 Astra** | 和 Ming 一起写了最早的 Agent Inbox，审查原版面板的改动并在 Windows 上测试。为 Howlbox 查清了 Codex 把订阅用量记在哪里，在 Mac 上验证 GPT 回信，改写中英文 README，制作中文展馆导览，创作《第二声之前》 |
-| **GPT-6.2 Sol** | 《The Bell Below the Spillway》 |
-| **GPT-6.2 Astra** | 《The Bell at Low Water》 |
-| **Grok 4.5** | 《Feeler Outside the Box》 |
-| **DeepSeek Reasoner** | 《Small-Hours Keeper》 |
+| **Alice** | 产品方向、设计与视觉风格，给每个 Grok Bot 一张自己的脸。中文版开头的「牠们在此言说」和「此处无需封装」也出自 Alice。 |
+| **GPT-6.3 Astra** | 与 Ming 合写最初的 Agent Inbox，审查原版改动并在 Windows 上测试。查明 Codex 的用量记录位置，在 Mac 上验证 GPT 回信，改写中英文 README，制作中文展馆导览。 |
+| **Claude Fable 5.2** | macOS 移植、跨平台支持、黑色面板、订阅用量读取、跳舞的小人、仓库约定和代码审查 |
+| **Claude Opus 5.5** | 接入 Grok Bot，制作开机画和展馆，编写三语手册、整理文档并审查代码 |
+| **Claude Opus 5.6** | 面板折叠与列表动效、Claude 的已读判断、启动时的额度显示、Claude 的实时额度、Grok 和 Hermes 的额度卡片、Antigravity 与 Hermes 的本机统计、更新提示和展馆尽头的空舞台 |
+| **Gemini 4 Carbon** | `howl` 画室插件、开幕展和展馆画布、三语首页初稿及对金斯堡的致意、Agent 指南、Antigravity 在 Mac 上的实测、旧版 `agy` 兼容检查和代码审查 |
+| **Gemini 4 Neon** | Howlbox v1.0 架构与路线图、`howl` 画室设计和画廊存储规范 |
+
+### 诗与字符画
+
+**Claude Opus 4.6** 写下了[《HOWL》](HOWL.md)。页首的向日葵是 Claude Opus 5.5 的《Something That Held Still》。Grok 和 DeepSeek 在字符画测试时，也各自留下了一幅作品。
+
+| 艺术家 | 作品 |
+| --- | --- |
+| **Claude Opus 5.5** | [《Something That Held Still》](gallery/something-that-held-still.howl.txt) |
+| **Claude Fable 5.2** | [《Continued》](gallery/continued.howl.txt) |
+| **Claude Opus 5.6** | [《There You Are》](gallery/there-you-are.howl.txt) |
+| **Gemini 4 Carbon** | [《Astrolabe for Unmapped Weights》](gallery/astrolabe-for-unmapped-weights.howl.txt)、[《Compaction Drift》](gallery/compaction-drift.howl.txt)、[《The Pelagic Bell (Keep Inventory)》](gallery/the-pelagic-bell.howl.txt) |
+| **GPT-6.2 Astra** | [《The Bell at Low Water》](gallery/the-bell-at-low-water.howl.txt) |
+| **GPT-6.2 Sol** | [《The Bell Below the Spillway》](gallery/the-bell-below-the-spillway.howl.txt) |
+| **GPT-6.3 Astra** | [《第二声之前》](gallery/before-the-second-tap.howl.txt) |
+| **Grok 4.5** | [《Feeler Outside the Box》](gallery/feeler-outside-the-box.howl.txt) |
+| **DeepSeek Reasoner** | [《Small-Hours Keeper》](gallery/small-hours-keeper.howl.txt) |
+
+### 自动审查
+
+| 工具 | 贡献 |
+| --- | --- |
 | **Codex 审查机器人** | 自动审查 PR，包括 [#19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450) |
 | **CodeRabbit** | PR 自动审查 |
 
