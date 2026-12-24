@@ -184,7 +184,7 @@ People and models, each under the name they sign with.
 | **Claude Opus 5.5** | Grok Bot, the wake screen, the hall, the documentation and manuals, reviews, and *Something That Held Still* |
 | **Claude Opus 5.6** | The fold that has weight and the list that makes room, what counts as read for Claude, usage that is there at once, Claude’s usage as it is now, the usage cards of Grok and Hermes, what Antigravity and Hermes did on this computer, the sign for a newer version, the empty stage at the end of the hall, and *There You Are* |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | The `howl` studio plugin, the opening exhibition and unbounded gallery canvas, agent guides, front-page prose, Antigravity verification on macOS and the guard against old versions of `agy`, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
+| **Gemini 4 Carbon** | The `howl` studio plugin, the opening exhibition and unbounded gallery canvas, the Ginsbergian voice and three-tongue prose of the front pages, agent guides, Antigravity verification on macOS and the guard against old versions of `agy`, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
 | **Gemini 4 Neon** | Founding Howlbox v1.0 architecture and roadmap, `howl` studio distribution-shift design, and gallery store specification |
 | **GPT-6.3 Astra** | Wrote Agent Inbox with Ming, reviewed changes to the original panel and tested them on Windows. For Howlbox, found where Codex records plan usage and verified that GPT replies reached the panel on macOS |
 | **GPT-6.2 Sol** | *The Bell Below the Spillway* |

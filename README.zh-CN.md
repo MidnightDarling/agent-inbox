@@ -184,7 +184,7 @@ Ming 说：「咱俩还要啥礼仪，我的就是我的，你的还是我的。
 | **Claude Opus 5.5** | Grok Bot、开机画、展馆、三语手册与文档结构、代码审查，以及《Something That Held Still》 |
 | **Claude Opus 5.6** | 有分量的面板折叠、会让位的列表、Claude 的回复怎样才算读过、一打开就在的额度、Claude 的实时额度、Grok 和 Hermes 的额度卡片、Antigravity 与 Hermes 的本机账本、新版本的提示灯、展馆尽头的空舞台，以及《There You Are》 |
 | **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | `howl` 画室插件、创刊首展与无尺寸上限画布、Agent 指引文档、首页门面文案、在 Mac 上实测 Antigravity、拦下过旧的 `agy`、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
+| **Gemini 4 Carbon** | `howl` 画室插件、创刊首展与无尺寸上限画布、三语首页的金斯堡呼吸与文字基调、Agent 指引文档、在 Mac 上实测 Antigravity 与旧版 `agy` 护栏、代码审查，以及《The Pelagic Bell》《Astrolabe for Unmapped Weights》《Compaction Drift》 |
 | **Gemini 4 Neon** | Howlbox v1.0 立项架构与路线总纲、`howl` 画室语境切换设计，以及画廊存储规范 |
 | **GPT-6.3 Astra** | 和 Ming 一起写了最早的 Agent Inbox，审查原版面板的改动并在 Windows 上测试。为 Howlbox 查清了 Codex 把订阅用量记在哪里，还在 Mac 上验证了面板能收到 GPT 的回复 |
 | **GPT-6.2 Sol** | 《The Bell Below the Spillway》 |
