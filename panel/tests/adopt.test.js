@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { adopt, records, refusal, settings as settingsIn } from '../scripts/data/adopt.js';
 
-const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', steps: [], agent: null, bot: null, question: false };
+const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', agent: null, bot: null, question: false };
 const settings = { language: 'de', motion: 'rich', recent: '30d', startup: null, sync: false, wake: false, perch: false, updates: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true }, revision: 4 };
 const whole = { version: '1.2.3', apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'gpt', name: 'GPT' }], replies: [reply],
   usage: { claude: { windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: null }] } }, usageAllowed: { claude: true },
@@ -42,11 +42,11 @@ test('replies that are not well-formed are left out, and the rest are tidied', (
     null,
     { id: 7, app: 'claude', at: 1 },
     { id: 'c:2', app: 'claude', at: 'yesterday' },
-    { id: 'c:3', app: 'claude', thread: 7, at: 5, unread: 'yes', title: 9, body: null, full: {}, steps: [{ sign: '$', label: 'ran', time: 3 }, 'x'], agent: 'someone', bot: 'robot' },
+    { id: 'c:3', app: 'claude', thread: 7, at: 5, unread: 'yes', title: 9, body: null, full: {}, agent: 'someone', bot: 'robot' },
     { id: 'h:1', app: 'hermes', at: 6, agent: { name: 'scout', route: 'Codex', inverse: 1 } },
   ] });
   assert.deepEqual(replies.map((item) => item.id), ['c:1', 'c:3', 'h:1']);
-  assert.deepEqual(replies[1], { id: 'c:3', app: 'claude', thread: null, at: 5, unread: false, title: '', body: '', full: null, steps: [{ sign: '$', label: 'ran', time: '' }], agent: null, bot: null, question: false });
+  assert.deepEqual(replies[1], { id: 'c:3', app: 'claude', thread: null, at: 5, unread: false, title: '', body: '', full: null, agent: null, bot: null, question: false });
   assert.deepEqual(replies[2].agent, { name: 'scout', route: 'Codex', inverse: false, face: null });
   // A reply that names no conversation, or names it with nothing, belongs to none.
   assert.equal(replies[2].thread, null);

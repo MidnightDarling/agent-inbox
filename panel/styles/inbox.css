@@ -18,13 +18,13 @@
 
 /* While its lines glide to their places a group does not cut them off at its end (scripts/make-room.js). */
 .grp.loose > .grp-in {
+  min-width: 0;
   overflow: visible;
 }
 
-/* The line that parts a group from the one above it. */
+/* What parts a group from the one above it is room, and no line. */
 .rule {
   height: 1px;
-  background: rgba(255, 255, 255, .06);
 }
 
 .grp.first .rule {
@@ -215,7 +215,7 @@
 .roll {
   position: relative;
   display: block;
-  height: 18px;
+  height: 20px;
   overflow: hidden;
   container-type: inline-size;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
@@ -230,29 +230,46 @@
   display: block;
   flex: none;
   height: 18px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
   line-height: 18px;
-  letter-spacing: -.005em;
   white-space: nowrap;
-  color: rgb(var(--ink-rgb) / .56);
+  color: rgb(var(--ink-rgb) / .5);
   /* A line lights up quickly and lets go of its light slowly. */
   transition: color .9s ease;
 }
 
-/* What was said is set lighter than the title above it, so the title still names the conversation. */
+/* What was said is the largest and the brightest thing there is. The title above it only names the conversation. */
 .rl.body {
-  font-weight: 400;
-  color: rgb(var(--ink-rgb) / .5);
+  height: 20px;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgb(var(--ink-rgb) / .54);
+}
+
+.rl.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hd.lit .rl {
-  color: var(--ink);
+  color: rgb(var(--ink-rgb) / .66);
   transition-duration: .2s;
 }
 
+/* When it spoke last, or that it is at work or waits. */
+.when {
+  flex: none;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .54);
+}
+
+.hd.waits .when {
+  color: var(--ink);
+}
+
 .item.lit .rl.body {
-  color: rgb(var(--ink-rgb) / .86);
+  color: var(--ink);
   transition-duration: .2s;
 }
 
@@ -268,10 +285,10 @@
   left: 0;
   top: 0;
   right: 0;
-  height: 18px;
+  height: 20px;
   overflow: hidden;
   pointer-events: none;
-  font: 12px/18px var(--font-mono);
+  font: 12px/20px var(--font-mono);
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0, 'calt' 0;
   letter-spacing: .05em;

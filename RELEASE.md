@@ -68,7 +68,7 @@ GitHub does not run this repository's workflows at the moment, because of a bill
 5. A person tries the built files, as the second list says.
 6. Alice publishes the GitHub release for the tag twice, in `MidnightDarling/howlbox`, where the READMEs lead, and in `MidnightDarling/agent-inbox`, [where every copy looks for it](#a-release-is-a-tag), each with the installers, their checksum files and this version's changelog section as the notes.
 
-After publishing: open the download links in the three READMEs and confirm they fetch the new files. Then open a copy of the version before it and press the key at the foot of setup that looks for a new version: it has to name the new one. (1.0.0 has no such key yet.) Last, let the guide's script install the release into an empty folder, as an agent would. It has to end with `installed:` and the new version:
+After publishing: open the download links in the three READMEs and confirm they fetch the new files. The page at <https://howlbox.vercel.app> names the version and leads to its file as well; it does not change by itself, and its own README says where to change it. Then open a copy of the version before it and press the key at the foot of setup that looks for a new version: it has to name the new one. (1.0.0 has no such key yet.) Last, let the guide's script install the release into an empty folder, as an agent would. It has to end with `installed:` and the new version:
 
 ```bash
 HOWLBOX_APPLICATIONS="$(mktemp -d)" sh plugins/howlbox-guide/skills/howlbox-guide/scripts/howlbox.sh install

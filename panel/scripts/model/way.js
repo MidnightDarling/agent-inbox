@@ -1,0 +1,70 @@
+// The way an agent went to a reply, or is going: what the window hands over of it, taken in with care, and what of it is
+// shown in which words. Nothing here touches the page.
+
+const KINDS = ['past', 'here', 'ahead'];
+const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'wait'];
+/** What the ids of those at work begin with: they are no replies, and no history holds them. */
+const LIVE = 'live:';
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const list = (value) => (Array.isArray(value) ? value.filter(isRecord) : []);
+const text = (value) => (typeof value === 'string' ? value : '');
+const amount = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
+const whole = (value) => Math.round(amount(value));
+
+const step = (raw) => ({ does: DOES.includes(raw.does) ? raw.does : 'use', what: text(raw.what), count: whole(raw.count), more: whole(raw.more), less: whole(raw.less), bad: raw.bad === true, took: amount(raw.took) });
+const stage = (raw) => ({ ...step(raw), kind: KINDS.includes(raw.kind) ? raw.kind : 'past', said: text(raw.said), deeds: list(raw.deeds).map(step) });
+
+/** A way as the window tells it, or null where there is none to show. */
+export function wayOf(raw) {
+  if (!isRecord(raw)) return null;
+  const stages = list(raw.stages).map(stage);
+  if (!stages.length) return null;
+  return { model: text(raw.model), calls: whole(raw.calls), earlier: whole(raw.earlier), took: Number.isFinite(raw.took) ? amount(raw.took) : null, began: amount(raw.began), waits: raw.waits === true, stages };
+}
+
+/** Those at work, as the window tells of them. */
+export const workingOf = (raw) => list(raw)
+  .map((one) => ({ id: text(one.id), app: text(one.app), thread: text(one.thread) || null, title: text(one.title), at: one.at, way: wayOf(one.work) }))
+  .filter((one) => one.id.startsWith(LIVE) && one.app && Number.isFinite(one.at) && one.way);
+
+export const isLive = (id) => typeof id === 'string' && id.startsWith(LIVE);
+
+/**
+ * One at work in the shape of a reply, so that it has its line in its conversation. It has said nothing yet, and nothing of it is
+ * unread. Its time is when it began: by that of its last step it would change its place with every one.
+ */
+export const lineOf = ({ id, app, thread, title, way }) => ({ id, app, thread, title, at: way.began, way, live: true, unread: false, body: '', full: null, agent: null, bot: null, question: way.waits });
+
+const called = ({ said, does, count, what }, words, now) => said || words[now ? 'does' : 'did'][does](count, what);
+
+/** What stands at the end of a line: that it failed, what it changed, or how long it took. What is under way has taken no time yet. */
+function aside({ bad, more, less, took }, words, now) {
+  if (bad) return words.failed;
+  if (more || less) return `+${more} \u2212${less}`;
+  return !now && took >= 1 ? words.took(took) : '';
+}
+
+/** What the agent is doing now, in a few words. */
+export function doing(way, words) {
+  if (way.waits) return words.does.wait();
+  const at = way.stages.find((one) => one.kind === 'here') ?? way.stages.at(-1);
+  return called(at, words, true);
+}
+
+/** The line that says who went the way, how much was done on it and how long it took. */
+export const summed = (way, words) => [way.model, words.actions(way.calls), way.took === null ? '' : words.took(way.took)].filter(Boolean).join(' · ');
+
+/** The lines of a way from the top: `kind` is that of its stage, `deed` for what is done in the stage it is at, or `earlier`. */
+export function linesOf(way, words) {
+  const stages = way.stages.flatMap((one) => {
+    const now = one.kind === 'here';
+    const last = one.deeds.length - 1;
+    return [{ kind: one.kind, label: called(one, words, now && !one.deeds.length), note: one.kind === 'ahead' || (now && one.said) ? '' : aside(one, words, now) },
+      ...one.deeds.map((deed, at) => ({ kind: 'deed', label: called(deed, words, at === last), note: aside(deed, words, at === last), last: at === last }))];
+  });
+  return way.earlier ? [{ kind: 'earlier', label: words.earlier(way.earlier), note: '' }, ...stages] : stages;
+}
+
+/** How many things were done between two looks at one way. A way that has just begun, or is another one, counts none. */
+export const since = (way, before) => (before && before.began === way.began ? Math.max(0, way.calls - before.calls) : 0);

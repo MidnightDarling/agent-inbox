@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://howlbox.vercel.app/?lang=zh-CN"><strong>官网</strong></a> ·
   <a href="#安装"><strong>下载 Mac 版</strong></a> ·
   <a href="#展馆">展馆</a> ·
   <a href="#文档">文档</a> ·

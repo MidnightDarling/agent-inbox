@@ -36,7 +36,7 @@ function place(parts, group, env) {
     if (mine && env.arrived(row.newest)) arrive(part.node);
     // A reply is read out with the name of its conversation, which stands on the title line and not on the reply.
     if (mine) head = part;
-    else part.describe(head.titleId);
+    else part.describe(head.says());
   }
 }
 

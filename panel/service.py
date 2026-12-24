@@ -44,6 +44,7 @@ from panel_hermes import Faces  # noqa: E402
 from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
 from panel_moving import Move  # noqa: E402
+from panel_steps import Steps  # noqa: E402
 from panel_update import Updates, is_version  # noqa: E402
 from panel_startup import Startup  # noqa: E402
 from panel_prefs import HELD, IDS, RECENT, SHOWN, allowed as _allowed, allowing, connected as _connected, page_settings  # noqa: E402
@@ -52,6 +53,8 @@ GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
 # Seconds between two looks at the records, as in the old panel.
 PAUSE = 2.5
+# After how many seconds without news the page is told who is at work all the same. Told anything, it works out anew how long ago everybody spoke.
+SILENCE = 60
 # How many of an app's newest replies are handed to the page. Every reply that is still unread is handed over
 # besides, however old: the page counts the unread ones, and what it counts must be there to be opened. So are the
 # last few of every conversation within the days the user chose, for the page shows them (SAID in model/inbox.js).
@@ -124,7 +127,7 @@ def _leave(prefs):
     return _on(_connected(prefs)) & _on(_allowed(prefs))
 
 
-class Service(Kept):
+class Service(Steps, Kept):
     """The records behind one panel.
 
     `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
@@ -205,6 +208,7 @@ class Service(Kept):
             "version": alerts.VERSION,
             "apps": [{"id": name, "name": feeds.NAMES[IDS.index(name)]} for name in SHOWN],
             "replies": replies,
+            "working": self.working(),
             "faces": faces,
             "usage": {name: entry for name, entry in entries.items() if entry},
             # Figures an app leaves on this computer need no further permission; an unallowed hybrid app with none yet waits for its switch.
@@ -357,7 +361,7 @@ class Service(Kept):
         when the store has dropped it since."""
         with closing(self.store().c) as connection:
             row = connection.execute("select * from notes where k=?", (_key(key),)).fetchone()
-        note = feeds.Note(*row) if row else self._being_read(key)
+        note = feeds.Note(*row) if row else self._being_read(key) or self._note_at_work(key)
         if not note:
             return False
         if row:
@@ -467,15 +471,18 @@ class Service(Kept):
         Nothing that goes wrong in one look may end the watch: it is written down and the next look goes ahead.
         """
         store, sources, receipts, questions = None, readers(), Receipts(), Questions()
-        due, failure = True, None
+        due, moved, told, failure = True, False, 0, None
         while not self.stopped.is_set():
             try:
                 # Opening the history is part of the look: one that cannot be opened just now is tried again at the next.
                 store = store or self.store()
                 due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
-                if due:
-                    push(self.snapshot())
-                    due = False
+                moved = self.follow_work() or moved or not 0 <= time.time() - told < SILENCE
+                if due or moved:
+                    # Somebody at work moves on every few seconds: the page is told of that alone.
+                    push(self.snapshot() if due else {"working": self.working()})
+                    told = time.time()
+                due = moved = False
                 failure = None
             except Exception as error:
                 if failure != type(error).__name__:

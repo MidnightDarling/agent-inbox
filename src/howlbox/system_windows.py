@@ -11,7 +11,7 @@ from landing import leads_to
 from sign_in import TooLong
 
 __all__ = [
-    "client_data", "data_dir", "user",
+    "client_data", "data_dir", "user", "preferred_languages",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup", "open_again", "open_already",
@@ -29,6 +29,8 @@ LONGEST = 259
 PROCESSES = ("chatgpt.exe", "antigravity.exe", "claude.exe")
 AUMIDS = ("OpenAI.Codex_2p2nqsd0c76g0!App", None, "Claude_pzs8sxrjxfjjc!Claude")
 HELPERS = Path(__file__).resolve().parent
+# How GetUserPreferredUILanguages is asked for names such as zh-CN (MUI_LANGUAGE_NAME), and room for more of them than anybody has.
+BY_NAME, ROOM = 8, 1024
 
 
 def client_data():
@@ -47,6 +49,14 @@ def hermes_data():
 
 def user():
     return os.environ["USERNAME"]
+
+
+def preferred_languages():
+    """The languages Windows shows itself in for this user, the first one first, by names such as zh-CN."""
+    import ctypes
+    count, size, names = ctypes.c_ulong(), ctypes.c_ulong(ROOM), ctypes.create_unicode_buffer(ROOM)
+    told = ctypes.windll.kernel32.GetUserPreferredUILanguages(BY_NAME, ctypes.byref(count), names, ctypes.byref(size))
+    return [name for name in names[:].split("\0") if name] if told else []
 
 
 def _local():

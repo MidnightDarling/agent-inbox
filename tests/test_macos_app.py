@@ -32,7 +32,7 @@ DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG")
 KIND = os.environ.get("HOWLBOX_KIND")
 # The processors an app for each kind of Mac runs on, as `lipo` names them.
 PROCESSORS = {"arm64": {"arm64"}, "x86_64": {"x86_64"}, "universal2": {"arm64", "x86_64"}}
-SHARED = {"alerts", "claude_views", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system",
+SHARED = {"alerts", "claude_steps", "claude_views", "claude_way", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system",
           "system_macos", "usage", "usage_antigravity", "usage_claude", "usage_codex", "usage_grok", "usage_hermes", "vendor_tool"}
 # The first bytes of a program or library for a Mac, of one kind of processor or of several.
 MACH_O = {bytes.fromhex(magic) for magic in ("cffaedfe", "cefaedfe", "cafebabe", "cafebabf")}

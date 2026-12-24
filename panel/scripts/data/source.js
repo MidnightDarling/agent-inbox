@@ -24,6 +24,12 @@ export async function firstState({ hosted, mock, ready, snapshot, madeUp }) {
 }
 
 /**
+ * What waits for a page that is not ready yet, after `raw` has come as well. A word of the work alone holds no replies: it
+ * goes into the snapshot that waits, and does not take its place.
+ */
+export const whatWaits = (waiting, raw) => (raw?.replies ? raw : { ...waiting, ...raw });
+
+/**
  * Replies read on the page that the window has not yet been seen to mark read. A snapshot
  * made in that moment would bring them back as unread; `over` keeps them read, and forgets
  * each one as soon as a snapshot agrees.

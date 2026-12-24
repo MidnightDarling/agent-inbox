@@ -7,11 +7,13 @@ export function state(overrides = {}) {
     version: '0.0.0',
     apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'gpt', name: 'GPT' }, { id: 'hermes', name: 'Hermes' }],
     replies: [
-      { id: 'c1', app: 'claude', at: NOW - 20, unread: true, title: 'one', body: 'first', full: null, steps: [], agent: null },
-      { id: 'c2', app: 'claude', at: NOW - 300, unread: false, title: 'two', body: 'second', full: null, steps: [], agent: null },
-      { id: 'c3', app: 'claude', at: NOW - 4000, unread: true, title: 'three', body: 'third', full: null, steps: [], agent: null },
-      { id: 'g1', app: 'gpt', at: NOW - 100, unread: true, title: 'four', body: 'fourth', full: null, steps: [], agent: null },
+      { id: 'c1', app: 'claude', at: NOW - 20, unread: true, title: 'one', body: 'first', full: null, agent: null },
+      { id: 'c2', app: 'claude', at: NOW - 300, unread: false, title: 'two', body: 'second', full: null, agent: null },
+      { id: 'c3', app: 'claude', at: NOW - 4000, unread: true, title: 'three', body: 'third', full: null, agent: null },
+      { id: 'g1', app: 'gpt', at: NOW - 100, unread: true, title: 'four', body: 'fourth', full: null, agent: null },
     ],
+    working: [],
+    ways: {},
     usage: {
       claude: { windows: [
         { kind: 'five_hour', used: 62, span: 18000, resetsAt: NOW + 72 * 60 },

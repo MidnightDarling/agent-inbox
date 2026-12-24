@@ -354,6 +354,32 @@ class InFront(unittest.TestCase):
         self.assertGreater(used, now - 10**8)
 
 
+class PreferredLanguages(unittest.TestCase):
+    """The languages the user has put in order in System Settings."""
+
+    def test_they_come_in_the_users_order(self):
+        libraries = {"Foundation": SimpleNamespace(NSLocale=SimpleNamespace(preferredLanguages=lambda: ("zh-Hant-TW", "en-TW"))),
+                     "objc": SimpleNamespace(autorelease_pool=nullcontext)}
+        with patch.dict(sys.modules, libraries):
+            self.assertEqual(mac.preferred_languages(), ["zh-Hant-TW", "en-TW"])
+
+    def test_without_the_window_library_none_are_known(self):
+        with patch.dict(sys.modules, {"Foundation": None, "objc": None}):
+            self.assertEqual(mac.preferred_languages(), [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks macOS itself")
+    def test_macos_tells_them(self):
+        try:
+            import objc  # noqa: F401
+        except ImportError:
+            self.skipTest("without the window library nothing is asked")
+        # macOS lets one program be started as if its user preferred other languages, so whoever runs this may prefer any.
+        for told in (["zh-Hans-CN"], ["fr-CH", "de-CH"]):
+            asked = subprocess.run([sys.executable, "-B", "-c", "import system_macos; print(*system_macos.preferred_languages())",
+                                    "-AppleLanguages", f"({', '.join(told)})"], cwd=Path(mac.__file__).parent, capture_output=True, text=True)
+            self.assertEqual((asked.stdout.split(), asked.returncode), (told, 0), asked.stderr)
+
+
 class OpenAgain(unittest.TestCase):
     """macOS opens at sign-in what was open at sign-out, unless the program says that something else starts it."""
 

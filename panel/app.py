@@ -276,6 +276,10 @@ class Bridge(panel_update.Asks):
         """Say which reply is open on the page, or None: the way to its conversation is kept for as long as it is."""
         return self._service.reading(key) if self._service else None
 
+    def steps(self, key):
+        """What was done on the way to a reply that was just opened, or None."""
+        return self._service.steps(key) if self._service else None
+
     def open(self, key):
         """Open a reply's conversation in its own app."""
         return self._service.open(key) if self._service else None
@@ -392,6 +396,11 @@ def create(arguments):
     return window, live
 
 
+def language_of(live):
+    """The language the wake screen and the hall speak: the panel's. With made-up data the computer is not asked for one."""
+    return languages.language(live.prefs().get("language")) if live else languages.DEFAULT
+
+
 def wake(arguments, live, then):
     """Open the wake screen and answer True, with `then` called once it is over, or answer False if there is none.
 
@@ -417,7 +426,7 @@ def wake(arguments, live, then):
                 # The page is drawing by now: a note that cannot be written must not cost it its piece.
                 logging.warning("Which piece woke could not be written down: %s", type(error).__name__)
 
-        panel_wake.open_window({**piece, "language": languages.language(prefs.get("language"))}, webview.screens[0], then, woke)
+        panel_wake.open_window({**piece, "language": language_of(live)}, webview.screens[0], then, woke)
     except Exception as error:
         logging.warning("No wake screen this time: %s", type(error).__name__)
         return False
@@ -456,9 +465,8 @@ def visits(window, bridge, live):
                     bridge._come_back()
             inside.release()
 
-        language = languages.language(live.prefs().get("language") if live else None)
         try:
-            room = panel_hall.open_window(language, panel_gallery.theirs(live), webview.screens[0], aside, back)
+            room = panel_hall.open_window(language_of(live), panel_gallery.theirs(live), webview.screens[0], aside, back)
         except Exception as error:
             logging.warning("The hall could not be opened: %s", type(error).__name__)
             inside.release()

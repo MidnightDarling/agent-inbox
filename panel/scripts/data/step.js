@@ -1,7 +1,8 @@
 // Keeping the window and the page in step: what is done on the page goes to the window, and the
 // snapshots the window hands over are taken in.
 
-import { goBySettings, openUnder } from '../model/inbox.js';
+import { atWork, goBySettings, openUnder } from '../model/inbox.js';
+import { isLive, wayOf, workingOf } from '../model/way.js';
 import { withUi } from '../store.js';
 import { adopt, records, refusal, settings as settingsIn } from './adopt.js';
 import { settingsKeeper } from './keeping.js';
@@ -38,8 +39,14 @@ export function inStep(store, host, whole) {
   // one's conversation from the moment it is told of it.
   let told = Promise.resolve();
   const after = (tell) => told.then(tell).catch((error) => console.error('The window could not be told of a reply:', error));
+  /** Ask for the way to a reply that was just opened. It is held for as long as no other is opened in its place. */
+  const askWay = async (id) => {
+    const way = wayOf(await host.steps(id));
+    store.set((state) => (state.ui.openReply === id ? { ...state, ways: way ? { [id]: way } : {} } : state));
+  };
   store.subscribe((state, before) => {
     const open = state.ui.openReply;
+    if (open !== before.ui.openReply && open !== null && !isLive(open)) askWay(open).catch((error) => console.error('The way to a reply could not be shown:', error));
     if (open !== before.ui.openReply) told = after(() => host.reading(open));
     if (state.replies !== before.replies) {
       const unread = new Set(before.replies.filter((reply) => reply.unread).map((reply) => reply.id));
@@ -55,14 +62,20 @@ export function inStep(store, host, whole) {
     }
   });
   return (raw) => {
+    // Somebody at work moves on every few seconds, and then the window tells of nothing else.
+    if (raw && raw.working && !raw.replies) {
+      store.set((state) => atWork(state, workingOf(raw.working)));
+      return;
+    }
     // What is being done on the page (an open reply, a setting being changed) is left alone.
     store.set((state) => {
       const next = complete ? { ...state, ...records(raw) } : { ...adopt(raw), ui: state.ui };
       // The settings a snapshot brings are taken in further down; which apps it left out, it says itself.
       const { hidden } = raw?.settings ? settingsIn(raw.settings) : next.settings;
       // A reply of an app the snapshot left out is open no longer: come back with its app, it comes back shut.
-      const settled = { ...next, ui: { ...next.ui, openReply: openUnder(state, hidden) } };
-      return { ...settled, replies: reads.over(withOpen(settled, state, hidden)) };
+      const openReply = openUnder(state, hidden);
+      const settled = { ...next, ways: openReply === null ? {} : state.ways, ui: { ...next.ui, openReply } };
+      return atWork({ ...settled, replies: reads.over(withOpen(settled, state, hidden)) }, settled.working);
     });
     if (!complete) keeper.given(store.get().settings);
     else if (raw?.settings) keeper.given(settingsIn(raw.settings));

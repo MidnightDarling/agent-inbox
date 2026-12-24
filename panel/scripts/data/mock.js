@@ -3,6 +3,7 @@
 
 import { initialUi } from '../store.js';
 import { FIRST, WORDS } from './mock-words.js';
+import { ways, working } from './mock-way.js';
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -22,15 +23,15 @@ const APPS = [
 const AGENTS = { scout: { name: 'scout', inverse: false, face: { color: '#14b3a2', picture: null } }, muse: { name: 'muse', inverse: true, face: null } };
 const BOTS = { reader: { id: 'demo-bot-a', shape: 'cloud', color: 'violet' }, planner: { id: 'demo-bot-b' } };
 
-/** [id, app, seconds ago, unread, extras]. A step is [sign, how long it took]; what it did is among the words. */
+/** [id, app, seconds ago, unread, extras]. */
 const REPLIES = [
-  ['c1', 'claude', 20, true, { steps: [['$', '41s'], ['<', '0.9s']], thread: 'demo-platform' }],
+  ['c1', 'claude', 20, true, { thread: 'demo-platform' }],
   // Two more replies of the same conversation, to show how a conversation keeps its replies together.
   ['c1b', 'claude', 9 * MINUTE, true, { thread: 'demo-platform' }],
   ['c1c', 'claude', 50 * MINUTE, false, { thread: 'demo-platform' }],
-  ['c2', 'claude', 4 * MINUTE, false, { steps: [['<', '0.8s'], ['$', '12s']] }],
+  ['c2', 'claude', 4 * MINUTE, false, {}],
   ['c3', 'claude', HOUR + 5 * MINUTE, false, {}],
-  ['g1', 'gpt', 2 * MINUTE, true, { steps: [['?', '1.0s']] }],
+  ['g1', 'gpt', 2 * MINUTE, true, {}],
   ['g2', 'gpt', 3 * HOUR, false, {}],
   ['a1', 'ag', 26 * MINUTE, true, {}],
   ['a2', 'ag', 26 * HOUR, false, {}],
@@ -98,7 +99,7 @@ const spoken = (language) => (WORDS[language] ? language : FIRST);
 const agentOf = (words, key) => (key ? { ...AGENTS[key], route: words.routes[key] } : null);
 const botOf = (words, key) => (key ? { ...BOTS[key], name: words.bots[key] } : null);
 
-const reply = (now, words, [id, app, age, unread, extras], [title, body, full = null, did = []]) => {
+const reply = (now, words, [id, app, age, unread, extras], [title, body, full = null]) => {
   const bot = botOf(words, extras.bot);
   return {
     id,
@@ -109,7 +110,6 @@ const reply = (now, words, [id, app, age, unread, extras], [title, body, full = 
     title: title ?? bot.name,
     body,
     full,
-    steps: (extras.steps ?? []).map(([sign, time], index) => ({ sign, label: did[index], time })),
     agent: agentOf(words, extras.agent),
     bot,
   };
@@ -138,6 +138,8 @@ export function snapshot(now, language, newer = false) {
     version: '2.0.0',
     apps: APPS,
     replies: REPLIES.map((row) => reply(now, words, row, words.replies[row[0]])),
+    working: working(now, language),
+    ways: ways(language),
     usage: Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, entry)])),
     usageAllowed: { claude: true, gpt: true, ag: true, grok: true, hermes: true },
     defaults: { tones: { claude: 'strings', gpt: 'wood', ag: 'water', hermes: 'flute', grok: 'pulse' } },
