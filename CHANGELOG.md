@@ -16,6 +16,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 - Setup explains under the pointer only how long replies are kept and that GitHub is asked once a day.
 
+### Fixed
+
+- The figure on top of the panel no longer shows through it for a moment when the panel comes on screen, nor on the page of the first start. It waits behind the panel until the panel has risen and then climbs onto its top edge; for the first quarter of a second the panel is still see-through, and the figure could be seen standing there alone. Now it is not drawn until it climbs.
+
 ## [2.0.0] - 2026-12-23
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The disk image was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops it once at its first open, as it did 1.0.0, and the [README](README.md#macos) says how to go on.
