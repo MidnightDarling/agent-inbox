@@ -1,0 +1,23 @@
+{
+  "name": "howlbox",
+  "owner": {
+    "name": "Howlbox"
+  },
+  "metadata": {
+    "description": "Plugins that go with Howlbox, the panel that shows what your AI agents said"
+  },
+  "plugins": [
+    {
+      "name": "howlbox-guide",
+      "source": "./plugins/howlbox-guide",
+      "description": "Lets an agent install Howlbox on a person's Mac and lead them through the few steps only they can take.",
+      "logo": "assets/icon.png"
+    },
+    {
+      "name": "howl",
+      "source": "./plugins/howl",
+      "description": "A studio for art made of text characters, which wakes on Howlbox's screen.",
+      "logo": "assets/logo.svg"
+    }
+  ]
+}

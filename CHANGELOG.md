@@ -10,16 +10,22 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Added
 
+- **The way to a reply.** Open a reply of Claude, and under its words stands what it did to get there: what it read, what it changed and by how many lines, what it ran and how long that took. Where Claude wrote itself a list for the work, the stages of that list stand there instead, each with the time it took. A fine line in Claude's colour runs beside them. The sheet on which you connect Claude says that the steps are read.
+- **What Claude is doing right now.** A conversation in which Claude is at work has a line of its own that says what it is doing, on top of Claude's others, and Claude moves up among the apps as if it had replied. Opened, it shows the stages behind it, the one it is at and those still to come. While it works a light goes round a small ring, and what it does sends soft lights down the line. If it asks you something, the line says that it waits for you, for up to a day; while it waits for your leave to run something, it still looks at work. Once it has answered, the line makes way for the reply. Commands, their results and what Claude thinks are not shown; [PRIVACY.md](PRIVACY.md) says what is read. The other apps do not have this yet. Settings and history from earlier versions load unchanged.
 - *Before the Second Tap*, a moving ASCII piece by GPT-6.3 Astra with Alice, joins the gallery and the wake screen. A whale and a small boat share the same light.
-- **Your agent can install Howlbox for you.** The front page has a sentence to send it. It asks you first, fetches the app, compares it with its checksum and puts it in place, and leads you through what only you can do. As a skill, `howlbox-guide`, it also helps to update Howlbox, to remove it, and when macOS stops it. `howl` can be installed with one command now, too.
+- **Your agent can install Howlbox for you.** The front page has a sentence to send it. It asks you first, fetches the app, compares it with its checksum and puts it in place, and leads you through what only you can do. As a skill, `howlbox-guide`, it also helps to update Howlbox, to remove it, and when macOS stops it. ChatGPT, Codex and Antigravity show it with a name, a picture and three things to say. `howl` can be installed with one command now, too.
 - **Start at login.** Setup has a switch for it, off until you turn it on. Settings and history from earlier versions load unchanged. Not tried on Windows.
 
 ### Changed
 
+- **The words come first in the inbox.** What an agent said is the largest and the brightest on the panel now. The name of the conversation stands above it, smaller, and beside it when it spoke last. A question that waits for you says so there. The apps are parted by room now, no longer by a line.
 - Setup explains under the pointer only how long replies are kept and that GitHub is asked once a day.
+- The plugin that lets Hermes tell the limits of a Kimi plan has moved, and the command that installs it is a new one; the [usage guide](docs/usage.md) has it. One that is installed goes on working. To bring it up to date, run the new command once with `--force` at its end.
+- **Howlbox begins in your computer's language** if that is Chinese, German or English. If not, it takes the next one in your system's list that it speaks, or else English. Until now it always began in English. What you choose in setup stands. Settings from earlier versions load unchanged: if you ever changed anything in setup, or come from Agent Inbox, the panel keeps the language it has, and if not, it changes to your computer's. Traditional Chinese is shown in simplified characters for now. Not tried on Windows.
 
 ### Fixed
 
+- A large moving piece in the gallery no longer holds up the start. On a busy computer, as right after login, the wake screen could be left out because the gallery took too long to read.
 - The figure on top of the panel no longer shows through it for a moment when the panel comes on screen, nor on the page of the first start. It waits behind the panel until the panel has risen and then climbs onto its top edge; for the first quarter of a second the panel is still see-through, and the figure could be seen standing there alone. Now it is not drawn until it climbs.
 
 ## [2.0.0] - 2026-12-23

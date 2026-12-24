@@ -3,6 +3,8 @@
 
 import { el, say } from '../dom.js';
 import { figure } from '../figures.js';
+import { ago } from '../model/time.js';
+import { smallRing } from './ring.js';
 
 function who(agent) {
   // An agent whose face is beside the title needs no initial of its own; where it goes through a route, that is named.
@@ -55,23 +57,39 @@ let made = 0;
 
 /**
  * Make the title line of one conversation. `env` gives `text()` for the current words.
- * `titleId` names the title, for the replies under it to point at.
+ * `says()` names what the replies under it point at: the title and, where it waits or is at work, the words for that.
  */
 export function headPart(env) {
   const slot = el('span', { class: 'gslot talk' });
   const titleId = `talk-${++made}`;
   const title = el('span', { class: 'rl title', id: titleId });
   const text = el('span', { class: 'ty' }, title);
-  const node = el('div', { class: 'hd' }, slot, text);
+  const whenId = `${titleId}-when`;
+  const when = el('span', { class: 'when', id: whenId });
+  let says = titleId;
+  let ring = null;
+  const node = el('div', { class: 'hd' }, slot, text, when);
+  let app = null;
   const face = facePart(slot);
   const agent = agentPart(text, node);
   const update = (next) => {
+    if (app !== next.app) node.classList.remove(`v-${app}`);
+    app = next.app;
+    node.classList.add(`v-${app}`);
     node.classList.toggle('lit', next.lit);
     face.update(next);
     agent.update(next.agent);
-    // A conversation with no title is named after its app; one that waits for a choice says so.
-    const named = next.title || env.text().conversation(next.appName ?? '');
-    say(title, next.question ? env.text().choose(named) : named);
+    // A conversation with no title is named after its app.
+    say(title, next.title || env.text().conversation(next.appName ?? ''));
+    // One that waits for a choice says so, and one at work that it is; of any other it says when it spoke last.
+    // Only one that was neither read nor answered calls for the user.
+    node.classList.toggle('waits', next.question === true && next.lit === true);
+    // While somebody is at work a light goes round beside the words. With the row open, that is the ring on its line.
+    const busy = next.live === true && !next.question && !next.watched;
+    if (busy && !ring) when.before(ring = smallRing());
+    else if (!busy && ring) ring = ring.remove() ?? null;
+    says = next.question || next.live ? `${titleId} ${whenId}` : titleId;
+    say(when, next.question ? env.text().way.waits : next.live ? env.text().way.now : ago(env.now() - next.at, env.text()));
   };
-  return { node, update, titleId };
+  return { node, update, says: () => says };
 }

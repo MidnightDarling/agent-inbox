@@ -20,7 +20,7 @@ from landing import PATIENCE, SAID
 from sign_in import NotInstalled, OPTION, SwitchedOff
 
 __all__ = [
-    "client_data", "data_dir", "user",
+    "client_data", "data_dir", "user", "preferred_languages",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
     "startup_command", "current_startup", "set_startup", "open_again", "open_already",
@@ -55,6 +55,17 @@ def hermes_data():
 
 def user():
     return getpass.getuser()
+
+
+def preferred_languages():
+    """The languages the user has put in order in System Settings, the first one first, by tags such as zh-Hans-CN."""
+    try:
+        import Foundation
+        import objc
+    except ImportError:
+        return []  # As in claude_foreground.
+    with objc.autorelease_pool():
+        return [str(tag) for tag in Foundation.NSLocale.preferredLanguages()]
 
 
 def _property_list(path):

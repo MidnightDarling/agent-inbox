@@ -3,11 +3,12 @@
 
 import { asked } from './asked.js';
 import { arrival, snapshot } from './data/mock.js';
-import { firstState } from './data/source.js';
+import { working } from './data/mock-way.js';
+import { firstState, whatWaits } from './data/source.js';
 import { inStep } from './data/step.js';
 import { enter, mountFrame } from './frame.js';
 import { host, hosted, keepFitted, ready, watchVisibility } from './host.js';
-import { receive } from './model/inbox.js';
+import { atWork, receive } from './model/inbox.js';
 import { mountNav } from './nav.js';
 import { mountNews } from './news.js';
 import { useOwnMarks } from './own-marks.js';
@@ -26,20 +27,27 @@ const now = () => Date.now() / 1000;
 const options = asked();
 const inner = (name) => document.querySelector(`#view-${name} .view-in`);
 
-/** Let made-up replies arrive one by one, then stop. */
+/** Seconds between two things the made-up agent at work does. */
+const WORK_PACE = 2;
+
+/** Let made-up replies arrive one by one and somebody go on working, then stop. */
 function demonstrate(store) {
   let index = 0;
   const timer = setInterval(() => {
     const reply = arrival(index++, now(), store.get().settings.language);
     if (reply) store.set((state) => receive(state, reply));
-    else clearInterval(timer);
+    else for (const one of [timer, work]) clearInterval(one);
   }, DEMO_PACE * 1000);
+  // It is one and the same work that goes on, so it began when it did.
+  const [began] = store.get().working.map((one) => one.at);
+  let done = 0;
+  const work = setInterval(() => { done += 1; store.set((state) => atWork(state, working(began, state.settings.language, done))); }, WORK_PACE * 1000);
 }
 
 // The window hands over a new snapshot whenever the records change. One that arrives before
 // the panel is ready for it is kept, so it is not lost.
 let waiting = null;
-window.agentInbox = { receive: (raw) => { waiting = raw; } };
+window.agentInbox = { receive: (raw) => { waiting = whatWaits(waiting, raw); } };
 
 async function start() {
   if (hosted()) document.documentElement.dataset.host = 'window';
@@ -76,7 +84,8 @@ async function start() {
   watchVisibility(() => {
     if (!entered) enter(document);
     entered = true;
-    // Countdowns and ages are not kept ticking; they are worked out again each time the panel is looked at.
+    // Countdowns and ages are not kept ticking here. They are worked out again when the panel comes on screen, and whenever the
+    // window tells of something, which it does once a minute at least (SILENCE in service.py).
     draw(store.get(), store.get());
   });
   if (options.has('demo')) demonstrate(store);

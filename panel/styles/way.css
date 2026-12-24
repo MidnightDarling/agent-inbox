@@ -1,0 +1,200 @@
+/* The way an agent went to a reply, or is going: its stages in the drawer, and the line beside them. The heights of the lines
+   are those views/way.js counts with. */
+
+/* Each app's own colour: that of its line at rest, and of the heart of a light. */
+.hd,
+.item {
+  --near: 233 229 222;
+  --heart: 255 255 255;
+}
+
+.v-claude {
+  --near: 255 122 76;
+  --heart: 255 172 124;
+}
+
+.v-gpt {
+  --near: 186 191 200;
+  --heart: 232 235 240;
+}
+
+.v-ag {
+  --near: 40 196 186;
+  --heart: 138 238 186;
+}
+
+.v-grok {
+  --near: 164 92 255;
+  --heart: 212 150 255;
+}
+
+/* Matte, as its figure is: deep blue into blue, and no white in it anywhere. */
+.v-hermes {
+  --near: 46 62 255;
+  --heart: 84 100 255;
+}
+
+.way-by {
+  height: 24px;
+  padding: 0 18px 0 43px;
+  font-size: 11.5px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .54);
+}
+
+.way-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.way-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 18px 0 43px;
+  font-size: 12.5px;
+  color: rgb(var(--ink-rgb) / .68);
+}
+
+.way-line.here {
+  color: var(--ink);
+}
+
+.way-line.ahead,
+.way-line.earlier {
+  color: rgb(var(--ink-rgb) / .54);
+}
+
+.way-line.deed {
+  height: 24px;
+  padding-left: 57px;
+  font-size: 12px;
+  color: rgb(var(--ink-rgb) / .58);
+}
+
+.way-line.deed.last {
+  color: color-mix(in oklab, var(--ink), rgb(var(--heart)) 45%);
+}
+
+.way-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.way-note {
+  flex: none;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .54);
+}
+
+/* The line comes and goes with the drawer, which uncovers it. */
+.band {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease;
+}
+
+.item.open > .band {
+  opacity: 1;
+}
+
+.band > * {
+  display: block;
+}
+
+.band .turns {
+  position: absolute;
+  overflow: visible;
+}
+
+.band path,
+.band .lit,
+.ring,
+.turns circle {
+  fill: none;
+}
+
+.band .air {
+  stroke: rgb(var(--near) / .07);
+  stroke-width: 5;
+}
+
+.band .hair {
+  stroke: rgb(var(--near) / .42);
+  stroke-width: 1.2;
+}
+
+.band .stop {
+  fill: rgb(var(--near));
+}
+
+.band .coming {
+  stroke: rgb(var(--ink-rgb) / .14);
+  stroke-width: 1.2;
+}
+
+.band .unmade {
+  fill: #4b4a4c;
+}
+
+.ring {
+  stroke: rgb(var(--near) / .26);
+  stroke-width: 1.4;
+}
+
+/* Waiting for the user it is lit all round, and still. */
+.ring.asks {
+  stroke: rgb(var(--heart));
+}
+
+/* At work a light goes round it: beside the words of its title line, or, with the row open, on its line. This is the one thing
+   in the default setting that keeps moving, so it only does where it is seen: not while the panel is folded or off the screen,
+   nor in a view or a group that is shut. */
+html:not([data-paused]) .shell:not(.small) .view.on .grp:not(.shut) :is(.hd, .item.open .band) .turns {
+  animation: ring-turns 1.8s linear var(--turned, 0ms) infinite;
+}
+
+@keyframes ring-turns {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.busy {
+  flex: none;
+  overflow: visible;
+  margin-right: -4px;
+}
+
+.heart {
+  stroke: rgb(var(--heart));
+}
+
+.glow {
+  stroke: rgb(var(--near));
+}
+
+.band .glimmer {
+  stop-color: rgb(var(--near));
+}
+
+.band .lit {
+  stroke: rgb(var(--heart));
+  stroke-width: 1.6;
+}
+
+.band .seed {
+  fill: rgb(var(--heart));
+}

@@ -1,4 +1,4 @@
-/* The unfolded reply: the steps the agent took, then what it said, on one thread; and how a reply arrives. It unfolds at a
+/* The unfolded reply: what it said, and the way out; and how a reply arrives. It unfolds at a
    pace the eye can follow, and its arrow (inbox.css) turns with it: one gesture. */
 .dr {
   grid-template-rows: 0fr;
@@ -25,7 +25,7 @@
   transition: opacity .3s ease .1s;
 }
 
-.item.open .dr-in:has(.step, .dp)::before {
+.item.open .dr-in:has(.dp)::before {
   opacity: 1;
 }
 
@@ -63,23 +63,6 @@
   transition-delay: .18s;
 }
 
-.step {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 26px;
-  box-sizing: border-box;
-  padding: 0 18px 0 43px;
-  font-size: 12px;
-  color: rgb(var(--ink-rgb) / .56);
-}
-
-.step:first-of-type {
-  margin-top: 6px;
-}
-
-.step::before,
 .dp::before {
   content: '';
   position: absolute;
@@ -89,38 +72,10 @@
   border-radius: 50%;
 }
 
-.step::before {
-  top: 50%;
-  margin-top: -2.5px;
-  background: #121214;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .34);
-}
-
-.sg {
-  flex: none;
-  width: 9px;
-  font: 500 11px/1 var(--font-mono);
-  color: rgb(var(--ink-rgb) / .4);
-}
-
-.sl {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sd {
-  flex: none;
-  margin-left: auto;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--ink-rgb) / .34);
-}
-
-.step svg {
-  flex: none;
-  color: rgb(var(--ink-rgb) / .72);
+/* Where the way to a reply is shown, it has a line of its own (way.css). */
+.dr-in:has(.way)::before,
+.dr-in:has(.way) .dp::before {
+  content: none;
 }
 
 .dp {

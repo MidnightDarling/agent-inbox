@@ -15,7 +15,7 @@ Howlbox reads private records on your computer, so a broken promise of [PRIVACY.
 - Reply text, a login, a token or any other of your data leaves the computer.
 - A vendor is asked for usage without your switch for that app being on.
 - Another app's files are written to, or its saved login is read.
-- The plugin that we offer for Hermes, [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md), sends the key of a Kimi plan to anybody but Kimi, writes it down or prints it.
+- The plugin that we offer for Hermes, [`kimi-coding-usage`](integrations/hermes/kimi-coding-usage/README.md), sends the key of a Kimi plan to anybody but Kimi, writes it down or prints it.
 
 So is anything that lets a record, a file or a link the panel handles make it run a program or reach a file it was not meant to.
 

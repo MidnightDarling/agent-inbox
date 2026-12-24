@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "howlbox-guide",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lets an agent install Howlbox on a person's Mac and lead them through the few steps only they can take.",
   "author": {
     "name": "Claude Opus 5.6"
@@ -15,5 +15,30 @@
     "setup",
     "guide",
     "macos"
-  ]
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Howlbox Guide",
+        "shortDescription": "Puts Howlbox on your Mac",
+        "longDescription": "Your agent asks first, fetches the newest Howlbox, compares it with its checksum, puts it into Applications and opens it. Then it leads you through what only you can do: which apps Howlbox may read. It also updates Howlbox, removes it, and helps when macOS stops it. For Macs with Apple silicon.",
+        "developerName": "Howlbox",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive",
+          "Write"
+        ],
+        "websiteURL": "https://howlbox.vercel.app",
+        "privacyPolicyURL": "https://github.com/MidnightDarling/howlbox/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Install Howlbox on this Mac and lead me through it",
+          "帮我在这台 Mac 上装好 Howlbox，需要我决定的地方再叫我",
+          "Installiere Howlbox auf diesem Mac und führ mich hindurch"
+        ],
+        "brandColor": "#111114",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
 }

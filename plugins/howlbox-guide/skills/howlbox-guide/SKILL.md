@@ -12,7 +12,7 @@ Howlbox is a small desktop panel that shows what the user's AI agents have said 
 ## How to lead
 
 - Speak the user's language, in everyday words. Say the next step and none of those after it, then ask what they see and go on from their answer.
-- Call a button by what is written on it. Howlbox starts in English whatever the language of the Mac is, so add what the word means where the user speaks another one.
+- Call a button by what is written on it. These pages name the buttons in English, but the panel may speak Chinese or German: see [What the buttons say](#what-the-buttons-say). Where the user speaks another language than the panel, add what the word means.
 - Never hand over commands to type that can be run here.
 - Leave to the user what is theirs to decide: whether they trust the app, typing a password, pressing **Open Anyway**, which apps Howlbox may read, and every switch in its setup, such as starting at login. Lead them to the place and say what it does, but neither press for them nor write into Howlbox's settings. Howlbox promises to read nothing until its user connects it, and a guide that connects for them breaks that promise.
 
@@ -87,7 +87,26 @@ Use the folder the script named, if it was another one. Ask what they see, and g
 | A notice from macOS | [When macOS stops it](references/when-macos-stops-it.md) |
 | Nothing | Run `look` again. With `running: yes`, the window may be on another screen or desktop. With `running: no`, see [It does not open](references/using-it.md#it-does-not-open) |
 
-Finish with what they need tomorrow: Howlbox is in Applications, and the rightmost of the three small lights at the top of the panel puts it away, which also ends it. To a user who speaks Chinese or German, say that the panel can as well: clicks on the word after AGENT turn it to **SETUP**, and there is **Language**. Offer the rest without reading it out.
+Finish with what they need tomorrow: Howlbox is in Applications, and the rightmost of the three small lights at the top of the panel puts it away, which also ends it. If the panel does not speak the user's language but could, say so: clicks on the word after AGENT turn it to **SETUP**, and there is **Language**. Offer the rest without reading it out.
+
+## What the buttons say
+
+Howlbox speaks English, Simplified Chinese and German. Until the user chooses one in its setup:
+
+- From version 2.1.0 on it speaks the first of the Mac's languages that is among these three, and English if none is. On a Mac in Traditional Chinese it speaks Simplified.
+- Before 2.1.0 it always spoke English. Whoever changed anything in setup then keeps that after an update.
+
+| English | 中文 | Deutsch |
+| --- | --- | --- |
+| Skip | 跳过 | Überspringen |
+| Connect | 连接 | Verbinden |
+| Not now | 先不连接 | Jetzt nicht |
+| Open conversation | 打开对话 | Unterhaltung öffnen |
+| Language | 语言 | Sprache |
+| Start at login | 登录后自动启动 | Bei der Anmeldung starten |
+| Apps | 应用 | Apps |
+
+What is spelled in dots, such as **LISTEN**, **INBOX** and **SETUP**, is the same in all three.
 
 ## When they ask for more
 

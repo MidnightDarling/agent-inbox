@@ -180,7 +180,7 @@ class Replies(Folder):
         replies = self.service(visible=["Claude Code"]).snapshot()["replies"]
         self.assertEqual([reply["id"] for reply in replies], ["c:new", "c:old"])
         self.assertEqual(replies[0], {"id": "c:new", "app": "claude", "thread": "target", "title": "newest", "body": "said this", "full": "said this",
-                                      "steps": [], "at": now - 5, "unread": False, "agent": None, "bot": None, "question": False})
+                                      "at": now - 5, "unread": False, "agent": None, "bot": None, "question": False})
 
     def test_a_reply_that_names_no_conversation_belongs_to_none(self):
         self.assertIsNone(service.reply(Note(2, "c:alone", "", "title", "body", 1.0, 0))["thread"])

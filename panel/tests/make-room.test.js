@@ -14,7 +14,7 @@ import { MOST, TOP, stage, talks } from './stage.js';
 const three = () => ['claude', 'gpt', 'hermes'].flatMap((app, at) => talks(app, 2, { ago: at }));
 const groupOf = (line) => line.parent.parent.parent;
 const choose = (inbox, app) => inbox.store.set((before) => withUi(before, { app }));
-const said = (app, more = {}) => ({ id: `${app}-new`, app, thread: `${app}-new`, at: NOW, unread: true, title: 'new', body: 'just now', full: null, steps: [], agent: null, ...more });
+const said = (app, more = {}) => ({ id: `${app}-new`, app, thread: `${app}-new`, at: NOW, unread: true, title: 'new', body: 'just now', full: null, agent: null, ...more });
 const between = (value, one, other, slack = 1) => value >= Math.min(one, other) - slack && value <= Math.max(one, other) + slack;
 
 /** Everything a test wants to know of a change: `change` it, let `ms` go by, and note the list's height and each line's place at every frame. */

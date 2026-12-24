@@ -16,11 +16,11 @@ Howlbox is a desktop panel, for macOS and for Windows, that shows two things in 
 Every change keeps these. A pull request that breaks one is not merged. What users are told about them is in [PRIVACY.md](PRIVACY.md); a change that makes that page untrue changes the page in the same pull request. A rule found broken in the code is a security problem and is reported as [SECURITY.md](SECURITY.md) says.
 
 - **Read-only.** The readers only read other apps' local records. They never write to, lock or change another app's files, and they open another app's SQLite database read-only. A vendor's tool that Howlbox starts must not cost the user a conversation either: some delete old ones by themselves, a few seconds after they start. Before a tool is started for users, leave it open for a minute in a throwaway home full of old files, and look at what is gone.
-- **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service. One plugin that we offer does call such a service: `plugins/kimi-coding-usage/` lets Hermes ask Kimi how much of a plan is used, with the key Hermes already holds. Alice decided on 2026-12-23 that it may be offered. It runs inside Hermes, only where the user installed it there, and its README says that Kimi does not document the address. Howlbox itself never sees the key and never talks to Kimi. Another such plugin would be a new decision of hers.
+- **No credentials.** Never read tokens, keychain entries, browser cookies or a client's live session secrets, and never call a vendor's undocumented service. One plugin that we offer does call such a service: `integrations/hermes/kimi-coding-usage/` lets Hermes ask Kimi how much of a plan is used, with the key Hermes already holds. Alice decided on 2026-12-23 that it may be offered. It runs inside Hermes, only where the user installed it there, and its README says that Kimi does not document the address. Howlbox itself never sees the key and never talks to Kimi. Another such plugin would be a new decision of hers.
 - **No telemetry, and no network use the user was not told of.** The program reports nothing to anyone, ever. It makes one network request of its own, for the number of the newest version (`panel/panel_update.py`): once a day, with nothing in it about the user, and with a switch in setup. Any other it comes to make is described in `PRIVACY.md` first. Where a figure can only come from a vendor's own command-line tool, that tool is run only after the user switched it on for that app.
 - **Connect before read.** The web panel reads an app's records only after the user ticked that app. Asking a vendor's tool for usage is a second, separate yes, per app, and is off until given.
 - **No guessing.** A reply is marked read only on a sign that it was viewed, and what stays uncertain is left unread. Three signs count: the app's own record or window says so; the user wrote in its conversation after it came; and, for Claude on macOS, the user put the pointer into the text box of Claude's window while that conversation was the last one they had turned to. That a conversation is merely open is no sign. The third has one known gap, which the changelog tells users about: the text box may be that of another part of Claude's window, such as its chat, which leaves no record. A conversation is never picked by an ambiguous title. The panel never clicks or answers a prompt for the user.
-- **Still when idle.** With the default motion setting nothing in the web panel moves while it is idle. Motion that keeps going belongs to the rich setting, in `panel/styles/motion-rich.css`; `panel/tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
+- **Still when idle.** With the default motion setting nothing in the web panel moves while it is idle. Motion that keeps going belongs to the rich setting, in `panel/styles/motion-rich.css`, with one exception: while an agent is at work, a light goes round a small ring in its conversation. `panel/tests/motion.test.js` fails if a repeating animation or timer appears anywhere else.
 - **Made-up data only.** Tests, screenshots, examples and documents use made-up records. No real conversation title, reply, account or bot identifier goes into the repository, an issue or a pull request.
 - **Another app's mark points at that app, and at nothing else.** The panel shows each app's small mark beside what that app said, so that a person can tell at a glance whose reply it is. The marks are in `panel/app-marks/`, and they stay their owners': we show them to name the apps, with no claim to them. `panel/marks/` beside it is the user's own folder, which git passes over: a picture put there takes the place of ours, and nothing of ours is ever kept there, so an upgrade cannot write over it. What the rule guards against is passing ourselves off as someone else. So a mark is never Howlbox's own icon, name or figure, never used to suggest that its owner made or endorses Howlbox, and it is taken out when its owner asks. Figures we draw ourselves stay our own work. Where a case is not plainly one or the other, ask what a person looking at it would take it to mean, and decide by that.
 
@@ -32,12 +32,13 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 
 | What | Where |
 | --- | --- |
-| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `app_database.py`, `grok.py`, `receipts.py`, `claude_views.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `sign_in.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_hermes.py`, `usage_days.py`, `usage_ledger.py`, `usage_ledger_hermes.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
+| Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `app_database.py`, `grok.py`, `receipts.py`, `claude_views.py`, `claude_steps.py`, `claude_way.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `sign_in.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_hermes.py`, `usage_days.py`, `usage_ledger.py`, `usage_ledger_hermes.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
-| Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/`, `plugins/howlbox-guide/tests/`, `plugins/kimi-coding-usage/tests/` |
+| Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/`, `plugins/howlbox-guide/tests/`, `integrations/hermes/kimi-coding-usage/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |
 | Gallery | `gallery/` |
-| Plugins | `plugins/howl/` for Claude Code, Codex and Antigravity, `plugins/howlbox-guide/` for these and Grok Build and Hermes, `plugins/kimi-coding-usage/` for Hermes. The first two are listed in `.claude-plugin/marketplace.json` |
+| Plugins | [`plugins/`](plugins/README.md): `plugins/howl/` for Claude Code, Codex and Antigravity, `plugins/howlbox-guide/` for these and Grok Build and Hermes. Both are in all three lists in the root: `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` and `.cursor-plugin/marketplace.json` |
+| Integrations | [`integrations/`](integrations/README.md): `integrations/hermes/kimi-coding-usage/` for Hermes |
 | Documents | `*.md` in the root, `docs/`, `docs/screenshots/` |
 
 Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
@@ -59,18 +60,20 @@ A reader opens another app's SQLite database with `db()` from `app_database.py` 
 ├── tests/           tests of the shared package and macOS build
 ├── scripts/         build scripts, per platform in scripts/macos/
 ├── gallery/         text-art pieces
-├── plugins/         one folder per plugin
+├── plugins/         what agents use, one folder per plugin
+├── integrations/    what other programs take in, one folder per program
 └── docs/            screenshots and longer documents
 ```
 
-`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore`, `.gitattributes` and `.claude-plugin/marketplace.json`, the list by which Claude Code, Codex, Grok Build and `npx skills` find our plugins: they look for it in the root and nowhere else.
+`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore`, `.gitattributes` and the list by which agents find our plugins, once for each place they look in, which is the root and nowhere else: `.claude-plugin/marketplace.json` for Claude Code, Grok Build and `npx skills`, `.agents/plugins/marketplace.json` for Codex and ChatGPT, `.cursor-plugin/marketplace.json` for the window of Grok Build.
 
 The rules behind the tree:
 
 - **The root holds documents and project-wide configuration only.** No code, no tests, no scripts. A new top-level entry needs a pull request that says why nothing existing fits.
 - **Readers and platform integration live in `src/howlbox/`**; panel UI and windowing live in `panel/`.
-- **Tests live with what they test**: `tests/` for the shared package and packaging scripts, `panel/tests/` for the web panel, `plugins/<name>/tests/` for a plugin.
-- **A plugin is self-contained.** Its folder holds its own README, manifests, scripts and tests, so it can be installed by pointing a host at that folder.
+- **Tests live with what they test**: `tests/` for the shared package and packaging scripts, `panel/tests/` for the web panel, `plugins/<name>/tests/` for a plugin, `integrations/<program>/<name>/tests/` for an integration.
+- **What an agent uses is a plugin and lives in `plugins/`.** What another program takes in, so that Howlbox can show more of it, is an integration and lives in `integrations/<program>/`.
+- **A plugin or an integration is self-contained.** Its folder holds its own README, manifests, scripts and tests, so it can be installed by pointing a host at that folder.
 - **A gallery piece is plain text first**: `<slug>.howl.txt`, with an optional `<slug>.html` and, when a program drew it, that program beside it.
 - **Names**: documents in the root are uppercase (`README.md`, `CHANGELOG.md`); everything under `docs/` is lowercase with hyphens.
 - **Nothing generated or local is committed**: environments, caches, build output, databases, logs, settings and keys are listed in `.gitignore`.
@@ -96,12 +99,12 @@ node --test
 python3 -B -m unittest discover -s tests
 ```
 
-**Plugins**, from the root, standard library only:
+**Plugins and integrations**, from the root, standard library only:
 
 ```bash
 python3 -B -m unittest discover -s plugins/howl/tests
 python3 -B -m unittest discover -s plugins/howlbox-guide/tests
-python3 -B -m unittest discover -s plugins/kimi-coding-usage/tests
+python3 -B -m unittest discover -s integrations/hermes/kimi-coding-usage/tests
 ```
 
 Each run ends with `OK`, or with `# fail 0` for the JavaScript tests.
@@ -112,7 +115,7 @@ What to know about them:
 - Python tests are `unittest` files named `test_*.py`. JavaScript tests use `node:test` and are named `*.test.js`.
 - [`.github/workflows/macos.yml`](.github/workflows/macos.yml) starts when a version tag is pushed, or by hand, and runs all four suites on macOS before it builds the disk image. It does not run on a pull request, so local runs are the check that counts.
 - `tests/test_macos_app.py` checks a finished `Howlbox.app` and its disk image, so in the root suite it is reported as skipped. `build_macos.py` runs it at the end of a build ([panel/README.md](panel/README.md#the-app-for-macos)).
-- `plugins/kimi-coding-usage/tests/in_hermes.py` runs that plugin inside a real Hermes, with a made-up key and nothing online. No suite includes it, because it takes a Hermes on the computer. Run it after a change to the plugin; its first lines say how.
+- `integrations/hermes/kimi-coding-usage/tests/in_hermes.py` runs that plugin inside a real Hermes, with a made-up key and nothing online. No suite includes it, because it takes a Hermes on the computer. Run it after a change to the plugin; its first lines say how.
 - To try the panel by hand without touching your real history, use `--mock` or `--data=FOLDER` ([panel/README.md](panel/README.md#options)).
 - `tests/test_landing.py` asks through the networking of macOS itself only where PyObjC is installed, and reports those tests as skipped elsewhere. After a change to `leads_to` in `system_macos.py`, run it with the panel's own environment as well: `panel/.venv/bin/python -B -m unittest tests.test_landing`.
 - A later step of the move that changes these commands updates this section in the same pull request.

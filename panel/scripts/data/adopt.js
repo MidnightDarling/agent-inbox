@@ -3,6 +3,7 @@
 
 import { RANGES, USUAL_RANGE } from '../model/inbox.js';
 import { initialUi } from '../store.js';
+import { workingOf } from '../model/way.js';
 import { DEFAULT_LANGUAGE } from '../strings.js';
 
 const MOTIONS = ['calm', 'rich'];
@@ -14,8 +15,6 @@ const record = (value) => (value !== null && typeof value === 'object' && !Array
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 /** The entries of a record whose values pass `fits`. */
 const only = (value, fits) => Object.fromEntries(Object.entries(record(value)).filter(([, entry]) => fits(entry)));
-
-const step = (raw) => ({ sign: text(raw.sign), label: text(raw.label), time: text(raw.time) });
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 // Only a picture carried inside its own address, of a kind that cannot hold a script.
@@ -56,7 +55,6 @@ function reply(raw, faces) {
     title: text(raw.title),
     body: text(raw.body),
     full: typeof raw.full === 'string' ? raw.full : null,
-    steps: list(raw.steps).filter(isRecord).map(step),
     agent: agent(raw.agent, faces),
     bot: bot(raw.bot, faces),
     question: raw.question === true,
@@ -105,7 +103,7 @@ export function newer(raw) {
   return typeof version === 'string' && VERSION.test(version) ? { version, skipped: skipped === true } : null;
 }
 
-/** The part of a snapshot that changes while the panel runs: the apps, their replies and their usage, and a newer version. */
+/** The part of a snapshot that changes while the panel runs: the apps, their replies, who is at work, their usage, and a newer version. */
 export function records(raw) {
   const given = record(raw);
   // The faces of the agents that spoke come once, beside the replies: a picture is too large to repeat with each one.
@@ -113,6 +111,7 @@ export function records(raw) {
   return {
     apps: list(given.apps).filter((app) => isRecord(app) && typeof app.id === 'string').map((app) => ({ id: app.id, name: text(app.name) || app.id })),
     replies: list(given.replies).map((raw) => reply(raw, faces)).filter(Boolean),
+    working: workingOf(given.working),
     usage: only(given.usage, isRecord),
     usageAllowed: only(given.usageAllowed, (allowed) => allowed === true),
     update: newer(given.update),
@@ -127,6 +126,8 @@ export function adopt(raw) {
   const connected = live.apps.some((app) => taken.hidden[app.id] === false);
   return {
     ...live,
+    // The way to the reply that is open, by the reply's id, once the window has told of it.
+    ways: {},
     version: text(given.version) || '0',
     defaults: { tones: only(record(given.defaults).tones, (tone) => typeof tone === 'string') },
     // The sounds the window can play, or null when it did not say: the page then offers all it knows.

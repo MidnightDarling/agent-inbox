@@ -6,6 +6,7 @@ without such lines is shown as it is. One of our own pieces may have a page of t
 is then played instead. A page in the user's folder is never run: what comes from outside is only ever text.
 """
 import datetime
+import functools
 import hashlib
 import logging
 import os
@@ -48,15 +49,18 @@ def added(platform=sys.platform, environ=os.environ):
     return base / "Howlbox" / "gallery"
 
 
+@functools.cache
 def _width(sign):
-    """How many columns a character takes: most one, Chinese and the like two, one that only changes another none."""
+    """How many columns a character takes: most one, Chinese and the like two, one that only changes another none.
+
+    Looked up once for each kind: a moving piece holds a million characters, of a few dozen kinds, and a start waits for it."""
     if unicodedata.category(sign) in ("Mn", "Me", "Cf"):
         return 0
     return 2 if unicodedata.east_asian_width(sign) in "WF" else 1
 
 
 def columns(line):
-    return sum(map(_width, line))
+    return len(line) if line.isascii() else sum(map(_width, line))
 
 
 def _parts(text):
@@ -123,7 +127,7 @@ def _read(path, name):
     if len(data) > LARGEST:
         raise ValueError("too large a file")
     text = data.decode("utf-8-sig").replace("\r\n", "\n").expandtabs(4)
-    if any(unicodedata.category(sign) == "Cc" and sign != "\n" for sign in text):
+    if any(unicodedata.category(sign) == "Cc" and sign != "\n" for sign in set(text)):
         raise ValueError("control characters")
     facts, lines = _parts(text)
     frames = _frames(lines, _hold(facts.get("fps", "")))

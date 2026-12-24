@@ -101,14 +101,14 @@ class InHermes(unittest.TestCase):
 
     def test_hermes_finds_nothing_against_installing_it(self):
         from tools.plugin_guard import scan_plugin, should_allow_plugin_install
-        found = scan_plugin(HOME / INSTALLED, source="MidnightDarling/agent-inbox/plugins/kimi-coding-usage")
+        found = scan_plugin(HOME / INSTALLED, source="MidnightDarling/howlbox/integrations/hermes/kimi-coding-usage")
         self.assertIs(should_allow_plugin_install(found)[0], True, found)
 
     def test_it_is_installed_under_the_name_howlbox_looks_for(self):
         from hermes_cli.plugins_cmd import _read_manifest, _resolve_git_url
         self.assertEqual(_read_manifest(PLUGIN)["name"], INSTALLED.name)
-        self.assertEqual(_resolve_git_url("MidnightDarling/agent-inbox/plugins/kimi-coding-usage"),
-                         ("https://github.com/MidnightDarling/agent-inbox.git", "plugins/kimi-coding-usage"))
+        self.assertEqual(_resolve_git_url("MidnightDarling/howlbox/integrations/hermes/kimi-coding-usage"),
+                         ("https://github.com/MidnightDarling/howlbox.git", "integrations/hermes/kimi-coding-usage"))
 
     def test_the_plugin_is_loaded_and_changes_nothing_else_about_kimi(self):
         self.assertEqual(providers.plugin_load_error(INSTALLED.name), "")

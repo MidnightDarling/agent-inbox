@@ -36,23 +36,56 @@ def read(path):
     return json.loads(path.read_text("utf8"))
 
 
+def said(page):
+    """The words of a page's `strings.js`, each as it is in English, Chinese and German."""
+    entries = {}
+    for _, code, table in re.findall(r"^( *)(?:const )?'?(zh|en|de)(?:-CN')?(?: =|:) \{$(.*?)^\1\}[;,]$", (ROOT / page).read_text("utf8"), re.M | re.S):
+        for name, words in re.findall(r"^ +(\w+): '(.*)',$", table, re.M):
+            entries.setdefault(name, {})[code] = words
+    return {(entry.get("en"), entry.get("zh"), entry.get("de")) for entry in entries.values()}
+
+
 class Package(unittest.TestCase):
     """What each agent goes by when it takes the plugin."""
 
-    def test_the_two_manifests_say_the_same(self):
-        portable, claude = read(PLUGIN / "plugin.json"), read(PLUGIN / ".claude-plugin" / "plugin.json")
+    def test_every_manifest_says_the_same(self):
+        portable, claude, antigravity = (read(PLUGIN / place / "plugin.json") for place in ("", ".claude-plugin", ".antigravity-plugin"))
         self.assertLessEqual(set(portable), PORTABLE)
         self.assertEqual(portable.pop("$schema"), "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json")
+        self.assertEqual(antigravity.pop("$schema"), "https://antigravity.google/schemas/v1/plugin.json")
+        openai = portable.pop("extensions")["com.openai"]["interface"]
+        google = {field: antigravity.pop(field) for field in ("displayName", "logo", "suggestedPrompts")}
         self.assertEqual(portable, claude)
+        self.assertEqual(portable, antigravity)
         self.assertEqual(portable["name"], PLUGIN.name)
+        # What a person sees beside it in ChatGPT and in Antigravity: one name, one picture, the same things to say.
+        self.assertEqual((openai["displayName"], openai["defaultPrompt"]), (google["displayName"], google["suggestedPrompts"]))
+        self.assertEqual({openai["logo"], openai["composerIcon"]}, {f"./{google['logo']}"})
+        self.assertTrue((PLUGIN / google["logo"]).is_file())
+        # No longer and no more than both of them take.
+        self.assertLessEqual(max(len(openai["displayName"]), len(openai["shortDescription"])), 30)
+        self.assertLessEqual(len(google["suggestedPrompts"]), 3)
+        self.assertLessEqual(max(map(len, google["suggestedPrompts"])), 128)
 
-    def test_the_list_of_our_plugins_leads_to_folders_that_are_there(self):
-        catalog = read(ROOT / ".claude-plugin" / "marketplace.json")
-        self.assertEqual(catalog["name"], "howlbox")
-        self.assertEqual({entry["name"] for entry in catalog["plugins"]}, {"howl", "howlbox-guide"})
-        for entry in catalog["plugins"]:
-            self.assertRegex(entry["source"], r"^\./plugins/[a-z-]+$")
-            self.assertEqual(read(ROOT / entry["source"] / ".claude-plugin" / "plugin.json")["name"], entry["name"])
+    def test_every_list_of_our_plugins_is_the_same_and_leads_to_folders_that_are_there(self):
+        """One for each place an agent looks in: Claude Code's, Codex's, and Cursor's, which the window of Grok Build goes by."""
+        claude, codex, cursor = (read(ROOT / place / "marketplace.json") for place in (".claude-plugin", ".agents/plugins", ".cursor-plugin"))
+        self.assertEqual({claude["name"], codex["name"], cursor["name"]}, {"howlbox"})
+        self.assertEqual(claude["description"], cursor["metadata"]["description"])
+        listed = [(entry["name"], entry["source"], entry["description"]) for entry in claude["plugins"]]
+        self.assertEqual({name for name, _, _ in listed}, {"howl", "howlbox-guide"})
+        self.assertEqual([(entry["name"], entry["source"], entry["description"]) for entry in cursor["plugins"]], listed)
+        self.assertEqual([(entry["name"], entry["source"]) for entry in codex["plugins"]],
+                         [(name, {"source": "local", "path": folder}) for name, folder, _ in listed])
+        for name, folder, _ in listed:
+            self.assertRegex(folder, r"^\./plugins/[a-z-]+$")
+            self.assertEqual(read(ROOT / folder / ".claude-plugin" / "plugin.json")["name"], name)
+        for entry in cursor["plugins"]:
+            self.assertTrue((ROOT / entry["source"] / entry["logo"]).is_file())
+        for entry in codex["plugins"]:
+            # Codex wants these with every entry.
+            self.assertEqual(set(entry["policy"]), {"installation", "authentication"})
+            self.assertTrue(entry["category"])
 
     def test_the_skill_is_named_after_its_folder_and_says_when_it_is_meant(self):
         _, head, body = (SKILL / "SKILL.md").read_text("utf8").split("---\n", 2)
@@ -73,15 +106,28 @@ class Package(unittest.TestCase):
                     named = [re.sub(r"[^\w -]", "", line.lstrip("# ").lower()).replace(" ", "-") for line in there.read_text("utf8").splitlines() if line.startswith("#")]
                     self.assertIn(section, named, f"{text.name}: {target}")
 
-    def test_the_buttons_it_names_are_on_the_panel(self):
-        """In English, which Howlbox speaks until its user chooses another language."""
-        guide = "".join(path.read_text("utf8") for path in (SKILL / "SKILL.md", *(SKILL / "references").glob("*.md")))
-        first, gate, panel, languages = ((ROOT / name).read_text("utf8") for name in
-                                         ("panel/first/strings.js", "panel/first/gate.js", "panel/scripts/strings.js", "src/howlbox/languages.py"))
+    def test_the_buttons_it_names_are_on_the_panel_in_every_language_it_speaks(self):
+        skill = (SKILL / "SKILL.md").read_text("utf8")
+        guide = "".join((skill, *(path.read_text("utf8") for path in (SKILL / "references").glob("*.md"))))
+        table = skill.split("## What the buttons say\n")[1].split("\n## ")[0]
+        buttons = [tuple(row.split(" | ")) for row in re.findall(r"^\| (.+) \|$", table, re.M)[2:]]
+        self.assertLessEqual({"Skip", "Connect", "Not now", "Language", "Apps", "Start at login", "Open conversation"}, {english for english, _, _ in buttons})
+        there = said("panel/first/strings.js") | said("panel/scripts/strings.js")
+        for button in buttons:
+            self.assertIn(button, there)
+            self.assertIn(f"**{button[0]}**", guide)
+        # What is spelled in dots has no other language: its letters are written into the page itself.
+        for word, page in {"LISTEN": "panel/first/gate.js", "INBOX": "panel/scripts/rail.js", "SETUP": "panel/scripts/rail.js"}.items():
+            self.assertIn(f"**{word}**", table)
+            self.assertIn(f"'{word}'", (ROOT / page).read_text("utf8"))
+
+    def test_the_languages_it_says_howlbox_speaks_are_those(self):
+        languages = (ROOT / "src" / "howlbox" / "languages.py").read_text("utf8")
+        self.assertIn('LANGUAGES = {"en": "English", "zh-CN": "简体中文", "de": "Deutsch"}', languages)
         self.assertIn('DEFAULT = "en"', languages)
-        for button, there in {"Skip": first, "Connect": first, "Not now": first, "LISTEN": gate, "Language": panel, "Apps": panel, "Start at login": panel, "Open conversation": panel}.items():
-            self.assertIn(f"**{button}**", guide)
-            self.assertIn(f"'{button}'", there)
+        skill = (SKILL / "SKILL.md").read_text("utf8")
+        for words in ("Howlbox speaks English, Simplified Chinese and German.", "and English if none is."):
+            self.assertIn(words, skill)
 
     def test_the_guide_never_gets_round_a_check_of_the_system(self):
         script = SCRIPT.read_text("utf8")

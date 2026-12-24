@@ -1,10 +1,12 @@
 """The operating system seam. No Windows libraries or settings writes required."""
 import ast
 from contextlib import contextmanager
+import ctypes
 from pathlib import Path
 import runpy
 import shlex
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
@@ -201,6 +203,41 @@ class SystemSeam(unittest.TestCase):
     def test_a_system_that_starts_nothing_at_sign_in_has_no_command_for_it(self):
         # That is how the panel knows to leave the line out.
         self.assertEqual(system_other.startup_command(), "")
+
+
+class PreferredLanguages(unittest.TestCase):
+    """Which languages the user of a computer prefers, as its system tells it."""
+
+    def windows(self, *names, refuses=False):
+        """What the Windows layer makes of a Windows that speaks these languages to its user."""
+        def tell(flags, count, buffer, size):
+            # As Microsoft describes GetUserPreferredUILanguages: a zero after each name and one more at the end. Where it fails, what it leaves means nothing.
+            self.assertEqual(flags, 8, "names such as zh-CN, not numbers")
+            told = "".join(name + "\0" for name in names) + "\0"
+            fits = min(len(told), size._obj.value)
+            count._obj.value, size._obj.value, buffer[:fits] = len(names), len(told), told[:fits]
+            return 0 if refuses or fits < len(told) else 1
+        kernel = SimpleNamespace(GetUserPreferredUILanguages=tell)
+        with patch.object(ctypes, "windll", SimpleNamespace(kernel32=kernel), create=True):
+            return system_windows.preferred_languages()
+
+    def test_windows_tells_them_by_name_and_in_their_order(self):
+        for names in (["zh-CN"], ["zh-TW", "en-US"], ["de-AT", "de-DE", "en-GB"], []):
+            with self.subTest(names):
+                self.assertEqual(self.windows(*names), names)
+
+    def test_a_windows_that_does_not_answer_names_none(self):
+        self.assertEqual(self.windows("de-AT", refuses=True), [])
+
+    @unittest.skipUnless(sys.platform == "win32", "asks Windows itself")
+    def test_the_windows_this_runs_on_names_at_least_one(self):
+        names = system_windows.preferred_languages()
+        self.assertTrue(names)
+        for name in names:
+            self.assertRegex(name, r"^[a-z]{2,3}(-[A-Za-z0-9]+)*$")
+
+    def test_a_system_without_a_layer_of_its_own_is_not_asked(self):
+        self.assertEqual(system_other.preferred_languages(), [])
 
 
 class StartedFromSource(unittest.TestCase):

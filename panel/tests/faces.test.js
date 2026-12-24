@@ -40,7 +40,7 @@ test('without a face, Hermes keeps its own mark, and a bot of Grok keeps its hea
 
 test("the title line names the agent that spoke, with no route when it goes through none", (t) => {
   onPage(t);
-  const line = headPart({ text: () => ({ conversation: (app) => app, choose: (name) => name }) });
+  const line = headPart({ now: () => 0, text: () => ({ conversation: (app) => app, justNow: 'now', way: {} }) });
   const said = { app: 'hermes', appName: 'Hermes', title: 'Plans', lit: true, bot: null };
   line.update({ ...said, agent: { name: 'scout', route: '', inverse: false, face: { color: '#7a3ec8', picture: PICTURE } } });
   assert.equal(line.node.querySelector('span.ag').textContent, 'scout');

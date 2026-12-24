@@ -7,7 +7,7 @@ As it comes, [Hermes](https://github.com/NousResearch/hermes-agent) cannot tell 
 Hermes fetches it and puts it in place with one command:
 
 ```bash
-hermes -p default plugins install MidnightDarling/agent-inbox/plugins/kimi-coding-usage
+hermes -p default plugins install MidnightDarling/howlbox/integrations/hermes/kimi-coding-usage
 ```
 
 `-p default` names Hermes’s main agent, the one Howlbox asks. Hermes warns that the plugin is not from its own catalog, and looks its files through before it installs them. It may also ask whether to enable the plugin, or say that it is not enabled. This one works as soon as it is there, whatever you answer.
@@ -22,6 +22,8 @@ To bring it up to date:
 hermes -p default plugins update kimi-coding-usage
 ```
 
+One that came from its old address (`…/plugins/kimi-coding-usage`) goes on working, but finds no update there. Run the install command again with `--force` at its end.
+
 To take it out:
 
 ```bash
@@ -35,7 +37,7 @@ hermes -p default plugins remove kimi-coding-usage
 - No prompt is sent, so asking takes nothing from the plan.
 - Where Hermes holds several keys, they are tried in turn until Kimi knows one, and the limits of that one are told. Which of them Hermes takes for a chat is not touched.
 - Everything else about Kimi in Hermes stays as it is. The plugin takes the provider that Hermes brings, whatever its version, and adds one question to it.
-- When to ask is up to Hermes: it does when you do, and by itself where it shows limits, such as while a model is being picked. Howlbox has Hermes ask at the moments its [usage guide](../../docs/usage.md) names, and says until when it waits (`HOWLBOX_WAITS_UNTIL`); after that the plugin asks Kimi nothing.
+- When to ask is up to Hermes: it does when you do, and by itself where it shows limits, such as while a model is being picked. Howlbox has Hermes ask at the moments its [usage guide](../../../docs/usage.md) names, and says until when it waits (`HOWLBOX_WAITS_UNTIL`); after that the plugin asks Kimi nothing.
 
 ## What can go wrong
 
@@ -50,7 +52,7 @@ Once Hermes can ask by itself ([pull request 98320](https://github.com/NousResea
 With made-up answers and nothing online, from the root of the repository:
 
 ```bash
-python3 -B -m unittest discover -s plugins/kimi-coding-usage/tests
+python3 -B -m unittest discover -s integrations/hermes/kimi-coding-usage/tests
 ```
 
 `tests/in_hermes.py` runs the plugin inside a Hermes that is on the computer, in a throwaway home and with a made-up key. Its first lines say how to start it.
