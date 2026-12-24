@@ -72,7 +72,15 @@ Howlbox grew out of [Ming’s Agent Inbox](#it-started-with-ming), carrying forw
 
 The new panel, drawn in black, as an app of its own: `Howlbox.app`, in a disk image that you open to drag the app onto Applications. The app carries everything it needs, so the Mac it runs on needs no Python. Tested on macOS 26 on Apple silicon.
 
-Download [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
+**Let your agent do it.** Send this to Claude Code, Codex, Antigravity, Grok Build, Hermes, or any other agent that can run commands on your Mac:
+
+```text
+Install Howlbox for me. Follow https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide and lead me through it one step at a time.
+```
+
+It asks you first, then fetches the app, compares it with its checksum, puts it in place and opens it. Which apps Howlbox may read stays for you to choose. Apple has not looked at Howlbox: macOS stops a copy that your browser saved, but not one that came this way.
+
+**Or do it yourself.** Download [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg), for a Mac with Apple silicon, and its [checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Check the download before you open it. In Terminal, go to the folder that holds both files, here Downloads, and run the check there:
 
 ```bash
 cd ~/Downloads
@@ -106,7 +114,7 @@ This leaves `Howlbox.app` in `dist/`, with a disk image named after the version 
 To look around first, open the app with made-up data. It reads none of yours:
 
 ```bash
-open /Applications/Howlbox.app --args --mock
+open /Applications/Howlbox.app --args --mock --language=en
 ```
 
 It is still young. There is no menu bar icon yet, so putting the panel away ends the program. Running the panel from source, and all its options, are in the [notes on the new panel](panel/README.md).
@@ -151,6 +159,7 @@ It hangs in the hall too, at the far end of the corridor, with both your names a
 - [Subscription usage](docs/usage.md)
 - [Privacy](PRIVACY.md) and [Contributing](CONTRIBUTING.md)
 - [Notes on the panel](panel/README.md): options, files and tests
+- [`howlbox-guide`](plugins/howlbox-guide/README.md): the skill with which an agent installs Howlbox for you
 - [`howl`](plugins/howl/README.md): the studio plugin (`/howl`) that invites an agent to compose in characters
 - [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md): a small plugin for Hermes, so that Howlbox can show how much of a Kimi coding plan is used
 

@@ -72,7 +72,15 @@ Howlbox 是从 [Ming 的 Agent Inbox](#从-ming-开始) 长出来的，首次启
 
 一身黑的新面板，现在是一个独立的应用：`Howlbox.app`，装在一个磁盘映像里，打开后把它拖进「应用程序」即可。应用自带它需要的一切，运行它的 Mac 不必安装 Python。已在搭载 Apple 芯片的 macOS 26 上测试。
 
-下载适用于 Apple 芯片 Mac 的 [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
+**交给你的 agent。** 把这句话发给 Claude Code、Codex、Antigravity、Grok Build、Hermes，或任何能在你 Mac 上运行命令的 agent：
+
+```text
+帮我装 Howlbox。照着 https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide 做，一步一步带我来。
+```
+
+它先问过你，再下载、核对、装好、打开，接哪些应用仍由你选。苹果没有检查过 Howlbox：浏览器下载的那份会被 macOS 拦下，这样装的不会。
+
+**或者自己动手。** 下载适用于 Apple 芯片 Mac 的 [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)，以及它的[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)。打开之前先检查下载是否完整。在「终端」里进入放着这两个文件的文件夹（这里以「下载」文件夹为例），在那里运行：
 
 ```bash
 cd ~/Downloads
@@ -151,6 +159,7 @@ Howlbox 的面板同样兼顾 Windows（见[`panel/README.md`](panel/README.md#q
 - [订阅用量](docs/usage.zh-CN.md)
 - [隐私说明](PRIVACY.md) 与 [贡献约定](CONTRIBUTING.md)（英文）
 - [面板说明](panel/README.md)（英文）：选项、文件与测试
+- [`howlbox-guide`](plugins/howlbox-guide/README.md)（英文）：让 agent 替你装 Howlbox 的技能
 - [`howl`](plugins/howl/README.md)（英文）：邀请 Agent 用字符创作的画室插件（`/howl`）
 - [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md)（英文）：给 Hermes 装的小插件，让 Howlbox 能显示 Kimi coding plan 用了多少
 
