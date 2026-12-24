@@ -16,6 +16,7 @@ from unittest.mock import patch
 import desktop_feeds
 import feeds
 import languages
+from sign_in import NotInstalled, OPTION, SwitchedOff
 import system
 import system_macos as mac
 
@@ -76,33 +77,112 @@ class Folders(unittest.TestCase):
             os.environ.pop("LOCALAPPDATA", None)
             self.assertEqual(system_windows.hermes_data(), self.home / "AppData/Local/hermes")
 
+    def app_in(self, folder, writable=True):
+        """The packaged app at work in `folder`, on a disk that can be written or not. Answers its program."""
+        exe = folder / "Howlbox.app/Contents/MacOS/Howlbox"
+        # Windows, where these tests run as well, knows neither the question nor its answer.
+        disk = {"statvfs": lambda path: SimpleNamespace(f_flag=0 if writable else 1), "ST_RDONLY": 1}
+        for patched in (patch.multiple(sys, frozen=True, executable=str(exe), create=True), *(patch.object(mac.os, name, value, create=True) for name, value in disk.items())):
+            patched.start()
+            self.addCleanup(patched.stop)
+        return str(exe)
+
     def test_sign_in_writes_and_removes_only_our_launch_agent(self):
         agents = self.home / "Library/LaunchAgents"
         other = agents / "com.example.other.plist"
         agents.mkdir(parents=True)
         other.write_bytes(plistlib.dumps({"Label": "com.example.other"}))
         self.assertEqual(mac.current_startup(), "")
-        exe = "/Applications/Howlbox.app/Contents/MacOS/Howlbox"
-        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", exe):
-            mac.set_startup(True)
-            ours = agents / (mac.LABEL + ".plist")
-            self.assertEqual(plistlib.loads(ours.read_bytes()), {
-                "Label": mac.LABEL, "ProgramArguments": [exe], "RunAtLoad": True})
-            if sys.platform != "win32":
-                # launchd ignores entries that group or others can write.
-                self.assertEqual(stat.S_IMODE(ours.stat().st_mode), 0o644)
-            self.assertEqual(mac.current_startup(), mac.startup_command())
-            self.assertIn("Howlbox.app", mac.startup_command())
-        # Started from source, the saved entry points at another program.
-        self.assertNotEqual(mac.current_startup(), mac.startup_command())
-        self.assertEqual(Path(shlex.split(mac.startup_command())[-1]).name, "app.py")
+        exe = self.app_in(self.home / "Applications")
+        mac.set_startup(True)
+        ours = agents / (mac.LABEL + ".plist")
+        # RunAtLoad starts it once, at sign-in. Without KeepAlive a panel that was put away stays away.
+        self.assertEqual(plistlib.loads(ours.read_bytes()), {
+            "Label": mac.LABEL, "ProgramArguments": [exe, OPTION], "RunAtLoad": True, "ProcessType": "Interactive",
+            "AssociatedBundleIdentifiers": mac.LABEL})
+        if sys.platform != "win32":
+            # launchd ignores entries that group or others can write.
+            self.assertEqual(stat.S_IMODE(ours.stat().st_mode), 0o644)
+        self.assertEqual(mac.current_startup(), mac.startup_command())
+        self.assertIn("Howlbox.app", mac.startup_command())
+        with patch.object(sys, "frozen", False):
+            # Started from source, the saved entry points at another program.
+            self.assertNotEqual(mac.current_startup(), mac.startup_command())
+            self.assertEqual(Path(shlex.split(mac.startup_command())[-2]).name, "app.py")
         mac.set_startup(False)
         mac.set_startup(False)
         self.assertEqual(sorted(p.name for p in agents.iterdir()), [other.name])
         self.assertEqual(mac.current_startup(), "")
 
-    def test_unreadable_sign_in_entry_disables_the_option(self):
-        # The preferences dialog disables its sign-in option on OSError and nothing else.
+    def test_from_source_the_entry_names_no_app_it_belongs_to(self):
+        mac.set_startup(True)
+        entry = plistlib.loads((self.home / "Library/LaunchAgents" / (mac.LABEL + ".plist")).read_bytes())
+        self.assertEqual(set(entry), {"Label", "ProgramArguments", "RunAtLoad", "ProcessType"})
+
+    def test_an_app_that_will_not_be_there_at_the_next_sign_in_is_refused_before_anything_is_written(self):
+        # A disk image, or the place from which macOS opens a download that was never moved: neither can be written.
+        self.app_in(self.home / "Volumes/Howlbox", writable=False)
+        with self.assertRaises(NotInstalled):
+            mac.set_startup(True)
+        self.assertFalse((self.home / "Library").exists())
+        mac.set_startup(False)
+        # From source it is Python that lies there. The one macOS brings cannot be written either, and stays.
+        with patch.object(sys, "frozen", False):
+            mac.set_startup(True)
+            self.assertEqual(mac.current_startup(), mac.startup_command())
+
+    def asked(self, status):
+        """macOS's own word on our entry, made up. Answers what it was asked about."""
+        asked = []
+        service = SimpleNamespace(statusForLegacyURL_=lambda address: asked.append(address) or status)
+        libraries = {"objc": SimpleNamespace(autorelease_pool=nullcontext, lookUpClass=lambda name: service, error=LookupError),
+                     "Foundation": SimpleNamespace(NSBundle=SimpleNamespace(bundleWithPath_=lambda path: SimpleNamespace(load=lambda: True)),
+                                                   NSURL=SimpleNamespace(fileURLWithPath_=lambda path: path))}
+        patched = patch.dict(sys.modules, libraries)
+        patched.start()
+        self.addCleanup(patched.stop)
+        return asked
+
+    def test_an_entry_the_user_switched_off_in_system_settings_counts_as_none(self):
+        mac.set_startup(True)
+        ours = self.home / "Library/LaunchAgents" / (mac.LABEL + ".plist")
+        # Not registered, on, switched off, not found: the entry lies there all the same, and only one of them keeps macOS from it.
+        for status, starts in ((0, True), (1, True), (2, False), (3, True)):
+            with self.subTest(status=status):
+                asked = self.asked(status)
+                self.assertEqual(mac.current_startup(), mac.startup_command() if starts else "")
+                self.assertEqual(asked, [str(ours)])
+
+    def test_switching_on_what_is_switched_off_there_says_so_and_leaves_the_entry_for_the_user_to_allow(self):
+        self.asked(2)
+        with self.assertRaises(SwitchedOff):
+            mac.set_startup(True)
+        # Without the entry it would not be among the things that can be allowed there.
+        self.assertTrue((self.home / "Library/LaunchAgents" / (mac.LABEL + ".plist")).is_file())
+        mac.set_startup(False)
+        self.assertEqual(list((self.home / "Library/LaunchAgents").iterdir()), [])
+
+    def test_where_macos_cannot_be_asked_the_entry_counts(self):
+        mac.set_startup(True)
+
+        def older(name):
+            raise LookupError("macOS 12 knows no such class")
+        self.asked(2)
+        with patch.object(sys.modules["objc"], "lookUpClass", older):
+            self.assertEqual(mac.current_startup(), mac.startup_command())
+        with patch.dict(sys.modules, {"objc": None, "Foundation": None}):
+            self.assertEqual(mac.current_startup(), mac.startup_command())
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks macOS itself")
+    def test_macos_itself_says_nothing_against_an_entry_it_does_not_know(self):
+        try:
+            import objc  # noqa: F401
+        except ImportError:
+            self.skipTest("without the window library nothing is asked")
+        self.assertIs(mac._switched_off(self.home / "Library/LaunchAgents/no.such.entry.plist"), False)
+
+    def test_an_unreadable_sign_in_entry_is_an_error(self):
+        # The panel takes an OSError for an entry that starts nothing.
         agents = self.home / "Library/LaunchAgents"
         agents.mkdir(parents=True)
         for damaged in (b"not a property list", b"<?xml version='1.0'?><plist><dict><key>ProgramArguments</key>",
@@ -272,6 +352,59 @@ class InFront(unittest.TestCase):
         used, now = mac.last_used(), time.time()
         self.assertLessEqual(used, now)
         self.assertGreater(used, now - 10**8)
+
+
+class OpenAgain(unittest.TestCase):
+    """macOS opens at sign-in what was open at sign-out, unless the program says that something else starts it."""
+
+    def tell(self, allowed, app):
+        with patch.dict(sys.modules, {"AppKit": SimpleNamespace(NSApp=lambda: app)}):
+            return mac.open_again(allowed)
+
+    def test_the_program_says_no_and_takes_it_back(self):
+        said = []
+        app = SimpleNamespace(disableRelaunchOnLogin=lambda: said.append("no"), enableRelaunchOnLogin=lambda: said.append("yes"))
+        self.assertIs(self.tell(False, app), True)
+        self.assertIs(self.tell(True, app), True)
+        self.assertEqual(said, ["no", "yes"])
+
+    def test_before_there_is_a_window_nobody_can_be_told(self):
+        self.assertIs(self.tell(False, None), False)
+        with patch.dict(sys.modules, {"AppKit": None}):
+            self.assertIs(mac.open_again(False), False)
+
+
+class OpenAlready(unittest.TestCase):
+    """Whether the app is open in another process."""
+
+    def ask(self, *processes):
+        asked = []
+        apps = [SimpleNamespace(processIdentifier=lambda number=number: number) for number in processes]
+        library = SimpleNamespace(NSRunningApplication=SimpleNamespace(runningApplicationsWithBundleIdentifier_=lambda name: asked.append(name) or apps))
+        with patch.dict(sys.modules, {"AppKit": library}):
+            answer = mac.open_already()
+        self.assertEqual(asked, [mac.LABEL])
+        return answer
+
+    def test_this_process_is_none_and_any_other_of_the_app_is_one(self):
+        self.assertIs(self.ask(), False)
+        self.assertIs(self.ask(os.getpid()), False)
+        self.assertIs(self.ask(os.getpid(), 1), True)
+
+    def test_without_the_window_library_nothing_is_known(self):
+        with patch.dict(sys.modules, {"AppKit": None}):
+            self.assertIs(mac.open_already(), False)
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks macOS itself")
+    def test_macos_knows_an_app_that_is_open(self):
+        try:
+            import AppKit  # noqa: F401
+        except ImportError:
+            self.skipTest("without the window library nothing is asked")
+        with patch.object(mac, "LABEL", "com.apple.finder"):
+            self.assertIs(mac.open_already(), True)
+        with patch.object(mac, "LABEL", "no.such.app"):
+            self.assertIs(mac.open_already(), False)
 
 
 class Wiring(unittest.TestCase):

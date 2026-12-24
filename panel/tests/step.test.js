@@ -57,6 +57,69 @@ test('only the setting that was changed goes to the window, once it rests, and t
   assert.equal(world.saved.length, 1);
 });
 
+/** A window that has starting at login, and leaves it as it is for the reason `why`, if there is one. */
+function withStartup(t, startup, why) {
+  const world = panel(t, at(1, { startup }), true, at(1, { startup }).settings);
+  const save = world.host.save;
+  world.host.save = async (made) => {
+    if (!why || !('startup' in made)) return save(made);
+    const { startup: asked, ...others } = made;
+    world.asked = asked;
+    return { ...await save(others), refused: why };
+  };
+  return world;
+}
+
+test('starting at login that the window switched as it was asked shows so, and nothing is said of it', async (t) => {
+  const world = withStartup(t, false);
+  world.set({ startup: true });
+  await world.rest();
+  const { settings, ui } = world.store.get();
+  assert.deepEqual([world.saved, settings.startup, ui.refused], [[{ startup: true }], true, null]);
+});
+
+test('where the window left it as it was the switch goes back, either way, and the page knows why', async (t) => {
+  for (const startup of [false, true]) {
+    const world = withStartup(t, startup, 'denied');
+    world.set({ startup: !startup, volume: 20 });
+    await world.rest();
+    const { settings, ui } = world.store.get();
+    assert.deepEqual([world.asked, settings.startup, settings.volume], [!startup, startup, 20], 'what else was changed is kept');
+    assert.deepEqual(ui.refused, { stays: startup, why: 'denied' });
+    await world.rest();
+    assert.equal(world.saved.length, 1, 'and it is not asked again by itself');
+    t.mock.timers.reset();
+  }
+});
+
+test('a save that failed altogether is a reason too, but only where starting at login was part of it', async (t) => {
+  const world = withStartup(t, false);
+  world.refuse = true;
+  world.set({ volume: 20 });
+  await world.rest();
+  assert.equal(world.store.get().ui.refused, null);
+  world.set({ startup: true });
+  await world.rest();
+  const { settings, ui } = world.store.get();
+  assert.deepEqual([settings.startup, ui.refused], [false, { stays: false, why: 'failed' }]);
+});
+
+test('once it can be done after all the reason is gone, and another setting does not take it away', async (t) => {
+  const world = withStartup(t, false, 'denied');
+  world.set({ startup: true });
+  await world.rest();
+  world.set({ volume: 20 });
+  await world.rest();
+  assert.deepEqual(world.store.get().ui.refused, { stays: false, why: 'denied' });
+  const { refused } = world.store.get().ui;
+  world.receive(at(9, { startup: false }));
+  assert.equal(world.store.get().ui.refused, refused, 'nor does a snapshot that comes meanwhile');
+  world.host.save = async (made) => ({ ...at(10, { startup: made.startup }).settings });
+  world.set({ startup: true });
+  await world.rest();
+  assert.deepEqual([world.store.get().settings.startup, world.store.get().ui.refused], [true, null]);
+});
+
 test('settings that come with a later snapshot are not sent back, and can be changed from then on', async (t) => {
   const world = panel(t, {}, false);
   world.set({ volume: 10 });

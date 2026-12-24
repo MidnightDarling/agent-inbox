@@ -2,7 +2,8 @@
 // snapshots the window hands over are taken in.
 
 import { goBySettings, openUnder } from '../model/inbox.js';
-import { adopt, records, settings as settingsIn } from './adopt.js';
+import { withUi } from '../store.js';
+import { adopt, records, refusal, settings as settingsIn } from './adopt.js';
 import { settingsKeeper } from './keeping.js';
 import { pendingReads, withOpen } from './source.js';
 
@@ -21,6 +22,10 @@ export function inStep(store, host, whole) {
   const keeper = settingsKeeper({
     save: async (made) => {
       const kept = await host.save(made);
+      if ('startup' in made) {
+        const why = refusal(kept);
+        store.set((state) => withUi(state, { refused: why && { stays: !made.startup, why } }));
+      }
       return kept ? settingsIn(kept) : false;
     },
     current: () => store.get().settings,

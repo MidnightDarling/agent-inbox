@@ -12,7 +12,7 @@ __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
-    "startup_command", "current_startup", "set_startup",
+    "startup_command", "current_startup", "set_startup", "open_again", "open_already",
     "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
     "hermes_data", "leads_to",
 ]
@@ -56,6 +56,7 @@ def play_wave(data):
 
 
 def startup_command():
+    """There is none: the panel then offers no switch for it."""
     return ""
 
 
@@ -65,6 +66,14 @@ def current_startup():
 
 def set_startup(enabled):
     raise OSError("Starting at sign-in is not available on this system")
+
+
+def open_again(allowed):
+    return False
+
+
+def open_already():
+    return False
 
 
 def claude_foreground():

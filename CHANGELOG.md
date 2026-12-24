@@ -8,9 +8,17 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **Start at login.** Setup has a switch for it, off until you turn it on. Settings and history from earlier versions load unchanged. Not tried on Windows.
+
+### Changed
+
+- Setup explains under the pointer only how long replies are kept and that GitHub is asked once a day.
+
 ### Fixed
 
-- Clawd no longer shows through the panel for a moment when the panel comes on screen. It waits behind the panel until the panel has risen and then climbs onto its top edge; for the first quarter of a second the panel is still see-through, and Clawd could be seen standing there alone. Now it is not drawn until it climbs.
+- The figure on top of the panel no longer shows through it for a moment when the panel comes on screen, nor on the page of the first start. It waits behind the panel until the panel has risen and then climbs onto its top edge; for the first quarter of a second the panel is still see-through, and the figure could be seen standing there alone. Now it is not drawn until it climbs.
 
 ## [2.0.0] - 2026-12-23
 

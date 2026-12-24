@@ -17,18 +17,21 @@ import threading
 import time
 
 from landing import PATIENCE, SAID
+from sign_in import NotInstalled, OPTION, SwitchedOff
 
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
-    "startup_command", "current_startup", "set_startup",
+    "startup_command", "current_startup", "set_startup", "open_again", "open_already",
     "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
     "hermes_data", "leads_to",
 ]
 
 LABEL = "io.github.midnightdarling.howlbox"
 CLAUDE = "com.anthropic.claudefordesktop"
+# What macOS says of a sign-in entry that the user has switched off in System Settings (SMAppServiceStatusRequiresApproval).
+SWITCHED_OFF = 2
 # Bundle name and identifier, in the app order of feeds.NAMES. Codex desktop
 # ships as ChatGPT.app, so its name alone would also match the ordinary ChatGPT app.
 APPS = (("ChatGPT", "com.openai.codex"), ("Antigravity", "com.google.antigravity"),
@@ -173,10 +176,11 @@ def _agent():
 
 
 def _startup_arguments():
+    # An entry made with other arguments goes on starting the panel while the switch shows off. Whoever changes these has to know the old ones too.
     # Use the persistent executable, never a bundle's temporary folder.
     if getattr(sys, "frozen", False):
-        return [sys.executable]
-    return [sys.executable, "-B", str(Path(__file__).resolve().parent.parent.parent / "panel" / "app.py")]
+        return [sys.executable, OPTION]
+    return [sys.executable, "-B", str(Path(__file__).resolve().parent.parent.parent / "panel" / "app.py"), OPTION]
 
 
 def startup_command():
@@ -184,13 +188,45 @@ def startup_command():
 
 
 def current_startup():
+    """The command macOS runs at the next sign-in, or "" for none. An entry it passes over, because the user has switched it off, is none."""
+    agent = _agent()
     try:
-        arguments = _property_list(_agent()).get("ProgramArguments")
+        arguments = _property_list(agent).get("ProgramArguments")
     except FileNotFoundError:
         return ""
-    if isinstance(arguments, list) and arguments and all(isinstance(a, str) for a in arguments):
-        return shlex.join(arguments)
-    raise OSError("The sign-in entry is unreadable")
+    if not (isinstance(arguments, list) and arguments and all(isinstance(a, str) for a in arguments)):
+        raise OSError("The sign-in entry is unreadable")
+    return "" if _switched_off(agent) else shlex.join(arguments)
+
+
+def _switched_off(agent):
+    """Whether the user has switched an entry off in System Settings, under Login Items. Its file stays where it is then, and only macOS knows."""
+    try:
+        import Foundation
+        import objc
+    except ImportError:
+        return False  # As in claude_foreground.
+    with objc.autorelease_pool():
+        # The framework is macOS's own, so PyObjC needs no library of its own for these two calls.
+        Foundation.NSBundle.bundleWithPath_("/System/Library/Frameworks/ServiceManagement.framework").load()
+        try:
+            service = objc.lookUpClass("SMAppService")
+        except objc.error:
+            return False  # Before macOS 13 there is no such switch.
+        return service.statusForLegacyURL_(Foundation.NSURL.fileURLWithPath_(str(agent))) == SWITCHED_OFF
+
+
+def _not_installed():
+    """Whether the app runs from a disk image, or from the place where macOS opens a download that was never moved. Neither can be written, and neither is there later."""
+    return bool(getattr(sys, "frozen", False) and os.statvfs(sys.executable).f_flag & os.ST_RDONLY)
+
+
+def _entry():
+    """What launchd is told: start the panel once, at sign-in. Put away, it stays away."""
+    # Without a type launchd holds back the processor and the disk, and motion would stutter. Named as the app's, the entry stands
+    # under its name in System Settings; from source there is no app to name.
+    app = {"AssociatedBundleIdentifiers": LABEL} if getattr(sys, "frozen", False) else {}
+    return {"Label": LABEL, "ProgramArguments": _startup_arguments(), "RunAtLoad": True, "ProcessType": "Interactive", **app}
 
 
 def set_startup(enabled):
@@ -199,16 +235,49 @@ def set_startup(enabled):
     if not enabled:
         agent.unlink(missing_ok=True)
         return
+    if _not_installed():
+        raise NotInstalled("The app will not be there at the next sign-in")
     agent.parent.mkdir(parents=True, exist_ok=True)
     draft = agent.with_suffix(".tmp")
     try:
-        draft.write_bytes(plistlib.dumps({
-            "Label": LABEL, "ProgramArguments": _startup_arguments(), "RunAtLoad": True}))
+        draft.write_bytes(plistlib.dumps(_entry()))
         draft.chmod(0o644)  # launchd ignores entries that group or others can write.
         draft.replace(agent)
     except OSError:
         draft.unlink(missing_ok=True)
         raise
+    if _switched_off(agent):
+        # The entry stays: without it there would be nothing in System Settings that the user could allow again.
+        raise SwitchedOff("The entry is switched off in System Settings")
+
+
+def open_again(allowed):
+    """Whether macOS may open the panel at the next sign-in because it was open when the user signed out. Answers whether macOS could be told.
+
+    What is started at sign-in anyway has to say no, or it comes twice (NSApplication.h). macOS counts, so a no is said once and taken back once.
+    """
+    try:
+        import AppKit
+    except ImportError:
+        return False
+    app = AppKit.NSApp()
+    if app is None:
+        return False
+    (app.enableRelaunchOnLogin if allowed else app.disableRelaunchOnLogin)()
+    return True
+
+
+def open_already():
+    """Whether the app is open in another process.
+
+    launchd runs an entry when it loads it: at sign-in, but also when the user allows it again in System Settings.
+    """
+    try:
+        import AppKit
+    except ImportError:
+        return False
+    apps = AppKit.NSRunningApplication.runningApplicationsWithBundleIdentifier_(LABEL)
+    return any(app.processIdentifier() != os.getpid() for app in apps)
 
 
 # How far up from the lower edge of a window its text box is looked for, in points. Claude's reaches from 40 to 84 with one
