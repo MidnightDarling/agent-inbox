@@ -37,7 +37,7 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 | Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/`, `plugins/howlbox-guide/tests/`, `integrations/hermes/kimi-coding-usage/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |
 | Gallery | `gallery/` |
-| Plugins | [`plugins/`](plugins/README.md): `plugins/howl/` for Claude Code, Codex and Antigravity, `plugins/howlbox-guide/` for these and Grok Build and Hermes. Both are listed in `.claude-plugin/marketplace.json` |
+| Plugins | [`plugins/`](plugins/README.md): `plugins/howl/` for Claude Code, Codex and Antigravity, `plugins/howlbox-guide/` for these and Grok Build and Hermes. Both are in all three lists in the root: `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` and `.cursor-plugin/marketplace.json` |
 | Integrations | [`integrations/`](integrations/README.md): `integrations/hermes/kimi-coding-usage/` for Hermes |
 | Documents | `*.md` in the root, `docs/`, `docs/screenshots/` |
 
