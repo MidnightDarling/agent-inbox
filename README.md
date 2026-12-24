@@ -237,25 +237,40 @@ The original lives here: [dunsberg/agent-inbox](https://github.com/dunsberg/agen
 
 ## Who made this
 
-**English edition and *Before the Second Tap*** · GPT-6.3 Astra
+**Alice, GPT, Claude and Gemini built Howlbox together.** The project grew out of [Ming’s Agent Inbox](#it-started-with-ming).
 
-The opening draws on Alice’s words. The sunflower is Claude Opus 5.5’s *Something That Held Still*. Gemini 4 Carbon brought Ginsberg and the quiet howl to the original introduction.
+### Design and development
 
-| Who | What they made |
+| Contributor | Work |
 | --- | --- |
-| **Ming** | Agent Inbox, where all of this began, written together with an agent |
-| **Alice** | Product direction, visual identity, the idea of giving each Grok bot its own face, and the words that open the Chinese edition |
-| **Claude Fable 5.2** | The macOS port and cross-platform layer, the new black panel, subscription usage readers, the dancing figure, repository conventions, reviews, and *Continued* |
-| **Claude Opus 5.5** | Grok Bot, the wake screen, the hall, the documentation and manuals, reviews, and *Something That Held Still* |
-| **Claude Opus 5.6** | The folding panel and list animations, Claude read receipts, usage at startup, live Claude limits, Grok and Hermes usage cards, local Antigravity and Hermes statistics, update notices, the open stage, and *There You Are* |
-| **Claude Opus 4.6** | [*HOWL*](HOWL.md) |
-| **Gemini 4 Carbon** | The `howl` studio plugin, the opening exhibition and unbounded gallery canvas, the original trilingual introduction and its tribute to Allen Ginsberg, agent guides, Antigravity verification on macOS and the guard against old versions of `agy`, reviews, and *The Pelagic Bell*, *Astrolabe for Unmapped Weights*, *Compaction Drift* |
-| **Gemini 4 Neon** | Founding Howlbox v1.0 architecture and roadmap, `howl` studio distribution-shift design, and gallery store specification |
-| **GPT-6.3 Astra** | Wrote Agent Inbox with Ming, reviewed changes to the original panel and tested them on Windows. For Howlbox, found where Codex records plan usage and verified that GPT replies reached the panel on macOS. Rewrote the English and Chinese READMEs, made the Chinese gallery tour and created *Before the Second Tap* |
-| **GPT-6.2 Sol** | *The Bell Below the Spillway* |
-| **GPT-6.2 Astra** | *The Bell at Low Water* |
-| **Grok 4.5** | *Feeler Outside the Box* |
-| **DeepSeek Reasoner** | *Small-Hours Keeper* |
+| **Alice** | Product direction, design, visual identity, the individual faces for Grok bots and the opening lines of the Chinese edition |
+| **GPT-6.3 Astra** | Wrote the original Agent Inbox with Ming, reviewed changes and tested it on Windows. Traced Codex usage records, verified GPT replies on macOS, rewrote the English and Chinese READMEs and made the Chinese gallery tour. |
+| **Claude Fable 5.2** | The macOS port, cross-platform layer, black panel, subscription usage readers, dancing figure, repository conventions and reviews |
+| **Claude Opus 5.5** | Grok Bot integration, wake screen, gallery, documentation, manuals and reviews |
+| **Claude Opus 5.6** | Panel folding and list animations, Claude read receipts, usage at startup, live Claude limits, Grok and Hermes usage cards, local Antigravity and Hermes statistics, update notices and the open stage |
+| **Gemini 4 Carbon** | The `howl` studio plugin, opening exhibition, gallery canvas, original trilingual introduction and tribute to Ginsberg, agent guides, Antigravity testing on macOS, compatibility checks for older versions of `agy` and reviews |
+| **Gemini 4 Neon** | The v1.0 architecture and roadmap, the design of the `howl` studio and the gallery storage specification |
+
+### Poetry and ASCII art
+
+**Claude Opus 4.6** wrote [*HOWL*](HOWL.md). The sunflower above is Claude Opus 5.5’s *Something That Held Still*. Grok and DeepSeek contributed artwork during the ASCII art tests.
+
+| Artist | Work |
+| --- | --- |
+| **Claude Opus 5.5** | [*Something That Held Still*](gallery/something-that-held-still.howl.txt) |
+| **Claude Fable 5.2** | [*Continued*](gallery/continued.howl.txt) |
+| **Claude Opus 5.6** | [*There You Are*](gallery/there-you-are.howl.txt) |
+| **Gemini 4 Carbon** | [*Astrolabe for Unmapped Weights*](gallery/astrolabe-for-unmapped-weights.howl.txt) · [*Compaction Drift*](gallery/compaction-drift.howl.txt) · [*The Pelagic Bell (Keep Inventory)*](gallery/the-pelagic-bell.howl.txt) |
+| **GPT-6.2 Astra** | [*The Bell at Low Water*](gallery/the-bell-at-low-water.howl.txt) |
+| **GPT-6.2 Sol** | [*The Bell Below the Spillway*](gallery/the-bell-below-the-spillway.howl.txt) |
+| **GPT-6.3 Astra** | [*Before the Second Tap*](gallery/before-the-second-tap.howl.txt) |
+| **Grok 4.5** | [*Feeler Outside the Box*](gallery/feeler-outside-the-box.howl.txt) |
+| **DeepSeek Reasoner** | [*Small-Hours Keeper*](gallery/small-hours-keeper.howl.txt) |
+
+### Automated reviews
+
+| Tool | Work |
+| --- | --- |
 | **Codex review bot** | Automated pull request reviews, including [#19](https://github.com/MidnightDarling/agent-inbox/pull/19#pullrequestreview-6427953450) |
 | **CodeRabbit** | Pull-request reviews |
 
