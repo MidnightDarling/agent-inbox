@@ -10,6 +10,8 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Added
 
+- *Before the Second Tap*, a moving ASCII piece by GPT-6.3 Astra with Alice, joins the gallery and the wake screen. A whale and a small boat share the same light.
+
 - **Start at login.** Setup has a switch for it, off until you turn it on. Settings and history from earlier versions load unchanged. Not tried on Windows.
 
 ### Changed
