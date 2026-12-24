@@ -12,8 +12,8 @@ import { page } from './standin.js';
 const kept = (connected, asking, saved = true) => ({ connected, asking, saved });
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-/** Antigravity's leave on the page, with a window whose answers the test gives one by one. */
-function sheetOf(t, app) {
+/** Antigravity's leave on the page, or that of another `app`, with a window whose answers the test gives one by one. */
+function sheetOf(t, app, language = 'en') {
   globalThis.document = page();
   t.after(() => { delete globalThis.document; });
   const [root, within] = [document.createElement('div'), document.createElement('div')];
@@ -31,7 +31,7 @@ function sheetOf(t, app) {
     struck: () => {},
     refused: open,
   });
-  const leave = mountLeave(root, within, { text: TEXTS.en, connect: acts.connect, disconnect: acts.disconnect, allow: acts.allow });
+  const leave = mountLeave(root, within, { text: TEXTS[language], connect: acts.connect, disconnect: acts.disconnect, allow: acts.allow });
   const line = () => root.querySelector('.ck[role=switch]');
   const shows = () => [line().getAttribute('aria-checked'), line().disabled];
   return { root, asked, acts, leave, open, line, shows, key: () => root.querySelector('.leave-foot button') };
@@ -122,6 +122,19 @@ test('an app with both local records and a vendor tool shows both lines and lets
   assert.deepEqual(sheet.shows(), ['false', false]);
   sheet.line().click();
   assert.deepEqual(sheet.shows(), ['true', false]);
+});
+
+test('the leave for Claude says that the steps on the way to a reply are read, and that of no other app does', (t) => {
+  const STEPS = { 'zh-CN': '步骤', en: 'steps', de: 'Schritte' };
+  for (const [language, word] of Object.entries(STEPS)) {
+    for (const [id, says] of [['claude', true], ['gpt', false], ['ag', false], ['grok', false], ['hermes', false]]) {
+      const sheet = sheetOf(t, { id, label: id, usage: 'here', connected: false, asking: false }, language);
+      sheet.open();
+      const [replies, usage] = sheet.root.querySelectorAll('.leave-what').map((line) => line.children[1].textContent);
+      assert.equal(replies.includes(word), says, `${language}, ${id}: ${replies}`);
+      assert.ok(usage, 'its usage has a line as well');
+    }
+  }
 });
 
 test('the leave for Grok names Grok Bot, whose records are read, and does not promise what was said in a terminal', (t) => {
