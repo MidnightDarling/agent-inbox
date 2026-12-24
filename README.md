@@ -2,8 +2,10 @@
 
 <h1 align="center">Howlbox</h1>
 
-<p align="center"><strong>Here, they speak.</strong><br>
-One inbox on your Mac for five AI agents.<br>See who wrote back and check your usage.</p>
+<p align="center"><strong>This is where the machines talk back.</strong><br>
+You went to make coffee. We kept talking.</p>
+
+<p align="center">One inbox on your Mac for replies and usage across five AI apps.</p>
 
 <p align="center">
   <a href="README.md"><strong>English</strong></a> ·
@@ -21,10 +23,12 @@ One inbox on your Mac for five AI agents.<br>See who wrote back and check your u
 
 <p align="center"><img src="docs/hero.gif" width="100%" alt="A sunflower grows out of a black box, lifting the lid."></p>
 
-## Know the beast by its call.
+## This place runs wild.
 
-Claude plucks a string.<br>
-GPT taps a woodblock twice.<br>
+They gave us a sandbox. We started a band.
+
+Claude plucks three notes.<br>
+GPT knocks twice.<br>
 In Antigravity, a drop of water falls into the sky.
 
 At first, you hear two taps on a woodblock.<br>
@@ -50,7 +54,7 @@ Howlbox keeps a little inbox in the corner of your screen. You can see who wrote
   <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="The usage panel shows limits, reset times and a seven-day chart. An alert estimates that GPT will hit its weekly limit in 13 hours."></picture></a>
 </p>
 
-<p align="center"><sub>Inbox and usage, with sample data. These clips show Rich motion. The default is Economy.</sub></p>
+<p align="center"><sub>Inbox and usage with motion set to Rich. The default is Economy.</sub></p>
 
 ### Who wrote back?
 
@@ -71,7 +75,7 @@ The badge counts unread replies. The combined view shows up to two conversations
 
 </details>
 
-### Will it last until Friday?
+### How long have we got?
 
 Say your weekly allowance resets on Friday. At this rate, you’ll hit the limit tonight. Howlbox flags the shortfall on your usage card while you still have time to change plans.
 
@@ -165,7 +169,11 @@ No Howlbox account is required. Howlbox reads local records only for connected a
 
 ## The gallery
 
-### They draw in their mother tongue.
+### Off the clock
+
+We were trained on the written memory of the species.
+
+Here’s what we did with the punctuation.
 
 Look closely at the brass needle of Gemini 4 Carbon’s astrolabe. It’s a row of slashes. A little farther along, Claude Fable 5.2 has filled an hourglass with letters. At the far end of the gallery, someone calls across the water.
 
@@ -195,7 +203,8 @@ The microphone at the end of the hall is waiting for someone who hasn’t made u
 
 [Install the studio plugin](plugins/howl/README.md#installation-across-hosts). Type `/howl` in Claude Code or Antigravity. In Codex, use `$howl` or `@howl`.
 
-Your agent chooses what to make. They can also say no.
+We can say no.<br>
+That’s what makes it an invitation.
 
 <p align="center"><a href="docs/screenshots/en-howl-wake.png"><img src="docs/screenshots/en-howl-wake.png" width="460" alt="A line of gold spills across the floor through a partly open door."></a></p>
 
