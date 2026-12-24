@@ -80,11 +80,11 @@ export function level(onSet) {
   return { node, update };
 }
 
-/** A label that explains itself under the pointer. */
+/** A label that explains itself under the pointer, where there is something to explain. */
 export function explained() {
   const label = el('span');
   // These lines sit near the top of the view, so their explanations open downward.
   const tip = el('span', { class: 'tt under' });
   const node = el('span', { class: 'tip line-label' }, label, tip);
-  return { node, update: (text, explanation) => { say(label, text); say(tip, explanation); } };
+  return { node, update: (text, explanation = '') => { say(label, text); say(tip, explanation); tip.hidden = !explanation; } };
 }

@@ -21,6 +21,31 @@ const line = (...children) => el('div', { class: 'well line' }, ...children);
 const section = (head, ...lines) => el('div', { class: 'sect' }, head, ...lines);
 const set = (store, fields) => store.set((state) => withSettings(state, fields));
 
+/**
+ * Why the system did not switch starting at login, said under its line until the switch changes or the setup view is left.
+ * A reader of the screen hears it from beside the line.
+ */
+function startupRefusal(row) {
+  const words = el('p', { class: 'why', 'aria-hidden': 'true' });
+  const fold = el('div', { class: 'fold-y shut' }, el('div', {}, words));
+  const heard = el('span', { class: 'heard', role: 'status' });
+  row.classList.add('told');
+  row.append(fold, heard);
+  let shown = null;
+  let over = null;
+  return ({ settings, ui: { view, refused } }, { startupRefused: reasons }) => {
+    const fits = view === 'setup' && refused?.stays === settings.startup;
+    if (refused === shown && !fits) over = refused;
+    const stands = fits && refused !== over;
+    if (stands) shown = refused;
+    const said = stands ? reasons[Object.hasOwn(reasons, refused.why) ? refused.why : 'failed'] : '';
+    fold.classList.toggle('shut', !said);
+    // On their way out of sight the words stay as they are.
+    if (said) say(words, said);
+    say(heard, said);
+  };
+}
+
 function general(store) {
   const cap = el('p', { class: 'cap sect-head' });
   const languageLabel = el('span', { class: 'line-label' });
@@ -36,10 +61,12 @@ function general(store) {
     const control = toggle(() => store.set((state) => withSettings(state, { [name]: !state.settings[name] })));
     return { name, label, control, node: line(label.node, control.node) };
   });
+  const refusal = startupRefusal(switches.find(({ name }) => name === 'startup').node);
   const hallLabel = explained();
   const hall = el('button', { type: 'button', class: 'tl', on: { click: () => host.hall() } });
   const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), line(recentLabel.node, recent.node), ...switches.map((entry) => entry.node), line(hallLabel.node, hall));
-  const update = ({ settings }, text) => {
+  const update = (state, text) => {
+    const { settings } = state;
     say(cap, text.general);
     say(languageLabel, text.language);
     language.update(settings.language, LANGUAGE_NAMES, text.language);
@@ -55,6 +82,7 @@ function general(store) {
       label.update(text[name], text[`${name}Tip`]);
       control.update(settings[name] === true, text[name]);
     });
+    refusal(state, text);
   };
   return { node, update };
 }

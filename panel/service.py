@@ -45,7 +45,8 @@ from panel_photos import Photos  # noqa: E402
 from panel_keeping import Kept  # noqa: E402
 from panel_moving import Move  # noqa: E402
 from panel_update import Updates, is_version  # noqa: E402
-from panel_prefs import HELD, IDS, RECENT, SHOWN, allowed as _allowed, allowing, connected as _connected, merged, page_settings  # noqa: E402
+from panel_startup import Startup  # noqa: E402
+from panel_prefs import HELD, IDS, RECENT, SHOWN, allowed as _allowed, allowing, connected as _connected, page_settings  # noqa: E402
 
 GROK = IDS.index("grok")
 HERMES = IDS.index("hermes")
@@ -128,17 +129,18 @@ class Service(Kept):
 
     `folder` holds the panel's history and settings; `figures` maps an app to what reads its usage from this
     computer, `asking` an app to what asks its vendor for it, `tools` such an app to what finds the vendor's
-    tool, `roster` reads Grok's bots, and `faces` finds the faces of Hermes's agents by their names.
+    tool, `roster` reads Grok's bots, `faces` finds the faces of Hermes's agents by their names, and `startup`
+    knows whether the system starts the panel at sign-in.
     """
 
     def __init__(self, folder=None, figures=None, roster=grok.bots, asking=None, tools=None, faces=None,
-                 photos=None, days=None, ledgers=None):
+                 photos=None, days=None, ledgers=None, startup=None):
         default_folder = folder is None
         folder = Path(folder) if folder else system.data_dir()
         folder.mkdir(parents=True, exist_ok=True)
         self.started = time.time()
         self._move = Move(folder, self.started, default_folder)
-        super().__init__(folder)
+        super().__init__(folder, Startup() if startup is None and figures is None else startup)
         self._errors = {}
         self._usage = None
         # Which apps were connected at the last look, and since when each app connected later has been.
@@ -385,15 +387,6 @@ class Service(Kept):
         self._let_go(_on(_connected(kept)))
         self._with_leave(kept)
         return kept
-
-    def save(self, settings):
-        """Keep what was changed on the page, and answer the page's settings as they are kept now.
-
-        `settings` names only what was changed. The rest stays as the settings' file has it, which may no longer be
-        what the page shows; that is why the page is answered.
-        """
-        self.change(lambda prefs: merged(prefs, settings))
-        return self.for_page()[1]
 
     def _attempt(self, app, step, call):
         """Run one step of looking at an app. A step that fails must not stop the others: say so once, and go on."""

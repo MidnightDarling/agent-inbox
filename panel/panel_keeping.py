@@ -11,7 +11,7 @@ import tempfile
 import threading
 
 from panel_lock import alone
-from panel_prefs import load, page_settings, parsed, settings_in, shown, written
+from panel_prefs import load, merged, page_settings, parsed, settings_in, shown, written
 
 # The panel's own settings. An earlier Agent Inbox settings file is read once, on the first run, and never written.
 OWN = "panel.json"
@@ -21,10 +21,17 @@ TURNS = 3
 
 
 class Kept:
-    """The settings in one data folder, as a panel goes by them."""
+    """The settings in one data folder, as a panel goes by them.
 
-    def __init__(self, folder):
+    `startup` says and changes whether the system starts the panel at sign-in (`panel_startup.Startup`). The page shows that
+    among the settings, and it is in no file of ours. Without it the page has no such line.
+    """
+
+    def __init__(self, folder, startup=None):
         self.folder = folder
+        self._startup, self._starts = startup, None
+        # Whoever asks or changes the system waits for this, so that an answer from before a change is never taken for one from after it.
+        self._turn = threading.Lock()
         self._prefs = self._saved()
         # Goes up whenever this panel comes to go by other settings, so that of two sets the newer one can be told.
         self._revision = 0
@@ -57,17 +64,40 @@ class Kept:
         A higher number is a later set: a snapshot can reach the page after the answer to a later save, and must
         not undo it there.
         """
+        self.look_at_startup()
         with self._lock:
-            self._told = shown(self._prefs)
+            self._told = self._shown()
             if snapshot:
                 self._pictured = self._told
-            return dict(self._prefs), {**page_settings(self._prefs), "revision": self._revision}
+            return dict(self._prefs), {**page_settings(self._prefs), "startup": self._starts, "revision": self._revision}
 
     def page_is_behind(self):
         """Whether the page was last told other settings than this panel goes by, or has the replies and usage that went with others."""
+        self.look_at_startup()
         with self._lock:
-            now = shown(self._prefs)
+            now = self._shown()
             return now != self._told or now != self._pictured
+
+    def _shown(self):
+        """What the page shows of the settings. Called with the settings locked."""
+        return shown(self._prefs), self._starts
+
+    def look_at_startup(self):
+        """Go by what the system says now of starting the panel at sign-in."""
+        if self._startup is None:
+            return
+        with self._turn:
+            starts = self._startup.now()
+            with self._lock:
+                if starts != self._starts:
+                    self._starts, self._revision = starts, self._revision + 1
+
+    def switch_startup(self, on):
+        """Have the system start the panel at sign-in, or no longer. Answers why it did not do it, by the name the page has words for, or None."""
+        if self._startup is None:
+            return None
+        with self._turn:
+            return self._startup.switch(on)
 
     def _go_by(self, prefs):
         """Go by these settings from now on. Called with the settings locked."""
@@ -146,6 +176,21 @@ class Kept:
         with alone(self.folder):
             text = written(self.folder / OWN)
             act({} if text is None else parsed(text))
+
+    def save(self, settings):
+        """Keep what was changed on the page, and answer the page's settings as they are kept now.
+
+        `settings` names only what was changed. The rest stays as the settings' file has it, which may no longer be
+        what the page shows; that is why the page is answered. Whether the panel starts at sign-in is not in that
+        file: the system is told, last, and where it does not do it the answer says why (`refused`).
+        """
+        startup = settings.get("startup") if isinstance(settings, dict) else None
+        # A press on that switch alone changes nothing in the file.
+        if startup is None or len(settings) > 1:
+            self.change(lambda prefs: merged(prefs, settings))
+        refused = self.switch_startup(startup) if isinstance(startup, bool) else None
+        kept = self.for_page()[1]
+        return {**kept, "refused": refused} if refused else kept
 
     def remember(self, name, value):
         """Keep one fact about the window, such as whether it stays on top."""
