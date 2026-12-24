@@ -61,6 +61,12 @@ class MadeUp(unittest.TestCase):
         self.write("assistant", [{"type": "text", "text": words}], message={"stop_reason": "end_turn", "model": "claude-opus-5-6", "id": name})
         return f"c:{self.session}:{name}"
 
+    def goes_on_elsewhere(self, taking_along=b""):
+        """From here on the conversation is written down in another folder. Its first transcript stays where it is."""
+        self.path = self.projects / "-made-up-elsewhere" / self.path.name
+        self.path.parent.mkdir()
+        self.path.write_bytes(taking_along)
+
     def under_way(self):
         """What is under way in the conversation at this moment."""
         follower = claude_steps.Follower(self.path)
@@ -101,6 +107,16 @@ class Behind(MadeUp):
         self.does("Read", file_path="third.py")
         self.assertEqual([self.stages(claude_steps.behind(key))[0][2] for key in (first, second)], ["first.py", "second.py"])
 
+    def test_a_conversation_that_went_on_in_another_folder_tells_the_way_to_the_replies_of_both(self):
+        self.asks()
+        self.does("Read", file_path="first.py")
+        first = self.says(name="one")
+        self.goes_on_elsewhere()
+        self.asks()
+        self.does("Read", file_path="second.py")
+        second = self.says(name="two")
+        self.assertEqual([self.stages(claude_steps.behind(key))[0][2] for key in (first, second)], ["first.py", "second.py"])
+
     def test_files_read_one_after_the_other_are_one_step_and_commands_are_not(self):
         self.asks()
         for name in ("a.py", "b.py", "c.py"):
@@ -137,12 +153,12 @@ class Behind(MadeUp):
 
     def test_what_was_done_at_the_same_time_is_counted_once(self):
         self.asks()
-        self.plan(items=[{"content": "Look", "status": "in_progress"}])
-        both = [self.starts("Bash", description=name, command="x") for name in ("One", "Other")]
+        both = [self.starts("Read", file_path=name) for name in ("a.py", "b.py")]
         for name in both:
             self.ends(name, seconds=10)
-        self.does("Bash", 5, description="After", command="x")
-        self.assertEqual(claude_steps.behind(self.says())["stages"][0]["took"], 26, "21 together, and 5 after it")
+        self.does("Read", 5, file_path="c.py")
+        stage = claude_steps.behind(self.says())["stages"][0]
+        self.assertEqual((stage["count"], stage["took"]), (3, 26), "21 together, and 5 after it")
 
     def test_a_change_that_failed_has_changed_nothing(self):
         self.asks()
@@ -173,6 +189,14 @@ class Behind(MadeUp):
         self.asks()
         self.does("Bash", bad=True, description="Render it", command="x")
         self.assertTrue(claude_steps.behind(self.says())["stages"][0]["bad"])
+
+    def test_of_several_steps_told_as_one_only_all_of_them_together_can_have_failed(self):
+        for bad, told in (([False, False, True], (False, 2, 2)), ([True, False], (False, 1, 1)), ([True, True], (True, 0, 0))):
+            self.asks()
+            for one in bad:
+                self.does("Edit", bad=one, file_path="a.py", old_string="1", new_string="2")
+            stage = claude_steps.behind(self.says(name=f"end-{len(bad)}-{bad[-1]}"))["stages"][0]
+            self.assertEqual((stage["bad"], stage["more"], stage["less"]), told, bad)
 
     def test_a_reply_that_took_no_steps_has_none_to_show(self):
         self.asks()
@@ -300,6 +324,26 @@ class Planned(MadeUp):
         self.does("Read", file_path="b.py")
         self.assertEqual([(stage["said"], stage["count"]) for stage in self.under_way()["stages"]], [("Look", 1), ("Fix", 1)])
 
+    def test_a_stage_took_the_time_from_its_beginning_to_its_end_with_what_was_thought_and_written_in_it(self):
+        self.asks()
+        self.plan(items=[{"content": "Look", "status": "in_progress"}, {"content": "Write", "status": "pending"}, {"content": "Tell", "status": "pending"}])
+        self.does("Read", file_path="a.py")
+        self.plan(advance=True)
+        for _ in range(3):
+            self.now += 90
+            self.does("Write", file_path="b.py", content="x")
+        self.plan(items=[{"content": "Look", "status": "completed"}, {"content": "Write", "status": "completed"}, {"content": "Tell", "status": "in_progress"}])
+        self.now += 40
+        work = claude_steps.behind(self.says())
+        self.assertEqual([round(stage["took"]) for stage in work["stages"]], [4, 278, 42])
+        self.assertLessEqual(sum(stage["took"] for stage in work["stages"]), work["took"])
+
+    def test_a_stage_that_was_never_begun_says_no_time(self):
+        self.asks()
+        self.plan(items=[{"content": "Look", "status": "completed"}, {"content": "Skip", "status": "completed"}, {"content": "Later", "status": "pending"}])
+        self.does("Read", file_path="a.py")
+        self.assertEqual([stage["took"] for stage in claude_steps.behind(self.says())["stages"]], [0, 0, 0])
+
     def test_the_list_of_the_command_line_counts_as_one(self):
         self.asks()
         self.does("TodoWrite", todos=[{"content": "Look", "status": "completed"}, {"content": "Fix", "status": "in_progress"}])
@@ -379,6 +423,14 @@ class AtWork(MadeUp):
         self.now += claude_steps.QUIET + 1
         self.assertEqual(self.look(), [])
 
+    def test_a_transcript_nobody_wrote_to_of_late_is_not_even_opened(self):
+        self.listed()
+        self.asks()
+        self.does("Read", file_path="a.py")
+        self.now += claude_steps.LONG + 1
+        with patch.object(claude_steps.Follower, "follow", side_effect=AssertionError("opened")):
+            self.assertEqual(self.look(), [])
+
     def test_a_long_command_is_waited_for_longer(self):
         self.listed()
         self.asks()
@@ -409,6 +461,24 @@ class AtWork(MadeUp):
             self.ends(asked)
             self.assertFalse(self.look()[0]["work"]["waits"])
 
+    def test_a_question_is_waited_for_through_the_day_and_anything_else_is_not(self):
+        self.listed()
+        self.asks()
+        asked = self.starts("AskUserQuestion", questions=[])
+        self.look()
+        for hours, seen in ((1, 1), (8, 1), (16, 0)):
+            self.now += hours * 3600
+            self.assertEqual(len(self.look()), seen, hours)
+        self.ends(asked)
+        self.assertFalse(self.look()[0]["work"]["waits"], "answered at last, it goes on")
+
+    def test_thinking_for_some_minutes_is_work_too(self):
+        self.listed()
+        self.asks()
+        self.does("Read", file_path="a.py")
+        self.now += 480
+        self.assertEqual(len(self.look()), 1)
+
     def test_a_half_written_line_is_left_for_the_next_look(self):
         self.listed()
         self.asks()
@@ -427,6 +497,16 @@ class AtWork(MadeUp):
         self.asks()
         self.write("assistant", [{"type": "tool_use", "id": "a", "name": "Read", "input": {"file_path": "a.py"}}], entrypointInherited=True, message={"stop_reason": "tool_use"})
         self.assertEqual(self.look(), [])
+
+    def test_one_that_went_on_in_another_folder_is_at_work_once_and_only_there(self):
+        self.listed()
+        self.asks()
+        self.starts("Bash", description="Cut off by the move", command="x")
+        self.goes_on_elsewhere(self.path.read_bytes())
+        self.does("Read", file_path="a.py")
+        self.assertEqual([one["work"]["calls"] for one in self.look()], [2])
+        self.says()
+        self.assertEqual(self.look(), [], "the transcript it left behind still has a step under way")
 
     def test_one_in_a_terminal_goes_by_its_folder(self):
         self.asks()

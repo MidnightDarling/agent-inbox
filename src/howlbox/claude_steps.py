@@ -18,9 +18,11 @@ from claude_way import LONG, Way, as_dict, parts_of
 
 # How much of a transcript's end is read at first to find where a way began, and how much at most.
 FIRST, MOST = 2 * 1024 * 1024, 64 * 1024 * 1024
-# A conversation in which nothing was done for this many seconds is not said to be at work: its app may have been closed.
-# While a step is under way it is waited for longer (`LONG`), because a build can take its time.
-QUIET = 120
+# A conversation in which nothing was done for this many seconds is not said to be at work: its app may have been closed. Thinking
+# and writing a long file leave no line either, and in one way of seven that takes longer than two minutes.
+# While a step is under way it is waited for longer (`LONG`), because a build can take its time, and a question to the user is held
+# for a day: people come back to one after hours.
+QUIET, DAY = 600, 86400
 # How an answer can break off. An error of the service, such as a limit that was reached, is written down as an answer too.
 BROKEN = ("stop_sequence", "refusal")
 # What stands in the transcript where the user stopped it.
@@ -80,16 +82,14 @@ def _start(file, end):
     return _back(file, end, found)
 
 
-def _transcript(session):
-    return next((path for path in feeds.CLAUDE.glob("*/" + session + ".jsonl") if path.is_file()), None)
+def _transcripts(session):
+    """The transcripts of a conversation, the one written to last first. One that went on in another folder has one in each."""
+    return sorted((path for path in feeds.CLAUDE.glob("*/" + session + ".jsonl") if path.is_file()), key=lambda path: -path.stat().st_mtime)
 
 
 def behind(key):
     """The steps behind a stored reply of Claude, by its key. None where there were none or they cannot be told."""
     named = re.fullmatch(f"c:({feeds.UUID}):([\\w-]{{1,200}})", key)
-    path = _transcript(named[1]) if named else None
-    if not path:
-        return None
 
     def found(lines, whole):
         at = next((at for at, (_, line) in enumerate(lines) if named[2].encode() in line and _ending(line) == named[2]), None)
@@ -97,14 +97,15 @@ def behind(key):
             return None
         begin = next((before + 1 for before in range(at - 1, -1, -1) if _ending(lines[before][1]) is not None), 0 if whole else None)
         return None if begin is None else [line for _, line in lines[begin:at + 1]]
-    with path.open("rb") as file:
-        lines = _back(file, path.stat().st_size, found)
-    if not lines:
-        return None
-    way = Way()
-    for line in lines:
-        way.take(_entry(line) or {})
-    return way.told(ended=way.last)
+    for path in _transcripts(named[1]) if named else ():
+        with path.open("rb") as file:
+            lines = _back(file, path.stat().st_size, found)
+        if lines:
+            way = Way()
+            for line in lines:
+                way.take(_entry(line) or {})
+            return way.told(ended=way.last)
+    return None
 
 
 class Follower:
@@ -151,15 +152,10 @@ class Working:
         """Who is at work now, the one that did something last first."""
         self._listed.look_up()
         known, found = {}, []
-        for path in feeds.CLAUDE.glob("*/*.jsonl"):
-            if not re.fullmatch(feeds.UUID, path.stem):
-                continue
+        for path, size in self._written_to():
+            known[path] = follower = self._known.get(path) or Follower(path)
             try:
-                state = path.stat()
-                if self._clock() - state.st_mtime > LONG:
-                    continue
-                known[path] = follower = self._known.get(path) or Follower(path)
-                follower.follow(state.st_size)
+                follower.follow(size)
             except OSError:
                 continue
             told = self._told(follower)
@@ -167,6 +163,21 @@ class Working:
                 found.append(told)
         self._known = known
         return sorted(found, key=lambda one: -one["at"])
+
+    def _written_to(self):
+        """The transcripts written to of late, and how long each is. Of a conversation that went on in another folder only the later one."""
+        latest, waiting = {}, {path for path, known in self._known.items() if known.way and known.way.waits()}
+        for path in feeds.CLAUDE.glob("*/*.jsonl"):
+            if not re.fullmatch(feeds.UUID, path.stem):
+                continue
+            try:
+                state = path.stat()
+            except OSError:
+                continue
+            patience = DAY if waiting and path in waiting else LONG
+            if self._clock() - state.st_mtime <= patience and (path.stem not in latest or latest[path.stem][0] < state.st_mtime):
+                latest[path.stem] = state.st_mtime, path, state.st_size
+        return [(path, size) for _, path, size in latest.values()]
 
     def _told(self, follower):
         session, way = follower.path.stem, follower.way
@@ -176,7 +187,8 @@ class Working:
         quiet = self._clock() - way.last
         listed = session in self._listed.meta
         # Started by another conversation, or not listed by the desktop app yet: see feeds.Claude.
-        if quiet > (LONG if way.out else QUIET) or not listed and (follower.inherited or follower.entrypoint == "claude-desktop"):
+        patience = DAY if way.waits() else LONG if way.out else QUIET
+        if quiet > patience or not listed and (follower.inherited or follower.entrypoint == "claude-desktop"):
             return None
         work = way.told()
         link, title = self._listed.meta.get(session, (session, ""))

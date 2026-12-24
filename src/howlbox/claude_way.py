@@ -81,13 +81,15 @@ def _prompt(entry):
 
 
 def _grouped(steps):
-    """Steps of one kind that follow each other as one. A command that says what it is for stays by itself."""
+    """Steps of one kind that follow each other as one, which failed only if all of them did. A command that says what it is for
+    stays by itself."""
     groups = []
     for step in steps:
         last = groups[-1] if groups else None
         if last and last["does"] == step["does"] and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == ""):
             groups[-1] = {**step, "count": last["count"] + 1, "what": step["what"] if step["what"] == last["what"] else "",
-                          "more": last["more"] + step["more"], "less": last["less"] + step["less"], "spans": last["spans"] + step["spans"]}
+                          "more": last["more"] + step["more"], "less": last["less"] + step["less"], "spans": last["spans"] + step["spans"],
+                          "bad": last["bad"] and step["bad"]}
         else:
             groups.append({**step, "count": 1})
     return [{**group, "took": _took([group])} for group in groups]
@@ -153,7 +155,7 @@ class Way:
 
     def _begin(self, tool, name, given, at):
         if tool.endswith(LISTS):
-            self._listed(given)
+            self._listed(given, at)
         elif not tool.endswith(KEEPS):
             step = {**_step(tool, given), "at": at, "spans": [], "bad": False, "lines": len(_lines(given.get("content")))}
             self.steps.append(step)
@@ -163,14 +165,24 @@ class Way:
             if doing:
                 doing["steps"].append(step)
 
-    def _listed(self, given):
-        """Follow the list Claude keeps: written anew, one step further, or steps named by their places, from 1 on."""
+    def _listed(self, given, at):
+        """Follow the list Claude keeps, and how long it was at each of its stages. Thinking and writing count: no step tells of them."""
         items = given.get("items", given.get("todos"))
         if isinstance(items, list):
-            before = {stage["said"]: stage["steps"] for stage in self.plan}
+            before = {stage["said"]: stage for stage in self.plan}
             said = [(_name(item.get("content")), item.get("status")) for item in items if isinstance(item, dict)]
-            self.plan = [{"said": words, "status": status if status in (DONE, DOING) else AHEAD, "steps": before.get(words, [])} for words, status in said if words]
-            return
+            self.plan = [{"steps": [], "since": None, "took": 0, **before.get(words, {}), "said": words, "status": status if status in (DONE, DOING) else AHEAD}
+                         for words, status in said if words]
+        else:
+            self._moved(given)
+        for stage in self.plan:
+            if stage["status"] != DOING and stage["since"] is not None:
+                stage.update(took=stage["took"] + at - stage["since"], since=None)
+            elif stage["status"] == DOING and stage["since"] is None:
+                stage["since"] = at
+
+    def _moved(self, given):
+        """Go one step further in the list, or to steps named by their places, from 1 on."""
         done = given.get("done") if isinstance(given.get("done"), list) else []
         start = given.get("start")
         if given.get("advance") is True:
@@ -190,7 +202,8 @@ class Way:
             # Between two steps of its list it is still at the last one, or not yet at the first.
             kinds[max((at for at, kind in enumerate(kinds) if kind == "past"), default=0)] = "here"
         return 0, [{"kind": kind, "said": stage["said"], "does": "", "what": "", "count": len(stage["steps"]), "more": 0, "less": 0, "bad": False,
-                    "took": _took(stage["steps"]), "deeds": _grouped(stage["steps"])[-DEEDS:] if kind == "here" else []}
+                    "took": stage["took"] + (self.last - stage["since"] if ended and stage["since"] is not None else 0),
+                    "deeds": _grouped(stage["steps"])[-DEEDS:] if kind == "here" else []}
                    for stage, kind in zip(self.plan, kinds)]
 
     def told(self, ended=None):
