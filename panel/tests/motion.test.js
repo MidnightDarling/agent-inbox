@@ -46,6 +46,25 @@ test('where the system asks for reduced motion nothing moves, nor does what is d
   assert.match(rule[2], /animation: none !important;\s*transition: none !important;/);
 });
 
+test('Clawd is not drawn while it waits for the panel to rise', () => {
+  // Clawd stands behind the panel and climbs over its top edge once the panel has risen. Until
+  // then the first frame of the climb holds, and the panel in front of it is still see-through:
+  // that frame has to hide Clawd, or it shows through the panel for a moment.
+  const css = read('styles/motion.css');
+  const timing = (selector, name) => {
+    const [, body] = rules(css).find(([found]) => found === selector);
+    const [, lasts, waits, fills] = body.match(new RegExp(`animation:\\s*${name}\\s+([\\d.]+)s\\s+[^;]*?\\s([\\d.]+)s\\s+(\\w+);`));
+    return { lasts: Number(lasts), waits: Number(waits), fills };
+  };
+  const rise = timing('.shell.rise', 'shell-rise');
+  const climb = timing('.perch.peek', 'perch-peek');
+  assert.ok(climb.waits >= rise.waits + rise.lasts, 'Clawd would climb before the panel has risen');
+  assert.equal(climb.fills, 'both', 'the first frame of the climb holds while it waits');
+  const frames = css.match(/@keyframes perch-peek\s*\{([\s\S]*?\})\s*\}/)[1];
+  assert.match(frames.match(/from\s*\{([^}]*)\}/)[1], /visibility:\s*hidden;/, 'Clawd is drawn while it waits');
+  assert.doesNotMatch(frames.match(/to\s*\{([^}]*)\}/)[1], /visibility:\s*hidden/, 'Clawd would be gone once it has climbed');
+});
+
 test('the page links every style sheet and stays a short skeleton', () => {
   const page = read('index.html');
   for (const name of sheets) assert.ok(page.includes(`href="styles/${name}"`), `${name} is not linked`);
