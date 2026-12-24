@@ -50,7 +50,7 @@ function general(store) {
   const cap = el('p', { class: 'cap sect-head' });
   const languageLabel = el('span', { class: 'line-label' });
   const language = segment(LANGUAGES.map((entry) => entry.code), (code) => set(store, { language: code }));
-  const motionLabel = explained();
+  const motionLabel = el('span', { class: 'line-label' });
   const motion = segment(MOTIONS, (value) => set(store, { motion: value }));
   const recentLabel = explained();
   const recent = segment(Object.keys(RANGES), (value) => set(store, { recent: value }));
@@ -62,19 +62,19 @@ function general(store) {
     return { name, label, control, node: line(label.node, control.node) };
   });
   const refusal = startupRefusal(switches.find(({ name }) => name === 'startup').node);
-  const hallLabel = explained();
+  const hallLabel = el('span', { class: 'line-label' });
   const hall = el('button', { type: 'button', class: 'tl', on: { click: () => host.hall() } });
-  const node = section(cap, line(languageLabel, language.node), line(motionLabel.node, motion.node), line(recentLabel.node, recent.node), ...switches.map((entry) => entry.node), line(hallLabel.node, hall));
+  const node = section(cap, line(languageLabel, language.node), line(motionLabel, motion.node), line(recentLabel.node, recent.node), ...switches.map((entry) => entry.node), line(hallLabel, hall));
   const update = (state, text) => {
     const { settings } = state;
     say(cap, text.general);
     say(languageLabel, text.language);
     language.update(settings.language, LANGUAGE_NAMES, text.language);
-    motionLabel.update(text.motion, text.motionTip);
+    say(motionLabel, text.motion);
     motion.update(settings.motion, text.motions, text.motion);
     recentLabel.update(text.recent, text.recentTip);
     recent.update(settings.recent, text.ranges, text.recent);
-    hallLabel.update(text.hall, text.hallTip);
+    say(hallLabel, text.hall);
     say(hall, text.hallGo);
     switches.forEach(({ name, label, control, node: row }) => {
       // null means the window cannot do this yet, so the line is left out.
@@ -109,17 +109,15 @@ function appLine(app, row, store) {
   const check = el('button', { type: 'button', class: 'ck', role: 'checkbox', on: {
     click: () => store.set((state) => setHidden(state, app.id, !state.settings.hidden[app.id])),
   } }, picture(CHECK));
-  const tip = el('span', { class: 'tt' });
   const badge = el('span', { class: 'app-mark' }, flatMark(app.id));
   // The first app's list opens downward; the others open upward, into the lines above them.
   const tone = toneSelect(app, row > 0, store);
-  const node = line(el('span', { class: 'app-id' }, el('span', { class: 'tip' }, check, tip), badge), tone.node);
+  const node = line(el('span', { class: 'app-id' }, check, badge), tone.node);
   const update = (state, text) => {
     const shown = !state.settings.hidden[app.id];
     check.classList.toggle('on', shown);
     flag(check, 'aria-checked', shown);
     mark(check, 'aria-label', text.showApp(app.name));
-    say(tip, text.showAppTip);
     badge.classList.toggle('muted', !shown);
     node.classList.toggle('live', state.ui.openTone === app.id);
     tone.update(state, text, shown && state.settings.sound);

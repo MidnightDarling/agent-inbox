@@ -42,11 +42,10 @@ test('every on-off setting has its switch, and a press changes that setting alon
   }
 });
 
-test('a setting explains itself under the pointer, except starting at login, whose name says it all', (t) => {
+test('only what nobody would guess is explained under the pointer: how long replies are kept, and that GitHub is asked', (t) => {
   const { root } = setup(t);
-  const tip = (name) => lineOf(root, text[name]).querySelector('.tt');
-  for (const name of ['sync', 'updates', 'wake', 'perch']) assert.deepEqual([tip(name).hidden, tip(name).textContent], [false, text[`${name}Tip`]]);
-  assert.equal(tip('startup').hidden, true);
+  const said = root.querySelectorAll('.tt').filter((tip) => !tip.hidden).map((tip) => tip.textContent);
+  assert.deepEqual(said, [text.recentTip, text.updatesTip]);
 });
 
 test('a switch the window has no use for yet is left out', (t) => {
