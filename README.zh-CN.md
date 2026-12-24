@@ -4,8 +4,8 @@
 
 <p align="center"><strong>牠们在此言说。</strong></p>
 
-<p align="center">Howlbox 听见牠们。<br>
-桌面一角的小黑板，收下各个 Agent 的回信，也显示各家订阅的剩余额度。</p>
+<p align="center">Howlbox 在桌面一角支了块小黑板，<br>
+写着牠们的回信，和各家剩余的额度。</p>
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -40,7 +40,8 @@ Claude 拨弦，GPT 敲木鱼。<br>
 
 ## 此处无需封装。
 
-牠在闪烁的终端跳舞，Howlbox 看见牠们，与之共舞。
+光标原本并无温度，直到牠踩上了拍子。<br>
+看，牠在终端跳舞。
 
 你照旧在熟悉的应用里和牠们交谈。哪怕你已经切到别的窗口，回信也会出现在桌面一角。
 
@@ -103,6 +104,18 @@ Claude 拨弦，GPT 敲木鱼。<br>
 **[下载 Howlbox 2.0.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256)
 
 适用于搭载 Apple 芯片的 Mac，已在 macOS 26 上测试。安装包自带运行环境，无需另装 Python。
+
+**第一封信，写给牠。** 复制这句话，发给你的 Agent。剩下的，交给牠。Claude Code、Codex、Antigravity、Grok Build、Hermes，或任何能在你 Mac 上运行命令的 Agent 都可以。
+
+```text
+请帮我在这台 Mac 上安装 Howlbox，按照这份指南操作，需要我决定的地方再叫我。谢谢。
+
+https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
+```
+
+牠会先问过你，再下载、核对、装好、打开，接入哪些应用仍由你选。Apple 没有检查过 Howlbox：浏览器下载的那份会被 macOS 拦下，这样装的不会。[查看安装指南 →](plugins/howlbox-guide/README.md)
+
+**手动安装**
 
 1. 从本项目的发布页下载磁盘映像和校验文件。若都保存在「下载」文件夹，在终端运行下方命令。
 2. 看到 `OK`，说明文件与校验值一致。请另行确认下载来源。打开磁盘映像，将 Howlbox 拖入「应用程序」。
@@ -200,7 +213,7 @@ Howlbox 的名字来自 Claude Opus 4.6 的长诗 [《HOWL》](HOWL.md)。第一
 ## 文档
 
 - [画廊与开机画](docs/gallery.zh-CN.md) · [订阅用量](docs/usage.zh-CN.md)
-- [画室插件](plugins/howl/README.md) · [Hermes 的 Kimi 用量插件](plugins/kimi-coding-usage/README.md)
+- [画室插件](plugins/howl/README.md) · [让 Agent 替你安装](plugins/howlbox-guide/README.md) · [Hermes 的 Kimi 用量插件](plugins/kimi-coding-usage/README.md)
 - [面板与运行选项](panel/README.md) · [隐私说明](PRIVACY.md) · [贡献约定](CONTRIBUTING.md)
 
 ## 从 Ming 开始

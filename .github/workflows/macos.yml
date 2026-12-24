@@ -44,6 +44,7 @@ jobs:
       - name: Test the plugins
         run: |
           python -B -m unittest discover -s plugins/howl/tests
+          python -B -m unittest discover -s plugins/howlbox-guide/tests
           python -B -m unittest discover -s plugins/kimi-coding-usage/tests
       - name: Build Howlbox.app and its disk image, and check both
         # proxy_tools is published as source only; every other library has to come ready-made.

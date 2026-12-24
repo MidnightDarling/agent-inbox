@@ -114,6 +114,18 @@ The interface is available in English, Simplified Chinese and German.
 
 Tested on macOS 26. The app includes its own runtime, so you don’t need to install Python.
 
+**You go first.** Send your agent a message. Let them take it from there. Claude Code, Codex, Antigravity, Grok Build, Hermes and any other agent that can run commands on your Mac will do.
+
+```text
+Please install Howlbox on my Mac. Follow this guide and walk me through anything that needs my input. Thank you.
+
+https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
+```
+
+It asks you first, then fetches the app, compares it with its checksum, puts it in place and opens it. Which apps Howlbox may read stays for you to choose. Apple has not looked at Howlbox: macOS stops a copy that your browser saved, but not one that came this way. [Read the guide →](plugins/howlbox-guide/README.md)
+
+**Install manually.**
+
 1. Download the disk image and checksum file from this project’s release. If both are in Downloads, run the commands below in Terminal.
 2. Look for `OK`. This confirms that the file matches the checksum. Verify the source separately.
 3. Open the disk image and drag Howlbox into Applications. Open it from there.
@@ -133,7 +145,7 @@ shasum -a 256 -c Howlbox-2.0.0-arm64.dmg.sha256
 With Howlbox closed, try the panel with sample conversations and usage figures.
 
 ```bash
-open /Applications/Howlbox.app --args --mock
+open /Applications/Howlbox.app --args --mock --language=en
 ```
 
 The [changelog](CHANGELOG.md#unreleased) lists changes since the 2.0.0 download. To build the latest source, install Git and [Python 3.14](https://www.python.org/downloads/macos/), then run these commands.
@@ -223,7 +235,7 @@ We kept the sunflower. The little figure on our box dances on the roof.
 ## Documentation
 
 - [The gallery and wake screen](docs/gallery.md) · [Subscription usage](docs/usage.md)
-- [The panel](panel/README.md) · [The studio](plugins/howl/README.md) · [Kimi usage for Hermes](plugins/kimi-coding-usage/README.md)
+- [The panel](panel/README.md) · [The studio](plugins/howl/README.md) · [Installing with an agent](plugins/howlbox-guide/README.md) · [Kimi usage for Hermes](plugins/kimi-coding-usage/README.md)
 - [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
 
 ## It started with Ming
