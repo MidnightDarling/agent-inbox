@@ -17,7 +17,7 @@ function parted(selector, mark) {
 /** One thing a step of a selector can say of a node, by the sign it begins with. Anything else is not known here. */
 const SAYS = {
   '.': (node, name) => node.classes.has(name),
-  '[': (node, said) => { const [name, value] = said.slice(0, -1).split('='); return node.getAttribute(name) === value; },
+  '[': (node, said) => { const [name, value] = said.slice(0, -1).split('='); const held = node.getAttribute(name); return value === undefined ? held !== null : held === value; },
   ':': (node, said) => {
     const [, name, inner] = /^([\w-]+)(?:\((.*)\))?$/.exec(said);
     return { is: () => isNamed(node, inner), not: () => !isNamed(node, inner), 'first-child': () => node.parent?.children[0] === node }[name]();
@@ -191,6 +191,8 @@ export function page() {
   // An SVG element is an element like any other here.
   made.createElementNS = (space, tag) => new Node(tag, made);
   made.createTextNode = (data = '') => Object.assign(new Node('#text', made), { data: String(data) });
+  made.documentElement = new Node('html', made);
   made.body = new Node('body', made);
+  made.documentElement.append(made.body);
   return made;
 }
