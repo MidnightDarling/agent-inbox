@@ -20,6 +20,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 - **The words come first in the inbox.** What an agent said is the largest and the brightest on the panel now. The name of the conversation stands above it, smaller, and beside it when it spoke last. A question that waits for you says so there.
 - Setup explains under the pointer only how long replies are kept and that GitHub is asked once a day.
+- The plugin that lets Hermes tell the limits of a Kimi plan has moved, and the command that installs it is a new one; the [usage guide](docs/usage.md) has it. One that is installed goes on working. To bring it up to date, run the new command once with `--force` at its end.
 - **Howlbox begins in your computer's language** if that is Chinese, German or English. If not, it takes the next one in your system's list that it speaks, or else English. Until now it always began in English. What you choose in setup stands. Settings from earlier versions load unchanged: if you ever changed anything in setup, or come from Agent Inbox, the panel keeps the language it has, and if not, it changes to your computer's. Traditional Chinese is shown in simplified characters for now. Not tried on Windows.
 
 ### Fixed
