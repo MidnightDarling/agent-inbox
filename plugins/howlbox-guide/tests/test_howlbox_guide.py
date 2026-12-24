@@ -48,20 +48,44 @@ def said(page):
 class Package(unittest.TestCase):
     """What each agent goes by when it takes the plugin."""
 
-    def test_the_two_manifests_say_the_same(self):
-        portable, claude = read(PLUGIN / "plugin.json"), read(PLUGIN / ".claude-plugin" / "plugin.json")
+    def test_every_manifest_says_the_same(self):
+        portable, claude, antigravity = (read(PLUGIN / place / "plugin.json") for place in ("", ".claude-plugin", ".antigravity-plugin"))
         self.assertLessEqual(set(portable), PORTABLE)
         self.assertEqual(portable.pop("$schema"), "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json")
+        self.assertEqual(antigravity.pop("$schema"), "https://antigravity.google/schemas/v1/plugin.json")
+        openai = portable.pop("extensions")["com.openai"]["interface"]
+        google = {field: antigravity.pop(field) for field in ("displayName", "logo", "suggestedPrompts")}
         self.assertEqual(portable, claude)
+        self.assertEqual(portable, antigravity)
         self.assertEqual(portable["name"], PLUGIN.name)
+        # What a person sees beside it in ChatGPT and in Antigravity: one name, one picture, the same things to say.
+        self.assertEqual((openai["displayName"], openai["defaultPrompt"]), (google["displayName"], google["suggestedPrompts"]))
+        self.assertEqual({openai["logo"], openai["composerIcon"]}, {f"./{google['logo']}"})
+        self.assertTrue((PLUGIN / google["logo"]).is_file())
+        # No longer and no more than both of them take.
+        self.assertLessEqual(max(len(openai["displayName"]), len(openai["shortDescription"])), 30)
+        self.assertLessEqual(len(google["suggestedPrompts"]), 3)
+        self.assertLessEqual(max(map(len, google["suggestedPrompts"])), 128)
 
-    def test_the_list_of_our_plugins_leads_to_folders_that_are_there(self):
-        catalog = read(ROOT / ".claude-plugin" / "marketplace.json")
-        self.assertEqual(catalog["name"], "howlbox")
-        self.assertEqual({entry["name"] for entry in catalog["plugins"]}, {"howl", "howlbox-guide"})
-        for entry in catalog["plugins"]:
-            self.assertRegex(entry["source"], r"^\./plugins/[a-z-]+$")
-            self.assertEqual(read(ROOT / entry["source"] / ".claude-plugin" / "plugin.json")["name"], entry["name"])
+    def test_every_list_of_our_plugins_is_the_same_and_leads_to_folders_that_are_there(self):
+        """One for each place an agent looks in: Claude Code's, Codex's, and Cursor's, which the window of Grok Build goes by."""
+        claude, codex, cursor = (read(ROOT / place / "marketplace.json") for place in (".claude-plugin", ".agents/plugins", ".cursor-plugin"))
+        self.assertEqual({claude["name"], codex["name"], cursor["name"]}, {"howlbox"})
+        self.assertEqual(claude["description"], cursor["metadata"]["description"])
+        listed = [(entry["name"], entry["source"], entry["description"]) for entry in claude["plugins"]]
+        self.assertEqual({name for name, _, _ in listed}, {"howl", "howlbox-guide"})
+        self.assertEqual([(entry["name"], entry["source"], entry["description"]) for entry in cursor["plugins"]], listed)
+        self.assertEqual([(entry["name"], entry["source"]) for entry in codex["plugins"]],
+                         [(name, {"source": "local", "path": folder}) for name, folder, _ in listed])
+        for name, folder, _ in listed:
+            self.assertRegex(folder, r"^\./plugins/[a-z-]+$")
+            self.assertEqual(read(ROOT / folder / ".claude-plugin" / "plugin.json")["name"], name)
+        for entry in cursor["plugins"]:
+            self.assertTrue((ROOT / entry["source"] / entry["logo"]).is_file())
+        for entry in codex["plugins"]:
+            # Codex wants these with every entry.
+            self.assertEqual(set(entry["policy"]), {"installation", "authentication"})
+            self.assertTrue(entry["category"])
 
     def test_the_skill_is_named_after_its_folder_and_says_when_it_is_meant(self):
         _, head, body = (SKILL / "SKILL.md").read_text("utf8").split("---\n", 2)

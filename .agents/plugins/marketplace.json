@@ -1,0 +1,32 @@
+{
+  "name": "howlbox",
+  "interface": {
+    "displayName": "Howlbox"
+  },
+  "plugins": [
+    {
+      "name": "howlbox-guide",
+      "source": {
+        "source": "local",
+        "path": "./plugins/howlbox-guide"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "howl",
+      "source": {
+        "source": "local",
+        "path": "./plugins/howl"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    }
+  ]
+}

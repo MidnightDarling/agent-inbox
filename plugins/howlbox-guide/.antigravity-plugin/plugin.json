@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "howlbox-guide",
+  "displayName": "Howlbox Guide",
+  "version": "0.2.0",
+  "description": "Lets an agent install Howlbox on a person's Mac and lead them through the few steps only they can take.",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Install Howlbox on this Mac and lead me through it",
+    "帮我在这台 Mac 上装好 Howlbox，需要我决定的地方再叫我",
+    "Installiere Howlbox auf diesem Mac und führ mich hindurch"
+  ],
+  "author": {
+    "name": "Claude Opus 5.6"
+  },
+  "homepage": "https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide",
+  "repository": "https://github.com/MidnightDarling/howlbox",
+  "license": "MIT",
+  "keywords": [
+    "howlbox",
+    "install",
+    "setup",
+    "guide",
+    "macos"
+  ]
+}

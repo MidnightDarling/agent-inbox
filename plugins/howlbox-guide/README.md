@@ -25,7 +25,9 @@ Then "install Howlbox", "Howlbox won't open" or "update Howlbox" is enough.
 | Hermes | `hermes plugins install MidnightDarling/howlbox/plugins/howlbox-guide`, and yes when it asks whether to enable it |
 | Several at once | `npx skills add MidnightDarling/howlbox --skill howlbox-guide -g`, which needs Node.js |
 
-Grok Build also finds the plugins that Claude Code has on the same computer, so there is nothing to install twice.
+Grok Build also finds the plugins that Claude Code has on the same computer, so there is nothing to install twice. That is Grok Build in the terminal. Its window, the Agents Window, takes a list of plugins like ours only on a Teams or Enterprise plan, where an admin adds the address of this repository under Dashboard, Plugins & MCPs. We have not tried that one.
+
+Once Codex knows our list, the ChatGPT app has it among its plugins as well, under the name Howlbox.
 
 ## What it does on your Mac
 
@@ -41,13 +43,23 @@ The packaged app needs a Mac with Apple silicon. For other computers the guide s
 
 | File | Who reads it |
 | --- | --- |
-| `plugin.json` | Codex, Antigravity, Hermes and others that follow the open standard [Agent Plugins](https://agent-plugins.org) |
-| `.claude-plugin/plugin.json` | Claude Code, and Grok Build with it |
+| `plugin.json` | Codex, Hermes, Grok Build and others that follow the open standard [Agent Plugins](https://agent-plugins.org). What ChatGPT and Codex show beside the plugin, its name, its picture and three things to say, is in it under `extensions` |
+| `.claude-plugin/plugin.json` | Claude Code |
+| `.antigravity-plugin/plugin.json` | Antigravity, which takes the name, the picture and the three things to say from here |
 | `skills/howlbox-guide/` | All of them: [Agent Skills](https://agentskills.io) is the one format they share |
 | `assets/icon.png` | Whoever shows a picture beside a plugin: the open standard looks for it there |
-| [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json) in the root | Claude Code, Codex, Grok Build and `npx skills`, to find this plugin and [`howl`](../howl/README.md) |
 
-Both manifests say the same, and a test holds them to it. Raise the version in both with every change, or an installed copy is not brought up to date.
+Our list of plugins, by which an agent finds this one and [`howl`](../howl/README.md), lies in the root of the repository, once for each place an agent looks in:
+
+| File | Who reads it |
+| --- | --- |
+| [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json) | Claude Code, Grok Build in the terminal and `npx skills` |
+| [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) | Codex and the ChatGPT app |
+| [`.cursor-plugin/marketplace.json`](../../.cursor-plugin/marketplace.json) | the window of Grok Build, and Cursor |
+
+Antigravity and Hermes have no such list: they take a plugin by its address, as in the table above, or from the shop of their own makers.
+
+The manifests say the same, the lists as well, and a test holds them to it. Raise the version in all three manifests with every change, or an installed copy is not brought up to date.
 
 ## Tests
 
