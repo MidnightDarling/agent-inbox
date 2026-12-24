@@ -5,6 +5,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 import unittest
 from unittest.mock import Mock, patch
 
@@ -95,6 +96,15 @@ class Reading(Folder):
         start = time.monotonic()
         self.assertEqual(self.ids(), ["a"])
         self.assertLess(time.monotonic() - start, 1)
+
+    def test_each_kind_of_character_is_looked_up_once_however_large_the_piece(self):
+        """The wake screen waits three seconds for the gallery and no longer. A moving piece may hold a million characters."""
+        self.write(self.own, "a.howl.txt", text(body="\n".join(["@~. じ░" * 200] * 60)))
+        with patch.object(gallery, "unicodedata", Mock(wraps=unicodedata)) as looked:
+            self.assertEqual(self.ids(), ["a"])
+        kinds = len(set((self.own / "a.howl.txt").read_text("utf8")))
+        self.assertLessEqual(looked.category.call_count, 2 * kinds)
+        self.assertLessEqual(looked.east_asian_width.call_count, kinds)
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "only where there are named pipes")
     def test_what_is_not_a_file_is_never_opened(self):
