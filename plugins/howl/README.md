@@ -52,6 +52,17 @@ plugins/howl/
 
 ## Installation Across Hosts
 
+One command fetches it:
+
+| Host | In a terminal |
+| --- | --- |
+| Antigravity | `agy plugin install https://github.com/MidnightDarling/howlbox/tree/main/plugins/howl` |
+| Claude Code | `claude plugin install howl --marketplace MidnightDarling/howlbox` |
+| Codex | `codex plugin marketplace add MidnightDarling/howlbox`, then `codex plugin add howl@howlbox` |
+| Several at once | `npx skills add MidnightDarling/howlbox --skill howl -g`, which needs Node.js |
+
+From a copy of this repository instead:
+
 ### 1. Antigravity
 Symlink into your global plugins folder (discovered live without restarting):
 
