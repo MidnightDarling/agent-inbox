@@ -73,7 +73,15 @@ Howlbox ist aus [Mings Agent Inbox](#mit-ming-fing-es-an) entstanden und überni
 
 Das neue Panel, ganz in Schwarz, als eigene App: `Howlbox.app` in einem Disk-Image, das du öffnest, um die App auf „Programme“ zu ziehen. Die App bringt alles mit, was sie braucht; auf dem Mac, auf dem sie läuft, muss kein Python installiert sein. Getestet unter macOS 26 auf Apple Silicon.
 
-Lade [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
+**Überlass es deinem Agenten.** Schick das hier an Claude Code, Codex, Antigravity, Grok Build, Hermes oder einen anderen Agenten, der auf deinem Mac Befehle ausführen kann:
+
+```text
+Installiere Howlbox für mich. Folge https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide und führ mich Schritt für Schritt hindurch.
+```
+
+Er fragt dich zuerst, lädt dann die App, vergleicht sie mit ihrer Prüfsumme, legt sie an ihren Platz und öffnet sie. Welche Apps Howlbox lesen darf, entscheidest weiterhin du. Apple hat Howlbox nicht geprüft: Eine Kopie, die dein Browser gespeichert hat, hält macOS auf, eine so geladene nicht.
+
+**Oder mach es selbst.** Lade [Howlbox-2.0.0-arm64.dmg](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg) für einen Mac mit Apple Silicon herunter, dazu seine [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.0.0/Howlbox-2.0.0-arm64.dmg.sha256). Prüf den Download, bevor du ihn öffnest. Wechsle im Terminal in den Ordner, in dem beide Dateien liegen, hier „Downloads“, und prüf ihn dort:
 
 ```bash
 cd ~/Downloads
@@ -107,7 +115,7 @@ Danach liegen in `dist/` die `Howlbox.app` und ein Disk-Image, das nach der Vers
 Wenn du dich erst umsehen möchtest, öffne die App mit erfundenen Daten. Deine eigenen werden dabei nicht gelesen:
 
 ```bash
-open /Applications/Howlbox.app --args --mock
+open /Applications/Howlbox.app --args --mock --language=de
 ```
 
 Es ist noch jung. Ein Symbol in der Menüleiste fehlt noch, daher beendet das Weglegen des Panels derzeit das Programm. Wie das Panel aus dem Quelltext läuft und welche Optionen es hat, steht in den [Notizen zum neuen Panel](panel/README.md).
@@ -152,6 +160,7 @@ Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und
 - [Abo-Nutzung](docs/usage.de.md)
 - [Datenschutz](PRIVACY.md) und [Mitwirken](CONTRIBUTING.md) (Englisch)
 - [Notizen zum Panel](panel/README.md) (Englisch): Optionen, Dateien und Tests
+- [`howlbox-guide`](plugins/howlbox-guide/README.md) (Englisch): der Skill, mit dem ein Agent Howlbox für dich installiert
 - [`howl`](plugins/howl/README.md) (Englisch): das Atelier-Plugin (`/howl`), das einen Agenten zu einem Werk aus Zeichen einlädt
 - [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md) (Englisch): ein kleines Plugin für Hermes, mit dem Howlbox zeigen kann, wie viel von einem Kimi-Coding-Plan verbraucht ist
 

@@ -34,10 +34,10 @@ The layout has been moved (tracked by the maintainers as HCG88-22), in steps tha
 | --- | --- |
 | Shared readers and platform layer | `src/howlbox/`: `feeds.py`, `desktop_feeds.py`, `app_database.py`, `grok.py`, `receipts.py`, `claude_views.py`, `claude_steps.py`, `claude_way.py`, `questions.py`, `alerts.py`, `languages.py`, `landing.py`, `sign_in.py`, `usage.py`, `usage_claude.py`, `usage_codex.py`, `usage_antigravity.py`, `usage_grok.py`, `usage_hermes.py`, `usage_days.py`, `usage_ledger.py`, `usage_ledger_hermes.py`, `vendor_tool.py`, `system.py`, `system_windows.py`, `system_macos.py`, `system_other.py`, and beside `system_windows.py` the helpers it runs: `antigravity.ps1`, `question_view.ps1`. It is a folder on the search path, not yet a package: a module is still imported by its bare name |
 | Web panel | `panel/` |
-| Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/`, `plugins/kimi-coding-usage/tests/` |
+| Tests | `tests/` for the shared readers, platform layer and macOS build, `panel/tests/`, `plugins/howl/tests/`, `plugins/howlbox-guide/tests/`, `plugins/kimi-coding-usage/tests/` |
 | Build scripts | `scripts/macos/`: `build_macos.py` with `requirements-macos-app.txt` |
 | Gallery | `gallery/` |
-| Plugins | `plugins/howl/` for Claude Code, Codex and Antigravity, `plugins/kimi-coding-usage/` for Hermes |
+| Plugins | `plugins/howl/` for Claude Code, Codex and Antigravity, `plugins/howlbox-guide/` for these and Grok Build and Hermes, `plugins/kimi-coding-usage/` for Hermes. The first two are listed in `.claude-plugin/marketplace.json` |
 | Documents | `*.md` in the root, `docs/`, `docs/screenshots/` |
 
 Put a new file beside its neighbours: a new reader in `src/howlbox/`, its test in `tests/` as `test_<module>.py`.
@@ -63,7 +63,7 @@ A reader opens another app's SQLite database with `db()` from `app_database.py` 
 └── docs/            screenshots and longer documents
 ```
 
-`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore` and `.gitattributes`.
+`COLOPHON.md` and `pyproject.toml` do not exist yet. Besides these, the root keeps `.github/`, `.gitignore`, `.gitattributes` and `.claude-plugin/marketplace.json`, the list by which Claude Code, Codex, Grok Build and `npx skills` find our plugins: they look for it in the root and nowhere else.
 
 The rules behind the tree:
 
@@ -100,6 +100,7 @@ python3 -B -m unittest discover -s tests
 
 ```bash
 python3 -B -m unittest discover -s plugins/howl/tests
+python3 -B -m unittest discover -s plugins/howlbox-guide/tests
 python3 -B -m unittest discover -s plugins/kimi-coding-usage/tests
 ```
 
