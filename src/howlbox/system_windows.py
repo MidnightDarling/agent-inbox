@@ -8,18 +8,23 @@ import subprocess
 import sys
 
 from landing import leads_to
+from sign_in import TooLong
 
 __all__ = [
     "client_data", "data_dir", "user",
     "app_files", "foreground", "open_uri",
     "open_antigravity", "play_wave",
-    "startup_command", "current_startup", "set_startup",
+    "startup_command", "current_startup", "set_startup", "open_again", "open_already",
     "claude_foreground", "in_text_box", "last_used", "codex_foreground", "visible_questions",
     "hermes_data", "leads_to",
 ]
 
 START_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 START_NAME = "Howlbox"
+# Where Windows notes, under the same name, that the user has switched an entry off in Task Manager or in its settings. The entry itself stays.
+NOTED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+# A command under START_KEY has at most 260 characters, and the sign that ends it counts.
+LONGEST = 259
 # Both follow the app order in feeds.NAMES.
 PROCESSES = ("chatgpt.exe", "antigravity.exe", "claude.exe")
 AUMIDS = ("OpenAI.Codex_2p2nqsd0c76g0!App", None, "Claude_pzs8sxrjxfjjc!Claude")
@@ -188,28 +193,57 @@ def startup_command():
     return f'"{pythonw}" -B "{Path(__file__).resolve().parent.parent.parent / "panel" / "app.py"}"'
 
 
-def current_startup():
+def _registered(path):
+    """What stands under our name in a key of the current user, or None."""
     import winreg
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, START_KEY) as key:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
             return winreg.QueryValueEx(key, START_NAME)[0]
     except FileNotFoundError:
-        return ""
+        return None
+
+
+def _take_away(path):
+    """Take what stands under our name out of a key of the current user."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, START_NAME)
+    except FileNotFoundError:
+        pass
+
+
+def current_startup():
+    """The command Windows runs at the next sign-in, or "" for none. An entry it passes over, because the user has switched it off, is none."""
+    note = _registered(NOTED_KEY)
+    # An odd first byte says that it is off. After it stands since when.
+    off = isinstance(note, bytes) and note != b"" and note[0] % 2 == 1
+    return "" if off else _registered(START_KEY) or ""
 
 
 def set_startup(enabled):
     import winreg
+    if not enabled:
+        _take_away(START_KEY)
+        _take_away(NOTED_KEY)
+        return
     command = startup_command()
-    if enabled and len(command) > 259:
-        raise ValueError("请将程序放到较短的路径后重试。")
+    if len(command) > LONGEST:
+        raise TooLong("The command is longer than Windows takes")
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, START_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        if enabled:
-            winreg.SetValueEx(key, START_NAME, 0, winreg.REG_SZ, command)
-        else:
-            try:
-                winreg.DeleteValue(key, START_NAME)
-            except FileNotFoundError:
-                pass
+        winreg.SetValueEx(key, START_NAME, 0, winreg.REG_SZ, command)
+    # An earlier no would outweigh this yes. It goes last: without it, an entry that could not be written anew would start an older copy.
+    _take_away(NOTED_KEY)
+
+
+def open_again(allowed):
+    """Windows opens again only what has asked for it, and the panel does not."""
+    return True
+
+
+def open_already():
+    """Not asked here: Windows runs the entry at sign-in and at no other time."""
+    return False
 
 
 def claude_foreground():

@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "howlbox
 import languages  # noqa: E402
 import panel_first  # noqa: E402
 import panel_update  # noqa: E402
+import sign_in  # noqa: E402
 import system  # noqa: E402
 
 PAGE = Path(__file__).parent / "index.html"
@@ -478,6 +479,8 @@ def main(arguments):
     if not PAGE.is_file():
         print(f"{PAGE} is missing.", file=sys.stderr)
         return 1
+    if sign_in.OPTION in arguments and system.open_already():
+        return 0
     _, live = create(arguments)
     panel_dock.dress()
     panel_windows.start()

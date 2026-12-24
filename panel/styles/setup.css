@@ -59,6 +59,27 @@
   white-space: nowrap;
 }
 
+/* A line that can say why something could not be done: the words open under its label and its switch, in the same well. */
+.line.told {
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-height: 24px;
+  padding: 10px 10px 10px 13px;
+}
+
+.line.told > .fold-y {
+  flex: 0 0 100%;
+}
+
+.why {
+  margin: 0;
+  padding: 8px 6px 2px 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: rgb(var(--ink-rgb) / .76);
+}
+
 /* A text key: quiet until the pointer is on it. */
 .tl {
   padding: 0;

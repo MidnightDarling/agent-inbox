@@ -97,8 +97,6 @@ def page_settings(prefs):
         "language": languages.language(prefs.get("language")),
         "motion": prefs["motion"] if isinstance(prefs.get("motion"), str) and prefs["motion"] in MOTIONS else MOTIONS[0],
         "recent": prefs["recent"] if isinstance(prefs.get("recent"), str) and prefs["recent"] in RECENT else USUAL,
-        # Starting at login is not connected yet: the page leaves that line out.
-        "startup": None,
         "sync": prefs.get("sync_reads", True) is not False,
         "wake": prefs.get("wake", True) is not False,
         # The figure on the panel's top edge stands there until the user sends it away.
