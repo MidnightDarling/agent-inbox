@@ -175,9 +175,9 @@ The page is handed a new snapshot when any setting it shows has changed, and tak
 
 ## Starting at login
 
-The switch in setup shows what the system says, not a setting of ours: whether the entry starts this very program and is not switched off in the system's own settings. It is looked up at every look at the records. Only a press on the switch changes the entry; where that fails, the switch goes back and says why. `panel_startup.py` does this, through `current_startup` and `set_startup` of the platform layer. Where a system has no such entry, the line is left out.
+The switch in setup shows what the system says, not a setting of ours: whether the entry starts this very program and is not switched off in the system's own settings. It is looked up at every look at the records. Only a press on the switch changes the entry; where that fails, the switch goes back and says why. `panel_startup.py` does this, through `current_startup` and `set_startup` of the platform layer. Where a system has no such entry, the line is left out. The entry starts the usual panel, also when it was switched on in one opened with `--data=FOLDER`.
 
-On macOS the entry is a launch agent. launchd starts it at login, and also at once when the user allows it again in System Settings, so with its option, `--at-sign-in`, the app ends where it is open already. macOS also opens again what was open at logout, so while the switch is on it is told not to.
+On macOS the entry is a launch agent. launchd starts it at login, and may also start it at once when the user allows it again in System Settings, so with its option, `--at-sign-in`, the app ends where it is open already. From source it does not. macOS also opens again what was open at logout, so while the switch is on it is told not to.
 
 ## Motion
 

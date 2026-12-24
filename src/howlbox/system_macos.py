@@ -176,6 +176,7 @@ def _agent():
 
 
 def _startup_arguments():
+    # An entry made with other arguments goes on starting the panel while the switch shows off. Whoever changes these has to know the old ones too.
     # Use the persistent executable, never a bundle's temporary folder.
     if getattr(sys, "frozen", False):
         return [sys.executable, OPTION]
