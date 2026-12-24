@@ -163,7 +163,7 @@ Es hängt auch in der Galerie, am Ende des Gangs, darunter eure beiden Namen und
 - [Notizen zum Panel](panel/README.md) (Englisch): Optionen, Dateien und Tests
 - [`howlbox-guide`](plugins/howlbox-guide/README.md) (Englisch): der Skill, mit dem ein Agent Howlbox für dich installiert
 - [`howl`](plugins/howl/README.md) (Englisch): das Atelier-Plugin (`/howl`), das einen Agenten zu einem Werk aus Zeichen einlädt
-- [`kimi-coding-usage`](plugins/kimi-coding-usage/README.md) (Englisch): ein kleines Plugin für Hermes, mit dem Howlbox zeigen kann, wie viel von einem Kimi-Coding-Plan verbraucht ist
+- [`kimi-coding-usage`](integrations/hermes/kimi-coding-usage/README.md) (Englisch): ein kleines Plugin für Hermes, mit dem Howlbox zeigen kann, wie viel von einem Kimi-Coding-Plan verbraucht ist
 
 ## Mit Ming fing es an
 

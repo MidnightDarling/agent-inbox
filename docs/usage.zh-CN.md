@@ -20,10 +20,10 @@ Howlbox 还能读取订阅用量。这些数字显示在[面板](../README.zh-CN
 
 **Grok 的实时用量**需要这台电脑上的命令行程序 `grok`（Grok Build），版本是 1.0.116 或更新（2.x 则是 2.0.25 或更新），并且已登录你的 Grok 账号。Grok Bot 用的是它自己的登录，不算在内：请在终端运行一次 `grok login`。`grok` 会在你打开它时自己更新，除非你关掉了自动更新。如果你的版本太旧，卡片会直接说明，运行一次 `grok update` 就好。比这更早的版本 Howlbox 不去问，因为其中有些一运行就会删掉旧对话。Howlbox 不给 `grok` 任何提示词，所以询问不消耗你的额度。之后卡片显示较新的那个数：`grok` 刚说的，或者 Grok Bot 刚查的。在旧方案里这是两份额度，卡片会把两份都列出来，各写各的名字。两边登录的不是同一个账号时，也会列出两份，没写名字的那一行是 Grok Bot 的。只在终端里用 Grok 的人不需要 Grok Bot：第一次打开 Howlbox 时，同样可以连接 Grok。你在终端里和 Grok 说的话不会被读取，Howlbox 只显示 Grok Bot 的回复。
 
-**Hermes 背后的 Kimi 套餐。** Hermes 自己没有限额，用的是你给它的套餐和密钥。如果它的主分身里有 Kimi coding plan 的密钥，Howlbox 可以问 Hermes 这个套餐用了多少，再由 Hermes 去问 Kimi。Hermes 目前自带的功能还做不到这一点，需要装上[我们写的一个小插件](../plugins/kimi-coding-usage/README.md)（英文说明）。在终端运行一次：
+**Hermes 背后的 Kimi 套餐。** Hermes 自己没有限额，用的是你给它的套餐和密钥。如果它的主分身里有 Kimi coding plan 的密钥，Howlbox 可以问 Hermes 这个套餐用了多少，再由 Hermes 去问 Kimi。Hermes 目前自带的功能还做不到这一点，需要装上[我们写的一个小插件](../integrations/hermes/kimi-coding-usage/README.md)（英文说明）。在终端运行一次：
 
 ```bash
-hermes -p default plugins install MidnightDarling/agent-inbox/plugins/kimi-coding-usage
+hermes -p default plugins install MidnightDarling/howlbox/integrations/hermes/kimi-coding-usage
 ```
 
 Hermes 可能会提示插件没有启用，不用管，它一装上就能用。装好之后，用量页会出现开关；没装插件，就没有这个开关。同一个套餐的所有密钥共用额度，所以卡片上是你们加起来的用量。老套餐有每周限额，新套餐没有。Kimi 没有公开说明这种查询方式，哪天它改了，这张卡片就可能消失。

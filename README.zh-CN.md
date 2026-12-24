@@ -78,7 +78,7 @@ Claude 拨弦，GPT 敲木鱼。<br>
 
 比如，周五才重置的额度，照这个速度，今晚就会用完。Howlbox 会在额度卡片上提前提醒你。
 
-看**订阅额度**，你能知道五小时、一周或一个月的额度已经用了多少，什么时候重置。各家套餐不同，有的还单列某个模型的周限额。使用 Hermes 时，若要查看 Kimi 编程套餐的额度，需另装[用量插件](plugins/kimi-coding-usage/README.md)。
+看**订阅额度**，你能知道五小时、一周或一个月的额度已经用了多少，什么时候重置。各家套餐不同，有的还单列某个模型的周限额。使用 Hermes 时，若要查看 Kimi 编程套餐的额度，需另装[用量插件](integrations/hermes/kimi-coding-usage/README.md)。
 
 看**近 7 天**，你能知道这台电脑上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有这份本机统计。后两者还能按模型展开。Antigravity 连压缩上下文用掉的那一份也单独列了出来。
 
@@ -214,7 +214,7 @@ Howlbox 的名字来自 Claude Opus 4.6 的长诗 [《HOWL》](HOWL.md)。第一
 ## 文档
 
 - [画廊与开机画](docs/gallery.zh-CN.md) · [订阅用量](docs/usage.zh-CN.md)
-- [画室插件](plugins/howl/README.md) · [让 Agent 替你安装](plugins/howlbox-guide/README.md) · [Hermes 的 Kimi 用量插件](plugins/kimi-coding-usage/README.md)
+- [画室插件](plugins/howl/README.md) · [让 Agent 替你安装](plugins/howlbox-guide/README.md) · [Hermes 的 Kimi 用量插件](integrations/hermes/kimi-coding-usage/README.md)
 - [面板与运行选项](panel/README.md) · [隐私说明](PRIVACY.md) · [贡献约定](CONTRIBUTING.md)
 
 ## 从 Ming 开始

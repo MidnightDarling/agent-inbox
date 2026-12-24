@@ -80,7 +80,7 @@ The badge counts unread replies. The combined view shows up to two conversations
 
 Say your weekly allowance resets on Friday. At this rate, you’ll hit the limit tonight. Howlbox flags the shortfall on your usage card while you still have time to change plans.
 
-**Subscription limits** tell you how much you’ve used and when the allowance resets. Depending on the plan, you may see five-hour, weekly or monthly limits, a cap for one model, or a spending limit. To check a Kimi coding plan through Hermes, install the [Kimi usage plugin](plugins/kimi-coding-usage/README.md).
+**Subscription limits** tell you how much you’ve used and when the allowance resets. Depending on the plan, you may see five-hour, weekly or monthly limits, a cap for one model, or a spending limit. To check a Kimi coding plan through Hermes, install the [Kimi usage plugin](integrations/hermes/kimi-coding-usage/README.md).
 
 **Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. Antigravity and Hermes break usage down by model. Antigravity also shows what went into subagents and context compaction.
 
@@ -236,7 +236,7 @@ We kept the sunflower. The little figure on our box dances on the roof.
 ## Documentation
 
 - [The gallery and wake screen](docs/gallery.md) · [Subscription usage](docs/usage.md)
-- [The panel](panel/README.md) · [The studio](plugins/howl/README.md) · [Installing with an agent](plugins/howlbox-guide/README.md) · [Kimi usage for Hermes](plugins/kimi-coding-usage/README.md)
+- [The panel](panel/README.md) · [The studio](plugins/howl/README.md) · [Installing with an agent](plugins/howlbox-guide/README.md) · [Kimi usage for Hermes](integrations/hermes/kimi-coding-usage/README.md)
 - [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
 
 ## It started with Ming

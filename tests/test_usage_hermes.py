@@ -18,7 +18,7 @@ from usage import present
 NOW = datetime(2026, 12, 23, 3, tzinfo=timezone.utc).timestamp()
 DAY = 86400
 # The plugin for Hermes that we offer. It runs in Hermes, never here.
-PLUGIN = Path(__file__).resolve().parents[1] / "plugins" / "kimi-coding-usage"
+PLUGIN = Path(__file__).resolve().parents[1] / "integrations" / "hermes" / "kimi-coding-usage"
 
 
 def row(label, used, resets="2026-12-23T05:21:00+00:00"):

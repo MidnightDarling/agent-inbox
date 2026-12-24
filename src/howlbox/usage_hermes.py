@@ -6,7 +6,7 @@ that tells such limits, `hermes usage`. This module runs that command and nothin
 talks to Kimi itself and never sends a prompt, so asking takes nothing from the plan.
 
 As Hermes comes, the command cannot tell Kimi's limits. It can where a provider plugin for Kimi lies in Hermes's own
-folder, such as the one in `plugins/kimi-coding-usage/`, which the user installs with Hermes's own command. Without one
+folder, such as the one in `integrations/hermes/kimi-coding-usage/`, which the user installs with Hermes's own command. Without one
 there is nothing to ask for, so `find` finds no tool, and the switch is not offered.
 
 Everybody who holds a key of the plan draws on the same limits. What is told is the use of all of them together.
