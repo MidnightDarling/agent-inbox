@@ -93,6 +93,12 @@ test('a reply that is being read stays, whoever begins to work', () => {
   assert.ok(shownWith({ o: [3000], x: [100], y: [90] }, { a: [50, 1], b: [40, 2] }, { ui }).includes('o'));
 });
 
+test('with only its app on screen a conversation keeps its newest three replies while it goes on working', () => {
+  const replies = [1, 2, 3, 4].map((nth) => ({ id: `r${nth}`, app: 'claude', thread: 'shop', at: NOW - 100 * nth, unread: false, title: 'The shop', body: 'said', full: null, agent: null }));
+  const shown = (working) => groups(state({ replies, working, ui: { view: 'inbox', app: 'claude', openReply: null } }), NOW).flatMap((group) => group.rows).filter((one) => one.kind === 'reply').map((one) => one.id);
+  assert.deepEqual([shown([]), shown(workingOf([live()]))], [['r1', 'r2', 'r3'], ['live:a', 'r1', 'r2', 'r3']]);
+});
+
 test('one at work stays on top however long a step takes and whoever answers meanwhile', () => {
   assert.deepEqual(shownWith({ x: [100], y: [90] }, { a: [400, 300] }), ['live:a', 'y', 'x']);
 });
@@ -140,12 +146,16 @@ function row(t, calm = false) {
   const store = createStore(state({ working: workingOf([live()]) }));
   const line = () => groups(store.get(), NOW).flatMap((group) => group.rows).find((one) => one.id === 'live:a');
   const part = replyPart(line(), { store, now: () => NOW, text: () => stringsFor('en'), strip: '' });
-  document.body.append(part.node);
+  const box = (name, held) => { const node = document.createElement('div'); node.className = name; node.append(held); return node; };
+  const group = box('grp', part.node);
+  const view = box('view on', group);
+  const shell = box('shell', view);
+  document.body.append(shell);
   const draw = () => { if (line()) part.update(line()); };
   store.subscribe(draw);
   draw();
   const go = (calls) => store.set((before) => atWork(before, workingOf([live({ work: { ...live().work, calls } })])));
-  return { store, part, go, lights: () => part.node.querySelectorAll('.band-light') };
+  return { store, part, go, group, view, shell, lights: () => part.node.querySelectorAll('.band-light') };
 }
 
 test('the row says what is being done, and shut it sends out no light', (t) => {
@@ -168,6 +178,26 @@ test('open, each thing done is one light, a few at most at once, and nothing don
   for (const light of lights()) for (const stroke of light.children) for (const run of stroke.played) run.finish();
   await new Promise(setImmediate);
   assert.equal(lights().length, 0, 'a light that has arrived is gone');
+});
+
+test('no light sets out where nobody sees it, and what was done meanwhile sends none afterwards', (t) => {
+  const { store, go, lights, group, view, shell } = row(t);
+  store.set((before) => toggleReply(before, 'live:a'));
+  const before = lights().length;
+  let calls = 3;
+  const page = document.documentElement;
+  const away = { hidden: [() => page.setAttribute('data-paused', ''), () => page.removeAttribute('data-paused')], folded: [() => shell.classList.add('small'), () => shell.classList.remove('small')],
+    'another view': [() => view.classList.remove('on'), () => view.classList.add('on')], 'another app': [() => group.classList.add('shut'), () => group.classList.remove('shut')] };
+  for (const [name, [leave, come]] of Object.entries(away)) {
+    leave();
+    for (let step = 0; step < 50; step += 1) go(calls += 1);
+    assert.equal(lights().length, before, name);
+    come();
+    go(calls);
+    assert.equal(lights().length, before, `${name}, and back`);
+  }
+  go(calls += 1);
+  assert.equal(lights().length, before + 1, 'seen again, the next thing done is a light again');
 });
 
 test('the ring turns while somebody is at work, and stands still, lit, while they wait for the user', (t) => {
@@ -252,6 +282,14 @@ test('the title line says when a conversation spoke last, that it waits, or that
   assert.deepEqual([said({}), said({ question: true }), said({ live: true })], ['4 min', 'waits for you', 'right now']);
 });
 
+test('a question calls for the user until it was read or answered, and no longer', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
+  const calls = (more) => { part.update({ app: 'gpt', title: 'T', at: NOW - 240, ...more }); return part.node.classList.contains('waits'); };
+  assert.deepEqual([calls({ question: true, lit: true }), calls({ question: true, lit: false }), calls({ question: false, lit: true })], [true, false, false]);
+});
+
 test('told anything, the page says anew how long ago a conversation spoke', (t) => {
   let now = NOW;
   const inbox = inboxOn(t, state(), { now: () => now });
@@ -325,6 +363,23 @@ test('a way that is no longer told of leaves no line behind when its reply is op
   store.set((before) => toggleReply(before, 'c1'));
   part.update(line());
   assert.equal(bands(), 0);
+});
+
+test('the way comes in between the words and the way out, and the words, just coming into sight, are left alone', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const store = createStore(state({ ui: { view: 'inbox', app: 'all', openReply: 'c1' } }));
+  const line = () => groups(store.get(), NOW).flatMap((group) => group.rows).find((one) => one.id === 'c1');
+  const part = replyPart(line(), { store, now: () => NOW, text: () => stringsFor('en'), strip: '' });
+  const inside = () => part.node.querySelector('.dr-in').children;
+  part.update(line());
+  const [words, out] = inside();
+  store.set((before) => ({ ...before, ways: { c1: wayOf(raw([stage('past')])) } }));
+  part.update(line());
+  assert.deepEqual([inside().length, inside()[0] === words, inside()[1].className, inside()[2] === out], [3, true, 'way', true]);
+  store.set((before) => ({ ...before, ways: {} }));
+  part.update(line());
+  assert.deepEqual([inside().length, inside()[0] === words, inside()[1] === out], [2, true, true]);
 });
 
 test('lines on their way to a new place never make the list wider than the panel', () => {

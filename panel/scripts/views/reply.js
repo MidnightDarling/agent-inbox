@@ -74,14 +74,17 @@ export function replyPart(reply, env) {
     // A drawer that shuts keeps what it holds until it is shut.
     if (way && !next.way && next.open) {
       way.band.remove();
+      way.node.remove();
       way = null;
     }
     if (next.way && !way) {
       way = wayPart(env.text);
       node.prepend(way.band);
     }
-    const shape = JSON.stringify([next.full, next.body, Boolean(way)]);
+    const shape = JSON.stringify([next.full, next.body]);
     if (shape !== drawn) inner.replaceChildren(...drawer(next, way?.node, open));
+    // The way is told of a moment after the row was opened. The words are still coming into sight then, and are left alone.
+    else if (way && !inner.contains(way.node)) open.before(way.node);
     drawn = shape;
     if (next.way) way.update(next.way, ROW + way.node.offsetTop, next.open);
     inner.inert = !next.open;

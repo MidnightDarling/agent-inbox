@@ -98,7 +98,8 @@ export function groups(state, now, standing = []) {
       const mine = conversations(lines.filter((reply) => reply.app === app.id)).filter(current);
       const others = mine.filter((talk) => !live(talk));
       const talks = [...mine.filter(live), ...(whole ? others : others.filter((talk, at) => at < PEEK || reads(talk)))];
-      const rows = talks.flatMap((talk) => talkRows(talk, whole ? SAID : 1, openReply, app.name, state.ways));
+      // Beside its newest replies a conversation at work has one line more, that of the work.
+      const rows = talks.flatMap((talk) => talkRows(talk, whole ? SAID + Number(live(talk)) : 1, openReply, app.name, state.ways));
       return { app, rows, at: mine[0]?.[0].at, shown: whole || chosen === ALL };
     })
     .filter((group) => group.rows.length > 0)

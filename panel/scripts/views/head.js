@@ -82,7 +82,8 @@ export function headPart(env) {
     // A conversation with no title is named after its app.
     say(title, next.title || env.text().conversation(next.appName ?? ''));
     // One that waits for a choice says so, and one at work that it is; of any other it says when it spoke last.
-    node.classList.toggle('waits', next.question === true);
+    // Only one that was neither read nor answered calls for the user.
+    node.classList.toggle('waits', next.question === true && next.lit === true);
     // While somebody is at work a light goes round beside the words. With the row open, that is the ring on its line.
     const busy = next.live === true && !next.question && !next.watched;
     if (busy && !ring) when.before(ring = smallRing());

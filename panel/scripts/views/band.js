@@ -19,6 +19,9 @@ const REACH = 46;
 /** A light is made of strokes over one another: how long each is, how wide, and how strong. Their ends make it soft. */
 const LIGHT = [[92, 1.4, 0.16], [74, 1.5, 0.2], [56, 1.6, 0.26], [38, 1.7, 0.34], [22, 1.8, 0.42], [84, 4.5, 0.05], [56, 4.5, 0.07], [30, 4.5, 0.08], [70, 10, 0.022], [38, 10, 0.03]];
 
+/** Where a line is seen, the same as for the light on a ring (way.css). A light that sets out where nobody sees it costs as much as one that is seen, and on a page that is hidden it never arrives: they would pile up. */
+const SEEN = 'html:not([data-paused]) .shell:not(.small) .view.on .grp:not(.shut) .item.open .band';
+
 let made = 0;
 
 const ease = (t) => { const s = Math.min(1, Math.max(0, t)); return s * s * s * (s * (s * 6 - 15) + 10); };
@@ -71,7 +74,7 @@ function send(layer, { points, long, ring }, id, wait) {
   answer.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: 900, delay: wait + TRAVEL * 0.8, easing: 'ease-out', fill: 'both' }).finished.then(over, over);
 }
 
-/** The line for one way. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other. */
+/** The line for one way. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
 export function bandPart() {
   const id = `band-${++made}`;
   const svg = shape('svg', { width: 60, height: 0, 'aria-hidden': 'true' });
@@ -110,7 +113,7 @@ export function bandPart() {
     node.replaceChildren(svg, ...(course.ring && !asks ? [turningAt(RING, course.ring)] : []));
   };
   const light = (count) => {
-    if (!course || still()) return;
+    if (!course || still() || !node.matches(SEEN)) return;
     for (let at = 0; at < count; at += 1) send(lights, course, id, at * 420);
   };
   return { node, draw, light };
