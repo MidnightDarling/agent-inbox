@@ -103,7 +103,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 ### macOS
 
-**[下载 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[下载 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 适用于搭载 Apple 芯片的 Mac，已在 macOS 26 上测试。安装包自带运行环境，无需另装 Python。
 
@@ -119,13 +119,13 @@ https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
 
 **手动安装**
 
-1. 从本项目的发布页下载磁盘映像和校验文件。若都保存在「下载」文件夹，在终端运行下方命令。
-2. 看到 `OK`，说明文件与校验值一致。请另行确认下载来源。打开磁盘映像，双击 Howlbox，把图标拖进文件夹，它就装进「应用程序」并从那里打开。也可以在访达窗口里直接拖入，再从「应用程序」启动。
-3. 此版本尚未使用 Apple 开发者证书签名。若系统阻止启动，请先确认来源可信、文件完好，再参阅 [Apple 的安全提示和打开步骤](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。你在磁盘映像里放行后，安装器会核对装好的是同一个应用，并去掉那一份的下载标记，macOS 不会再问第二次。用访达拖入的，会在第一次从「应用程序」打开时询问。
+1. 从本项目的发布页下载压缩包和校验文件。若都保存在「下载」文件夹，在终端运行下方命令。若 Safari 浏览器已自动解压，先从废纸篓放回压缩包。
+2. 看到 `OK`，说明文件与校验值一致。请另行确认下载来源。双击压缩包，再双击 Howlbox，HOWL 会浮在桌面上。把图标拖进文件夹，它就装进「应用程序」并从那里打开。也可以在访达里直接移到「应用程序」，再从那里启动。
+3. 此版本尚未使用 Apple 开发者证书签名。若系统阻止启动，请先确认来源可信、文件完好，再参阅 [Apple 的安全提示和打开步骤](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。你放行后，安装器会核对装好的是同一个应用，并去掉那一份的下载标记，macOS 不会再问第二次。用访达移过去的，会在第一次从「应用程序」打开时询问。
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
 **从旧版升级**　首次迁入空的 `Howlbox` 数据目录时，程序会复制旧版历史和设置，沿用已有的应用选择。从 2.0.0 起不再接收 Kimi 桌面版和 ZCode 的回复，新副本也不含这两家的旧回复。原来的 `AgentInbox` 目录保持原样。[迁移详情 →](PRIVACY.md#upgrading)
@@ -149,7 +149,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-构建脚本完成检查后，`dist/` 目录下会有 `Howlbox.app` 和磁盘映像。[面板运行选项 →](panel/README.md#options)
+构建脚本完成检查后，`dist/` 目录下会有 `Howlbox.app` 和它的压缩包。[面板运行选项 →](panel/README.md#options)
 
 </details>
 

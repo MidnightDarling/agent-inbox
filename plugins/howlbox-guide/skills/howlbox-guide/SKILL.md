@@ -34,7 +34,7 @@ Go by the first row that fits:
 | --- | --- |
 | An Intel Mac | [Other computers](references/other-computers.md) |
 | `newest release: could not be asked` and `installed: no` | GitHub cannot be reached from here. Say so, and stop |
-| `installed: no`, also when the user has opened a copy from the disk image or from Downloads | [Install](#2-install) |
+| `installed: no`, also when the user has only opened the copy in Downloads | [Install](#2-install) |
 | An installed version newer than `newest release` | It was never released. Ask where it came from. If they neither built it nor were given it to try, advise against opening it. With their yes, move it to the Trash and [install](#2-install) the release |
 | `marked: yes`, and the user cannot open it | [When macOS stops it](references/when-macos-stops-it.md) |
 | An installed version older than `newest release`, or `unknown` | [Updating](references/updating-and-removing.md#updating) |

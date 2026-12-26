@@ -63,7 +63,7 @@ newest() {
 
 # How much there is to fetch for version $1. The last answer counts: those before it only lead on to where the file lies.
 size() {
-  curl -fsSLI --proto '=https' --connect-timeout 20 "$RELEASES/download/v$1/Howlbox-$1-arm64.dmg" 2>/dev/null |
+  curl -fsSLI --proto '=https' --connect-timeout 20 "$RELEASES/download/v$1/Howlbox-$1-arm64.zip" 2>/dev/null |
     awk 'tolower($1) == "content-length:" { n = $2 + 0 } END { if (n) printf ", %d MB to fetch", n / 1000000 + 0.5 }'
 }
 
@@ -98,9 +98,7 @@ tidy() {
   if [ -e "$aside" ] && [ ! -e "$old" ]; then mv "$aside" "$old"; fi
   if [ -e "$new" ]; then discard "$new"; fi
   [ -n "$work" ] || return
-  hdiutil detach -quiet "$work/image" 2>/dev/null || hdiutil detach -quiet -force "$work/image" 2>/dev/null
-  rm -f "$work"/*.dmg "$work"/*.sha256
-  rmdir "$work/image" "$work" 2>/dev/null
+  find "$work" -delete 2>/dev/null
 }
 
 # Move $1 to the Trash. The command for it came with macOS 15.
@@ -152,17 +150,16 @@ install() {
   work=$(mktemp -d "${TMPDIR:-/tmp}/howlbox.XXXXXX") || stop 8 "No folder could be made for the download. The disk may be full, or a sandbox may be in the way."
   trap tidy EXIT
   trap 'exit 130' INT TERM
-  file=Howlbox-$number-arm64.dmg
+  file=Howlbox-$number-arm64.zip
   say "Fetching $file from $RELEASES/tag/v$number"
   for name in "$file" "$file.sha256"; do
     fetch -o "$work/$name" "$RELEASES/download/v$number/$name" || stop 6 "$name could not be fetched."
   done
   (cd "$work" && shasum -a 256 -c "$file.sha256" >/dev/null 2>&1) || stop 7 "$file is not the file its checksum was made of."
 
-  # Its checksum was looked at just now, so the image need not be gone through once more.
-  mkdir "$work/image" && hdiutil attach -quiet -noverify -nobrowse -readonly -mountpoint "$work/image" "$work/$file" ||
-    stop 8 "$file arrived whole, but could not be opened here. A sandbox may be in the way."
-  source=$work/image/Howlbox.app
+  ditto -x -k "$work/$file" "$work/unpacked" 2>/dev/null ||
+    stop 8 "$file arrived whole, but could not be unpacked here. The disk may be full, or a sandbox may be in the way."
+  source=$work/unpacked/Howlbox.app
   whole "$source" "$number" || stop 7 "The app in $file is not Howlbox $number as it was built."
   before "$(sw_vers -productVersion)" "$(told "$source" LSMinimumSystemVersion)" && stop 3 "Howlbox $number needs macOS $(told "$source" LSMinimumSystemVersion) or newer."
 

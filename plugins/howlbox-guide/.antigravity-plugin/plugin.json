@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "howlbox-guide",
   "displayName": "Howlbox Guide",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Lets an agent install Howlbox on a person's Mac and lead them through the few steps only they can take.",
   "logo": "assets/icon.png",
   "suggestedPrompts": [

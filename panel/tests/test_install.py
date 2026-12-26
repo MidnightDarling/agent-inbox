@@ -19,7 +19,7 @@ class When(unittest.TestCase):
         with patch.object(system_macos, "not_installed", lambda: homeless):
             return install.wanted(list(arguments), platform)
 
-    def test_it_floats_when_the_app_is_opened_from_the_disk_image(self):
+    def test_it_floats_when_the_app_is_opened_where_it_cannot_stay(self):
         self.assertTrue(self.wanted())
 
     def test_not_once_the_app_is_in_its_place(self):

@@ -1,8 +1,8 @@
 """Installing Howlbox without a window: the app, the folder it goes into and the howl float over the desktop.
 
-This is what opens when the app is opened from its disk image, where it can neither stay nor be written to. The user pulls
+This is what opens when the app is opened where it was unpacked, which is no place for it to stay. The user pulls
 the app onto the folder; it is copied there (panel_place.py), and once they have gone on from its page, opened. Escape, or a
-press where nothing is, ends it, and the disk image's own window is still there to do the same by hand.
+press where nothing is, ends it, and nothing is installed.
 
     panel/.venv/bin/python -B panel/panel_install.py
 

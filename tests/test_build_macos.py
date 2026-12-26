@@ -79,11 +79,10 @@ class Contents(unittest.TestCase):
         elsewhere = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "panel/scripts/marks/drawn.js"])
         self.assertEqual(elsewhere.returncode, 1, "a folder named marks somewhere else in the panel is ours, and tracked")
 
-    def test_the_icon_and_the_window_are_made_from_pictures_that_are_in_the_repository(self):
+    def test_the_icon_is_made_from_a_picture_that_is_in_the_repository(self):
         checkout(self)
-        for picture in (build_macos.PICTURE, build_macos.disk_window.PICTURE, build_macos.disk_window.PLAN):
-            name = picture.relative_to(ROOT).as_posix()
-            self.assertEqual(build_macos.tracked(name), [name])
+        name = build_macos.PICTURE.relative_to(ROOT).as_posix()
+        self.assertEqual(build_macos.tracked(name), [name])
 
 
 class Libraries(unittest.TestCase):
@@ -168,16 +167,16 @@ class Assembling(unittest.TestCase):
 
     def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], []), files=None, links=(), without=(), lacking=()):
         notes = {}
-        pictures = tuple(picture.relative_to(ROOT).as_posix() for picture in (build_macos.PICTURE, build_macos.disk_window.PICTURE))
+        picture = build_macos.PICTURE.relative_to(ROOT).as_posix()
         # Made-up paths are not on the disk; `files` names the ones that count as files there.
-        there = {str(ROOT / name) for name in (*(tracked if files is None else files), *pictures)}
+        there = {str(ROOT / name) for name in (*(tracked if files is None else files), picture)}
 
         def block(name):
             def take(*given, **options):
                 notes[name] = (given, options)
                 return name
             return take
-        with patch.object(build_macos, "tracked", return_value=[*tracked, *(name for name in pictures if name not in without)]), patch.object(build_macos, "strangers", return_value=strangers), \
+        with patch.object(build_macos, "tracked", return_value=[name for name in (*tracked, picture) if name not in without]), patch.object(build_macos, "strangers", return_value=strangers), \
                 patch.object(build_macos, "owners", return_value={}), patch.object(build_macos.switzer, "wrong", return_value=list(lacking)), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}), \
                 patch.object(build_macos, "lying", side_effect=lambda path: "link" if str(path) in {str(ROOT / name) for name in links}
                              else "file" if str(path) in there else "missing"):
@@ -189,16 +188,6 @@ class Assembling(unittest.TestCase):
         self.assertEqual([name for name, _, _ in notes["PYZ"][0][0]], ["webview"])
         self.assertIn(("feeds.py", str(ROOT / "feeds.py"), "DATA"), notes["COLLECT"][0][2])
         self.assertNotIn("app.py", [name for name, _, _ in notes["COLLECT"][0][2]])
-
-    def test_the_picture_of_the_disk_images_window_travels_in_the_app(self):
-        taken = []
-
-        class Noting(FakeAnalysis):
-            def __init__(self, *given, **options):
-                super().__init__(*given, **options)
-                taken.extend(options["datas"])
-        self.assemble(analysis=Noting)
-        self.assertIn((str(build_macos.disk_window.PICTURE), "."), taken)
 
     def test_switzer_travels_in_the_app_and_the_build_stops_without_it(self):
         taken = []
@@ -213,13 +202,12 @@ class Assembling(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, f"switzer.py names: {name}"):
                 self.assemble(lacking=(name,))
 
-    def test_a_picture_that_git_does_not_track_or_that_is_a_link_stops_the_build(self):
-        for picture in (build_macos.PICTURE, build_macos.disk_window.PICTURE):
-            name = picture.relative_to(ROOT).as_posix()
-            with self.assertRaisesRegex(SystemExit, f"does not track.*{name}"):
-                self.assemble(without=(name,))
-            with self.assertRaisesRegex(SystemExit, f"not a plain file.*{name}"):
-                self.assemble(links=(name,))
+    def test_an_icon_that_git_does_not_track_or_that_is_a_link_stops_the_build(self):
+        name = build_macos.PICTURE.relative_to(ROOT).as_posix()
+        with self.assertRaisesRegex(SystemExit, f"does not track.*{name}"):
+            self.assemble(without=(name,))
+        with self.assertRaisesRegex(SystemExit, f"not a plain file.*{name}"):
+            self.assemble(links=(name,))
 
     def test_the_app_is_named_and_built_for_the_kind_of_mac_that_was_asked_for(self):
         notes = self.assemble()
@@ -299,8 +287,8 @@ class Identity(unittest.TestCase):
         holder = next(line for line in (ROOT / "LICENSE").read_text("utf8").splitlines() if line.startswith("Copyright"))
         self.assertTrue(about["NSHumanReadableCopyright"].startswith(holder))
 
-    def test_the_disk_image_is_named_after_the_version_and_the_kind_of_mac(self):
-        self.assertEqual(build_macos.image_path("arm64").name, f"Howlbox-{alerts.VERSION}-arm64.dmg")
+    def test_the_archive_is_named_after_the_version_and_the_kind_of_mac(self):
+        self.assertEqual(build_macos.archive_path("arm64").name, f"Howlbox-{alerts.VERSION}-arm64.zip")
 
     def test_the_app_is_for_this_kind_of_mac_unless_another_is_named(self):
         with patch.object(build_macos.platform, "machine", return_value="arm64"):
@@ -324,10 +312,10 @@ class Identity(unittest.TestCase):
             self.assertEqual(build_macos.main(["--arch=sparc"]), 2)
 
     def test_the_checksum_line_ends_the_unix_way(self):
-        file = Path(self.enterContext(tempfile.TemporaryDirectory())) / "Howlbox.dmg"
-        file.write_bytes(b"not a disk image")
+        file = Path(self.enterContext(tempfile.TemporaryDirectory())) / "Howlbox.zip"
+        file.write_bytes(b"not an archive")
         written = build_macos.checksum(file).read_bytes()
-        self.assertEqual(written, sha256(b"not a disk image").hexdigest().encode() + b"  Howlbox.dmg\n")
+        self.assertEqual(written, sha256(b"not an archive").hexdigest().encode() + b"  Howlbox.zip\n")
 
     def test_on_another_system_nothing_is_built(self):
         with patch.object(sys, "platform", "win32"), patch.object(build_macos, "package", side_effect=AssertionError("built")), \

@@ -1,6 +1,6 @@
-"""Build Howlbox.app and its disk image in dist/, unsigned.
+"""Build Howlbox.app and the archive it is downloaded in, both in dist/, unsigned.
 
-    panel/.venv/bin/python -B scripts/macos/build_macos.py                     the app, its disk image, then the checks
+    panel/.venv/bin/python -B scripts/macos/build_macos.py                     the app, its archive, then the checks
     panel/.venv/bin/python -B scripts/macos/build_macos.py --arch=universal2   the same, for Apple silicon and Intel in one
     panel/.venv/bin/python -B scripts/macos/build_macos.py --check             only the checks, on what is in dist/
 
@@ -31,7 +31,6 @@ SHARED = ROOT / "src" / "howlbox"
 sys.path.insert(0, str(SHARED))
 
 from alerts import VERSION  # noqa: E402
-import disk_window  # noqa: E402
 import switzer  # noqa: E402
 
 NAME = "Howlbox"
@@ -211,11 +210,10 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     built_for = os.environ.get(ARCH) or platform.machine()
     known = tracked()
     files = shipped(name for name in known if name in ALONE or name.startswith(tuple(f"{folder}/" for folder in FOLDERS)))
-    drawn = [picture.relative_to(ROOT).as_posix() for picture in (PICTURE, disk_window.PICTURE)]
-    unknown = [name for name in drawn if name not in known]
-    if unknown:
-        raise SystemExit("The app would hold pictures that git does not track: " + ", ".join(unknown))
-    found_at = {name: lying(ROOT / name) for name in (*files, *drawn)}
+    drawn = PICTURE.relative_to(ROOT).as_posix()
+    if drawn not in known:
+        raise SystemExit(f"The app would have an icon that git does not track: {drawn}")
+    found_at = {name: lying(ROOT / name) for name in (*files, drawn)}
     gone = [name for name, what in found_at.items() if what == "missing"]
     if gone:
         raise SystemExit("Tracked, but not in the working folder: " + ", ".join(gone))
@@ -230,7 +228,7 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     files = [*files, *switzer.FILES]
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
     found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(SHARED), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
-                     datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), "."), (str(disk_window.PICTURE), ".")])
+                     datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
     gathered = [os.path.realpath(file) for _, file, _ in (*found.pure, *found.binaries, *found.datas)]
     extra, missing = strangers(gathered, owners())
     if extra or missing:
@@ -274,23 +272,6 @@ def package(kind):
     return DIST / f"{NAME}.app"
 
 
-def image_path(kind):
-    return DIST / f"{NAME}-{VERSION}-{kind}.dmg"
-
-
-def disk_image(app, target):
-    """A disk image holding the app and a link to the Applications folder, in a window laid out for dragging the one to the other."""
-    stage = WORK / "image"
-    shutil.rmtree(stage, ignore_errors=True)
-    stage.mkdir(parents=True)
-    # ditto keeps the app's links and its seal.
-    run("/usr/bin/ditto", app, stage / app.name)
-    (stage / "Applications").symlink_to("/Applications")
-    (stage / ".DS_Store").write_bytes(disk_window.layout(NAME, app.name))
-    run("/usr/bin/hdiutil", "create", "-volname", NAME, "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO", "-ov", target, capture_output=True)
-    return target
-
-
 def archive_path(kind):
     return DIST / f"{NAME}-{VERSION}-{kind}.zip"
 
@@ -310,9 +291,9 @@ def checksum(file):
     return target
 
 
-def checks(app, image, packed, kind):
-    """The checks against the finished app, its disk image and its archive. Returns 0 when all of them pass."""
-    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_DMG": str(image), "HOWLBOX_ZIP": str(packed), "HOWLBOX_KIND": kind}
+def checks(app, packed, kind):
+    """The checks against the finished app and its archive. Returns 0 when all of them pass."""
+    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_ZIP": str(packed), "HOWLBOX_KIND": kind}
     return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", CHECKS], cwd=ROOT, env=asked).returncode
 
 
@@ -325,7 +306,7 @@ def main(arguments):
     if odd or built_for not in KINDS:
         print(f"Not understood: {' '.join(odd) or built_for}. {OPTIONS}{', '.join(KINDS)}.", file=sys.stderr)
         return 2
-    app, image, packed = DIST / f"{NAME}.app", image_path(built_for), archive_path(built_for)
+    app, packed = DIST / f"{NAME}.app", archive_path(built_for)
     if "--check" not in arguments:
         wrong = unpinned(pins(PINS.read_text(encoding="utf8")))
         if wrong:
@@ -336,15 +317,13 @@ def main(arguments):
         icon(WORK)
         notices(WORK)
         package(built_for)
-        disk_image(app, image)
         archive(app, packed)
-        print(f"Built {app}, {image} and {packed}")
-        for file in (image, packed):
-            print(checksum(file).read_text(encoding="ascii").strip())
+        print(f"Built {app} and {packed}")
+        print(checksum(packed).read_text(encoding="ascii").strip())
         changed = altered()
         if changed:
             print("Built from files that differ from the last commit: " + ", ".join(changed), file=sys.stderr)
-    return checks(app, image, packed, built_for)
+    return checks(app, packed, built_for)
 
 
 if __name__ == "__main__":
