@@ -28,8 +28,8 @@
 
 .about h2:focus { outline: none; }
 .about p { margin: 0; }
-.about .who { margin-top: 16px; font: 400 14px/1.4 var(--font-mono); }
-.about .when, .about .size { margin-top: 7px; font: 400 12px/1.4 var(--font-mono); color: rgb(var(--piece-rgb) / .62); }
+.about .who { margin-top: 16px; font: 400 14px/1.4 var(--font-caption); }
+.about .when, .about .size { margin-top: 7px; font: 400 12px/1.4 var(--font-caption); color: rgb(var(--piece-rgb) / .62); }
 
 .about .said {
   margin-top: 28px;
@@ -112,7 +112,7 @@
   justify-content: space-between;
   gap: 24px;
   padding: 0 28px;
-  font: 400 11px/1 var(--font-mono);
+  font: 400 11px/1 var(--font-caption);
   color: rgb(var(--piece-rgb) / .62);
 }
 

@@ -47,6 +47,9 @@ test('no simplified character has slipped into Traditional Chinese', () => {
 test('Traditional Chinese is drawn in the typeface that has its forms', () => {
   const rule = /:root:lang\(zh-TW\) \{([^}]*)\}/.exec(source('styles/tokens.css'))[1];
   assert.match(rule, /--font-ui: 'Switzer', 'Inter', 'Noto Sans TC', 'Noto Sans SC', 'PingFang TC'/);
+  // The hall's captions are in the typeface of the pieces, which has no Chinese: that comes from the panel's own.
+  assert.match(source('styles/tokens.css'), /--font-caption: 'JetBrains Mono', var\(--font-ui\);/);
+  for (const sheet of ['hall/hall.css', 'hall/close.css']) assert.match(source(sheet), /var\(--font-caption\)/, sheet);
   // The Song for the simplified headings holds none of these characters: a heading set in it would come in two typefaces.
   assert.match(rule, /--font-song: 'Noto Serif TC'/);
 });

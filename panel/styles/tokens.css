@@ -5,6 +5,9 @@
   --night: #0b0b0b;
   --font-ui: 'Switzer', 'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  /* A caption in the typeface of the pieces; what that one does not have, such as Chinese, is in the panel's own.
+     The system's ui-monospace may not come between them: on a Mac it draws the Chinese itself. */
+  --font-caption: 'JetBrains Mono', var(--font-ui);
   --font-name: 'Workbench', 'JetBrains Mono', ui-monospace, monospace;
   /* A Chinese heading: Source Han Serif in bold, which travels with the panel (fonts.css); a Song of the system after it. */
   --font-song: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', serif;
