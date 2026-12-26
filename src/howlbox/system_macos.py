@@ -270,7 +270,7 @@ def not_installed():
     program = first_place(sys.executable)
     if program != Path(sys.executable):
         return not any(same(parent, folder) for parent in program.parents for folder in _app_folders())
-    return Path.home() / "Downloads" in program.parents or bool(os.statvfs(program).f_flag & os.ST_RDONLY)
+    return any(same(parent, Path.home() / "Downloads") for parent in program.parents) or bool(os.statvfs(program).f_flag & os.ST_RDONLY)
 
 
 def _entry():

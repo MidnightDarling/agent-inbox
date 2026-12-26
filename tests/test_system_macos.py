@@ -154,6 +154,13 @@ class Folders(unittest.TestCase):
         self.app_in(self.home / "Applications")
         self.assertFalse(mac.not_installed())
 
+    @unittest.skipIf(sys.platform == "win32", "this account may not make links there")
+    def test_downloads_is_known_though_it_leads_to_another_disk(self):
+        (self.home / "another disk/Howlbox.app").mkdir(parents=True)
+        (self.home / "Downloads").symlink_to(self.home / "another disk")
+        self.app_in(self.home / "another disk")
+        self.assertTrue(mac.not_installed())
+
     def test_from_source_the_entry_names_no_app_it_belongs_to(self):
         mac.set_startup(True)
         entry = plistlib.loads((self.home / "Library/LaunchAgents" / (mac.LABEL + ".plist")).read_bytes())

@@ -70,19 +70,27 @@ class Bridge(unittest.TestCase):
         told = []
 
         def put():
-            told.append((bridge.may_close(), bridge.install()["installed"]))
+            told.append((bridge.closing(), bridge.install()["installed"]))
             return Path("/made-up")
         bridge = install.InstallBridge({}, lambda: None, put, self.opened.append)
-        self.assertTrue(bridge.may_close())
+        self.assertTrue(bridge.closing())
         self.assertTrue(bridge.install()["installed"])
-        self.assertEqual((told, bridge.may_close()), ([(False, False)], True))
+        self.assertEqual((told, bridge.closing()), ([(False, False)], True))
 
     def test_once_installed_the_new_app_is_opened_however_the_page_ends(self):
         self.assertEqual(self.bridge.install(), {"installed": True})
         self.bridge.done()
         self.assertEqual((self.opened, self.over), ([Path("/made-up/Howlbox.app")], [True]))
 
+    def test_once_installed_the_new_app_is_opened_when_the_window_is_closed_past_the_page_too(self):
+        # As Command-Q does.
+        self.bridge.install()
+        self.assertTrue(self.bridge.closing())
+        self.bridge.done()
+        self.assertEqual(self.opened, [Path("/made-up/Howlbox.app")])
+
     def test_nothing_is_opened_that_was_not_installed(self):
+        self.assertTrue(self.bridge.closing())
         self.bridge.done()
         self.assertEqual((self.opened, self.over), ([], [True]))
 

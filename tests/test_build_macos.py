@@ -290,6 +290,11 @@ class Identity(unittest.TestCase):
     def test_the_archive_is_named_after_the_version_and_the_kind_of_mac(self):
         self.assertEqual(build_macos.archive_path("arm64").name, f"Howlbox-{alerts.VERSION}-arm64.zip")
 
+    def test_the_guide_fetches_the_archive_by_the_name_it_is_built_under(self):
+        script = (ROOT / "plugins/howlbox-guide/skills/howlbox-guide/scripts/howlbox.sh").read_text("utf8")
+        asked = {name.replace("$number", alerts.VERSION).replace("$1", alerts.VERSION) for name in re.findall(r"Howlbox-\$\w+-[\w.]+", script) if "-arm64" in name}
+        self.assertEqual(asked, {build_macos.archive_path("arm64").name})
+
     def test_the_app_is_for_this_kind_of_mac_unless_another_is_named(self):
         with patch.object(build_macos.platform, "machine", return_value="arm64"):
             self.assertEqual(build_macos.kind([]), "arm64")
