@@ -10,7 +10,8 @@ Python that holds both, such as the one from python.org. --check takes the same 
 The app starts the web panel through panel/packaged.py. Our own files are put into it as they lie in the
 repository, so the panel runs there unchanged; only the libraries are packed the packaging tool's way. Only
 files that git tracks go in, as they are in the working folder, so nothing that merely lies in someone's folder
-can get into the app.
+can get into the app. The one exception is the typeface Switzer, which may not lie in a repository: switzer.py
+fetches it from its maker and names its files by their SHA-256.
 """
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, distribution, distributions
@@ -31,6 +32,7 @@ sys.path.insert(0, str(SHARED))
 
 from alerts import VERSION  # noqa: E402
 import disk_window  # noqa: E402
+import switzer  # noqa: E402
 
 NAME = "Howlbox"
 IDENTIFIER = "io.github.midnightdarling.howlbox"
@@ -222,6 +224,10 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     odd = [name for name, what in found_at.items() if what != "file"]
     if odd:
         raise SystemExit("Tracked, but not a plain file, so what would go in is not what git tracks: " + ", ".join(odd))
+    lacking = switzer.wrong()
+    if lacking:
+        raise SystemExit("Not the files scripts/macos/switzer.py names: " + ", ".join(lacking))
+    files = [*files, *switzer.FILES]
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
     found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(SHARED), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
                      datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), "."), (str(disk_window.PICTURE), ".")])
@@ -313,6 +319,7 @@ def main(arguments):
         if wrong:
             print("\n".join([*wrong, f"Install what the build asks for: {sys.executable} -m pip install -r {PINS.relative_to(ROOT)}"]), file=sys.stderr)
             return 2
+        switzer.fetch()
         WORK.mkdir(parents=True, exist_ok=True)
         icon(WORK)
         notices(WORK)

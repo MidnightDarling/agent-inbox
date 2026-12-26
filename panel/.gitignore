@@ -1,4 +1,6 @@
 # Yours: a mark you put here takes the place of ours for that app. Ours are in app-marks/.
 /marks/
+# Switzer may go into the app but not into a repository. scripts/macos/switzer.py puts it here.
+/fonts/switzer/
 .venv/
 node_modules/

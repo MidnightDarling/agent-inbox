@@ -21,10 +21,10 @@ REFERENCES = {".html": re.compile(r'(?:src|href)="([^"]+)"'), ".css": re.compile
 
 
 def checkout(test):
-    """The files that go into the app. Only a git checkout knows them."""
+    """The files that go into the app: the tracked ones, which only a git checkout knows, and Switzer."""
     if not (ROOT / ".git").exists():
         test.skipTest("not a git checkout")
-    return build_macos.shipped(build_macos.tracked(*build_macos.FOLDERS, *build_macos.ALONE))
+    return [*build_macos.shipped(build_macos.tracked(*build_macos.FOLDERS, *build_macos.ALONE)), *build_macos.switzer.FILES]
 
 
 def referred(name):
@@ -166,7 +166,7 @@ class FakeAnalysis:
 class Assembling(unittest.TestCase):
     """How the app is put together, with the packaging tool's building blocks replaced by ones that only take notes."""
 
-    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], []), files=None, links=(), without=()):
+    def assemble(self, analysis=FakeAnalysis, tracked=("feeds.py", "panel/app.py", "panel/index.html"), strangers=([], []), files=None, links=(), without=(), lacking=()):
         notes = {}
         pictures = tuple(picture.relative_to(ROOT).as_posix() for picture in (build_macos.PICTURE, build_macos.disk_window.PICTURE))
         # Made-up paths are not on the disk; `files` names the ones that count as files there.
@@ -178,7 +178,7 @@ class Assembling(unittest.TestCase):
                 return name
             return take
         with patch.object(build_macos, "tracked", return_value=[*tracked, *(name for name in pictures if name not in without)]), patch.object(build_macos, "strangers", return_value=strangers), \
-                patch.object(build_macos, "owners", return_value={}), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}), \
+                patch.object(build_macos, "owners", return_value={}), patch.object(build_macos.switzer, "wrong", return_value=list(lacking)), patch.dict(build_macos.os.environ, {build_macos.ARCH: "arm64"}), \
                 patch.object(build_macos, "lying", side_effect=lambda path: "link" if str(path) in {str(ROOT / name) for name in links}
                              else "file" if str(path) in there else "missing"):
             build_macos.assemble(analysis, block("PYZ"), block("EXE"), block("COLLECT"), block("BUNDLE"))
@@ -199,6 +199,19 @@ class Assembling(unittest.TestCase):
                 taken.extend(options["datas"])
         self.assemble(analysis=Noting)
         self.assertIn((str(build_macos.disk_window.PICTURE), "."), taken)
+
+    def test_switzer_travels_in_the_app_and_the_build_stops_without_it(self):
+        taken = []
+
+        class Noting(FakeAnalysis):
+            def __init__(self, *given, **options):
+                super().__init__(*given, **options)
+                taken.extend(options["datas"])
+        self.assemble(analysis=Noting)
+        for name in build_macos.switzer.FILES:
+            self.assertIn((str(ROOT / name), "panel/fonts/switzer"), taken)
+            with self.assertRaisesRegex(SystemExit, f"switzer.py names: {name}"):
+                self.assemble(lacking=(name,))
 
     def test_a_picture_that_git_does_not_track_or_that_is_a_link_stops_the_build(self):
         for picture in (build_macos.PICTURE, build_macos.disk_window.PICTURE):
