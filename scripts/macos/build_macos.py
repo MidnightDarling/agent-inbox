@@ -291,6 +291,18 @@ def disk_image(app, target):
     return target
 
 
+def archive_path(kind):
+    return DIST / f"{NAME}-{VERSION}-{kind}.zip"
+
+
+def archive(app, target):
+    """The app alone in an archive, which a Mac unpacks to the app itself: opened, it is its own installer."""
+    target.unlink(missing_ok=True)
+    # Links and the seal are kept. The marks this Mac has put on the files are left out: other tools would unpack them as files of their own.
+    run("/usr/bin/ditto", "-c", "-k", "--norsrc", "--noextattr", "--noacl", "--keepParent", app, target)
+    return target
+
+
 def checksum(file):
     """Write the file's SHA-256 beside it, in a line that ends the Unix way, so `shasum -c` accepts it."""
     target = file.with_name(file.name + ".sha256")
@@ -298,9 +310,9 @@ def checksum(file):
     return target
 
 
-def checks(app, image, kind):
-    """The checks against the finished app and its disk image. Returns 0 when all of them pass."""
-    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_DMG": str(image), "HOWLBOX_KIND": kind}
+def checks(app, image, packed, kind):
+    """The checks against the finished app, its disk image and its archive. Returns 0 when all of them pass."""
+    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_DMG": str(image), "HOWLBOX_ZIP": str(packed), "HOWLBOX_KIND": kind}
     return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", CHECKS], cwd=ROOT, env=asked).returncode
 
 
@@ -313,7 +325,7 @@ def main(arguments):
     if odd or built_for not in KINDS:
         print(f"Not understood: {' '.join(odd) or built_for}. {OPTIONS}{', '.join(KINDS)}.", file=sys.stderr)
         return 2
-    app, image = DIST / f"{NAME}.app", image_path(built_for)
+    app, image, packed = DIST / f"{NAME}.app", image_path(built_for), archive_path(built_for)
     if "--check" not in arguments:
         wrong = unpinned(pins(PINS.read_text(encoding="utf8")))
         if wrong:
@@ -325,11 +337,14 @@ def main(arguments):
         notices(WORK)
         package(built_for)
         disk_image(app, image)
-        print(f"Built {app} and {image}\n{checksum(image).read_text(encoding='ascii').strip()}")
+        archive(app, packed)
+        print(f"Built {app}, {image} and {packed}")
+        for file in (image, packed):
+            print(checksum(file).read_text(encoding="ascii").strip())
         changed = altered()
         if changed:
             print("Built from files that differ from the last commit: " + ", ".join(changed), file=sys.stderr)
-    return checks(app, image, built_for)
+    return checks(app, image, packed, built_for)
 
 
 if __name__ == "__main__":

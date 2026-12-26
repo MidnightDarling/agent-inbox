@@ -63,7 +63,7 @@ class Bridge(unittest.TestCase):
     def test_whoever_has_left_is_installed_nothing(self):
         put = []
         bridge = install.InstallBridge({}, lambda: None, lambda: put.append(True), self.opened.append)
-        bridge.done(False)
+        bridge.done()
         self.assertEqual((bridge.install()["installed"], put), (False, []))
 
     def test_the_window_stays_while_the_app_is_put_into_its_place_and_a_second_call_does_nothing(self):
@@ -77,24 +77,19 @@ class Bridge(unittest.TestCase):
         self.assertTrue(bridge.install()["installed"])
         self.assertEqual((told, bridge.may_close()), ([(False, False)], True))
 
-    def test_once_installed_and_gone_through_the_new_app_is_opened(self):
+    def test_once_installed_the_new_app_is_opened_however_the_page_ends(self):
         self.assertEqual(self.bridge.install(), {"installed": True})
-        self.bridge.done(True)
+        self.bridge.done()
         self.assertEqual((self.opened, self.over), ([Path("/made-up/Howlbox.app")], [True]))
 
-    def test_whoever_turns_away_is_opened_nothing(self):
-        self.bridge.install()
-        self.bridge.done(False)
-        self.assertEqual((self.opened, self.over), ([], [True]))
-
     def test_nothing_is_opened_that_was_not_installed(self):
-        self.bridge.done(True)
+        self.bridge.done()
         self.assertEqual((self.opened, self.over), ([], [True]))
 
     def test_the_end_comes_once(self):
         self.bridge.install()
-        self.bridge.done(True)
-        self.bridge.done(True)
+        self.bridge.done()
+        self.bridge.done()
         self.assertEqual((len(self.opened), self.over), (1, [True]))
 
     def test_the_page_is_told_why_it_could_not_be(self):
@@ -116,7 +111,7 @@ class Bridge(unittest.TestCase):
         bridge = install.InstallBridge({}, lambda: self.over.append(True), lambda: Path("/made-up"), refuse)
         bridge.install()
         with self.assertLogs(level="WARNING"):
-            bridge.done(True)
+            bridge.done()
         self.assertEqual(self.over, [True])
 
 

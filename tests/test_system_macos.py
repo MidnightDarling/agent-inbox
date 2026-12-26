@@ -145,6 +145,15 @@ class Folders(unittest.TestCase):
                 with self.assertRaises(NotInstalled):
                     mac.set_startup(True)
 
+    def test_an_app_in_downloads_is_not_installed_though_it_could_be_written_there(self):
+        # macOS runs one from a passing place only while it bears the browser's mark and nobody has moved it.
+        self.app_in(self.home / "Downloads")
+        self.assertTrue(mac.not_installed())
+        with self.assertRaises(NotInstalled):
+            mac.set_startup(True)
+        self.app_in(self.home / "Applications")
+        self.assertFalse(mac.not_installed())
+
     def test_from_source_the_entry_names_no_app_it_belongs_to(self):
         mac.set_startup(True)
         entry = plistlib.loads((self.home / "Library/LaunchAgents" / (mac.LABEL + ".plist")).read_bytes())

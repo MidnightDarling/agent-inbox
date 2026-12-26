@@ -10,7 +10,7 @@ const part = (id) => document.getElementById(id);
 
 const api = await requests('begin');
 /** Ends the page. Until the scene has its own way of leaving, the page simply goes. */
-let leave = () => api.done(false);
+let leave = () => api.done();
 
 // Escape, or a press where nothing is, goes back to the desktop.
 document.addEventListener('keydown', ({ key }) => {
@@ -38,6 +38,6 @@ try {
   // Asked once: what is on its way when the system comes to ask for stillness is over in a moment.
   leave = play({ api, text, calm: still() });
 } catch (error) {
-  api.done(false);
+  api.done();
   throw error;
 }

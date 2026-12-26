@@ -30,6 +30,7 @@ import feeds
 ROOT = Path(__file__).resolve().parent.parent
 APP = Path(os.environ["HOWLBOX_APP"]).resolve() if os.environ.get("HOWLBOX_APP") else None
 DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG") else None
+ZIP = Path(os.environ["HOWLBOX_ZIP"]).resolve() if os.environ.get("HOWLBOX_ZIP") else None
 KIND = os.environ.get("HOWLBOX_KIND")
 # The processors an app for each kind of Mac runs on, as `lipo` names them.
 PROCESSORS = {"arm64": {"arm64"}, "x86_64": {"x86_64"}, "universal2": {"arm64", "x86_64"}}
@@ -308,6 +309,34 @@ class TheDiskImage(unittest.TestCase):
         beside = DMG.with_name(DMG.name + ".sha256")
         self.assertEqual(beside.read_bytes(), f"{sha256(DMG.read_bytes()).hexdigest()}  {DMG.name}\n".encode("ascii"))
         checked = subprocess.run(["/usr/bin/shasum", "-a", "256", "-c", beside.name], cwd=DMG.parent, capture_output=True, text=True)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
+
+@unittest.skipUnless(APP and ZIP, "HOWLBOX_APP and HOWLBOX_ZIP name no built app and archive")
+class TheArchive(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.home = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
+        cls.folder = cls.home / "Downloads"
+        # Not Apple's own tool, which would hide the files another one leaves beside the app.
+        subprocess.run(["/usr/bin/unzip", "-q", str(ZIP), "-d", str(cls.folder)], check=True, capture_output=True)
+        cls.app = cls.folder / APP.name
+
+    def test_it_holds_the_app_and_nothing_else(self):
+        self.assertEqual([path.name for path in self.folder.iterdir()], [APP.name])
+
+    def test_the_app_in_it_is_the_app_that_was_built_with_its_seal_whole(self):
+        seal = Path("Contents") / "_CodeSignature" / "CodeResources"
+        self.assertEqual((self.app / seal).read_bytes(), (APP / seal).read_bytes())
+        sealed = subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(self.app)], capture_output=True, text=True)
+        self.assertEqual((sealed.returncode, sealed.stderr), (0, ""))
+
+    def test_opened_where_it_was_unpacked_it_starts_its_installer(self):
+        asked = subprocess.run([program(self.app), "--self-check"], capture_output=True, text=True, env={"HOME": str(self.home)}, cwd="/", check=True)
+        self.assertTrue(json.loads(asked.stdout)["installer"])
+
+    def test_the_checksum_beside_it_can_be_checked_with_shasum(self):
+        checked = subprocess.run(["/usr/bin/shasum", "-a", "256", "-c", ZIP.name + ".sha256"], cwd=ZIP.parent, capture_output=True, text=True)
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
 
 

@@ -104,10 +104,10 @@ class InstallBridge:
         except Exception as error:
             logging.warning("The installed app could not be opened: %s", type(error).__name__)
 
-    def done(self, on):
-        """The page is over. With `on` the user has gone on from it, and the app they installed is opened."""
+    def done(self):
+        """The page is over, however it came to that. An app that was installed is opened: the one before was asked to quit for it."""
         self._left = True
-        if on and self._place:
+        if self._place:
             self._end()
         self._over()
         return True
