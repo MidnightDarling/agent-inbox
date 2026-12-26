@@ -99,13 +99,14 @@ class InsideTheApp(unittest.TestCase):
         self.assertTrue(self.report["pieces"])
         self.assertEqual(self.report["pieces"], self.source["pieces"])
 
-    def test_the_app_holds_the_tracked_files_as_they_lie_here_and_no_others_beside_them(self):
+    def test_the_app_holds_the_tracked_files_and_switzer_as_they_lie_here_and_no_others_beside_them(self):
         files = build_macos.shipped(build_macos.tracked(*build_macos.FOLDERS, *build_macos.ALONE))
+        self.assertEqual(build_macos.switzer.wrong(self.resources), [], "Switzer is known by its SHA-256, so it need not lie here")
         self.assertEqual([name for name in files if not (self.resources / name).is_file()
                           or (self.resources / name).read_bytes() != (ROOT / name).read_bytes()], [])
         held = {path.relative_to(self.resources).as_posix() for folder in build_macos.FOLDERS
                 for path in (self.resources / folder).rglob("*") if path.is_file()}
-        self.assertEqual(held, {name for name in files if name.startswith(tuple(f"{folder}/" for folder in build_macos.FOLDERS))})
+        self.assertEqual(held, {name for name in (*files, *build_macos.switzer.FILES) if name.startswith(tuple(f"{folder}/" for folder in build_macos.FOLDERS))})
 
     def test_the_shared_modules_beside_the_panel_are_tracked_ones_and_unchanged(self):
         beside = sorted(path.relative_to(self.resources).as_posix() for path in (self.resources / "src" / "howlbox").glob("*.py"))

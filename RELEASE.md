@@ -48,6 +48,8 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 | --- | --- | --- |
 | macOS | `Howlbox-<version>-<kind of Mac>.dmg`, which holds `Howlbox.app`, and its `.sha256` | Built by the [macOS workflow](.github/workflows/macos.yml) on Apple silicon, when a version tag is pushed or when it is started by hand. It runs `build_macos.py`, which also checks them, and keeps both files for 14 days as the run's artifact `Howlbox-macos-arm64` |
 
+The build fetches the typeface Switzer from its maker, because its licence keeps it out of the repository, and stops if the files are not the ones `scripts/macos/switzer.py` names. The maker can replace them at any time. Whoever releases therefore keeps a copy of the package, which the licence allows, and hands it over with `python3 -B scripts/macos/switzer.py Switzer_Complete.zip` before the build. A newer version is looked at in the panel first, and then its SHA-256 is written into that script.
+
 The build is not signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
 ### The exceptions: v1.0.0, v2.0.0 and v2.1.0
