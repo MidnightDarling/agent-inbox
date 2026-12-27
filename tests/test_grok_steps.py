@@ -49,6 +49,17 @@ class Behind(Chats):
         self.chat(None, 7, {}, asks("u1", 100), says("a1", 110, "I look."), says("b1", 120, message={"type": "widget", "widget": {}}), says("b2", 130, message=None), says("b3", "x"), says("b4", 140, 7), says("a3", 200))
         self.assertEqual(self.told(), [("past", "I look", 90)])
 
+    def test_only_text_is_taken_for_words_and_a_link_alone_is_none(self):
+        self.chat(asks("u1", 100), says("a1", 110, "I look."), says("b1", 120, message={"type": "code", "content": "a secret"}), says("b2", 130, "https://secret.example/x"), says("a3", 200))
+        self.assertEqual(self.told(), [("past", "I look", 90)])
+
+    def test_a_reply_is_found_in_the_chat_of_any_team(self):
+        old = self.chat(asks("u1", 100), says("a1", 110, "I look."), says("a3", 200))
+        new = self.chat(says("z1", 300), account=f"{SAVED_AS}.team.made")
+        os.utime(old, (100, 100))
+        os.utime(new, (300, 300))
+        self.assertEqual(self.told(), [("past", "I look", 90)])
+
     def test_what_leads_nowhere_has_none(self):
         self.assertIsNone(self.told(), "no chat is kept of this bot")
         self.chat(asks("u1", 100), says("a1", 110, "I look."), says("a3", 200, request=None))
@@ -83,8 +94,16 @@ class Working(Chats):
         self.assertEqual(self.working.look(), [])
 
     def test_a_card_is_an_answer_as_well(self):
-        self.chat(asks("u1", NOW - 5), says("a1", NOW - 1, message={"type": "widget"}))
-        self.assertEqual(self.working.look(), [])
+        for answer in (says("a1", NOW - 1, message={"type": "widget"}), says("a1", NOW - 1, request=None), says("a1", "x"), {"kind": "message", "id": "a1", "role": "assistant", "content": "Done."}, {"kind": "mcp-app", "id": "a1"}):
+            self.chat(asks("u1", NOW - 5), answer)
+            self.assertEqual(self.working.look(), [], answer)
+        for none in ({"kind": "event", "id": "e1"}, {"kind": "user-attachment", "id": "f1"}, None):
+            self.chat(asks("u1", NOW - 5), none)
+            self.assertEqual(len(self.working.look()), 1, none)
+
+    def test_a_word_to_another_of_two_messages_ends_it_as_well(self):
+        self.chat(asks("u1", NOW - 9), asks("u2", NOW - 5, "r2"), says("a1", NOW - 1))
+        self.assertEqual(self.working.look(), [], "Grok answers only the last of two, and seldom under another turn")
 
     def test_the_last_one_first_and_none_whose_replies_are_not_shown(self):
         self.chat(asks("u1", NOW - 9))
@@ -96,6 +115,8 @@ class Working(Chats):
     def test_a_clock_that_runs_ahead_sets_no_time_in_the_future(self):
         self.chat(asks("u1", NOW + 2))
         self.assertEqual((self.working.look()[0]["at"], self.working.look()[0]["work"]["began"]), (NOW, NOW))
+        self.now += 1
+        self.assertEqual(self.working.look()[0]["at"], NOW, "nor does it move with every look")
         self.chat(asks("u1", NOW + 9000))
         self.assertEqual(self.working.look(), [])
 
@@ -113,6 +134,28 @@ class Working(Chats):
         self.assertEqual(len(self.working.look()), 1)
         path.write_text(path.read_text("utf8")[:-9], "utf8")
         self.assertEqual(len(self.working.look()), 1)
+
+    def test_a_file_that_cannot_be_read_just_then_takes_nobody_away(self):
+        self.chat(asks("u1", NOW - 5))
+        path = self.chat(asks("u1", NOW - 9), sid=OTHER)
+        self.assertEqual(len(self.working.look()), 2)
+        rows = self.write(bot(), bot(OTHER, name="Other"))
+        whole = rows.read_text("utf8")
+        rows.write_text(whole[:-20], "utf8")
+        self.assertEqual(len(self.working.look()), 2, "the list of the bots")
+        rows.write_text(whole, "utf8")
+        os.utime(path, (NOW, NOW))
+        real = grok_steps.entries
+        with patch.object(grok_steps, "entries", lambda one: (_ for _ in ()).throw(PermissionError()) if one == path else real(one)):
+            self.assertEqual(len(self.working.look()), 2, "the chat of one")
+            self.assertEqual([one["thread"] for one in grok_steps.Working(clock=lambda: self.now).look()], [BOT], "which hides no other")
+
+    def test_the_folder_is_gone_through_once_for_all_bots(self):
+        self.write(*(bot(f"b{n}") for n in range(30)))
+        self.chat(asks("u1", NOW - 5), sid="b7")
+        with patch.object(grok_steps.grok, "saved", side_effect=grok_steps.grok.saved) as saved, patch.object(grok_steps.grok, "chats", side_effect=grok_steps.grok.chats) as chats:
+            self.assertEqual(len(self.working.look()), 1)
+        self.assertEqual((chats.call_count, saved.call_count), (1, 1), "and once for their list")
 
     def test_signed_out_nobody_is_at_work(self):
         self.chat(asks("u1", NOW - 5))

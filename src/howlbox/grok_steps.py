@@ -13,8 +13,9 @@ from feeds import clean
 from way import SHOWN, as_dict, first_words, stage_of, way_of
 
 APP = "grok"
-CHAT = "transcript.replicas."
 SAID = "send-message"
+# What a bot puts into a chat: its words and cards, and in a few turns a message or an app. An event or a file of the user's is none of it.
+ANSWERS = (SAID, "message", "mcp-app")
 # In 186 turns the first word came after 127 seconds at the latest. A bot that is silent for longer has most likely failed.
 PATIENCE = 180
 # How many seconds the clock of Grok's servers may be ahead.
@@ -22,11 +23,11 @@ AHEAD = 60
 
 
 def entries(path):
-    """What was said in a chat, in its order: the entries that belong to a turn and have a time."""
+    """What stands in a chat, in its order."""
     said = as_dict(grok.value(path)).get("entries")
     if not isinstance(said, list):
         raise ValueError("Unknown Grok chat format")
-    return [one for one in map(as_dict, said) if isinstance(one.get("requestId"), str) and _at(one) is not None and (_by_bot(one) or one.get("role") == "user")]
+    return [as_dict(one) for one in said]
 
 
 def _at(entry):
@@ -34,30 +35,38 @@ def _at(entry):
     return at / 1000 if type(at) in (int, float) and 0 < at < 1e14 else None
 
 
-def _by_bot(entry):
-    return entry.get("kind") == SAID
+def _by_user(entry):
+    return entry.get("role") == "user"
 
 
-def _chat(account, bot):
-    """The file of a bot's chat, or None where none is kept."""
-    return next(iter(reversed(grok.saved(account, CHAT + bot))), None)
+def _words(entry):
+    """The first sentence of what a bot said. A card has none, and a link alone says nothing."""
+    message = as_dict(entry.get("message"))
+    words = first_words(message.get("content")) if entry.get("kind") == SAID and message.get("type") == "text" else ""
+    return "" if words == "\u2026" else words
+
+
+def _turn(paths, name):
+    """A reply and what was said before it in the same turn, from the chat that holds it. None where none does."""
+    for path in paths:
+        said = entries(path)
+        place = next((place for place, one in enumerate(said) if one.get("kind") == SAID and one.get("id") == name), None)
+        if place is not None:
+            reply = said[place]
+            known = isinstance(reply.get("requestId"), str) and _at(reply) is not None
+            return reply, [one for one in said[:place] if known and one.get("requestId") == reply["requestId"] and _at(one) is not None]
+    return None
 
 
 def behind(key):
     """What a bot said on the way to a stored reply, by its key. None where that was all it said, or its chat is not kept here."""
     named = re.fullmatch(f"x:({grok.BOT_ID}):(.+)", key)
     account = grok.signed_in() if named else None
-    path = _chat(account, named[1]) if account else None
-    if path is None:
+    found = _turn(grok.chats(account).get(named[1], ()), named[2]) if account else None
+    if not found:
         return None
-    said = entries(path)
-    place = next((place for place, one in enumerate(said) if _by_bot(one) and one.get("id") == named[2]), None)
-    if place is None:
-        return None
-    reply = said[place]
-    turn = [one for one in said[:place] if one["requestId"] == reply["requestId"]]
-    words = [(first_words(as_dict(one.get("message")).get("content")), _at(one)) for one in turn if _by_bot(one)]
-    words = [(text, at) for text, at in words if text]
+    reply, turn = found
+    words = [(text, _at(one)) for one in turn if (text := _words(one))]
     if not words:
         return None
     ended = _at(reply)
@@ -66,35 +75,51 @@ def behind(key):
     return way_of(stages[-SHOWN:], min(_at(one) for one in turn), ended)
 
 
+def _waits_since(said):
+    """When the user said what no answer came after, or None. Of two messages Grok answers the last, and now and then under another turn:
+    so whatever a bot says ends it."""
+    place = next((place for place in reversed(range(len(said))) if _by_user(said[place])), None)
+    if place is None or any(one.get("kind") in ANSWERS for one in said[place + 1:]):
+        return None
+    return _at(said[place])
+
+
 class Working:
     """The bots that were asked something and have not said a word yet. A chat in which nothing was written since the last look is not read."""
 
     def __init__(self, clock=time.time):
-        self._clock, self._chats = clock, {}
+        self._clock, self._account, self._bots, self._chats = clock, None, [], {}
 
-    def _asked(self, bot, path):
-        """When the user said what a bot has not answered yet, or None."""
-        state = path.stat()
-        mark, known = (path, state.st_mtime_ns, state.st_size), self._chats.get(bot, (None, None))
-        if known[0] == mark:
-            return known
+    def _asked(self, bot, path, now):
+        """The state a bot's chat was last read in, and since when the bot has owed a word, or None."""
+        known = self._chats.get(bot, (None, None))
         try:
-            last = next(reversed(entries(path)), None)
-        except (ValueError, KeyError, TypeError):
-            # Caught while it is written. What was known stands, and the next look reads it.
+            state = path.stat()
+            mark = path, state.st_mtime_ns, state.st_size
+            if known[0] == mark:
+                return known
+            since = _waits_since(entries(path))
+        except (OSError, ValueError, KeyError, TypeError):
+            # Caught while it is written, or not to be read just then. What was known stands, and the next look tries again.
             return known
-        return mark, _at(last) if last and not _by_bot(last) else None
+        # The clock of Grok's servers may be a little ahead. A time that lies far off is none.
+        return mark, min(since, now) if since is not None and since <= now + AHEAD else None
 
     def look(self):
         """Who is at work now, the one that was asked last first."""
-        account, now, known, found = grok.signed_in(), self._clock(), {}, []
-        for bot in grok.bots() if account else ():
-            path = None if grok.out_of_sight(bot) else _chat(account, bot["id"])
-            if path is None:
+        now, known, found = self._clock(), {}, []
+        try:
+            self._account = grok.signed_in()
+            self._bots = grok.bots() if self._account else []
+        except ValueError:
+            # Grok Bot writes its list anew with every message. Those known before stand until it can be read.
+            pass
+        chats = grok.chats(self._account) if self._account else {}
+        for bot in self._bots:
+            if bot["id"] not in chats or grok.out_of_sight(bot):
                 continue
-            known[bot["id"]] = mark, asked = self._asked(bot["id"], path)
-            if asked is not None and now - PATIENCE < asked <= now + AHEAD:
-                at = min(asked, now)
+            known[bot["id"]] = _, at = self._asked(bot["id"], chats[bot["id"]][0], now)
+            if at is not None and now - at < PATIENCE:
                 here = {**stage_of("here", "", 0, 0, []), "does": "work"}
                 found.append({"id": f"live:{bot['id']}", "app": APP, "thread": bot["id"], "title": clean(bot.get("name"), 96), "at": at, "work": way_of([here], at)})
         self._chats = known
