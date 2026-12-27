@@ -20,9 +20,18 @@ __all__ = ["Ledger", "claude", "codex"]
 NOBODY = "<synthetic>"
 
 
+# How much of the end of a long name is kept where it is shortened for the page: models of one family differ there.
+TAIL = 12
+
+
 def _name(model):
-    """A model's name as its app wrote it, or None where it gives none."""
-    return model[:NAME] if isinstance(model, str) and model and model != NOBODY else None
+    """A model's name as its app wrote it, whole, or None where it gives none. The sums are kept by it."""
+    return model if isinstance(model, str) and model and model != NOBODY else None
+
+
+def _shown(name):
+    """A model's name as the page shows it: one longer than NAME keeps its beginning and its end."""
+    return name if name is None or len(name) <= NAME else f"{name[:NAME - TAIL - 1]}…{name[-TAIL:]}"
 
 
 class Ledger(Days):
@@ -53,8 +62,11 @@ class Ledger(Days):
         for day, model, took in self._answers.values():
             if day <= today:
                 week[day, model] = week.get((day, model), Took()) + took
+        if not week:
+            return ()
         # Conversations are not told apart by whom they were for, so they are one part.
-        return (summed({None: week}, first),) if week else ()
+        told = summed({None: week}, first)
+        return ({**told, "models": [{**model, "name": _shown(model["name"])} for model in told["models"]]},)
 
 
 def claude(root=None, **options):

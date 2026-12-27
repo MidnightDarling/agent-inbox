@@ -126,16 +126,18 @@ def codex_answer(line, before):
 
 
 def codex_said(line, before):
-    """One answer in a line of Codex's session log, as `claude_said` gives it. Its model is the one the last turn named.
+    """One answer in a line of Codex's session log, as `claude_said` gives it. Its model is the one its turn named.
 
-    Codex names the model when a turn begins (`turn_context`). `before` is what `codex_answer` remembers, and that model.
+    Codex names the model when a turn begins (`turn_context`). A turn that names none has no model: it does not take the
+    one of the turn before. `before` is what `codex_answer` remembers, and the model of the turn.
     """
     counting, model = before or (None, None)
     if b'"turn_context"' in line:
         entry = json.loads(line)
-        given = entry.get("payload") if isinstance(entry, dict) and entry.get("type") == "turn_context" else None
-        named = given.get("model") if isinstance(given, dict) else None
-        model = named if isinstance(named, str) and named else model
+        if isinstance(entry, dict) and entry.get("type") == "turn_context":
+            given = entry.get("payload")
+            named = given.get("model") if isinstance(given, dict) else None
+            model = named if isinstance(named, str) and named else None
     found, counting = _counted(line, counting)
     if found is None:
         return None, (counting, model)

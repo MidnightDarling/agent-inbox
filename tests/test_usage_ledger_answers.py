@@ -107,6 +107,14 @@ class Claude(Case):
         self.write("p/a.jsonl", said("1", out=3, model=None), said("2", out=2, model="<synthetic>"), said("3", out=1, model=7))
         self.assertEqual(self.models(), [(None, 3, 0, 0, 6)])
 
+    def test_two_models_whose_names_differ_only_at_the_end_have_a_line_each(self):
+        long = "claude-" + "q" * 90
+        self.write("p/a.jsonl", said("1", out=10, model=long + "-a"), said("2", out=20, model=long + "-b"))
+        names = [model[0] for model in self.models()]
+        self.assertEqual(len(names), 2)
+        self.assertTrue(names[0].endswith("-b") and names[1].endswith("-a"), names)
+        self.assertTrue(all(len(name) <= usage_ledger_answers.NAME for name in names), "a long name is shortened for the page")
+
     def test_what_cannot_be_used_or_took_nothing_is_passed_over(self):
         self.write("p/a.jsonl", '{"usage" "assistant"\n', said("1", "no time", out=5), said("2", out=True), said("3", out=0, model=SLATE),
                    said("4", out=6), said("5", out=9, kind="user"), said("6", at(9), out=50))
@@ -174,10 +182,26 @@ class Codex(Case):
         self.assertEqual(self.models(), [(LOOM_MINI, 2, 25, 0, 2), (LOOM, 1, 7, 0, 2)])
         self.same_days(self.days)
 
-    def test_a_turn_that_names_no_model_keeps_the_one_before(self):
+    def test_a_turn_that_names_no_model_is_not_named_and_does_not_borrow_the_one_before(self):
         self.write("sessions/rollout-a.jsonl", counted(at(0, 8), 3), turn(at(0, 9)), counted(at(0, 9), 5),
-                   turn(at(0, 10), None), counted(at(0, 10), 9), turn(at(0, 11), ""), counted(at(0, 11), 10))
-        self.assertEqual(self.models(), [(LOOM, 3, 7, 0, 0), (None, 1, 3, 0, 0)])
+                   turn(at(0, 10), None), counted(at(0, 10), 9), turn(at(0, 11), ""), counted(at(0, 11), 10),
+                   {"timestamp": at(0, 12), "type": "turn_context", "payload": {"model": 7}}, counted(at(0, 12), 12))
+        self.assertEqual(self.models(), [(None, 4, 10, 0, 0), (LOOM, 1, 2, 0, 0)])
+
+    def test_the_model_a_turn_named_stays_for_the_whole_turn_and_the_next_turn_without_one_is_not_named(self):
+        self.write("sessions/rollout-a.jsonl", turn(at(0, 9)), counted(at(0, 9), 100, 10), turn(at(0, 10), None), counted(at(0, 10), 300, 30, 200))
+        week = self.week()
+        self.assertEqual(self.models(), [(None, 1, 400, 200, 20), (LOOM, 1, 100, 0, 10)])
+        self.assertEqual(sum(day["tokens"] for day in week["days"]), 330)
+
+    def test_two_models_whose_names_differ_only_at_the_end_have_a_line_each(self):
+        long = "gpt-9.2-" + "x" * 90
+        self.write("sessions/rollout-a.jsonl", turn(at(0, 9), long + "-a"), counted(at(0, 9), 100, 10), turn(at(0, 10), long + "-b"), counted(at(0, 10), 320, 20))
+        names = [model[0] for model in self.models()]
+        self.assertEqual(len(names), 2)
+        self.assertNotEqual(*names)
+        self.assertTrue(names[0].endswith("-b") and names[1].endswith("-a"), names)
+        self.assertTrue(all(len(name) <= usage_ledger_answers.NAME for name in names), "a long name is shortened for the page")
 
     def test_a_note_without_a_sum_and_other_files_are_passed_over(self):
         self.write("sessions/rollout-a.jsonl", turn(at()), {"timestamp": at(), "type": "event_msg", "payload": {"type": "token_count", "info": None}})
