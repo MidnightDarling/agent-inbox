@@ -465,7 +465,7 @@ class Service(Steps, Leave, Kept):
                 # Opening the history is part of the look: one that cannot be opened just now is tried again at the next.
                 store = store or self.store()
                 due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
-                moved = self.follow_work() or moved or not 0 <= time.time() - told < SILENCE
+                moved = self.follow_work(questions) or moved or not 0 <= time.time() - told < SILENCE
                 if due or moved:
                     # Somebody at work moves on every few seconds: the page is told of that alone.
                     push(self.snapshot() if due else {"working": self.working()})

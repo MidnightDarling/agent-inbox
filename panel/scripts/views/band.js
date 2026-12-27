@@ -1,10 +1,11 @@
 // The line beside an agent's steps. At rest it is a hair of the agent's colour, with a point for each stage and an open ring
 // where the agent is now; what is still to come is the same hair without the colour. Each thing the agent does sends one soft
 // stretch of light down the line, once, and then the line is still again. Round the ring a light goes for as long as the agent
-// is at work (ring.js).
+// is at work (ring.js). GPT's line is of quicksilver instead, and a bead of it is its light (mercury.js).
 
 import { el, shape } from '../dom.js';
 import { still } from '../feel.js';
+import { HIGH, beadOf, column, metals } from './mercury.js';
 import { turningAt } from './ring.js';
 
 /** Where the line runs, from the left: under the agent's figure, and beside it where it bends out to what is being done. */
@@ -52,17 +53,32 @@ function comingPath({ ring }, ahead) {
   return ring.x === MAIN ? `M${MAIN} ${top}V${last}` : `M${ring.x} ${top}C${ring.x} ${top + 12} ${MAIN} ${top + 7} ${MAIN} ${top + 21}V${last}`;
 }
 
-/** One light goes down the line, `wait` ms from now. It takes itself off the page at its end. */
-function send(layer, { points, long, ring }, id, wait) {
-  const light = shape('g', { class: 'band-light', mask: `url(#${id})` });
+/** How a light goes: it sets out `wait` ms from now, softly, and arrives as softly. */
+const going = (wait) => ({ duration: TRAVEL, delay: wait, easing: 'cubic-bezier(.45, .05, .5, .95)', fill: 'both' });
+
+/** A bead of quicksilver runs down the line, and comes to rest in the ring. */
+function rollBead(light, points, id, wait) {
+  const { node, places } = beadOf(id, points);
+  light.append(node);
+  return [node.animate(places.map((transform) => ({ transform })), going(wait))];
+}
+
+/** A stretch of light runs down the line. */
+function runLight(light, { points, long }, wait) {
   const d = path(points);
-  const timing = { duration: TRAVEL, delay: wait, easing: 'cubic-bezier(.45, .05, .5, .95)', fill: 'both' };
-  const runs = LIGHT.map(([length, width, strong], at) => {
+  return LIGHT.map(([length, width, strong], at) => {
     const stroke = shape('path', { d, 'stroke-width': width, 'stroke-dasharray': `${length} ${Math.ceil(long + 2 * REACH + length)}`, opacity: strong, class: at < 5 ? 'heart' : 'glow' });
     light.append(stroke);
     const middle = (place) => ({ strokeDashoffset: `${(length / 2 - place).toFixed(1)}px` });
-    return stroke.animate([middle(-REACH), middle(long + REACH)], timing);
+    return stroke.animate([middle(-REACH), middle(long + REACH)], going(wait));
   });
+}
+
+/** One light goes down the line, `wait` ms from now. It takes itself off the page at its end. */
+function send(layer, course, id, wait, metal) {
+  const { ring } = course;
+  const light = shape('g', { class: 'band-light', mask: `url(#${id})` });
+  const runs = metal ? rollBead(light, course.points, id, wait) : runLight(light, course, wait);
   layer.append(light);
   const gone = () => light.remove();
   Promise.all(runs.map((run) => run.finished)).then(gone, gone);
@@ -74,8 +90,8 @@ function send(layer, { points, long, ring }, id, wait) {
   answer.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: 900, delay: wait + TRAVEL * 0.8, easing: 'ease-out', fill: 'both' }).finished.then(over, over);
 }
 
-/** The line for one way. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
-export function bandPart() {
+/** The line for one way, of quicksilver if `metal`. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
+export function bandPart(metal = false) {
   const id = `band-${++made}`;
   const svg = shape('svg', { width: 60, height: 0, 'aria-hidden': 'true' });
   const node = el('div', { class: 'band' }, svg);
@@ -84,6 +100,7 @@ export function bandPart() {
   svg.append(lines, lights);
   let course = null;
   let laid = null;
+  let flow = null;
   const draw = (marks, height, asks) => {
     const as = JSON.stringify([marks, asks]);
     if (as === laid) return;
@@ -101,20 +118,27 @@ export function bandPart() {
     const defs = shape('defs', {});
     defs.append(fade, mask, halo);
     const rest = shape('g', { mask: `url(#${id})` });
-    rest.append(shape('path', { d, class: 'air' }), shape('path', { d, class: 'hair' }));
     const ahead = marks.filter((mark) => mark.kind === 'ahead');
     const points = marks.filter((mark) => mark.kind === 'past' || (mark.kind === 'here' && course.bent));
+    if (metal) {
+      const drops = points.map(({ y }) => y);
+      const made = column(id, course.points, drops);
+      defs.append(...metals(id, course.points, drops));
+      rest.append(shape('path', { d, class: 'air' }), ...made.parts);
+      flow = made.flow;
+    } else rest.append(shape('path', { d, class: 'air' }), shape('path', { d, class: 'hair' }));
     svg.setAttribute('height', height);
     lines.replaceChildren(defs, rest,
       ...(ahead.length && course.ring ? [shape('path', { d: comingPath(course, ahead), class: 'coming' })] : []),
       ...ahead.map(({ y }) => shape('circle', { cx: MAIN, cy: y, r: 1.8, class: 'unmade' })),
-      ...points.map(({ y }) => shape('circle', { cx: MAIN, cy: y, r: 2.4, class: 'stop' })),
-      ...(course.ring ? [shape('circle', { cx: course.ring.x, cy: course.ring.y, r: RING, class: asks ? 'ring asks' : 'ring' })] : []));
+      ...(metal ? [] : points).map(({ y }) => shape('circle', { cx: MAIN, cy: y, r: 2.4, class: 'stop' })),
+      ...(course.ring ? [shape('circle', { cx: course.ring.x, cy: course.ring.y, r: RING, class: asks ? 'ring asks' : 'ring', ...(metal && !asks ? { style: `stroke: url(#${id}-ring)` } : {}) })] : []));
     node.replaceChildren(svg, ...(course.ring && !asks ? [turningAt(RING, course.ring)] : []));
   };
   const light = (count) => {
     if (!course || still() || !node.matches(SEEN)) return;
-    for (let at = 0; at < count; at += 1) send(lights, course, id, at * 420);
+    for (let at = 0; at < count; at += 1) send(lights, course, id, at * 420, metal);
+    if (count) flow?.animate([{ transform: 'none' }, { transform: `translateY(${HIGH}px)` }], { ...going(0), duration: TRAVEL + (count - 1) * 420, fill: 'none' });
   };
   return { node, draw, light };
 }

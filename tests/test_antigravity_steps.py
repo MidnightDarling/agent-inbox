@@ -1,0 +1,300 @@
+"""What Antigravity did on its way to a reply, and what it is doing now, read from made-up logs."""
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+os.environ.setdefault("APPDATA", tempfile.gettempdir())
+import antigravity_steps
+import feeds
+import way
+
+NOW = 1_800_000_000.0
+IDLE, RUNNING = "CASCADE_RUN_STATUS_IDLE", "CASCADE_RUN_STATUS_RUNNING"
+
+
+class MadeUp(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(feeds, "AG", self.root / "conversation_summaries.db"))
+        self.list = sqlite3.connect(feeds.AG)
+        self.addCleanup(self.list.close)
+        self.list.execute("pragma synchronous=off")
+        self.list.execute("create table conversation_summaries(conversation_id primary key,title,status,not_fully_idle,killed,nesting_depth)")
+        self.talk, self.now, self.index = str(uuid4()), NOW, 0
+        self.log = self.root / "brain" / self.talk / ".system_generated" / "logs" / "transcript.jsonl"
+        self.log.parent.mkdir(parents=True)
+        self.is_at(RUNNING)
+
+    def is_at(self, status, talk=None, **more):
+        row = {"not_fully_idle": int(status != IDLE), "killed": 0, "nesting_depth": 0, **more}
+        with self.list:
+            self.list.execute("insert or replace into conversation_summaries values(?,?,?,?,?,?)",
+                              (talk or self.talk, "The shop", status, row["not_fully_idle"], row["killed"], row["nesting_depth"]))
+
+    def write(self, kind, seconds=1.0, **entry):
+        self.now += seconds
+        when = datetime.fromtimestamp(self.now, timezone.utc).isoformat().replace("+00:00", "Z")
+        with self.log.open("a", encoding="utf8") as file:
+            file.write(json.dumps({"step_index": self.index, "type": kind, "status": "DONE", "created_at": when, **entry}) + "\n")
+        self.index += 1
+        return when
+
+    def asks(self):
+        """What the user wrote, and the key of the reply to it. The app's list has the moment a little more exactly than the log."""
+        self.write("USER_INPUT", content="a secret wish")
+        return f"a:{self.talk}:" + datetime.fromtimestamp(self.now + .4, timezone.utc).isoformat(sep=" ")
+
+    def calls(self, *tools, seconds=1.0, **more):
+        self.write("PLANNER_RESPONSE", seconds, thinking="a secret thought", model="gemini-4-carbon-high",
+                   tool_calls=[{"name": name, "args": {key: json.dumps(value) for key, value in given.items()}} for name, given in tools], **more)
+
+    def results(self, count=1, seconds=1.0, **more):
+        for _ in range(count):
+            self.write("GENERIC", seconds, content="a secret result", **more)
+
+    def does(self, name, **given):
+        self.calls((name, given))
+        self.results()
+
+    def says(self):
+        self.write("PLANNER_RESPONSE", content="Done", model="gemini-4-carbon-high")
+
+    @staticmethod
+    def stages(work):
+        return [(stage["kind"], stage["does"], stage["what"], stage["count"]) for stage in work["stages"]]
+
+
+class Behind(MadeUp):
+    def test_the_steps_behind_a_reply_are_told_with_the_model_that_took_them(self):
+        key = self.asks()
+        self.does("read_file", Path="/made/up/shop.py", StartLine=1)
+        self.calls(("run_command", {"CommandLine": "a secret command", "toolSummary": "Run the tests"}))
+        self.results()
+        self.write("PLANNER_RESPONSE", 30, content="Done", model="gemini-4-carbon-high")
+        work = antigravity_steps.behind(key)
+        self.assertEqual(self.stages(work), [("past", "read", "shop.py", 1), ("past", "run", "Run the tests", 1)])
+        self.assertEqual((work["model"], work["calls"], work["took"], work["stages"][1]["took"]), ("Gemini 4 Carbon High", 2, 34, 30))
+
+    def test_no_command_result_thought_or_query_is_told(self):
+        key = self.asks()
+        self.does("run_command", CommandLine="a secret command", toolSummary="Run the tests")
+        self.does("search_web", query="a secret query", domain="secret.example")
+        self.does("call_mcp_tool", ServerName="shop", ToolName="fetch_order", Arguments={"id": "secret"})
+        self.does("invoke_subagent", Role="Researcher", Prompt="a secret task")
+        self.does("send_message", Recipient="secret", Message="secret")
+        self.says()
+        told = json.dumps(antigravity_steps.behind(key))
+        self.assertNotIn("secret", told)
+        for word in ("Run the tests", "fetch order", "Researcher", "send message"):
+            self.assertIn(word, told)
+
+    def test_each_result_goes_to_its_own_call(self):
+        key = self.asks()
+        self.calls(("read_file", {"Path": "a.py"}), ("run_command", {"toolSummary": "Build"}), ("run_command", {"toolSummary": "Test"}))
+        self.results()
+        self.results(status="ERROR", error="secret")
+        self.results(exit_code=1)
+        self.says()
+        self.assertEqual([stage["bad"] for stage in antigravity_steps.behind(key)["stages"]], [False, True, True])
+
+    def test_a_change_tells_its_lines_only_where_the_log_holds_all_of_it(self):
+        key = self.asks()
+        self.does("edit_file", Path="shop.py", Edits=[{"Target": "a\nb", "Replacement": "a\nc\nd"}])
+        self.does("manage_task", Action="list")
+        self.does("run_command", toolSummary="Test")
+        self.does("write_file", Path="new.py", Content="one\ntwo", Overwrite=False)
+        self.does("run_command", toolSummary="Test")
+        self.calls(("write_file", {"Path": "cut.py", "Overwrite": False, "Content": "one\ntwo"}), truncated_fields=["tool_calls"])
+        self.results()
+        self.says()
+        found = [(stage["what"], stage["more"], stage["less"]) for stage in antigravity_steps.behind(key)["stages"] if stage["does"] == "edit"]
+        self.assertEqual(found, [("shop.py", 2, 1), ("new.py", 2, 0), ("cut.py", 0, 0)])
+
+    def test_its_own_list_makes_the_stages(self):
+        key = self.asks()
+        self.does("update_steps", steps=[{"title": "Look", "status": "in_progress"}, {"title": "Mend", "status": "pending"}])
+        self.does("read_file", Path="shop.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Mend", "status": "in_progress"}])
+        self.does("edit_file", Path="shop.py", Target="a", Replacement="b")
+        self.says()
+        work = antigravity_steps.behind(key)
+        self.assertEqual(([(stage["kind"], stage["said"], stage["count"]) for stage in work["stages"]], work["calls"]), ([("past", "Look", 1), ("past", "Mend", 1)], 2))
+
+    def test_the_steps_behind_another_reply_are_not_among_them(self):
+        keys = []
+        for name in ("first.py", "second.py"):
+            keys.append(self.asks())
+            self.does("read_file", Path=name)
+            self.says()
+            self.now += 60
+        self.assertEqual([self.stages(antigravity_steps.behind(key))[0][2] for key in keys], ["first.py", "second.py"])
+
+    def test_the_reply_to_nothing_the_user_wrote_goes_by_the_place_it_has(self):
+        self.does("read_file", Path="shop.py")
+        self.says()
+        self.assertEqual(self.stages(antigravity_steps.behind(f"a:{self.talk}:{self.index - 1}")), [("past", "read", "shop.py", 1)])
+
+    def test_of_two_such_replies_the_later_has_only_its_own_steps(self):
+        for name in ("first.py", "second.py"):
+            self.does("read_file", Path=name)
+            self.write("PLANNER_RESPONSE", 0, content="")
+            self.says()
+            self.now += 3600
+        work = antigravity_steps.behind(f"a:{self.talk}:{self.index - 1}")
+        self.assertEqual((self.stages(work), work["took"]), ([("past", "read", "second.py", 1)], 2))
+
+    def test_of_two_messages_right_after_each_other_the_reply_answers_the_later(self):
+        self.asks()
+        self.now -= .2
+        key = self.asks()
+        self.does("read_file", Path="shop.py")
+        self.says()
+        self.assertEqual(self.stages(antigravity_steps.behind(key)), [("past", "read", "shop.py", 1)])
+
+    def test_a_moment_that_is_not_quite_the_same_is_another_one(self):
+        self.asks()
+        self.does("read_file", Path="shop.py")
+        self.says()
+        other = datetime.fromtimestamp(NOW + 1 + antigravity_steps.SAME + .5, timezone.utc).isoformat(sep=" ")
+        self.assertIsNone(antigravity_steps.behind(f"a:{self.talk}:{other}"))
+
+    def test_a_key_that_leads_nowhere_has_none(self):
+        key = self.asks()
+        self.says()
+        for other in (key, f"a:{uuid4()}:5", f"a:{self.talk}:yesterday", f"a:{self.talk}:2020-01-01 00:00:00+00:00", "a:../../x:5", "g:x", ""):
+            self.assertIsNone(antigravity_steps.behind(other), other)
+
+    def test_what_is_damaged_is_passed_over(self):
+        key = self.asks()
+        with self.log.open("a") as file:
+            file.write('{"type": "PLANNER_RESPONSE"\n[7]\n"USER_INPUT"\n')
+        self.write("PLANNER_RESPONSE", tool_calls=[7, {"name": 5}, {"name": "read_file", "args": 5}, {"name": "read_file", "args": {"Path": "\"cut"}}])
+        self.does("read_file", Path="shop.py")
+        self.says()
+        self.assertEqual(antigravity_steps.behind(key)["calls"], 3)
+
+
+class Working(MadeUp):
+    def setUp(self):
+        super().setUp()
+        self.working = antigravity_steps.Working(clock=lambda: self.now)
+
+    def test_who_is_at_work_is_told_with_what_it_does(self):
+        self.asks()
+        self.assertEqual(self.working.look(), [])
+        self.calls(("run_command", {"toolSummary": "Run the tests"}))
+        [one] = self.working.look()
+        self.assertEqual((one["id"], one["app"], one["thread"], one["title"], one["at"]), ("live:" + self.talk, "ag", self.talk, "The shop", self.now))
+        self.assertEqual((one["work"]["model"], self.stages(one["work"])), ("Gemini 4 Carbon High", [("here", "run", "Run the tests", 1)]))
+        self.results()
+        self.does("read_file", Path="shop.py")
+        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("past", "run", "Run the tests", 1), ("here", "read", "shop.py", 1)])
+
+    def test_once_it_is_idle_it_is_at_work_no_longer(self):
+        self.asks()
+        self.does("read_file", Path="shop.py")
+        self.assertEqual(len(self.working.look()), 1)
+        self.is_at(IDLE)
+        self.assertEqual(self.working.look(), [])
+
+    def test_a_helper_and_one_that_was_killed_are_not_told(self):
+        self.asks()
+        self.does("read_file", Path="shop.py")
+        for more in ({"nesting_depth": 1}, {"killed": 1}):
+            self.is_at(RUNNING, **more)
+            self.assertEqual(self.working.look(), [], more)
+
+    def test_one_that_never_became_idle_is_not_at_work_for_good(self):
+        self.asks()
+        self.does("read_file", Path="shop.py")
+        self.now += way.QUIET + 1
+        self.assertEqual(self.working.look(), [])
+
+    def test_while_a_step_is_under_way_it_is_waited_for_longer(self):
+        self.asks()
+        self.calls(("run_command", {"toolSummary": "Build"}))
+        self.now += way.LONG
+        self.assertEqual(len(self.working.look()), 1)
+
+    def test_what_the_user_writes_begins_a_new_way(self):
+        self.asks()
+        self.does("read_file", Path="first.py")
+        self.working.look()
+        self.asks()
+        self.does("read_file", Path="second.py")
+        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("here", "read", "second.py", 1)])
+
+    def test_a_panel_opened_meanwhile_finds_the_way_from_its_beginning(self):
+        self.asks()
+        self.does("read_file", Path="first.py")
+        self.says()
+        self.asks()
+        self.does("read_file", Path="second.py")
+        self.does("search_web")
+        self.assertEqual([stage[2] for stage in self.stages(self.working.look()[0]["work"])], ["second.py", ""])
+
+    def test_a_line_still_being_written_is_left_for_the_next_look(self):
+        self.asks()
+        self.does("read_file", Path="first.py")
+        whole = self.log.read_bytes()
+        self.does("read_file", Path="second.py")
+        after = self.log.read_bytes()
+        self.log.write_bytes(after[:len(whole) + 20])
+        self.assertEqual(self.working.look()[0]["work"]["calls"], 1)
+        self.log.write_bytes(after)
+        self.assertEqual(self.working.look()[0]["work"]["calls"], 2)
+
+    def test_a_log_that_is_not_there_is_not_followed(self):
+        self.asks()
+        self.does("read_file", Path="shop.py")
+        self.log.unlink()
+        self.assertEqual(self.working.look(), [])
+
+    @unittest.skipIf(os.name == "nt", "a link takes leave of its own on Windows")
+    def test_a_link_is_not_followed_wherever_it_stands(self):
+        key = self.asks()
+        self.does("read_file", Path="shop.py")
+        folder = self.root / "brain" / self.talk
+        for place in (self.log, self.log.parent, folder):
+            with self.subTest(place.name):
+                away = self.root / "elsewhere"
+                place.rename(away)
+                place.symlink_to(away)
+                self.assertEqual((self.working.look(), antigravity_steps.behind(key)), ([], None))
+                place.unlink()
+                away.rename(place)
+        self.assertEqual(len(self.working.look()), 1)
+
+    def test_a_log_that_was_written_anew_is_read_from_its_beginning(self):
+        self.asks()
+        for _ in range(5):
+            self.does("read_file", Path="first.py")
+        self.working.look()
+        self.log.unlink()
+        self.asks()
+        self.does("read_file", Path="second.py")
+        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("here", "read", "second.py", 1)])
+
+    def test_odd_values_in_one_conversation_do_not_silence_the_others(self):
+        self.asks()
+        self.does("read_file", Path="shop.py")
+        good, self.talk = self.talk, str(uuid4())
+        self.log = self.root / "brain" / self.talk / ".system_generated" / "logs" / "transcript.jsonl"
+        self.log.parent.mkdir(parents=True)
+        self.is_at(RUNNING)
+        self.asks()
+        self.does("update_steps", steps=[{"title": "Look", "status": ["done"]}, {"title": 5, "status": 5}])
+        for odd in (True, 7, "tool_calls"):
+            self.calls(("edit_file", {"Path": "odd.py", "Edits": 5}), truncated_fields=odd)
+            self.results()
+        self.assertEqual({one["thread"] for one in self.working.look()}, {good, self.talk})
+
+
+if __name__ == "__main__":
+    unittest.main()

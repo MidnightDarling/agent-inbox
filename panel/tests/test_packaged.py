@@ -18,8 +18,8 @@ import packaged
 import panel_aside
 import service
 
-SHARED_READERS = {"alerts", "claude_steps", "claude_views", "claude_way", "desktop_feeds", "feeds", "grok", "languages", "questions", "receipts", "system", "tones",
-                  "usage", "usage_antigravity", "usage_claude", "usage_codex", "usage_grok", "usage_hermes", "vendor_tool"}
+SHARED_READERS = {"alerts", "antigravity_steps", "claude_steps", "claude_views", "claude_way", "desktop_feeds", "feeds", "gpt_steps", "grok", "hermes_steps", "languages", "questions", "receipts", "system", "tones",
+                  "usage", "usage_antigravity", "usage_claude", "usage_codex", "usage_grok", "usage_hermes", "vendor_tool", "way"}
 
 
 # Where the shared modules lie, those of them that work something out from where they lie, and how many lines of each do so.

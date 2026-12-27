@@ -95,7 +95,7 @@ export function replyPart(reply, env) {
       way = null;
     }
     if (next.way && !way) {
-      way = wayPart(env.text);
+      way = wayPart(env.text, next.app);
       node.prepend(way.band);
     }
     // Everything it said where the record has it. Of news there is nothing here but the way to it.

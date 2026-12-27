@@ -1,9 +1,9 @@
 """Replies from Muse, Meta's agent, as its desktop app keeps them. Read-only.
 
 Muse works on Meta's servers. So that its window is not empty when it opens, the desktop app writes the last 40 messages
-of the main chat into a file, again after every finished reply. That file is all there is on this computer: side chats
-are not in it, and it catches up only while the app is open. It is a cache Meta does not document, so nothing in it is
-taken on trust.
+of the main chat into a file, again after every finished reply and with every step in its browser. That file is all there
+is on this computer: side chats are not in it, and it catches up only while the app is open. It is a cache Meta does not
+document, so nothing in it is taken on trust.
 """
 from datetime import datetime
 import json
@@ -33,19 +33,28 @@ def kept(name):
     return json.loads((CACHE / name).read_bytes())
 
 
-def _time(value):
+def moment(value):
     """A moment as Muse writes it, in seconds, or None. One without its time zone could be hours off."""
     try:
-        moment = datetime.fromisoformat(value)
-        return moment.timestamp() if moment.tzinfo else None
+        at = datetime.fromisoformat(value)
+        return at.timestamp() if at.tzinfo else None
     except (TypeError, ValueError, OverflowError):
         return None
+
+
+def called(known=NAMES[APP]):
+    """What the user calls their Muse. While that cannot be read it is the name `known` before."""
+    try:
+        given = kept(LOOK)["payload"]["name"]
+        return (clean(given, 96) if isinstance(given, str) else "") or NAMES[APP]
+    except (OSError, ValueError, KeyError, TypeError):
+        return known
 
 
 def _message(raw):
     """Whether this is a message as Muse keeps one."""
     return (isinstance(raw, dict) and isinstance(raw.get("role"), str) and isinstance(raw.get("content"), str)
-            and isinstance(raw.get("id"), str) and MESSAGE_ID.fullmatch(raw["id"]) and _time(raw.get("createdAt")) is not None)
+            and isinstance(raw.get("id"), str) and MESSAGE_ID.fullmatch(raw["id"]) and moment(raw.get("createdAt")) is not None)
 
 
 def messages():
@@ -66,12 +75,12 @@ def messages():
     return found
 
 
-def _ended(message):
+def ended(message):
     """When a reply was finished, or None as long as Muse has not noted it. `createdAt` is when it was begun."""
     noted = message.get("analytics")
     at = noted.get("serverCompletedAtMs") if isinstance(noted, dict) else None
     # Later than any clock says it can be is no time.
-    return max(at / 1000, _time(message["createdAt"])) if type(at) in (int, float) and 0 < at < 1e14 else None
+    return max(at / 1000, moment(message["createdAt"])) if type(at) in (int, float) and 0 < at < 1e14 else None
 
 
 def _note(message, title):
@@ -79,7 +88,7 @@ def _note(message, title):
     body = clean(message["content"])
     if message["role"] != REPLY or not body or message.get("isTextStreaming") is True:
         return None
-    return Note(APP, "m:" + message["id"], MAIN, title, body, _ended(message) or _time(message["createdAt"]))
+    return Note(APP, "m:" + message["id"], MAIN, title, body, ended(message) or moment(message["createdAt"]))
 
 
 class Muse:
@@ -88,15 +97,6 @@ class Muse:
         # The replies in the file at the last look, each with the start of the scans that deliver it although it is older;
         # every message that was in it then; and the time of the newest reply so far.
         self.seen, self.held, self.newest = {}, set(), None
-
-    def _name(self):
-        """What the user calls their Muse. While that cannot be read it is the name known before."""
-        try:
-            given = kept(LOOK)["payload"]["name"]
-            self.title = (clean(given, 96) if isinstance(given, str) else "") or NAMES[APP]
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-        return self.title
 
     def _new(self, note, after, common):
         """Whether a reply that was not among those of the last look has been said since.
@@ -108,13 +108,13 @@ class Muse:
         return after or not common and (self.newest is None or note.at > self.newest)
 
     def scan(self, since):
-        talk, title = messages(), self._name()
+        talk, self.title = messages(), called(self.title)
         held = {message["id"] for message in talk}
         common = bool(held & self.held)
         seen, fresh, newest, after = {}, [], self.newest, False
         for message in talk:
             after = after or message["id"] in self.held
-            note = _note(message, title)
+            note = _note(message, self.title)
             if not note:
                 continue
             late = self.seen[note.key] if note.key in self.seen else since if self._new(note, after, common) else None
@@ -131,8 +131,8 @@ class Muse:
 
 def _sent(message):
     """When the user sent a message, or None where nothing says that a person did. The device's clock may be ahead."""
-    sent = _time(message.get("clientSentAt")) if message["role"] == "user" else None
-    return None if sent is None else min(sent, _time(message["createdAt"]))
+    sent = moment(message.get("clientSentAt")) if message["role"] == "user" else None
+    return None if sent is None else min(sent, moment(message["createdAt"]))
 
 
 def viewed(groups):
@@ -144,7 +144,7 @@ def viewed(groups):
     last = max((at for at in map(_sent, talk) if at is not None and at <= time.time() + 1), default=None)
     if last is None:
         return
-    ends = {"m:" + message["id"]: _ended(message) for message in talk}
+    ends = {"m:" + message["id"]: ended(message) for message in talk}
     for key, at in groups.get(MAIN, ()):
         # A reply that has left the file is older than all in it. There the time it was stored with counts.
         end = ends.get(key, at)

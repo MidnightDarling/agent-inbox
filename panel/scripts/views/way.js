@@ -25,12 +25,12 @@ function marksOf(lines, top) {
   });
 }
 
-/** Make the part for a way. `node` goes into the drawer, `band` beside it, from the top of the row. `text()` gives the current words. */
-export function wayPart(text) {
+/** Make the part for a way. `node` goes into the drawer, `band` beside it, from the top of the row. `text()` gives the current words, and `app` is whose agent it is. */
+export function wayPart(text, app) {
   const by = el('div', { class: 'way-by' });
   const list = el('ol', { class: 'way-list', role: 'list' });
   const node = el('div', { class: 'way' }, by, list);
-  const band = bandPart();
+  const band = bandPart(app === 'gpt');
   let drawn = null;
   let shown = null;
   /** Show `way`, which begins `top` px below the top of its row. `open` says whether it is seen. */
@@ -42,7 +42,8 @@ export function wayPart(text) {
       by.textContent = summed(way, words);
       list.replaceChildren(...lines.map(line));
       const marks = marksOf(lines, top);
-      band.draw(marks, marks.at(-1).y + STAGE, way.waits);
+      // Without a step there is nothing for the line to lead to.
+      if (marks.length) band.draw(marks, marks.at(-1).y + STAGE, way.waits);
       drawn = shape;
     }
     // Each thing it has done meanwhile is one light. One that opens the row of somebody at work sees it is alive.
