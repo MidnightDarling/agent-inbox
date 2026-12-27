@@ -1,7 +1,7 @@
 """The way an agent went from what the user wrote to its answer, in the shape the page draws. It is the same for every app.
 
 What is taken from an app's records, and what never is, stands in the module that reads them: `claude_steps.py`, `gpt_steps.py`,
-`antigravity_steps.py`, `hermes_steps.py` and `muse_steps.py`.
+`antigravity_steps.py`, `hermes_steps.py`, `muse_steps.py` and `grok_steps.py`.
 """
 import re
 
@@ -91,10 +91,16 @@ def _grouped(steps):
     return [{**group, "took": _took([group])} for group in groups]
 
 
-def _stage(kind, said, count, took, steps):
+def stage_of(kind, said, count, took, steps):
     """A stage that has words of its own. What is done in the one the agent is at is told beneath it."""
     return {"kind": kind, "said": said, "does": "", "what": "", "count": count, "more": 0, "less": 0, "bad": False, "took": took,
             "deeds": _grouped(steps)[-DEEDS:] if kind == "here" else []}
+
+
+def way_of(stages, began, ended=None):
+    """The way that these stages make, where an app tells of no steps: only what the agent said, or that it is at work."""
+    return {"model": "", "began": began, "ended": ended, "took": None if ended is None else max(0, ended - began), "calls": 0, "plan": ended is not None,
+            "earlier": 0, "waits": False, "stages": stages}
 
 
 class Way:
@@ -163,7 +169,7 @@ class Way:
         told = [one for one in self.words if one["steps"] or one is self.words[-1] and not ended]
         count = lambda one: sum(step["count"] for step in one["steps"])
         until = [one["at"] for one in told[1:]] + [self.last]
-        stages = [_stage("past" if ended or one is not told[-1] else "here", one["said"], count(one), max(0, end - one["at"]) if ended or one is not told[-1] else 0, one["steps"])
+        stages = [stage_of("past" if ended or one is not told[-1] else "here", one["said"], count(one), max(0, end - one["at"]) if ended or one is not told[-1] else 0, one["steps"])
                   for one, end in zip(told, until)][-SHOWN:]
         return sum(step["count"] for step in self.steps) - sum(stage["count"] for stage in stages), stages
 
@@ -179,7 +185,7 @@ class Way:
         if not ended and "here" not in kinds:
             # Between two steps of its list it is still at the last one, or not yet at the first.
             kinds[max((at for at, kind in enumerate(kinds) if kind == "past"), default=0)] = "here"
-        return 0, [_stage(kind, stage["said"], sum(step["count"] for step in stage["steps"]),
+        return 0, [stage_of(kind, stage["said"], sum(step["count"] for step in stage["steps"]),
                           stage["took"] + (self.last - stage["since"] if ended and stage["since"] is not None else 0), stage["steps"])
                    for stage, kind in zip(self.plan, kinds)]
 

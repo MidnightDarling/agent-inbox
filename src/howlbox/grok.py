@@ -109,7 +109,8 @@ def _note(bot):
     return Note(4, f"x:{bot['id']}:{message}", bot["id"], clean(bot.get("name"), 96), clean(preview), at)
 
 
-def _silenced(bot):
+def out_of_sight(bot):
+    """Whether nothing is shown of what a bot says, as the user has it in Grok Bot."""
     return (bot.get("isHiddenFromSidebar") or bot.get("isRemovedFromSidebar")
             or not bot.get("notifyOnUpdatesEnabled", True))
 
@@ -123,7 +124,7 @@ class Grok:
     def scan(self, since):
         seen, fresh = dict(self.seen), []
         for bot in bots():
-            note, silenced = _note(bot), _silenced(bot)
+            note, silenced = _note(bot), out_of_sight(bot)
             if not note:
                 continue
             known = note.target in seen

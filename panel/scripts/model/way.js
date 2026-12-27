@@ -2,7 +2,7 @@
 // shown in which words. Nothing here touches the page.
 
 const KINDS = ['past', 'here', 'ahead'];
-const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'wait'];
+const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'work', 'wait'];
 /** What the ids of those at work begin with: they are no replies, and no history holds them. */
 const LIVE = 'live:';
 
@@ -35,12 +35,13 @@ export const isLive = (id) => typeof id === 'string' && id.startsWith(LIVE);
 
 /**
  * One at work in the shape of a reply, so that it has its line in its conversation. It has said nothing yet, and nothing of it is
- * unread. Its time is when it began: by that of its last step it would change its place with every one. The face of its agent is
- * found among the `replies`: a picture is too large to be told again with every step.
+ * unread. Its time is when it began: by that of its last step it would change its place with every one. The face of its agent, or
+ * the head of the bot, is found among the `replies`: a picture is too large to be told again with every step.
  */
 export function lineOf({ id, app, thread, title, agent = null, way }, replies = []) {
   const known = agent && replies.find((reply) => reply.app === app && reply.agent?.name === agent.name)?.agent;
-  return { id, app, thread, title, at: way.began, way, live: true, unread: false, body: '', full: null, agent: known || agent, bot: null, question: way.waits };
+  const bot = replies.find((reply) => reply.app === app && reply.bot && reply.thread === thread)?.bot ?? null;
+  return { id, app, thread, title, at: way.began, way, live: true, unread: false, body: '', full: null, agent: known || agent, bot, question: way.waits };
 }
 
 const called = ({ said, does, count, what }, words, now) => said || words[now ? 'does' : 'did'][does](count, what);
