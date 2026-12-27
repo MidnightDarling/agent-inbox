@@ -132,6 +132,13 @@ class Behind(MadeUp):
         self.write("assistant", reason="tool_calls", active=0, calls=[{"id": "undone", "function": {"name": "terminal", "arguments": "{}"}}])
         self.assertEqual(hermes_steps.behind(self.says())["calls"], 1)
 
+    def test_an_answer_that_was_taken_back_ends_no_way(self):
+        self.asks()
+        self.does("read_file", path="shop.py")
+        self.write("assistant", "Done", reason="stop", active=0)
+        self.does("terminal")
+        self.assertEqual(hermes_steps.behind(self.says())["calls"], 2)
+
     def test_what_was_left_undone_belongs_to_no_later_reply(self):
         self.asks()
         self.does("read_file", path="abandoned.py")
@@ -236,6 +243,14 @@ class Working(MadeUp):
             c.execute("update messages set active=0 where tool_calls='[]'")
         self.does("search_files")
         self.assertEqual(self.stages(self.working.look()[0]["work"]), [("past", "run", "", 1), ("here", "look", "", 1)])
+
+    def test_an_answer_that_was_taken_back_sets_nobody_to_work_until_something_is_done_again(self):
+        self.asks()
+        self.does("read_file", path="shop.py")
+        self.write("assistant", "Done", reason="stop", active=0)
+        self.assertEqual(self.working.look(), [])
+        self.does("terminal")
+        self.assertEqual(self.working.look()[0]["work"]["calls"], 2)
 
     def test_while_hermes_holds_its_record_what_was_known_stands(self):
         self.asks()

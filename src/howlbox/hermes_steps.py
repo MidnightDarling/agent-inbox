@@ -103,8 +103,14 @@ class Steps(Way):
 
 
 def _answered(c, session, before):
-    """The last answer in a conversation before a message, or 0."""
-    return c.execute(f"select coalesce(max(id),0) from messages where session_id=? and id<? and {ENDING}", (session, before)).fetchone()[0]
+    """The last answer in a conversation before a message, or 0. One that was taken back ended nothing: the steps before it may still stand."""
+    return c.execute(f"select coalesce(max(id),0) from messages where session_id=? and id<? and {ENDING} and {KEPT}", (session, before)).fetchone()[0]
+
+
+def _rests(c, session):
+    """Whether nothing was done in a conversation since its last answer, also where that answer was taken back."""
+    return c.execute(f"""select coalesce(max(case when {ENDING} then id end),0)>=coalesce(max(case when {KEPT} then id end),0)
+        from messages where session_id=?""", (session,)).fetchone()[0]
 
 
 def _model(c, session, steps):
@@ -196,7 +202,7 @@ class Record:
                     talk = self.at_work.get(session) or Talk(session)
                     talk.follow(c, newest)
                     talk.title, talk.steps.model = clean(row[0], 96), model_name(row[1])
-                    if talk.steps.steps:
+                    if talk.steps.steps and not _rests(c, session):
                         found[session] = talk
         self._mark, self._last, self.at_work = mark, newest, found
 
