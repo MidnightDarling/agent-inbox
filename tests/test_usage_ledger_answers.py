@@ -107,13 +107,11 @@ class Claude(Case):
         self.write("p/a.jsonl", said("1", out=3, model=None), said("2", out=2, model="<synthetic>"), said("3", out=1, model=7))
         self.assertEqual(self.models(), [(None, 3, 0, 0, 6)])
 
-    def test_two_models_whose_names_differ_only_at_the_end_have_a_line_each(self):
-        long = "claude-" + "q" * 90
-        self.write("p/a.jsonl", said("1", out=10, model=long + "-a"), said("2", out=20, model=long + "-b"))
-        names = [model[0] for model in self.models()]
-        self.assertEqual(len(names), 2)
-        self.assertTrue(names[0].endswith("-b") and names[1].endswith("-a"), names)
-        self.assertTrue(all(len(name) <= usage_ledger_answers.NAME for name in names), "a long name is shortened for the page")
+    def test_two_long_models_that_differ_anywhere_have_a_line_each_under_their_whole_names(self):
+        a, b = ("claude-" + "region-west-" * 6 + variant + "-deployment-v1" for variant in "AB")
+        c, d = ("claude-" + "q" * 90 + end for end in ("-a", "-b"))
+        self.write("p/a.jsonl", said("1", out=110, model=a), said("2", out=220, model=b), said("3", out=10, model=c), said("4", out=20, model=d))
+        self.assertEqual(self.models(), [(b, 1, 0, 0, 220), (a, 1, 0, 0, 110), (d, 1, 0, 0, 20), (c, 1, 0, 0, 10)])
 
     def test_what_cannot_be_used_or_took_nothing_is_passed_over(self):
         self.write("p/a.jsonl", '{"usage" "assistant"\n', said("1", "no time", out=5), said("2", out=True), said("3", out=0, model=SLATE),
@@ -194,14 +192,13 @@ class Codex(Case):
         self.assertEqual(self.models(), [(None, 1, 400, 200, 20), (LOOM, 1, 100, 0, 10)])
         self.assertEqual(sum(day["tokens"] for day in week["days"]), 330)
 
-    def test_two_models_whose_names_differ_only_at_the_end_have_a_line_each(self):
-        long = "gpt-9.2-" + "x" * 90
-        self.write("sessions/rollout-a.jsonl", turn(at(0, 9), long + "-a"), counted(at(0, 9), 100, 10), turn(at(0, 10), long + "-b"), counted(at(0, 10), 320, 20))
-        names = [model[0] for model in self.models()]
-        self.assertEqual(len(names), 2)
-        self.assertNotEqual(*names)
-        self.assertTrue(names[0].endswith("-b") and names[1].endswith("-a"), names)
-        self.assertTrue(all(len(name) <= usage_ledger_answers.NAME for name in names), "a long name is shortened for the page")
+    def test_two_long_models_that_differ_anywhere_have_a_line_each_under_their_whole_names(self):
+        a, b = ("gpt-" + "region-west-" * 6 + variant + "-deployment-v1" for variant in "AB")
+        c = "gpt-9.2-" + "x" * 90 + "-c"
+        self.write("sessions/rollout-a.jsonl", turn(at(0, 9), a), counted(at(0, 9), 100, 10), turn(at(0, 10), b), counted(at(0, 10), 300, 30),
+                   turn(at(0, 11), c), counted(at(0, 11), 301, 30))
+        self.assertEqual(self.models(), [(b, 1, 200, 0, 20), (a, 1, 100, 0, 10), (c, 1, 1, 0, 0)])
+        self.same_days(self.days)
 
     def test_a_note_without_a_sum_and_other_files_are_passed_over(self):
         self.write("sessions/rollout-a.jsonl", turn(at()), {"timestamp": at(), "type": "event_msg", "payload": {"type": "token_count", "info": None}})
