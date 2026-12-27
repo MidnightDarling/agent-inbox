@@ -144,6 +144,19 @@ class Codex(Case):
         self.write("sessions/rollout-two.jsonl", meta("two"), counted(at(), 110, cached=50))
         self.assertEqual(self.tokens(self.days)[-1], 220)
 
+    def test_two_sessions_count_apart_even_where_all_their_counts_are_the_same(self):
+        meta = lambda name: {"timestamp": at(), "type": "session_meta", "payload": {"id": name}}
+        self.write("sessions/rollout-one.jsonl", meta("one"), counted(at(), 110, cached=50))
+        self.write("sessions/rollout-two.jsonl", meta("two"), counted(at(), 110, cached=50))
+        self.assertEqual(self.tokens(self.days)[-1], 220)
+
+    def test_logs_that_do_not_say_their_session_go_by_their_files_name(self):
+        lines = counted(at(), 110, cached=50), counted(at(0, 13), 130, cached=50)
+        self.write("sessions/rollout-one.jsonl", *lines)
+        self.write("sessions/rollout-two.jsonl", *lines)
+        self.write("archived_sessions/rollout-one.jsonl", *lines)
+        self.assertEqual(self.tokens(self.days)[-1], 260, "two files, one of them also archived")
+
     def test_a_session_found_in_two_places_counts_once(self):
         lines = {"timestamp": at(), "type": "session_meta", "payload": {"id": "one"}}, counted(at(), 110, cached=50), counted(at(0, 13), 130, cached=50)
         self.write("sessions/2026/03/13/rollout-one.jsonl", *lines)

@@ -15,7 +15,7 @@ import time
 
 import feeds
 
-__all__ = ["Days", "claude_answer", "claude_days", "claude_said", "codex_answer", "codex_days", "codex_said", "rollouts"]
+__all__ = ["Days", "claude_answer", "claude_days", "claude_said", "codex_answer", "codex_days", "codex_said", "rollout", "rollouts"]
 
 DAYS = 7
 # A breath between two files, so that the first look at a week of records does not hold up the panel.
@@ -88,16 +88,20 @@ def _counted(line, before):
     """One answer in a line of Codex's session log, or None: its name, when it was, its tokens and its counts.
 
     Codex notes the sum of the whole session and what the last answer took. It repeats a note when only the limits
-    have changed, so an answer counts only when the sum has moved. `before` is the counts of that sum so far and, while
-    the history of a forked session goes by, the fork: it starts with a copy of the other session under new times, which
-    is counted there already.
+    have changed, so an answer counts only when the sum has moved. `before` is the counts of that sum so far; while the
+    history of a forked session goes by, the fork: it starts with a copy of the other session under new times, which is
+    counted there already; and the session's id, as its log says it at the start. The name of an answer begins with that
+    id, or with None where the log does not say it (`Days` then puts the file's name in its place).
     """
-    summed, fork = before or (None, None)
+    summed, fork, session = before or (None, None, None)
     if before is None and b'"session_meta"' in line:
         entry = json.loads(line)
         source = entry["payload"]
-        forked = entry["type"] == "session_meta" and isinstance(source.get("forked_from_id"), str)
-        return None, (None, (feeds.stamp(entry["timestamp"]), source.get("forked_from_ordinal_exclusive")) if forked else None)
+        meta = entry["type"] == "session_meta"
+        forked = meta and isinstance(source.get("forked_from_id"), str)
+        own = source.get("id") if meta else None
+        return None, (None, (feeds.stamp(entry["timestamp"]), source.get("forked_from_ordinal_exclusive")) if forked else None,
+                      own if isinstance(own, str) and own else None)
     counted = b'"token_count"' in line and b'"total_token_usage"' in line
     if not counted and not fork:
         return None, before
@@ -105,20 +109,20 @@ def _counted(line, before):
     copied, fork = _copied(entry, fork) if fork else (False, None)
     payload = entry["payload"]
     if not counted or entry["type"] != "event_msg" or payload["type"] != "token_count":
-        return None, (summed, fork)
+        return None, (summed, fork, session)
     total, last = payload["info"]["total_token_usage"], payload["info"].get("last_token_usage")
     counts = _counts(total)
     now = _used(*counts)
     if copied or (summed is not None and now == _used(*summed)):
-        return None, (counts, fork)
+        return None, (counts, fork, session)
     # A log that goes on from another session starts with that one's sum: only the last answer is its own.
     if summed is not None and now > _used(*summed):
         grown = _grown(counts, summed, now - _used(*summed))
     else:
         grown = _counts(last) if isinstance(last, dict) else counts
-    # An answer goes by its moment and the counts of the sum after it. A session found in two places, or a copy of it, says
-    # both alike and counts once; two sessions that noted the same tokens at the same moment have counted them differently.
-    return ((entry["timestamp"], counts), feeds.stamp(entry["timestamp"]), _used(*grown), grown), (counts, None)
+    # An answer goes by its session, its moment and the counts of the sum after it. A session found in two places says them
+    # alike and counts once; two sessions count apart, even where they noted the same tokens at the same moment.
+    return ((session, entry["timestamp"], counts), feeds.stamp(entry["timestamp"]), _used(*grown), grown), (counts, None, session)
 
 
 def codex_answer(line, before):
@@ -150,9 +154,11 @@ def codex_said(line, before):
 class Days:
     """The sums of the last days. Each call reads only what was added to the records since the one before."""
 
-    def __init__(self, files, answer, clock=time.time, breath=BREATH):
+    def __init__(self, files, answer, clock=time.time, breath=BREATH, apart=None):
         self._files = files
         self._answer = answer
+        # What tells the answers of a file apart from those of another, where they are not named by their session: by its path.
+        self._apart = apart
         self._clock = clock
         self._breath = breath
         # How far each file has been read, with what its reader has to remember; and every answer of the last days.
@@ -177,6 +183,8 @@ class Days:
                     if found is None:
                         continue
                     name, at, *taken = found
+                    if self._apart and name[0] is None:
+                        name = (self._apart(path), *name[1:])
                     day = date.fromtimestamp(at)
                     if day >= first:
                         self._keep(name, day, taken)
@@ -220,10 +228,15 @@ def claude_days(root=None, **options):
     return Days(lambda: root.rglob("*.jsonl"), claude_answer, **options)
 
 
+def rollout(path):
+    """What a session goes by where its log does not say its id: the log's name, which holds the id and stays when it is archived."""
+    return path.name
+
+
 def rollouts(root):
     """What finds Codex's session logs under its folder `root`: those of its sessions and of the archived ones."""
     return lambda: (path for folder in ("sessions", "archived_sessions") for path in (root / folder).rglob("rollout-*.jsonl"))
 
 
 def codex_days(root=None, **options):
-    return Days(rollouts(feeds.CODEX if root is None else root), codex_answer, **options)
+    return Days(rollouts(feeds.CODEX if root is None else root), codex_answer, apart=rollout, **options)
