@@ -287,6 +287,8 @@ test('a question that was read and not answered stays while what was read is hid
   assert.deepEqual(shownIn(tidy({ replies: asked(true) })), ['asked']);
   assert.deepEqual(shownIn(tidy({ replies: asked(true), settings: { recent: '1d' }, ui: { app: 'gpt' } })), ['asked']);
   assert.deepEqual(shownIn(tidy({ replies: asked(false) })), []);
+  assert.deepEqual(shownIn(tidy({ replies: asked(true), settings: { keepAsked: false } })), [], 'unless the user wants it to go once it was read');
+  assert.deepEqual(shownIn(tidy({ replies: asked(true, { unread: true }), settings: { keepAsked: false } })), ['asked'], 'unread, it stands there in any case');
   const read = toggleReply(toggleReply(tidy({ replies: asked(true, { unread: true }) }), 'asked'), 'asked');
   assert.deepEqual([shownIn(read), read.replies[0].unread], [['asked'], false]);
   assert.deepEqual(shownIn(state({ replies: asked(true) })), [], 'with nothing hidden it is as old as any other');

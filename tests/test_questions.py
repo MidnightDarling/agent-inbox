@@ -171,6 +171,28 @@ class DialogTests(unittest.TestCase):
         self.checker.poll(self.store)
         self.assertEqual(self.checker.unanswered(), set())
 
+    def says(self, text, role="user"):
+        self.write(type="message", role=role, content=[dict(type="input_text", text=text)])
+
+    def test_a_line_of_the_user_answers_what_was_asked_before_it_without_a_choice(self):
+        self.ask(titles=("Pick a color", "Pick a size"))
+        self.checker.poll(self.store)
+        for text, role in (("<environment_context>...</environment_context>", "user"), ("# AGENTS.md instructions for /made/up", "user"), ("  ", "user"), ("Go on", "developer")):
+            self.says(text, role)
+        self.assertFalse(self.checker.poll(self.store), "what Codex itself puts there is no answer")
+        self.says("Neither, take what you like")
+        self.assertTrue(self.checker.poll(self.store))
+        self.assertEqual((self.unread(), self.checker.unanswered()), ([], set()))
+        self.ask("b", ("And now?",))
+        self.assertTrue(self.checker.poll(self.store))
+        self.assertEqual((self.unread(), self.checker.unanswered()), (["And now?"], {f"q:{self.turn}:b"}), "what is asked afterwards is new")
+
+    def test_a_question_that_holds_gpt_up_is_answered_only_by_a_choice(self):
+        self.ask(name=q.SYNC)
+        self.says("Wait a moment")
+        self.checker.poll(self.store)
+        self.assertEqual(self.checker.waiting(), {self.turn})
+
     def test_sync_call_and_path_validation(self):
         self.ask(name=q.SYNC)
         self.assertTrue(self.checker.poll(self.store))

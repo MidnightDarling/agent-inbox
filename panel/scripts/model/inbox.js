@@ -94,7 +94,8 @@ function few(talks) {
  * range picked in the setup view, and of each its newest SAID replies; with every app on screen
  * each shows its newest few of the last day, and of each only the newest reply. A conversation
  * with something unread or open in it is never too old. With what was read hidden, only such conversations are shown, and of
- * each only what is unread or open; a question that was not answered counts as unread there. Those at work stand on top and take no place from the others, and the
+ * each only what is unread or open; a question that was not answered counts as unread there, unless the user
+ * chose otherwise. Those at work stand on top and take no place from the others, and the
  * one with the open reply always stays. `now` is in seconds.
  *
  * While a reply is open the apps stay where they are, as `standing` names them from the top: one that speaks
@@ -103,9 +104,9 @@ function few(talks) {
 export function groups(state, now, standing = []) {
   const { app: chosen, openReply } = state.ui;
   const held = (group) => (openReply !== null && standing.includes(group.app.id) ? standing.indexOf(group.app.id) : standing.length);
-  const { hideRead } = state.settings;
+  const { hideRead, keepAsked } = state.settings;
   // With what was read hidden, nothing else would say that a question the user has only looked at still waits.
-  const calls = (reply) => reply.unread || (hideRead && reply.unanswered === true);
+  const calls = (reply) => reply.unread || (hideRead && keepAsked && reply.unanswered === true);
   const lines = [...state.replies, ...state.working.map((one) => lineOf(one, state.replies))];
   return shownApps(state)
     .map((app) => {

@@ -15,6 +15,8 @@ ASYNC = "request_user_input_async"
 SYNC = "request_user_input"
 REPLY = "send_user_message_question_reply"
 PREFIX = "q:"
+# How the lines begin that Codex itself puts under the user's name, such as what it says of the folder.
+OF_CODEX = ("<", "# AGENTS.md")
 
 
 def session_path(root, path, thread):
@@ -89,6 +91,9 @@ class Turn:
                     continue
                 text = part["text"].strip()
                 if not (text.startswith(f"<{REPLY}>") and text.endswith(f"</{REPLY}>")):
+                    if text and not text.startswith(OF_CODEX):
+                        # The user wrote back in words. A question that holds Codex up still waits for a choice.
+                        self.pending = {ref: asked for ref, asked in self.pending.items() if asked[0] == SYNC}
                     continue
                 for item in json.loads(text[len(REPLY)+2:-len(REPLY)-3]):
                     ident = json.loads(item["questionItemId"])
@@ -120,7 +125,7 @@ class Turn:
                     continue
                 self.offset = stream.tell()
                 if not any(tag in line for tag in (b'"event_msg"', b'"function_call"',
-                                                   b'"function_call_output"', b'<send_user_message_question_reply>')):
+                                                   b'"function_call_output"', b'"input_text"')):
                     continue
                 try:
                     self.consume(json.loads(line))
@@ -144,7 +149,7 @@ class Questions:
         return {turn for (_, turn), known in self.turns.items() if not known.ended and any(name == SYNC for name, *_ in known.pending.values())}
 
     def unanswered(self):
-        """The keys of the questions that the user has not answered yet, read or not, as of the last look."""
+        """The keys of the questions that the user has not answered yet, by a choice or in words, read or not, as of the last look."""
         return {note.key for turn in self.turns.values() for note in turn.notes("")}
 
     def poll(self, store, auto_read=True):

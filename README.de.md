@@ -75,7 +75,7 @@ Die Zahl zählt ungelesene Antworten. Die Ansicht aller Apps zeigt je App höchs
 
 - Unter **Letzte Tage** stellst du ein, wie weit der Verlauf zurückreicht: 1, 3, 7 oder 30 Tage oder **Alle**. Voreingestellt sind 7 Tage.
 - Ungelesene Vorschauen bleiben. Eine gelesene kann nach 30 Tagen entfernt werden, sobald es aus derselben App mindestens 100 neuere Einträge gibt. Mit **Alle** bleiben auch die gelesenen. Das betrifft nur die Kopie, die Howlbox hat.
-- **Gelesenes ausblenden** lässt im Posteingang nur, was ungelesen ist, Fragen ohne deine Antwort und wer gerade arbeitet. Was du gerade liest, verschwindet, sobald du es zuklappst. Der Schalter ist zu Beginn aus, und er löscht nichts.
+- **Gelesenes ausblenden** lässt im Posteingang nur, was ungelesen ist, Fragen ohne deine Antwort und wer gerade arbeitet. Was du gerade liest, verschwindet, sobald du es zuklappst. Der Schalter ist zu Beginn aus, und er löscht nichts. Mit **Offene Fragen behalten** darunter bleibt eine Frage von GPT stehen, bis du sie beantwortet hast, per Auswahl oder in eigenen Worten.
 - Ob eine Antwort gelesen ist, erkennt Howlbox an Signalen der jeweiligen App. Bei Claude zählt auch, dass du zurückschreibst oder auf dem Mac den Mauszeiger ins Eingabefeld setzt. [Wie das geht und wo es sich irren kann](PRIVACY.md#what-is-read) (Englisch)
 
 </details>

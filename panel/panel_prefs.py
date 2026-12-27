@@ -146,6 +146,8 @@ def page_settings(prefs):
         "sync": prefs.get("sync_reads", True) is not False,
         # What was read has its lines in the inbox until the user hides it.
         "hideRead": prefs.get("hide_read") is True,
+        # Where that is hidden, a question without an answer stays all the same until the user wants it to go as well.
+        "keepAsked": prefs.get("keep_asked", True) is not False,
         "wake": prefs.get("wake", True) is not False,
         # The figure on the panel's top edge stands there until the user sends it away.
         "perch": prefs.get("perch", True) is not False,
@@ -196,7 +198,7 @@ def merged(prefs, settings):
         now["motion"] = motion
     if isinstance(settings.get("recent"), str) and settings["recent"] in RECENT:
         now["recent"] = settings["recent"]
-    for name in ("sync", "hideRead", "wake", "perch", "updates", "sound"):
+    for name in ("sync", "hideRead", "keepAsked", "wake", "perch", "updates", "sound"):
         if isinstance(settings.get(name), bool):
             now[name] = settings[name]
     if type(volume) is int and 1 <= volume <= 100:
@@ -214,5 +216,5 @@ def merged(prefs, settings):
     # Leave to ask a vendor ends when its app is disconnected: connecting the app again asks the user again.
     asking = [name for name, on in zip(feeds.NAMES, allowed(prefs)) if on and name in visible]
     tones = [now["tones"][name] for name in IDS]
-    return {**prefs, **chosen, "motion": now["motion"], "recent": now["recent"], "sync_reads": now["sync"], "hide_read": now["hideRead"], "wake": now["wake"], "perch": now["perch"], "updates": now["updates"], "clear": now["clear"],
+    return {**prefs, **chosen, "motion": now["motion"], "recent": now["recent"], "sync_reads": now["sync"], "hide_read": now["hideRead"], "keep_asked": now["keepAsked"], "wake": now["wake"], "perch": now["perch"], "updates": now["updates"], "clear": now["clear"],
             "sound": now["sound"], "volume": now["volume"], "tones": tones[:alerts.FIRST_TONES], "more_tones": tones[alerts.FIRST_TONES:], "visible": visible, "usage_allowed": asking}

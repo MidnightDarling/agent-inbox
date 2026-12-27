@@ -57,6 +57,18 @@ test('what was read is hidden only once that is switched on, under the switch fo
   assert.equal(names.indexOf(text.hideRead), names.indexOf(text.sync) + 1);
 });
 
+test('whether a question without an answer stays can be chosen where what was read is hidden, and only there', (t) => {
+  const { root, store } = setup(t);
+  const line = lineOf(root, text.keepAsked);
+  assert.equal(line.hidden, true);
+  lineOf(root, text.hideRead).querySelector('.sw').click();
+  assert.deepEqual([line.hidden, line.querySelector('.sw').getAttribute('aria-checked')], [false, 'true']);
+  line.querySelector('.sw').click();
+  assert.equal(store.get().settings.keepAsked, false);
+  lineOf(root, text.hideRead).querySelector('.sw').click();
+  assert.equal(line.hidden, true);
+});
+
 test('only that GitHub is asked is said under the pointer', (t) => {
   const { root } = setup(t);
   const said = root.querySelectorAll('.tt').filter((tip) => !tip.hidden).map((tip) => tip.textContent);

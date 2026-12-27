@@ -145,6 +145,13 @@ class Settings(Folder):
         self.assertIs(kept.snapshot()["settings"]["hideRead"], True)
         self.assertEqual([kept.prefs()[name] for name in ("visible", "sync_reads", "volume")], [["Claude Code"], False, 30])
 
+    def test_questions_without_an_answer_stay_until_the_user_decides_otherwise(self):
+        subject = self.service(visible=["GPT"])
+        self.assertIs(subject.snapshot()["settings"]["keepAsked"], True)
+        subject.save({"keepAsked": False})
+        subject.save({"keepAsked": 1})
+        self.assertIs(service.Service(self.folder, figures={}, asking={}).snapshot()["settings"]["keepAsked"], False)
+
     def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()

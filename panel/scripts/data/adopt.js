@@ -98,6 +98,8 @@ export function settings(raw) {
     sync: typeof given.sync === 'boolean' ? given.sync : true,
     // What was read has its lines in the inbox until the user hides it.
     hideRead: given.hideRead === true,
+    // Where that is hidden, a question without an answer stays all the same until the user wants it to go as well.
+    keepAsked: given.keepAsked !== false,
     wake: typeof given.wake === 'boolean' ? given.wake : true,
     // The figure on the panel's top edge stands there until the user sends it away.
     perch: typeof given.perch === 'boolean' ? given.perch : true,
