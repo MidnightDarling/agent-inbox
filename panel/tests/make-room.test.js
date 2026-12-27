@@ -7,6 +7,7 @@ import { test } from 'node:test';
 
 import { receive, toggleReply } from '../scripts/model/inbox.js';
 import { withUi } from '../scripts/store.js';
+import { stringsFor } from '../scripts/strings.js';
 import { NOW, state } from './helpers.js';
 import { MOST, TOP, stage, talks } from './stage.js';
 
@@ -211,4 +212,16 @@ test('where motion is to be reduced the list is simply put in order', (t) => {
   choose(inbox, 'gpt');
   assert.equal(inbox.ghosts().length, 0);
   assert.ok([inbox.scroll, ...inbox.scroll.querySelectorAll('.grp, .hd, .item')].every((node) => node.played.length === 0));
+});
+
+test('with what was read hidden the list says that nothing is unread once the last reply is shut, in every tab', async (t) => {
+  const inbox = stage(t, state({ replies: talks('claude', 2, { unread: 1 }).slice(0, 1), settings: { hideRead: true } }));
+  const quiet = inbox.root.querySelector('.quiet');
+  assert.equal(quiet.hidden, true);
+  await watch(inbox, () => inbox.store.set((before) => toggleReply(before, 'claude-0-0')));
+  assert.equal(quiet.hidden, true, 'it is being read');
+  await watch(inbox, () => inbox.store.set((before) => toggleReply(before, 'claude-0-0')));
+  assert.deepEqual([quiet.hidden, quiet.textContent, inbox.lines().length], [false, stringsFor('en').quiet.unread, 0]);
+  choose(inbox, 'claude');
+  assert.equal(quiet.textContent, stringsFor('en').quiet.unread);
 });

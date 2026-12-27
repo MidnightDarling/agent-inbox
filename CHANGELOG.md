@@ -14,6 +14,11 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - **Muse at work in its browser.** While your Muse uses its own browser, it has that line as well, and the opened line counts its steps. An opened reply shows the model that gave it, how long it took, and how many steps were taken in the browser for it. What else Muse does cannot be seen on your Mac before it has answered. Grok's records hold neither steps nor a model.
 - **A colour for each of them.** The line beside the steps is quicksilver for GPT, and a bead of it runs down for each thing GPT does. Antigravity's is now a deep fluorescent green, and Muse's a fluorescent pink. Claude and Hermes keep theirs.
 - **Claude and GPT by model.** Unfolded, the usage cards of Claude and GPT now have the table that Antigravity and Hermes have: for each model of the last seven days, its share of the tokens, how much it read and wrote, and how much of what it read came from its cache. It is added up from the records Claude Code and Codex keep on your computer, without going online and without a switch. Where Claude's or GPT's limits are not known, their card now shows the last seven days and this table by themselves, as Antigravity's and Hermes's do. Not tried on Windows.
+- **Hide what you have read.** Setup has a switch for it on the Inbox page, off until you turn it on. The inbox then shows only unread replies, questions of GPT you have not answered, and who is at work. A reply you are reading goes once you close it, and what its conversation said before counts as read with it, as always. All of them are back when you switch it off. Whether a question stays until you have answered it is yours to choose, with a switch below. Settings from earlier versions load unchanged.
+
+### Fixed
+
+- A question of GPT no longer stays unread while GPT goes on, once you have written something in that conversation. It counts as unanswered until you have made your choice. This goes with **Mark seen replies as read**, and is not done while that is off. Not tried on Windows.
 
 ### Fixed
 

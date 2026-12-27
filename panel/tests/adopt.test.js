@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { adopt, records, refusal, settings as settingsIn } from '../scripts/data/adopt.js';
 
-const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', agent: null, bot: null, question: false, channel: null, news: false };
-const settings = { language: 'de', motion: 'rich', recent: '30d', startup: null, sync: false, wake: false, perch: false, clear: 7, updates: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true }, revision: 4 };
+const reply = { id: 'c:1', app: 'claude', thread: 'local_1', at: 100, unread: true, title: 'T', body: 'B', full: 'B', agent: null, bot: null, question: false, unanswered: false, channel: null, news: false };
+const settings = { language: 'de', motion: 'rich', recent: '30d', startup: null, sync: false, hideRead: true, keepAsked: false, wake: false, perch: false, clear: 7, updates: false, sound: false, volume: 30, tones: { claude: 'wood' }, hidden: { claude: false, gpt: true }, revision: 4 };
 const whole = { version: '1.2.3', apps: [{ id: 'claude', name: 'Claude Code' }, { id: 'gpt', name: 'GPT' }], replies: [reply],
   usage: { claude: { windows: [{ kind: 'five_hour', used: 10, span: 18000, resetsAt: null }] } }, usageAllowed: { claude: true },
   defaults: { tones: { claude: 'strings' } }, settings, pinned: false };
@@ -49,7 +49,7 @@ test('replies that are not well-formed are left out, and the rest are tidied', (
     { id: 'h:1', app: 'hermes', at: 6, agent: { name: 'scout', route: 'Codex', inverse: 1 } },
   ] });
   assert.deepEqual(replies.map((item) => item.id), ['c:1', 'c:3', 'h:1']);
-  assert.deepEqual(replies[1], { id: 'c:3', app: 'claude', thread: null, at: 5, unread: false, title: '', body: '', full: null, agent: null, bot: null, question: false, channel: null, news: false });
+  assert.deepEqual(replies[1], { id: 'c:3', app: 'claude', thread: null, at: 5, unread: false, title: '', body: '', full: null, agent: null, bot: null, question: false, unanswered: false, channel: null, news: false });
   assert.deepEqual(replies[2].agent, { name: 'scout', route: 'Codex', inverse: false, face: null });
   // A reply that names no conversation, or names it with nothing, belongs to none.
   assert.equal(replies[2].thread, null);
@@ -83,7 +83,7 @@ test("a bot of Grok is given its photo by name, and keeps its drawn head where t
 
 test('settings that make no sense fall back one by one', () => {
   const state = adopt({ settings: { language: 5, motion: 'frantic', recent: 'toString', startup: 'maybe', sync: 1, wake: 'no', perch: 0, clear: 90, updates: 'off', sound: 'on', volume: 400, tones: { claude: 3, gpt: 'wood' }, hidden: { claude: 'no', gpt: true }, revision: 'late' } });
-  assert.deepEqual(state.settings, { language: 'en', motion: 'calm', recent: '7d', startup: null, sync: true, wake: true, perch: true, clear: 0, updates: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true }, revision: 0 });
+  assert.deepEqual(state.settings, { language: 'en', motion: 'calm', recent: '7d', startup: null, sync: true, hideRead: false, keepAsked: true, wake: true, perch: true, clear: 0, updates: true, sound: true, volume: 55, tones: { gpt: 'wood' }, hidden: { gpt: true }, revision: 0 });
 });
 
 test('whether the panel starts at login is taken over only as a plain yes or no', () => {

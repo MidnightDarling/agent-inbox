@@ -13,6 +13,7 @@ import service  # first: it puts the modules the panel shares with the old one o
 import panel_first as first
 import panel_keeping
 import panel_prefs
+from at_work import nobody_at_work
 from test_service import Quiet
 
 GPT, AG = service.feeds.NAMES[service.IDS.index("gpt")], service.feeds.NAMES[service.IDS.index("ag")]
@@ -29,6 +30,7 @@ class Keeping(unittest.TestCase):
         # Asking a vendor is stood in for: every time an answer is wanted is counted, and no tool is run.
         asked = Mock(get=lambda turn: self.wanted.append(1) or (), failed_with=lambda kind: False)
         self.enterContext(patch.object(service, "Asked", lambda reader, **kept: asked))
+        nobody_at_work(self)
         # A test must not make a sound: a reply that arrives here rings the stand-in, and no player is started.
         self.enterContext(patch.object(service.alerts, "Player", Quiet))
         # Nor may it depend on which language the computer it runs on speaks: here none is told.

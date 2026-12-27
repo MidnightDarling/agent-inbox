@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { applied, changes, settingsKeeper } from '../scripts/data/keeping.js';
 
-const given = { language: 'de', motion: 'calm', recent: '7d', startup: null, sync: true, wake: true, perch: true, updates: true, sound: true, volume: 55,
+const given = { language: 'de', motion: 'calm', recent: '7d', startup: null, sync: true, hideRead: false, keepAsked: true, wake: true, perch: true, updates: true, sound: true, volume: 55,
   tones: { claude: 'strings', ag: 'water' }, hidden: { claude: false, ag: false } };
 
 /** A page showing `given`, and a window that keeps `file`, which another panel may change meanwhile. */
@@ -34,6 +34,8 @@ test('the figure on top sent away is named as a change and sent to be kept', asy
   assert.deepEqual(changes(given, { ...given, perch: false }), { perch: false });
   assert.deepEqual(changes(given, { ...given, updates: false }), { updates: false });
   assert.deepEqual(changes(given, { ...given, recent: 'all' }), { recent: 'all' });
+  assert.deepEqual(changes(given, { ...given, hideRead: true }), { hideRead: true });
+  assert.deepEqual(changes(given, { ...given, keepAsked: false }), { keepAsked: false });
   assert.deepEqual(changes(given, { ...given, clear: 8 }), { clear: 8 }, 'how far the panel is seen through');
   const world = page();
   world.change({ perch: false });

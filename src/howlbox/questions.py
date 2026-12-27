@@ -15,6 +15,12 @@ ASYNC = "request_user_input_async"
 SYNC = "request_user_input"
 REPLY = "send_user_message_question_reply"
 PREFIX = "q:"
+# How the lines begin that Codex itself puts under the user's name, such as what it says of the folder.
+OF_CODEX = ("<", "# AGENTS.md", "Warning: The maximum number of unified exec processes you can keep open is",
+            "Warning: Your account was flagged for potentially high-risk cyber activity")
+# A line written while GPT worked is put into the log when GPT next takes one in, which can be right after a question
+# that the user had not seen yet. So a line reads only what was asked at least this many seconds before it.
+SEEN = 5
 
 
 def session_path(root, path, thread):
@@ -41,6 +47,8 @@ class Turn:
         self.started = False
         self.ended = False
         self.pending = {}
+        # The calls of the questions after which the user wrote something in the conversation, whatever it was.
+        self.seen = set()
 
     def consume(self, event):
         p = event["payload"]
@@ -89,6 +97,11 @@ class Turn:
                     continue
                 text = part["text"].strip()
                 if not (text.startswith(f"<{REPLY}>") and text.endswith(f"</{REPLY}>")):
+                    if text and not text.startswith(OF_CODEX):
+                        # Whoever writes there has seen what was asked. Which question the words are about, or whether
+                        # they answer any, they do not say, so each one still waits for its choice.
+                        at = stamp(event["timestamp"])
+                        self.seen.update(ref for ref, (name, asked, _) in self.pending.items() if name == ASYNC and at - asked >= SEEN)
                     continue
                 for item in json.loads(text[len(REPLY)+2:-len(REPLY)-3]):
                     ident = json.loads(item["questionItemId"])
@@ -120,18 +133,20 @@ class Turn:
                     continue
                 self.offset = stream.tell()
                 if not any(tag in line for tag in (b'"event_msg"', b'"function_call"',
-                                                   b'"function_call_output"', b'<send_user_message_question_reply>')):
+                                                   b'"function_call_output"', b'"input_text"')):
                     continue
                 try:
                     self.consume(json.loads(line))
                 except (ValueError, TypeError, AttributeError, KeyError, IndexError, OverflowError):
                     continue
 
+    def key(self, call):
+        return f"{PREFIX}{self.id}:{call}"
+
     def notes(self, title):
         for call, (_, at, questions) in self.pending.items():
             # One notification per dialog, even if it contains several choices.
-            key = f"{PREFIX}{self.id}:{call}"
-            yield Note(0, key, self.thread, clean(title, 96), clean(" · ".join(questions.values())), at)
+            yield Note(0, self.key(call), self.thread, clean(title, 96), clean(" · ".join(questions.values())), at)
 
 
 class Questions:
@@ -142,6 +157,10 @@ class Questions:
     def waiting(self):
         """The turns in which GPT does nothing until the user has chosen. Asked the other way, it goes on meanwhile."""
         return {turn for (_, turn), known in self.turns.items() if not known.ended and any(name == SYNC for name, *_ in known.pending.values())}
+
+    def unanswered(self):
+        """The keys of the questions that the user has not answered yet by a choice, read or not, as of the last look."""
+        return {note.key for turn in self.turns.values() for note in turn.notes("")}
 
     def poll(self, store, auto_read=True):
         try:
@@ -168,6 +187,7 @@ class Questions:
                         ended.add(key)
         self.turns = {k: v for k, v in self.turns.items() if k in active}
         notes = {}
+        seen = set()
         checked = set()
         if current:
             with db(CODEX/"state_5.sqlite") as state:
@@ -177,6 +197,8 @@ class Questions:
                     row = state.execute("""SELECT coalesce(nullif(name,''),substr(title,1,96)),rollout_path
                         FROM threads WHERE id=? AND archived=0 AND source NOT LIKE '{%'""", (tid,)).fetchone()
                     if not row:
+                        # Archived, for one. Nobody waits there any more.
+                        self.turns.pop((tid, turn), None)
                         continue
                     try:
                         path = session_path(CODEX/"sessions", row[1], tid)
@@ -189,16 +211,18 @@ class Questions:
                     if cursor.started or cursor.ended:
                         checked.add((tid, turn))
                         notes.update((n.key, n) for n in cursor.notes(row[0]))
+                        seen.update(map(cursor.key, cursor.seen) if auto_read else ())
         for key, thread in unread.items():
             if key not in notes and (thread, key.split(":", 2)[1]) in checked:
                 ended.add(key)
+        ended.update(seen.intersection(unread))
         if auto_read:
             ended.update(self.viewer.check(notes, unread))
         changed = False
         with store.c:
             for n in notes.values():
-                inserted = store.c.execute("INSERT OR IGNORE INTO notes VALUES (?,?,?,?,?,?,1)",
-                                           (0, n.key, n.target, n.title, n.body, n.at))
+                inserted = store.c.execute("INSERT OR IGNORE INTO notes VALUES (?,?,?,?,?,?,?)",
+                                           (0, n.key, n.target, n.title, n.body, n.at, int(n.key not in seen)))
                 changed |= inserted.rowcount > 0
             for key in ended:
                 changed |= store.c.execute(
