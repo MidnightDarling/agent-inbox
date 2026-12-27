@@ -16,6 +16,8 @@ CARD, RUNNING, DONE = "browser_task", "Running", "Completed"
 # Between two steps up to 68 seconds went by, and 13 between the last one and the answer. What the user writes within this many
 # seconds is added to what is under way. After that it asks for something new.
 PAUSE = 90
+# The longest task seen took 14 minutes. A card that was changed more than LONGEST seconds after it was made was touched afterwards.
+LONGEST = 1800
 # How many seconds the clock of Meta's servers may be ahead.
 AHEAD = 60
 # No moment in milliseconds is later.
@@ -46,6 +48,35 @@ def _model(message):
     return name_of(as_dict(message.get("analytics")).get("finalModel"))
 
 
+def _end(message):
+    """When a finished reply ended, or None for any other message."""
+    if message["role"] != muse.REPLY or not clean(message["content"]) or message.get("isTextStreaming") is True:
+        return None
+    return muse.ended(message) or muse.moment(message["createdAt"])
+
+
+def _last_step(task, talk):
+    """When a task that is over had its last step, where only the last change of its card is known. `talk` begins with that card.
+
+    It is that change if a reply came after it. If none did, or if it came later than any task takes, the card was touched long
+    afterwards, and the task led to the last reply before the user wrote again, or, if there was none yet, to the next one. A card
+    that is touched sooner, just before a reply to something else, cannot be told from one whose task was still going on.
+    """
+    late = task["until"] - task["begun"] > LONGEST
+    ends, wrote = [], False
+    for message in talk:
+        if message["role"] == "user":
+            if task["stopped"] or muse.moment(message["createdAt"]) - task["until"] > PAUSE:
+                break
+            wrote = True
+        elif (end := _end(message)) is not None and end >= task["begun"]:
+            if end >= task["until"] and not late:
+                return task["until"]
+            if not wrote or not ends:
+                ends.append(end)
+    return min(ends[-1], task["until"]) if ends else task["until"]
+
+
 def _follow(talk):
     """Every finished reply with the tasks that led to it, and at last, with None for the reply, the tasks that led to none yet and
     the model that spoke last on that way.
@@ -54,20 +85,18 @@ def _follow(talk):
     task that was stopped or has long stood still is left behind.
     """
     tasks, model = [], ""
-    for message in talk:
+    for place, message in enumerate(talk):
         task = _task(message)
         if task:
-            tasks.append(task)
+            tasks.append(task if task["exact"] else {**task, "until": _last_step(task, talk[place:])})
         if message["role"] == "user":
             wrote = muse.moment(message["createdAt"])
             tasks = [one for one in tasks if not one["stopped"] and wrote - one["until"] <= PAUSE]
             model = model if tasks else ""
-        elif message["role"] == muse.REPLY and clean(message["content"]) and message.get("isTextStreaming") is not True:
-            end = muse.ended(message) or muse.moment(message["createdAt"])
+        elif (end := _end(message)) is not None:
             model = _model(message)
-            # Where nobody knows when the last step of one that is over was, it is enough that it was begun before the answer.
-            led = [one for one in tasks if one["until"] <= end or not one["exact"] and one["begun"] <= end]
-            yield message, [{**one, "until": min(one["until"], end)} for one in led], model
+            led = [one for one in tasks if one["until"] <= end]
+            yield message, led, model
             tasks = [one for one in tasks if one not in led]
     yield None, tasks, model
 

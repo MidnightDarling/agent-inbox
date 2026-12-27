@@ -64,6 +64,22 @@ class Behind(Kept):
         self.write(browses("b1", 120, 40, 4300, "Completed"), answers("a1", 420))
         self.assertEqual(muse_steps.behind("m:a1")["calls"], 40, "also without the time of its last picture")
 
+    def test_without_the_time_of_its_last_picture_a_task_that_is_over_stays_with_the_reply_that_followed_it(self):
+        def calls(*messages):
+            self.write(*messages)
+            return [muse_steps.behind("m:" + one["id"])["calls"] for one in messages if one["id"].startswith("a")]
+        for status in ("Running", "Completed"):
+            self.assertEqual(calls(browses("b1", 120, 40, 400, status), answers("a1", 130), answers("a2", 420)), [0, 40], status)
+            self.assertEqual(calls(browses("b1", 120, 40, 400, status), answers("a1", 130), wrote("u1", 405), answers("a2", 420)), [0, 40], status)
+        touched = browses("b1", 120, 40, 4300, "Completed")
+        self.assertEqual(calls(touched, answers("a1", 130), answers("a2", 420)), [0, 40], "touched later than any reply: the last before the user wrote")
+        self.assertEqual(calls(touched, answers("a1", 130), answers("a2", 420), wrote("u1", 500), answers("a3", 510)), [0, 40, 0])
+        self.assertEqual(calls(touched, answers("a1", 420), wrote("u1", 4900), answers("a2", 4910)), [40, 0], "nor one that was asked for long after")
+        self.assertEqual(calls(touched, wrote("u1", 405), answers("a1", 420)), [40])
+        for before in ((), (wrote("u1", 500), answers("a2", 510))):
+            self.assertEqual(calls(touched, answers("a1", 420), *before, wrote("u2", 4350), answers("a3", 4360))[::len(before) or 1], [40, 0], "nor one to what the user wrote as it was touched")
+        self.assertEqual(calls(touched, answers("a1", 130), answers("a2", 4310)), [0, 40], "a task that did take that long")
+
     def test_a_message_with_words_and_a_card_is_a_reply_like_any_other(self):
         card = browses("b1", 120, 40, 400, "Completed")
         self.write({**card, "content": "Done.", "analytics": {"finalModel": "Muse Wonder", "serverCompletedAtMs": 410_000}}, answers("a2", 420))
