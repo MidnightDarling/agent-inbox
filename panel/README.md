@@ -211,7 +211,7 @@ The ring of an agent at work, measured in the same way on 2026-12-23 but over 6 
 - `scripts/arrows.js`: where the arrow keys, Home and End lead in a control made of several parts.
 - `scripts/fold-move.js`: what moves while the panel folds or opens, from where to where. `fold-pleats.js` works out how each line lies at every frame, `fold-figures.js` sends the figures and their badges on their way. How all of it looks meanwhile is in `styles/fold-move.css`.
 - `scripts/make-room.js`: how the list changes without jumping. `feel.js`: what keeps a change on a badge or a figure from being a cut. `physics.js`: the springs behind all of it.
-- `scripts/model/way.js`, `scripts/views/way.js`, `band.js`: the way an agent went to a reply or is going, in words, in the drawer, and as the line with its lights. The window tells of it through `panel_steps.py`.
+- `scripts/model/way.js`, `scripts/views/way.js`, `band.js`, `mercury.js`: the way an agent went to a reply or is going, in words, in the drawer, and as the line with its lights. The window tells of it through `panel_steps.py`.
 - `scripts/host.js`: what the page asks of its window. `app.py`: the window, and the only requests it accepts.
 - `packaged.py`: how the app for macOS starts the panel, and its `--self-check`. `panel_dock.py`: the picture in the Dock on macOS. `panel_windows.py`: keeping see-through windows clear, hidden until asked for, and quiet on Windows. `panel_frame.py`: giving the window its size and place on macOS in one step, on the thread that draws the windows. `panel_keys.py`: letting Tab reach every control on macOS.
 - `panel_gallery.py`: finding the pieces and reading them. `panel_guest.py`: a window that stands in for the panel.

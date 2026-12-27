@@ -6,6 +6,9 @@
 .item {
   --near: 233 229 222;
   --heart: 255 255 255;
+  /* How much of the colour the line keeps at rest, and the air round it. */
+  --rest: .42;
+  --air: .07;
 }
 
 .v-claude,
@@ -14,19 +17,33 @@
   --heart: 255 172 124;
 }
 
+/* Quicksilver: the line itself is in views/mercury.js. */
 .v-gpt {
-  --near: 186 191 200;
-  --heart: 232 235 240;
+  --near: 168 176 190;
+  --heart: 250 252 255;
+}
+
+/* Three that glow by themselves, as under a black light: a deep fluorescent green, neon violet, and a sweet fluorescent pink. */
+.v-ag,
+.v-grok,
+.v-muse {
+  --rest: .78;
+  --air: .15;
 }
 
 .v-ag {
-  --near: 40 196 186;
-  --heart: 138 238 186;
+  --near: 0 208 84;
+  --heart: 66 255 128;
 }
 
 .v-grok {
-  --near: 164 92 255;
-  --heart: 212 150 255;
+  --near: 172 20 255;
+  --heart: 218 104 255;
+}
+
+.v-muse {
+  --near: 255 66 166;
+  --heart: 255 150 210;
 }
 
 /* Matte, as its figure is: deep blue into blue, and no white in it anywhere. */
@@ -128,17 +145,34 @@
 }
 
 .band .air {
-  stroke: rgb(var(--near) / .07);
+  stroke: rgb(var(--near) / var(--air));
   stroke-width: 5;
 }
 
 .band .hair {
-  stroke: rgb(var(--near) / .42);
+  stroke: rgb(var(--near) / var(--rest));
   stroke-width: 1.2;
 }
 
 .band .stop {
   fill: rgb(var(--near));
+}
+
+/* Quicksilver: its shaded side, and what the bead and the ring shine with. */
+.band .metal-rim {
+  fill: #565b67;
+}
+
+.band .shine {
+  stop-color: #fff;
+}
+
+.band .metal {
+  stop-color: #a3a9b6;
+}
+
+.band .shade {
+  stop-color: #2f323a;
 }
 
 .band .coming {
