@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import service
+from at_work import Nobody
 from test_first_keeping import AG, Keeping
 
 AG_AT, HERMES_AT = service.IDS.index("ag"), service.IDS.index("hermes")
@@ -188,6 +189,10 @@ class Watching(Running):
         self.mine.watch(pushes.append)
         self.pushes = pushes
         return [push["settings"] for push in pushes]
+
+    def test_who_is_at_work_on_the_computer_the_tests_run_on_is_not_looked_at(self):
+        self.watch(lambda: None)
+        self.assertEqual({app: type(follower) for app, follower in self.mine._followers.items()}, {AG_AT: Nobody, HERMES_AT: Nobody})
 
     def test_any_setting_the_page_shows_is_handed_over_when_the_other_panel_changed_it(self):
         changes = [{"volume": 20}, {"language": "de"}, {"motion": "rich"}, {"tones": {"hermes": "drum"}}, {"wake": False}, {"sound": False},
