@@ -35,6 +35,8 @@ Hermes may say that the plugin is not enabled, but it works as soon as it is the
 
 Hermes’s card has the same table by model, over all of its agents and whichever company a model was had from. It counts what Hermes did on this computer, with every model, while the limits above it are those of the Kimi plan and count everybody who shares it. Without a Kimi plan to ask for, the card shows the last seven days by themselves.
 
+The cards of Claude and GPT have the same table by model, too, added up from the records that Claude Code and Codex keep on this computer: Claude Code names the model beside each answer, Codex at the beginning of each turn. Each answer is one step. Their tables do not split your own conversations from subagents, and have no line for compaction. Chats with Claude in its app or on the web are not in these records.
+
 Reading Claude, Grok and local GPT usage opens no login or token. Howlbox never sees the login that `agy`, `claude`, `codex` or `grok` uses, nor the key that `hermes` uses. Once a figure’s reset time has passed, it is no longer shown. Claude’s separate weekly limit for a single model is known only where `claude` is asked.
 
 To get the newer Claude Code figures, let Claude Code (2.1.80 or later) pass its status line data to `usage.py`. Add this to `~/.claude/settings.json` with your own paths (on Windows, Python is in `panel\.venv\Scripts\python.exe`):

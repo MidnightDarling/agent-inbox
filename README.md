@@ -84,7 +84,7 @@ Say your weekly allowance resets on Friday. At this rate, you’ll hit the limit
 
 **Subscription limits** tell you how much you’ve used and when the allowance resets. Depending on the plan, you may see five-hour, weekly or monthly limits, a cap for one model, or a spending limit. To check a Kimi coding plan through Hermes, install the [Kimi usage plugin](integrations/hermes/kimi-coding-usage/README.md).
 
-**Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. Antigravity and Hermes break usage down by model. Antigravity also shows what went into subagents and context compaction.
+**Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. All four break usage down by model. Antigravity also shows what went into subagents and context compaction.
 
 [Where each number comes from →](docs/usage.md)
 
