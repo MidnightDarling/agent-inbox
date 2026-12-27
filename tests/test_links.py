@@ -73,13 +73,31 @@ class Links(unittest.TestCase):
                     said = way.first_words(f"{before}https://example.test/{path}{after}")
                     self.assertEqual(said, f"{before}…{after}".replace("`", "").replace("**", ""))
 
+    def test_a_pair_of_marks_around_it_counts_for_more_than_a_comma_inside(self):
+        paths = ("商品?q=红色，蓝色2", "商品?q=红色，蓝色2&p=1", "商品?q=2026，春季", "红，蓝2", "红；蓝", "春季。夏季", "为什么？因为", "s?q=红，蓝，绿", "2026春季限定88", "报告(2)，终稿")
+        for path in paths:
+            for before, after in (("“", "”"), ("‘", "’"), ("`", "`"), ('"', '"'), ("'", "'"), ("**", "**"), ("*", "*"), ("（", "）"), ("(", ")"), ("「", "」"), ("《", "》"), ("【", "】"), ("`curl ", "`"), ("`curl -s “", "”`")):
+                for behind in (" 的资料", "的资料"):
+                    with self.subTest(before + path + after + behind):
+                        said = way.first_words(f"我在看{before}https://example.test/{path}{after}{behind}。")
+                        self.assertEqual(said, f"我在看{before}…{after}{behind}".replace("`", "").replace("**", ""))
+
+    def test_without_such_a_pair_a_comma_in_a_name_or_a_query_belongs_to_it_up_to_a_space(self):
+        for path in ("商品?q=红色，蓝色2", "s?q=2026，春季", "红，蓝2", "s?q=红，蓝，绿"):
+            for before, after in (("我在看 ", " 的资料"), ("我在看", " 的资料"), ("我在看（见 ", "）的资料"), ("我在看“文档 ", "”的资料"), ("我运行 `curl ", " -o x`")):
+                with self.subTest(before + path):
+                    self.assertEqual(way.first_words(f"{before}https://example.test/{path}{after}"), f"{before}…{after}".replace("`", ""))
+        for words, said in (("看 https://example.test/x，再改 shop.py", "看 …，再改 shop.py"), ("看 https://example.test/样衣，再改。", "看 …，再改"), ("“https://example.test/x，我看过 了”。好", "“…，我看过 了”")):
+            with self.subTest(words):
+                self.assertEqual(way.first_words(words), said)
+
     def test_a_long_line_of_addresses_and_words_is_read_at_once(self):
         for words in ("https://example.test/x看a" * 20_000, "看https://example.test/x看a" * 20_000, "看https://example.test/" + "a样" * 50_000, "看https://example.test/x" + "样a" * 50_000 + "/1",
-                      "看www.a看" * 10_000, "看www.a看b" * 10_000, "a." * 30_000, "a+" * 30_000, "`" * 60_000, "`a." * 30_000, "\u770bhttps://example.test/" + "1\u770b\u770b" * 30_000, "\u770bhttps://example.test/" + "1\u7684" * 50_000 + "/", ("`" * 4000 + "\n") * 50, "https://example.test/" + "(" * 60_000 + ")" * 60_000):
+                      "看www.a看" * 10_000, "看www.a看b" * 10_000, "a." * 30_000, "a+" * 30_000, "`" * 60_000, "`a." * 30_000, "\u770bhttps://example.test/" + "1\u770b\u770b" * 30_000, "\u770bhttps://example.test/" + "1\u7684" * 50_000 + "/", ("`" * 4000 + "\n") * 50, "“https://example.test/x" * 5_000, "看https://example.test/?q=" + "红，" * 50_000, "https://example.test/" + "(" * 60_000 + ")" * 60_000):
             with self.subTest(words[:30]):
-                before = time.perf_counter()
+                before = time.process_time()
                 way.first_words(words)
-                self.assertLess(time.perf_counter() - before, 2)
+                self.assertLess(time.process_time() - before, 2)
 
 
 if __name__ == "__main__":
