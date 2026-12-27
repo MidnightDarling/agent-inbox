@@ -209,3 +209,9 @@ test('the figures of the table are never cut or wrapped, and a long name of a mo
   assert.match(rule('.ledger th:first-child'), /overflow-wrap: anywhere/);
   assert.match(rule('.lkinds span'), /flex-wrap: wrap/);
 });
+
+test('a long name of a model reaches the table whole, so two that differ only in the middle can be told apart', () => {
+  const [a, b] = ['A', 'B'].map((variant) => `gpt-${'region-west-'.repeat(6)}${variant}-deployment-v1`);
+  const lines = ledger({ ...TOLD, models: [took(1, 220, 0, 0, { name: b }), took(1, 110, 0, 0, { name: a })] }, en, 'en').lines;
+  assert.deepEqual(lines.map((line) => [line.name, line.share]), [['All', ''], [b, '67%'], [a, '33%']]);
+});
