@@ -8,18 +8,14 @@ import re
 import sqlite3
 import time
 
-from feeds import CODEX, UUID, Note, clean, db, stamp
+from feeds import CODEX, QUESTION as PREFIX, UUID, Note, clean, db, stamp
 from system import codex_foreground as foreground, visible_questions
 
 ASYNC = "request_user_input_async"
 SYNC = "request_user_input"
 REPLY = "send_user_message_question_reply"
-PREFIX = "q:"
 # A log in which nothing was written for this many seconds was left: Codex never ends a turn in which it was closed.
 LEFT = 7 * 86400
-# For how many seconds the panel's history holds a read question for certain. An unread one it never drops, so one that
-# was asked before that and is not there was read.
-HELD = 30 * 86400
 
 
 def session_path(root, path, thread):
@@ -206,12 +202,15 @@ class Questions:
         changed = False
         with store.c:
             for n in notes.values():
-                inserted = store.c.execute("INSERT OR IGNORE INTO notes VALUES (?,?,?,?,?,?,?)",
-                                           (0, n.key, n.target, n.title, n.body, n.at, int(n.at >= time.time()-HELD)))
+                inserted = store.c.execute("INSERT OR IGNORE INTO notes VALUES (?,?,?,?,?,?,1)",
+                                           (0, n.key, n.target, n.title, n.body, n.at))
                 changed |= inserted.rowcount > 0
             for key in ended:
                 changed |= store.c.execute(
                     "UPDATE notes SET unread=0 WHERE app=0 AND k=? AND unread=1", (key,)).rowcount > 0
+            # Dropped while its turn goes on, a read question would be found in the log again, and be new.
+            store.drop(key for key, thread in store.past(0, time.time())
+                       if key.startswith(PREFIX) and (thread, key.split(":", 2)[1]) not in active)
         return changed
 
 

@@ -181,6 +181,9 @@ class Claude:
     # The store asks this once, with the conversations it holds, and forgets those named in the answer.
     scan.unwanted=not_conversations
 
+# How the keys of GPT's questions begin (questions.py). They stand among its replies.
+QUESTION = "q:"
+
 class Store:
     def __init__(self,path):
         # For how many seconds a read reply is held even when its app has a hundred newer ones; None is for good.
@@ -217,6 +220,13 @@ class Store:
     def read(self,app,key=None):
         with self.c:
             self.c.execute("update notes set unread=0 where app=? and (? is null or k=?)",(app,key,key))
+    def past(self,app,now):
+        """The read entries of an app that need be held no longer: the key of each and its conversation."""
+        if self.hold is None: return []
+        return self.c.execute("""select k,target from notes where app=? and unread=0 and k not in
+            (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-max(120,self.hold))).fetchall()
+    def drop(self,keys):
+        self.c.executemany("delete from notes where k=?",[(key,) for key in keys])
     def sift(self,app,unwanted):
         """The conversations held for an app that its reader no longer wants. Asked once for each app."""
         if unwanted is None or app in self.sifted: return ()
@@ -247,9 +257,9 @@ class Store:
                 cur=self.c.execute("insert or ignore into notes values(?,?,?,?,?,?,?)",
                   (app,n.key,n.target,n.title,n.body,n.at,int(n.at>=born)))
                 changed|=cur.rowcount>0
-            if changed and self.hold is not None:
-                self.c.execute("""delete from notes where app=? and unread=0 and k not in
-                    (select k from notes where app=? order by at desc limit 100) and at<?""",(app,app,now-max(120,self.hold)))
+            if changed:
+                # Whether a question is over only its own reader knows, and it drops them itself.
+                self.drop(key for key,_ in self.past(app,now) if not key.startswith(QUESTION))
             if not row or now-row[0]>45 or changed:
                 self.c.execute("insert or replace into sync values(?,?,?)",(app,now,born))
             if held is not None:
