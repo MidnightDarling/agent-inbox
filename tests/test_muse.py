@@ -125,14 +125,6 @@ class Replies(Kept):
         self.write(said("a1", 100, analytics="none"))
         self.assertEqual([note.at for note in muse.Muse().scan(0)], [100])
 
-    def test_the_model_that_gave_a_reply_and_the_time_it_took_are_told_and_no_steps(self):
-        noted = {"finalModel": "Muse Wonder", "serverStartedAtMs": 100_000, "serverCompletedAtMs": 404_000}
-        self.write(said("a1", 100, analytics=noted, ended=None), said("a2", 500, analytics={"finalModel": "Muse Wonder"}, ended=None), said("a3", 600),
-                   said("a4", 700, analytics={**noted, "serverStartedAtMs": 500_000}, ended=None), said("a5", 800, analytics={"finalModel": 7}, ended=None))
-        self.assertEqual(muse.behind("m:a1"), {"model": "Muse Wonder", "calls": 0, "took": 304, "stages": []})
-        self.assertEqual([muse.behind(f"m:{name}") and muse.behind(f"m:{name}")["took"] for name in ("a2", "a4")], [None, None])
-        self.assertEqual([muse.behind(key) for key in ("m:a3", "m:a5", "m:gone")], [None] * 3)
-
     def test_an_empty_chat_is_no_error(self):
         self.write()
         self.assertEqual(list(muse.Muse().scan(0)), [])

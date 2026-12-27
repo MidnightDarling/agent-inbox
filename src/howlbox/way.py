@@ -1,7 +1,7 @@
 """The way an agent went from what the user wrote to its answer, in the shape the page draws. It is the same for every app.
 
 What is taken from an app's records, and what never is, stands in the module that reads them: `claude_steps.py`, `gpt_steps.py`,
-`antigravity_steps.py` and `hermes_steps.py`.
+`antigravity_steps.py`, `hermes_steps.py` and `muse_steps.py`.
 """
 import re
 
@@ -66,11 +66,11 @@ def _grouped(steps):
     for step in steps:
         last = groups[-1] if groups else None
         if last and last["does"] == step["does"] and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == ""):
-            groups[-1] = {**step, "count": last["count"] + 1, "what": step["what"] if step["what"] == last["what"] else "",
+            groups[-1] = {**step, "count": last["count"] + step["count"], "what": step["what"] if step["what"] == last["what"] else "",
                           "more": last["more"] + step["more"], "less": last["less"] + step["less"], "spans": last["spans"] + step["spans"],
                           "bad": last["bad"] and step["bad"]}
         else:
-            groups.append({**step, "count": 1})
+            groups.append(step)
     return [{**group, "took": _took([group])} for group in groups]
 
 
@@ -81,9 +81,9 @@ class Way:
         self.steps, self.plan, self.out = [], [], {}
         self.model, self.began, self.last = "", None, None
 
-    def begin(self, does, what, at, more=0, less=0, key=None):
-        """A step was begun. `key` names it until it has ended."""
-        step = {"does": does, "what": what, "more": more, "less": less, "at": at, "spans": [], "bad": False}
+    def begin(self, does, what, at, more=0, less=0, key=None, count=1):
+        """A step was begun, or as many as its app only gives the `count` of. `key` names it until it has ended."""
+        step = {"does": does, "what": what, "count": count, "more": more, "less": less, "at": at, "spans": [], "bad": False}
         self.steps.append(step)
         if key is not None:
             self.out[key] = step
@@ -132,7 +132,7 @@ class Way:
         if not ended and "here" not in kinds:
             # Between two steps of its list it is still at the last one, or not yet at the first.
             kinds[max((at for at, kind in enumerate(kinds) if kind == "past"), default=0)] = "here"
-        return 0, [{"kind": kind, "said": stage["said"], "does": "", "what": "", "count": len(stage["steps"]), "more": 0, "less": 0, "bad": False,
+        return 0, [{"kind": kind, "said": stage["said"], "does": "", "what": "", "count": sum(step["count"] for step in stage["steps"]), "more": 0, "less": 0, "bad": False,
                     "took": stage["took"] + (self.last - stage["since"] if ended and stage["since"] is not None else 0),
                     "deeds": _grouped(stage["steps"])[-DEEDS:] if kind == "here" else []}
                    for stage, kind in zip(self.plan, kinds)]
@@ -144,7 +144,7 @@ class Way:
         earlier, stages = self._stages(ended is not None)
         plain = ("kind", "said", "does", "what", "count", "more", "less", "bad", "took", "deeds")
         return {"model": self.model, "began": self.began, "ended": ended, "took": None if ended is None else max(0, ended - self.began),
-                "calls": len(self.steps), "plan": bool(self.plan), "earlier": earlier, "waits": ended is None and self.waits(),
+                "calls": sum(step["count"] for step in self.steps), "plan": bool(self.plan), "earlier": earlier, "waits": ended is None and self.waits(),
                 "stages": [{key: [{name: deed[name] for name in plain[2:9]} for deed in stage[key]] if key == "deeds" else stage[key] for key in plain} for stage in stages]}
 
 

@@ -11,7 +11,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Added
 
 - **What GPT, Antigravity and Hermes do, too.** Until now only Claude had a line that says what it is doing right now, and the way to a reply with the model that gave it. A conversation in which one of these three is at work has that line as well, and an opened reply of theirs shows what was read, changed, run and searched on the way, with the model and the time. GPT writes a step down once it has ended, so its line tells what it did last. Where GPT waits for your choice, its question stands in the inbox as before. That Hermes waits for your answer is said on its line. The steps of replies from before are there as far as the app still has them. Settings and history from earlier versions load unchanged. [PRIVACY.md](PRIVACY.md) says what is read. Not tried on Windows.
-- **The model behind a reply of Muse,** and how long the reply took. Open the reply to see both. Muse keeps no steps on your Mac, and nothing there says that it is at work. Grok's records hold neither steps nor a model.
+- **Muse at work in its browser.** While your Muse uses its own browser, it has that line as well, and the opened line counts its steps. An opened reply shows the model that gave it, how long it took, and how many steps were taken in the browser for it. What else Muse does cannot be seen on your Mac before it has answered. Grok's records hold neither steps nor a model.
 
 ## [2.1.0] - 2026-12-25
 

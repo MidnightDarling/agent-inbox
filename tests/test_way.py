@@ -15,5 +15,17 @@ class Models(unittest.TestCase):
             self.assertEqual(way.model_name(name), said, name)
 
 
+class Counted(unittest.TestCase):
+    def test_steps_an_app_only_counts_are_that_many(self):
+        for plan in ([], [("Look", way.DOING)]):
+            went = way.Way()
+            went.began = went.last = 1
+            went.listed(plan, 1)
+            for count in (3, 4):
+                went.end(went.begin("web", "", 1, count=count), 2)
+            told = went.told()
+            self.assertEqual((told["calls"], told["stages"][0]["count"]), (7, 7), plan)
+
+
 if __name__ == "__main__":
     unittest.main()

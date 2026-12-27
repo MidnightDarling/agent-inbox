@@ -11,7 +11,7 @@ import antigravity_steps
 import claude_steps
 import gpt_steps
 import hermes_steps
-import muse
+import muse_steps
 from desktop_feeds import passing
 from feeds import Note
 from panel_prefs import IDS, connected
@@ -20,11 +20,11 @@ from way import LONG
 
 GPT = IDS.index("gpt")
 HERMES = IDS.index("hermes")
-# What tells who is at work, for each app whose records say so while it is.
-WORKING = {GPT: gpt_steps, IDS.index("ag"): antigravity_steps, IDS.index("claude"): claude_steps, HERMES: hermes_steps}
-# What tells of the way to a reply, by the app and by how the keys of its replies begin. Of Muse that is the model and the time alone.
+# What tells who is at work and of the way to a reply, for each app whose records say so. Muse's do only while it is in its browser.
+WORKING = {GPT: gpt_steps, IDS.index("ag"): antigravity_steps, IDS.index("claude"): claude_steps, HERMES: hermes_steps,
+           IDS.index("muse"): muse_steps}
+# Whose a reply is, by how its key begins.
 BEHIND = {"g:": GPT, "a:": IDS.index("ag"), "c:": IDS.index("claude"), "h:": HERMES, "m:": IDS.index("muse")}
-READERS = {**WORKING, IDS.index("muse"): muse}
 
 
 class Steps:
@@ -76,7 +76,7 @@ class Steps:
         app = BEHIND.get(key[:2]) if isinstance(key, str) else None
         if app is None or not self._connected([app]):
             return None
-        return self._attempt(app, "steps", lambda: READERS[app].behind(key))
+        return self._attempt(app, "steps", lambda: WORKING[app].behind(key))
 
     def _note_at_work(self, key):
         """What is needed to open the conversation of somebody at work, or None if `key` names nobody who is."""
