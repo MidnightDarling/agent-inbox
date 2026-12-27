@@ -139,6 +139,10 @@ class Questions:
         self.turns = {}
         self.viewer = Viewer()
 
+    def waiting(self):
+        """The turns in which GPT does nothing until the user has chosen. Asked the other way, it goes on meanwhile."""
+        return {turn for (_, turn), known in self.turns.items() if not known.ended and any(name == SYNC for name, *_ in known.pending.values())}
+
     def poll(self, store, auto_read=True):
         try:
             return self._poll(store, auto_read)

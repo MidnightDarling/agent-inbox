@@ -1,5 +1,6 @@
-"""What the page is told of steps: only while Claude is connected, and only what changed."""
+"""What the page is told of steps: only of the apps that are connected, and only what changed."""
 from pathlib import Path
+import sqlite3
 import sys
 import time
 import unittest
@@ -67,7 +68,7 @@ class Told(Folder):
         subject.save({"hidden": {"claude": True}})
         self.assertEqual(subject.snapshot()["working"], [])
         self.assertTrue(subject.follow_work())
-        self.assertEqual((subject._follower, subject._at_work), (None, ()))
+        self.assertEqual((subject._followers, subject._at_work), ({}, {}))
 
     def test_the_page_is_told_of_the_work_alone_when_nothing_else_has_changed(self):
         later = {**ONE, "at": 6.0, "work": {"calls": 2}}
@@ -133,6 +134,97 @@ class Told(Folder):
         with patch.object(panel_steps.claude_steps, "behind", side_effect=lambda key: {"calls": key}):
             self.assertEqual(subject.steps("c:x:y"), {"calls": "c:x:y"})
         self.assertIsNone(subject.steps(7))
+
+
+class Others(Folder):
+    """GPT, Antigravity and Hermes, beside Claude."""
+
+    NAMES = {"gpt": ("GPT", "gpt_steps"), "ag": ("Antigravity", "antigravity_steps"), "claude": ("Claude Code", "claude_steps"), "hermes": ("Hermes", "hermes_steps")}
+
+    def at_work(self, at=5.0, **threads):
+        """These apps each have somebody at work, in the conversation that is named."""
+        for app, thread in threads.items():
+            one = {"id": f"live:{thread}", "app": app, "thread": thread, "title": "The shop", "at": at, "work": {"calls": 1}}
+            follower = type("One", (), {"look": lambda self, *asking, one=one: [one] if one["thread"] not in (asking[0] if asking else ()) else []})
+            self.enterContext(patch.object(getattr(panel_steps, self.NAMES[app][1]), "Working", follower))
+            at += 1
+
+    def test_whoever_is_at_work_is_told_the_last_one_first(self):
+        subject = self.service(visible=[name for name, _ in self.NAMES.values()])
+        self.at_work(gpt="g", ag="a", claude="c", hermes="scout/h")
+        self.assertTrue(subject.follow_work())
+        self.assertEqual([one["app"] for one in subject.snapshot()["working"]], ["hermes", "claude", "ag", "gpt"])
+
+    def test_an_app_that_is_not_connected_is_not_looked_at(self):
+        subject = self.service(visible=["GPT"])
+        self.at_work(gpt="g")
+        for name in ("claude_steps", "antigravity_steps", "hermes_steps"):
+            self.enterContext(patch.multiple(getattr(panel_steps, name), Working=lambda: self.fail("looked"), behind=lambda key: self.fail("read")))
+        subject.follow_work()
+        self.assertEqual([one["app"] for one in subject.working()], ["gpt"])
+        for key in ("a:x:1", "c:x:y", "h:x:1", "m:x"):
+            self.assertIsNone(subject.steps(key))
+
+    def test_one_app_that_cannot_be_looked_at_does_not_silence_the_others(self):
+        subject = self.service(visible=["GPT", "Hermes"])
+        self.at_work(hermes="h")
+        broken = type("Broken", (), {"look": lambda self, *_: 1 / 0})
+        with patch.object(panel_steps.gpt_steps, "Working", broken), self.assertLogs(level="WARNING"):
+            subject.follow_work()
+        self.assertEqual([one["app"] for one in subject.working()], ["hermes"])
+
+    def test_a_record_that_its_app_holds_for_a_moment_leaves_what_was_known(self):
+        subject = self.service(visible=["GPT"])
+        self.at_work(gpt="g", at=time.time())
+        subject.follow_work()
+        busy = sqlite3.OperationalError("database is locked")
+        busy.sqlite_errorcode = sqlite3.SQLITE_BUSY
+        with patch.object(subject._followers[0], "look", side_effect=busy, create=True):
+            self.assertFalse(subject.follow_work())
+            self.assertEqual([one["app"] for one in subject.working()], ["gpt"])
+            with patch.object(panel_steps.time, "time", return_value=time.time() + panel_steps.LONG + 1):
+                self.assertTrue(subject.follow_work(), "but not for good")
+        with patch.object(subject._followers[0], "look", side_effect=OSError("gone"), create=True), self.assertLogs(level="WARNING"):
+            subject.follow_work()
+        self.assertEqual(subject.working(), [])
+
+    def test_a_look_that_ends_while_the_page_asks_takes_nothing_away_from_under_it(self):
+        subject = self.service(visible=["GPT"])
+        self.at_work(gpt="g")
+        subject.follow_work()
+        chosen = subject._connected
+
+        def meanwhile(apps):
+            subject._at_work = {}
+            return chosen(apps)
+        with patch.object(subject, "_connected", meanwhile):
+            self.assertEqual([one["app"] for one in subject.working()], ["gpt"])
+
+    def test_the_steps_of_a_reply_are_asked_of_its_own_app(self):
+        subject = self.service(visible=[*(name for name, _ in self.NAMES.values()), "Muse"])
+        for module in ("gpt_steps", "antigravity_steps", "claude_steps", "hermes_steps", "muse"):
+            self.enterContext(patch.object(getattr(panel_steps, module), "behind", side_effect=lambda key, module=module: module))
+        self.assertEqual([subject.steps(key) for key in ("g:1", "a:x:1", "c:x:y", "h:x:1", "m:1", "x:1:2", "q:1:2", "d:1")],
+                         ["gpt_steps", "antigravity_steps", "claude_steps", "hermes_steps", "muse", None, None, None])
+
+    def test_one_of_hermes_s_agents_at_work_is_told_with_its_name(self):
+        subject = self.service(visible=["Hermes"])
+        self.at_work(hermes="scout/h")
+        subject.follow_work()
+        self.assertEqual(subject.working()[0]["agent"], {"name": "scout", "face": "scout"})
+
+    def test_a_gpt_that_waits_for_a_choice_has_its_question_and_no_line_beside_it(self):
+        subject = self.service(visible=["GPT"])
+        self.at_work(gpt="turn-1")
+        questions = type("Questions", (), {"waiting": lambda self: {"turn-1"}})()
+        self.assertFalse(subject.follow_work(questions))
+        self.assertEqual(subject.working(), [])
+
+    def test_the_conversation_of_each_can_be_opened(self):
+        subject = self.service(visible=["GPT", "Hermes"])
+        self.at_work(gpt="g", hermes="scout/h")
+        subject.follow_work()
+        self.assertEqual([(note.app, note.target) for note in map(subject._note_at_work, ("live:g", "live:scout/h"))], [(0, "g"), (3, "scout/h")])
 
 
 if __name__ == "__main__":

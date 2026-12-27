@@ -387,3 +387,21 @@ test('lines on their way to a new place never make the list wider than the panel
   const css = readFileSync(new URL('../styles/inbox.css', import.meta.url), 'utf8');
   assert.match(css.match(/\.grp\.loose > \.grp-in \{([^}]*)\}/)[1], /min-width: 0;/);
 });
+
+test('one of Hermes\'s agents at work is shown with its own name, and with its face where one of its replies has it', () => {
+  const face = { color: '#ff8800', picture: null };
+  const given = (name) => ({ id: `live:${name}/s`, app: 'hermes', thread: `${name}/s`, title: 'T', at: NOW, agent: { name, face: name }, work: raw([stage('here')]) });
+  const working = workingOf([given('scout'), given('sage')]);
+  const said = { id: 'h:1', app: 'hermes', thread: 'scout/other', at: NOW - 60, unread: false, title: 'O', body: 'B', full: null, agent: { name: 'scout', route: '', inverse: false, face } };
+  const [group] = groups(state({ apps: [{ id: 'hermes', name: 'Hermes' }], replies: [said], working }), NOW);
+  const heads = group.rows.filter((row) => row.kind === 'head' && row.live);
+  assert.deepEqual(heads.map(({ agent }) => [agent.name, agent.face]), [['scout', face], ['sage', null]]);
+  assert.equal(workingOf([{ ...given('scout'), agent: 'scout' }])[0].agent, null);
+});
+
+test('where only the model and the time are known, they are told without steps', () => {
+  const way = wayOf({ model: 'Muse Wonder', calls: 0, took: 304, stages: [] });
+  assert.equal(summed(way, words), 'Muse Wonder \u00b7 5 min 04 s');
+  assert.deepEqual(linesOf(way, words), []);
+  assert.deepEqual([wayOf({ model: '', stages: [] }), wayOf({ model: 'Muse Wonder' })?.model], [null, 'Muse Wonder']);
+});

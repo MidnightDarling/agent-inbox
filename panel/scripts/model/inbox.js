@@ -102,7 +102,7 @@ function few(talks) {
 export function groups(state, now, standing = []) {
   const { app: chosen, openReply } = state.ui;
   const held = (group) => (openReply !== null && standing.includes(group.app.id) ? standing.indexOf(group.app.id) : standing.length);
-  const lines = [...state.replies, ...state.working.map(lineOf)];
+  const lines = [...state.replies, ...state.working.map((one) => lineOf(one, state.replies))];
   return shownApps(state)
     .map((app) => {
       // An app folded away while another is chosen holds no more than its few: "all" can be thousands of lines.

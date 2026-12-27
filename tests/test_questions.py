@@ -145,6 +145,17 @@ class DialogTests(unittest.TestCase):
             self.assertEqual(probe.call_count, 1)
             self.assertEqual(self.unread(), ["Pick a color"])
 
+    def test_only_a_question_that_holds_gpt_up_makes_it_wait(self):
+        self.ask()
+        self.checker.poll(self.store)
+        self.assertEqual(self.checker.waiting(), set())
+        self.ask(call="b", name=q.SYNC)
+        self.checker.poll(self.store)
+        self.assertEqual(self.checker.waiting(), {self.turn})
+        self.write(type="function_call_output", call_id="b", output="Red")
+        self.checker.poll(self.store)
+        self.assertEqual(self.checker.waiting(), set())
+
     def test_sync_call_and_path_validation(self):
         self.ask(name=q.SYNC)
         self.assertTrue(self.checker.poll(self.store))

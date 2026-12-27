@@ -13,9 +13,12 @@ import unittest
 from unittest.mock import patch
 
 os.environ.setdefault("APPDATA", ".")
+import antigravity_steps
 import app_database
 import desktop_feeds
 import feeds
+import gpt_steps
+import hermes_steps
 import questions
 import receipts
 import usage_codex
@@ -367,15 +370,16 @@ class Otherwise(Case):
 class EveryReader(unittest.TestCase):
     # The tables of each app with the columns that are read, and nothing in them.
     APPS = {
-        "state_5.sqlite": """create table threads(id,name,title,archived,source,rollout_path);
+        "state_5.sqlite": """create table threads(id,name,title,archived,source,rollout_path,model);
             create table thread_read_receipts(thread_id,first_unread_turn,last_published_turn);""",
         "thread_history_1.sqlite": """create table thread_turns(thread_id,turn_id,final_agent_item_id,completed_at,started_at,status,
-            rollout_ordinal,rollout_byte_offset); create table thread_items(thread_id,turn_id,item_id,item_json);""",
+            rollout_ordinal,rollout_byte_offset);
+            create table thread_items(thread_id,turn_id,item_id,item_json,item_type,rollout_ordinal,started_at_ms,completed_at_ms);""",
         "conversation_summaries.db": """create table conversation_summaries(conversation_id,title,last_modified_time,
             last_user_input_step_index,step_count,last_user_input_time,status,not_fully_idle,killed,nesting_depth);
             create table conversations_fts(conversation_id,chunk_index,agent_step_byte_offsets,agent_body);""",
-        "state.db": """create table sessions(id,title,source,hidden,archived,parent_session_id,last_read_at);
-            create table messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls);
+        "state.db": """create table sessions(id,title,source,hidden,archived,parent_session_id,last_read_at,model);
+            create table messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls,tool_call_id,compacted,display_kind);
             create table session_model_usage(session_id,model,api_call_count,input_tokens,cache_read_tokens,cache_write_tokens,
             output_tokens,first_seen,last_seen);"""}
 
@@ -388,7 +392,10 @@ class EveryReader(unittest.TestCase):
                 "what was read in GPT": lambda: list(receipts.codex(unread)), "what was read in Hermes": lambda: list(receipts.hermes(unread)),
                 "GPT's questions": lambda: questions.Questions()._poll(store, False), "GPT's usage": usage_codex.codex,
                 "Antigravity's conversations": lambda: usage_ledger.antigravity()._conversations(),
-                "Hermes's tokens": usage_ledger_hermes.hermes(breath=0)}
+                "Hermes's tokens": usage_ledger_hermes.hermes(breath=0),
+                "who is at work in GPT": gpt_steps.Working().look, "GPT's steps": lambda: gpt_steps.behind("g:some-turn"),
+                "who is at work in Antigravity": antigravity_steps.Working().look,
+                "who is at work in Hermes": hermes_steps.Working().look, "Hermes's steps": lambda: hermes_steps.behind("h:some-talk:1")}
 
     def test_none_leaves_a_file_with_an_app_that_is_closed(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))

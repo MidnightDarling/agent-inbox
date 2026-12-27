@@ -12,6 +12,7 @@ import time
 
 from feeds import NAMES, Note, clean
 import system
+from way import name_of
 
 CACHE = system.muse_cache()
 # In that folder: the main chat, what the user's own Muse is called, and its picture.
@@ -72,6 +73,19 @@ def _ended(message):
     at = noted.get("serverCompletedAtMs") if isinstance(noted, dict) else None
     # Later than any clock says it can be is no time.
     return max(at / 1000, _time(message["createdAt"])) if type(at) in (int, float) and 0 < at < 1e14 else None
+
+
+def behind(key):
+    """What is known of the way to a stored reply, by its key: the model and how long it took. Muse keeps no steps here. None where
+    the reply has left the file, or no model is named."""
+    message = next((message for message in messages() if "m:" + message["id"] == key), None)
+    noted = message.get("analytics") if message else None
+    model = name_of(noted.get("finalModel")) if isinstance(noted, dict) else ""
+    if not model:
+        return None
+    begun, ended = noted.get("serverStartedAtMs"), noted.get("serverCompletedAtMs")
+    known = all(type(at) in (int, float) and 0 < at < 1e14 for at in (begun, ended)) and begun <= ended
+    return {"model": model, "calls": 0, "took": (ended - begun) / 1000 if known else None, "stages": []}
 
 
 def _note(message, title):

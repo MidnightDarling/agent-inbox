@@ -42,7 +42,8 @@ export function wayPart(text) {
       by.textContent = summed(way, words);
       list.replaceChildren(...lines.map(line));
       const marks = marksOf(lines, top);
-      band.draw(marks, marks.at(-1).y + STAGE, way.waits);
+      // Without a step there is nothing for the line to lead to.
+      if (marks.length) band.draw(marks, marks.at(-1).y + STAGE, way.waits);
       drawn = shape;
     }
     // Each thing it has done meanwhile is one light. One that opens the row of somebody at work sees it is alive.
