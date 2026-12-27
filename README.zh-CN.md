@@ -81,7 +81,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 看**订阅额度**，你能知道五小时、一周或一个月的额度已经用了多少，什么时候重置。各家套餐不同，有的还单列某个模型的周限额。使用 Hermes 时，若要查看 Kimi 编程套餐的额度，需另装[用量插件](integrations/hermes/kimi-coding-usage/README.md)。
 
-看**近 7 天**，你能知道这台电脑上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有这份本机统计。后两者还能按模型展开。Antigravity 连压缩上下文用掉的那一份也单独列了出来。
+看**近 7 天**，你能知道这台电脑上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有这份本机统计。四家都能按模型展开。Antigravity 连压缩上下文用掉的那一份也单独列了出来。
 
 网页和其他电脑上的用量可能计入订阅，却不会出现在这台电脑的记录里。[各项数字从哪里来 →](docs/usage.zh-CN.md)
 

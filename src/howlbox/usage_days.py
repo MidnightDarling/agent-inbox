@@ -1,7 +1,8 @@
 """Tokens used on each of the last seven days, added up from records the apps leave on this computer.
 
 Claude Code and Codex write down, with every answer, how many tokens it took. Those numbers are added up by day.
-Only the numbers, their time and the name an answer goes by are taken from a record; what was said is not looked at.
+Only the numbers, their time, the name an answer goes by and the model's name are taken from a record; what was said
+is not looked at. The model's name is for the ledger that adds the same answers up by model (`usage_ledger_answers.py`).
 Nothing is written, no login is read and no network is used. The sums live in memory and are gone with the program.
 
 What an app reads again from its own cache is left out: it repeats with every answer, would drown everything else,
@@ -14,7 +15,7 @@ import time
 
 import feeds
 
-__all__ = ["Days", "claude_days", "codex_days"]
+__all__ = ["Days", "claude_answer", "claude_days", "claude_said", "codex_answer", "codex_days", "codex_said", "rollouts"]
 
 DAYS = 7
 # A breath between two files, so that the first look at a week of records does not hold up the panel.
@@ -29,10 +30,16 @@ def _count(value):
     return value if type(value) is int and 0 < value < MOST else 0
 
 
-def claude_answer(line, before):
-    """One answer in a line of Claude Code's record: its name, when it was, and its tokens, or None.
+def _used(given, cached, out):
+    """An answer's tokens as the days count them, from its three counts: without what it read again from its cache."""
+    return given - cached + out
 
-    An answer is written down several times while it grows, each time under the same name and with the count so far.
+
+def claude_said(line, before):
+    """One answer in a line of Claude Code's record, or None: its name, when it was, the model it names, and its counts.
+
+    The counts are three: what the model was given to read, the part of that it read again from its cache, and what it
+    wrote. An answer is written down several times while it grows, each time under the same name and with the count so far.
     """
     if b'"usage"' not in line or b'"assistant"' not in line:
         return None, before
@@ -41,12 +48,30 @@ def claude_answer(line, before):
     used = message["usage"]
     if entry["type"] != "assistant":
         return None, before
-    tokens = sum(_count(used.get(name)) for name in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
-    return ((message["id"], entry.get("requestId")), feeds.stamp(entry["timestamp"]), tokens), before
+    new, made, cached, out = (_count(used.get(name)) for name in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"))
+    return ((message["id"], entry.get("requestId")), feeds.stamp(entry["timestamp"]), message.get("model"), (new + made + cached, cached, out)), before
 
 
-def _spent(counts):
-    return max(0, _count(counts.get("input_tokens")) - _count(counts.get("cached_input_tokens"))) + _count(counts.get("output_tokens"))
+def claude_answer(line, before):
+    """One answer in a line of Claude Code's record: its name, when it was, and its tokens, or None."""
+    found, before = claude_said(line, before)
+    if found is None:
+        return None, before
+    name, at, _, counts = found
+    return (name, at, _used(*counts)), before
+
+
+def _counts(usage):
+    """What a note of Codex's counts, as the three counts of `claude_said`. Codex counts what was read again from a cache within what was read."""
+    given = _count(usage.get("input_tokens"))
+    return given, min(given, _count(usage.get("cached_input_tokens"))), _count(usage.get("output_tokens"))
+
+
+def _grown(now, before, tokens):
+    """What one answer took, from the counts of the sum after it and before it. They make `tokens` as the days count them, also where a count went down."""
+    out = min(max(0, now[2] - before[2]), tokens)
+    cached = max(0, now[1] - before[1])
+    return tokens - out + cached, cached, out
 
 
 def _copied(entry, fork):
@@ -59,13 +84,13 @@ def _copied(entry, fork):
     return copied, (at, bound) if copied else None
 
 
-def codex_answer(line, before):
-    """One answer in a line of Codex's session log, as `claude_answer` gives it.
+def _counted(line, before):
+    """One answer in a line of Codex's session log, or None: its name, when it was, its tokens and its counts.
 
     Codex notes the sum of the whole session and what the last answer took. It repeats a note when only the limits
-    have changed, so an answer counts only when the sum has moved. `before` is that sum so far and, while the history
-    of a forked session goes by, the fork: it starts with a copy of the other session under new times, which is
-    counted there already.
+    have changed, so an answer counts only when the sum has moved. `before` is the counts of that sum so far and, while
+    the history of a forked session goes by, the fork: it starts with a copy of the other session under new times, which
+    is counted there already.
     """
     summed, fork = before or (None, None)
     if before is None and b'"session_meta"' in line:
@@ -82,12 +107,40 @@ def codex_answer(line, before):
     if not counted or entry["type"] != "event_msg" or payload["type"] != "token_count":
         return None, (summed, fork)
     total, last = payload["info"]["total_token_usage"], payload["info"].get("last_token_usage")
-    now = _spent(total)
-    if copied or now == summed:
-        return None, (now, fork)
+    counts = _counts(total)
+    now = _used(*counts)
+    if copied or (summed is not None and now == _used(*summed)):
+        return None, (counts, fork)
     # A log that goes on from another session starts with that one's sum: only the last answer is its own.
-    grown = now - summed if summed is not None and now > summed else _spent(last) if isinstance(last, dict) else now
-    return ((entry["timestamp"], now), feeds.stamp(entry["timestamp"]), grown), (now, None)
+    if summed is not None and now > _used(*summed):
+        grown = _grown(counts, summed, now - _used(*summed))
+    else:
+        grown = _counts(last) if isinstance(last, dict) else counts
+    return ((entry["timestamp"], now), feeds.stamp(entry["timestamp"]), _used(*grown), grown), (counts, None)
+
+
+def codex_answer(line, before):
+    """One answer in a line of Codex's session log, as `claude_answer` gives it."""
+    found, before = _counted(line, before)
+    return (None if found is None else found[:3]), before
+
+
+def codex_said(line, before):
+    """One answer in a line of Codex's session log, as `claude_said` gives it. Its model is the one the last turn named.
+
+    Codex names the model when a turn begins (`turn_context`). `before` is what `codex_answer` remembers, and that model.
+    """
+    counting, model = before or (None, None)
+    if b'"turn_context"' in line:
+        entry = json.loads(line)
+        given = entry.get("payload") if isinstance(entry, dict) and entry.get("type") == "turn_context" else None
+        named = given.get("model") if isinstance(given, dict) else None
+        model = named if isinstance(named, str) and named else model
+    found, counting = _counted(line, counting)
+    if found is None:
+        return None, (counting, model)
+    name, at, _, counts = found
+    return (name, at, model, counts), (counting, model)
 
 
 class Days:
@@ -119,21 +172,23 @@ class Days:
                     found, before = self._answer(line, before)
                     if found is None:
                         continue
-                    name, at, tokens = found
+                    name, at, *taken = found
                     day = date.fromtimestamp(at)
                     if day >= first:
-                        known = self._answers.get(name)
-                        self._answers[name] = (day, max(tokens, known[1]) if known else tokens)
+                        self._keep(name, day, taken)
                 except (ValueError, RecursionError, KeyError, TypeError, AttributeError, OverflowError, OSError):
                     continue
         self._places[path] = (place, before)
 
-    def __call__(self):
-        """The tokens of each of the last seven days, today last, or nothing when there were none."""
-        today = date.fromtimestamp(self._clock())
-        first = today - timedelta(days=DAYS - 1)
+    def _keep(self, name, day, taken):
+        """Keep what an answer took, as its reader gives it: here its tokens. Of an answer written down more than once, the most counts."""
+        known = self._answers.get(name)
+        self._answers[name] = (day, max(taken[0], known[1]) if known else taken[0])
+
+    def _look(self, first):
+        """Read what was added to the records since the last look, and forget what is older than the day `first`."""
         opened = time.mktime(first.timetuple())
-        self._answers = {name: (day, tokens) for name, (day, tokens) in self._answers.items() if day >= first}
+        self._answers = {name: kept for name, kept in self._answers.items() if kept[0] >= first}
         for path in self._files():
             try:
                 state = path.lstat()
@@ -143,6 +198,12 @@ class Days:
                     time.sleep(self._breath)
             except OSError:
                 continue
+
+    def __call__(self):
+        """The tokens of each of the last seven days, today last, or nothing when there were none."""
+        today = date.fromtimestamp(self._clock())
+        first = today - timedelta(days=DAYS - 1)
+        self._look(first)
         sums = {}
         for day, tokens in self._answers.values():
             sums[day] = sums.get(day, 0) + tokens
@@ -155,7 +216,10 @@ def claude_days(root=None, **options):
     return Days(lambda: root.rglob("*.jsonl"), claude_answer, **options)
 
 
+def rollouts(root):
+    """What finds Codex's session logs under its folder `root`: those of its sessions and of the archived ones."""
+    return lambda: (path for folder in ("sessions", "archived_sessions") for path in (root / folder).rglob("rollout-*.jsonl"))
+
+
 def codex_days(root=None, **options):
-    root = feeds.CODEX if root is None else root
-    return Days(lambda: (path for folder in ("sessions", "archived_sessions") for path in (root / folder).rglob("rollout-*.jsonl")),
-                codex_answer, **options)
+    return Days(rollouts(feeds.CODEX if root is None else root), codex_answer, **options)
