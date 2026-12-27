@@ -19,6 +19,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 ### Fixed
 
 - A question of GPT no longer stays unread while GPT goes on, once you have written something in that conversation. It counts as unanswered until you have made your choice. This goes with **Mark seen replies as read**, and is not done while that is off. Not tried on Windows.
+- **GPT's last seven days count every session.** Two Codex sessions that noted the same number of tokens at the same moment were counted as one, so a day could show less than was used. Each session now counts by its own: by the id its log gives it, or else by the log's name. A session found in two places, such as one that was archived, still counts once.
 
 ## [2.1.0] - 2026-12-25
 

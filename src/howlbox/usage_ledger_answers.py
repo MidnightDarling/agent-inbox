@@ -11,7 +11,7 @@ the app's own tool (`usage_claude.py`, `usage_codex.py`).
 from datetime import date, timedelta
 
 import feeds
-from usage_days import DAYS, Days, claude_said, codex_said, rollouts
+from usage_days import DAYS, Days, claude_said, codex_said, rollout, rollouts
 from usage_ledger import Took, summed
 
 __all__ = ["Ledger", "claude", "codex"]
@@ -71,4 +71,4 @@ def claude(root=None, **options):
 
 def codex(root=None, **options):
     """The ledger of Codex, over its sessions and the archived ones."""
-    return Ledger(rollouts(feeds.CODEX if root is None else root), codex_said, **options)
+    return Ledger(rollouts(feeds.CODEX if root is None else root), codex_said, apart=rollout, **options)

@@ -138,6 +138,31 @@ class Codex(Case):
         self.write("sessions/rollout-a.jsonl", counted(at(0, 13), 130, 30), mode="a")
         self.assertEqual(self.tokens(self.days)[-1], 130)
 
+    def test_two_sessions_that_note_the_same_sum_at_the_same_moment_both_count(self):
+        meta = lambda name: {"timestamp": at(), "type": "session_meta", "payload": {"id": name}}
+        self.write("sessions/rollout-one.jsonl", meta("one"), counted(at(), 110))
+        self.write("sessions/rollout-two.jsonl", meta("two"), counted(at(), 110, cached=50))
+        self.assertEqual(self.tokens(self.days)[-1], 220)
+
+    def test_two_sessions_count_apart_even_where_all_their_counts_are_the_same(self):
+        meta = lambda name: {"timestamp": at(), "type": "session_meta", "payload": {"id": name}}
+        self.write("sessions/rollout-one.jsonl", meta("one"), counted(at(), 110, cached=50))
+        self.write("sessions/rollout-two.jsonl", meta("two"), counted(at(), 110, cached=50))
+        self.assertEqual(self.tokens(self.days)[-1], 220)
+
+    def test_logs_that_do_not_say_their_session_go_by_their_files_name(self):
+        lines = counted(at(), 110, cached=50), counted(at(0, 13), 130, cached=50)
+        self.write("sessions/rollout-one.jsonl", *lines)
+        self.write("sessions/rollout-two.jsonl", *lines)
+        self.write("archived_sessions/rollout-one.jsonl", *lines)
+        self.assertEqual(self.tokens(self.days)[-1], 260, "two files, one of them also archived")
+
+    def test_a_session_found_in_two_places_counts_once(self):
+        lines = {"timestamp": at(), "type": "session_meta", "payload": {"id": "one"}}, counted(at(), 110, cached=50), counted(at(0, 13), 130, cached=50)
+        self.write("sessions/2026/03/13/rollout-one.jsonl", *lines)
+        self.write("archived_sessions/rollout-one.jsonl", *lines)
+        self.assertEqual(self.tokens(self.days)[-1], 130)
+
     def test_a_note_without_a_sum_and_other_files_are_passed_over(self):
         self.write("sessions/rollout-a.jsonl", {"timestamp": at(), "type": "event_msg", "payload": {"type": "token_count", "info": None}})
         self.write("sessions/other.jsonl", counted(at(), 10, 10))
