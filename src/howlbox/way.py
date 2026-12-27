@@ -6,6 +6,7 @@ What is taken from an app's records, and what never is, stands in the module tha
 import re
 
 from feeds import clean
+from links import without_links
 
 # How many steps are handed on when the agent wrote no list of its own, and how many of the step it is at.
 SHOWN, DEEDS = 5, 3
@@ -38,22 +39,6 @@ def lines_of(value):
 
 # What an agent thinks, where an app left it among its words: marked off, cut off before its end, or without its beginning.
 THOUGHTS = re.compile(r"(?is)<(think|thinking|reasoning)\b[^>]*>.*?(?:</\1\s*>|\Z)|\A.*</(?:think|thinking|reasoning)\s*>")
-# A web address: with its scheme, with www, or a host with a path. It ends at a space, at a curly or Chinese quotation mark and at Chinese
-# punctuation. Chinese and Japanese letters can belong to it, or be the sentence that goes on right behind it. They belong to it unless
-# such a letter also stands right before the address, for then the writer sets nothing off: in that case only after a mark such as / or =,
-# and where another such mark follows. In doubt they are taken out: a link must not show, and a word that is missing does little harm.
-BEGINS = r"(?:[a-z][a-z0-9+.-]*://|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?/)"
-LETTERS = r"\u3005-\u3007\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\uff66-\uff9f"
-PLAIN = r"(?:[^\s\u2018-\u201f\u3000-\u9fff\uff00-\uffef]|(?<=[a-z0-9])\u2019(?=[a-z0-9]))"
-# Inside a name in Chinese also what stands in brackets or quotation marks, and a comma or a colon after which the name goes on.
-PAIRS = "|".join(f"{a}[^\\s{a}{z}]*{z}" for a, z in ("\uff08\uff09", "\u300a\u300b", "\u300c\u300d", "\u300e\u300f", "\u3010\u3011", "\u201c\u201d", "\u2018\u2019"))
-WITHIN = rf"(?<=[/={LETTERS}])(?:{PAIRS})|(?<=[{LETTERS}])(?:[\u3001\uff1a][{LETTERS}]+|\uff0c[{LETTERS}]+(?=[/?=&#]))"
-ADDRESS = re.compile(
-    rf"(?i)(?<![a-z0-9{LETTERS}]){BEGINS}(?:{PLAIN}|(?<![)\]>\"'])[{LETTERS}]|{WITHIN})*"
-    rf"|(?<![a-z0-9]){BEGINS}(?:{PLAIN}|(?<=[/?=&#%._~+-])[{LETTERS}]+"
-    rf"|[{LETTERS}]+(?![{LETTERS}]|[a-z][a-z0-9+.-]*://|www\.)(?:(?![/?=&#]){PLAIN}|[{LETTERS}])*[/?=&#]|{WITHIN})*")
-# The first sentence is looked for in so many characters of a line.
-LINE = 4000
 # Where a sentence ends: not after a number, nor after a single letter, as in "e.g." or "z. B.".
 SENTENCE = re.compile(r"(?<=[\u3002\uff01\uff1f])|(?<=[^\d\s][.!?])(?<!\b\w\.)\s")
 
@@ -61,9 +46,9 @@ SENTENCE = re.compile(r"(?<=[\u3002\uff01\uff1f])|(?<=[^\d\s][.!?])(?<!\b\w\.)\s
 def first_words(text):
     """The first sentence of what an agent said on the way, without its marks, its thoughts and any web address."""
     said = THOUGHTS.sub("", text) if isinstance(text, str) else ""
-    line = next((words for part in said.splitlines() if (words := clean(part, LINE).strip(" *_#>-"))), "")
+    line = next((words for part in said.splitlines() if (words := clean(without_links(part), len(part)).strip(" *_#>-"))), "")
     # The number of an entry is none of its words.
-    line = ADDRESS.sub("\u2026", re.sub(r"^\d{1,2}[.)]\s+", "", line))
+    line = re.sub(r"^\d{1,2}[.)]\s+", "", line)
     return name_of(SENTENCE.split(line, maxsplit=1)[0].rstrip(".:\u3002\uff1a"))
 
 

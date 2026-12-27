@@ -1,7 +1,6 @@
 """What every agent's way has in common: how its model is called."""
 import os
 import tempfile
-import time
 import unittest
 
 os.environ.setdefault("APPDATA", tempfile.gettempdir())
@@ -90,32 +89,6 @@ class Spoken(unittest.TestCase):
                             ("Ich sehe z. B. nach dem Laden. Dann weiter.", "Ich sehe z. B. nach dem Laden"), ("I check e.g. the shop. Then more.", "I check e.g. the shop"),
                             ("", ""), (None, ""), ("***", ""), ("x" * 500, "x" * way.WORDS)):
             self.assertEqual(way.first_words(words), said)
-
-    def test_an_address_with_chinese_in_it_is_taken_out_whole_and_the_words_around_it_stay(self):
-        for words, said in (("我在看 https://example.test/样衣/春季/123?款号=88 的资料。", "我在看 … 的资料"), ("我在看https://example.test/样衣/春季/123?款号=88的资料。", "我在看…的资料"),
-                            ("看 https://example.test/s?款号=春季&色=红#尺码 再说", "看 … 再说"), ("看 example.test/样衣/123 再说", "看 … 再说"), ("看 www.example.test/样衣 再说", "看 … 再说"),
-                            ("看 https://样衣.测试/春季 再说", "看 … 再说"), ("看https://example.test/a样衣b/123，再说", "看…，再说"), ("看 https://example.test/2026春季 再说", "看 … 再说"),
-                            ("看 https://example.test/苹果（公司） 再说", "看 … 再说"), ("看 https://example.test/红、蓝/123 再说", "看 … 再说"), ("https://example.test/样衣 是新的", "… 是新的"),
-                            ("打开https://example.test/x看看。好", "打开…看看"), ("打开https://example.test/x看看https://example.test/样衣/y。好", "打开…看看…"), ("看 https://example.test/x，再改 shop.py", "看 …，再改 shop.py"),
-                            ("看（https://example.test/样衣/1）再说", "看（…）再说"), ("看“https://example.test/x”的资料", "看“…”的资料"), ("看 https://example.test/样衣。再说", "看 …"), ("https://example.test/サンプル/1 を見る", "… を見る")):
-            with self.subTest(words):
-                self.assertEqual(way.first_words(words), said)
-
-    def test_no_part_of_an_address_shows_whatever_stands_around_or_in_it(self):
-        for words, said in (("链接：https://example.test/2026春季", "链接：…"), ("链接：https://example.test/2026春季 的资料", "链接：… 的资料"),
-                            ("（https://example.test/2026春季）再说", "（…）再说"), ("“https://example.test/a样衣”再说", "“…”再说"),
-                            ("(https://example.test/a样衣) 再说", "(… 再说"), ("(https://example.test/x)再说", "(…再说"),
-                            ("See https://example.test/Schindler’s_List now", "See … now"), ("打开https://example.test/x看看www.example.test/y", "打开…看看…"),
-                            *((f"看 https://example.test/{path} 再说", "看 … 再说") for path in ("红、蓝", "红、蓝2/123", "分类：秘密", "《红楼梦》/章", "“春季”/1", "ＡＢＣ/1"))):
-            with self.subTest(words):
-                self.assertEqual(way.first_words(words), said)
-
-    def test_a_long_line_of_addresses_and_words_is_read_at_once(self):
-        for words in ("https://example.test/x看a" * 20_000, "看https://example.test/x看a" * 20_000, "看https://example.test/" + "a样" * 50_000, "看https://example.test/x" + "样a" * 50_000 + "/1",
-                      "看www.a看" * 10_000, "看www.a看b" * 10_000, "a." * 30_000, "a+" * 30_000):
-            before = time.perf_counter()
-            way.first_words(words)
-            self.assertLess(time.perf_counter() - before, 2)
 
 
 if __name__ == "__main__":
