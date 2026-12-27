@@ -78,6 +78,31 @@ test('a bot of Grok at work has the head its replies have, and none where it has
   assert.equal(doing(one.way, words), 'Working');
 });
 
+/** The apps from top to bottom, where GPT has been at work for three hours and these replies are there besides. */
+const order = (...replies) => groups(state({ replies, working: workingOf([live({ id: 'live:g', app: 'gpt', thread: 'g', work: raw([stage('here')], { began: NOW - 3 * 3600 }) })]) }), NOW).map((group) => group.app.id);
+const spoke = (app, ago, unread = false) => ({ id: `${app}-${ago}`, app, thread: `${app}-${ago}`, at: NOW - ago, unread, title: '', body: '', full: null, agent: null });
+
+test('an app at work does not sink below those that have nothing new, however long it has been at it', () => {
+  assert.deepEqual(order(spoke('claude', 60), spoke('hermes', 600)), ['gpt', 'claude', 'hermes']);
+});
+
+test('a reply that is new stands above an app that has been at work since before it, and gives way once it was read', () => {
+  assert.deepEqual(order(spoke('claude', 60, true), spoke('hermes', 600)), ['claude', 'gpt', 'hermes']);
+  assert.deepEqual(order(spoke('claude', 600), spoke('hermes', 60, true)), ['hermes', 'gpt', 'claude']);
+  assert.deepEqual(order(spoke('claude', 60), spoke('hermes', 600, true)), ['hermes', 'gpt', 'claude'], 'also where another app has spoken since and was read');
+  assert.deepEqual(order(spoke('claude', 60), spoke('hermes', 4 * 3600, true)), ['gpt', 'claude', 'hermes'], 'one from before it began does not');
+});
+
+test('of the apps at work the one that has been at it the longest stands first, and no step of theirs changes that', () => {
+  const at = (last, ...replies) => groups(state({ replies: [spoke('hermes', 60), ...replies], working: workingOf([
+    live({ id: 'live:g', app: 'gpt', thread: 'g', at: NOW - last, work: raw([stage('here')], { began: NOW - 86400 * 9 }) }),
+    live({ id: 'live:c', app: 'claude', thread: 'c', at: NOW - 30, work: raw([stage('here')], { began: NOW - 300 }) }),
+  ]) }), NOW).map((group) => group.app.id);
+  assert.deepEqual([at(100), at(1)], [['gpt', 'claude', 'hermes'], ['gpt', 'claude', 'hermes']]);
+  assert.deepEqual(at(1, spoke('claude', 20, true)), ['claude', 'gpt', 'hermes'], 'but not above one that has something new');
+  assert.deepEqual(at(1, spoke('claude', 86400 * 2, true)), ['gpt', 'claude', 'hermes'], 'what was left unread for more than a day is not new');
+});
+
 test('its last reply keeps the line the conversation has while it goes on working', () => {
   const said = { id: 'c9', app: 'claude', thread: 'shop', at: NOW - 60, unread: true, title: 'The shop', body: 'before', full: null, agent: null };
   const rows = groups(state({ replies: [said], working: workingOf([live()]) }), NOW).flatMap((group) => group.rows);

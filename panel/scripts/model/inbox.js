@@ -89,12 +89,27 @@ function few(talks) {
 }
 
 /**
+ * The groups from the top. An app with a new reply comes first, then those at work, and of these the one that has been at it the
+ * longest; then the others. Else the app that spoke last is first. `since` says when the oldest work of a group began, and is
+ * Infinity where nobody is at work; `news` is the time of its newest unread reply. New is what was said since the first of those
+ * at work began, for a day at most: what is left unread for longer does not keep the work out of sight.
+ */
+function placed(groups, now) {
+  const from = Math.max(now - LATELY, Math.min(...groups.map((group) => group.since)));
+  const rank = ({ news, since }) => (news >= from ? 0 : since < Infinity ? 1 : 2);
+  return [...groups].sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? a.since - b.since : newestFirst(a, b)));
+}
+
+/**
  * One group per shown app that has replies, the app that spoke last first. Its rows are those of
  * its conversations, one conversation after the other. A chosen app shows its conversations of the
  * range picked in the setup view, and of each its newest SAID replies; with every app on screen
  * each shows its newest few of the last day, and of each only the newest reply. A conversation
  * with something unread or open in it is never too old. Those at work stand on top and take no place from the others, and the
  * one with the open reply always stays. `now` is in seconds.
+ *
+ * By its own time, when it began, an app at work would sink with every hour, and one that works for days would be out of sight:
+ * see `placed`.
  *
  * While a reply is open the apps stay where they are, as `standing` names them from the top: one that speaks
  * meanwhile would push away what is being read. It takes its place once the reply is shut.
@@ -103,7 +118,7 @@ export function groups(state, now, standing = []) {
   const { app: chosen, openReply } = state.ui;
   const held = (group) => (openReply !== null && standing.includes(group.app.id) ? standing.indexOf(group.app.id) : standing.length);
   const lines = [...state.replies, ...state.working.map((one) => lineOf(one, state.replies))];
-  return shownApps(state)
+  return placed(shownApps(state)
     .map((app) => {
       // An app folded away while another is chosen holds no more than its few: "all" can be thousands of lines.
       const whole = chosen === app.id;
@@ -118,10 +133,10 @@ export function groups(state, now, standing = []) {
       const talks = [...mine.filter(live), ...(whole ? others : others.filter((talk) => picked(talk) || reads(talk)))];
       // Beside its newest replies a conversation at work has one line more, that of the work.
       const rows = talks.flatMap((talk) => talkRows(talk, whole ? SAID + Number(live(talk)) : 1, openReply, names.get(talk[0].app), state.ways));
-      return { app, rows, at: mine[0]?.[0].at, shown: whole || chosen === ALL };
+      return { app, rows, at: mine[0]?.[0].at, shown: whole || chosen === ALL, since: Math.min(...mine.flat().filter((reply) => reply.live).map((reply) => reply.at)), news: Math.max(...mine.flat().filter((reply) => reply.unread).map((reply) => reply.at)) };
     })
-    .filter((group) => group.rows.length > 0)
-    .sort((a, b) => held(a) - held(b) || newestFirst(a, b));
+    .filter((group) => group.rows.length > 0), now)
+    .sort((a, b) => held(a) - held(b));
 }
 
 /** How many replies in an app's tab are unread. */

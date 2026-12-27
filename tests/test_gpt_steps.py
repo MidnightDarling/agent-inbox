@@ -195,7 +195,7 @@ class Working(MadeUp):
 
     def test_a_turn_that_codex_never_ended_is_not_at_work_for_good(self):
         self.does(command("unknown"))
-        self.now += way.LONG
+        self.now += gpt_steps.PAUSE
         self.assertEqual(len(self.working.look()), 1)
         self.now += 1
         self.assertEqual(self.working.look(), [])
@@ -209,16 +209,33 @@ class Working(MadeUp):
         self.ends(turn="turn-2")
         self.assertEqual(self.working.look(), [])
 
-    def test_a_turn_begun_more_than_a_week_ago_is_not_looked_at(self):
+    def test_a_turn_that_goes_on_for_weeks_is_told_of_for_as_long_as_it_does(self):
+        for day in range(20):
+            self.does(command("unknown"), seconds=day and 86400)
+            [one] = self.working.look()
+            self.assertEqual((one["work"]["began"], one["work"]["calls"]), (NOW, day + 1))
+        self.assertEqual(len(gpt_steps.Working(lambda: self.now).look()), 1, "also by a panel that was opened only now")
+        self.ends()
+        self.assertEqual(self.working.look(), [])
+
+    def test_a_turn_that_was_left_long_ago_is_not_even_read(self):
         self.does(command("unknown"))
-        self.now += gpt_steps.OLDEST + 1
+        self.now += gpt_steps.PAUSE + 1
+        with patch.object(gpt_steps.Turn, "follow", side_effect=AssertionError("read")):
+            self.assertEqual(gpt_steps.Working(lambda: self.now).look(), [])
         self.does(command("unknown"))
+        self.assertEqual(len(gpt_steps.Working(lambda: self.now).look()), 1, "unless it goes on")
+
+    def test_a_turn_that_does_not_say_when_it_began_is_passed_over(self):
+        self.does(command("unknown"))
+        with self.opened("thread_history_1.sqlite") as c:
+            c.execute("update thread_turns set started_at=null")
         self.assertEqual(self.working.look(), [])
 
     def test_thinking_counts_as_being_at_work(self):
         self.does(command("unknown"))
-        self.does({"type": "reasoning", "summary": []}, seconds=way.LONG)
-        self.now += way.LONG
+        self.does({"type": "reasoning", "summary": []}, seconds=gpt_steps.PAUSE)
+        self.now += gpt_steps.PAUSE
         self.assertEqual(len(self.working.look()), 1)
 
     def test_a_helper_and_an_archived_conversation_are_not_told(self):

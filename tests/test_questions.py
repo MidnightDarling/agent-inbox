@@ -156,6 +156,17 @@ class DialogTests(unittest.TestCase):
         self.checker.poll(self.store)
         self.assertEqual(self.checker.waiting(), set())
 
+    def test_a_question_is_told_of_however_long_ago_its_turn_began_but_not_out_of_a_log_that_was_left(self):
+        with self.history as h:
+            h.execute("UPDATE thread_turns SET started_at=?", (int(time.time()) - 30 * 86400,))
+        self.ask()
+        left = time.time() - q.LEFT - 60
+        os.utime(self.path, (left, left))
+        self.assertFalse(self.checker.poll(self.store), "Codex was closed in that turn weeks ago")
+        os.utime(self.path)
+        self.assertTrue(self.checker.poll(self.store))
+        self.assertEqual(self.unread(), ["Pick a color"])
+
     def test_sync_call_and_path_validation(self):
         self.ask(name=q.SYNC)
         self.assertTrue(self.checker.poll(self.store))

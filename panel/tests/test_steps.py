@@ -183,7 +183,9 @@ class Others(Folder):
         with patch.object(subject._followers[0], "look", side_effect=busy, create=True):
             self.assertFalse(subject.follow_work())
             self.assertEqual([one["app"] for one in subject.working()], ["gpt"])
-            with patch.object(panel_steps.time, "time", return_value=time.time() + panel_steps.LONG + 1):
+            with patch.object(panel_steps.time, "time", return_value=time.time() + panel_steps.LONG + 60):
+                self.assertFalse(subject.follow_work(), "GPT may have been quiet for longer than the others")
+            with patch.object(panel_steps.time, "time", return_value=time.time() + panel_steps.gpt_steps.PAUSE + 1):
                 self.assertTrue(subject.follow_work(), "but not for good")
         with patch.object(subject._followers[0], "look", side_effect=OSError("gone"), create=True), self.assertLogs(level="WARNING"):
             subject.follow_work()
