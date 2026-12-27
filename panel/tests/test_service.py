@@ -12,6 +12,7 @@ import unittest.mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import panel_first
 import service
+from at_work import nobody_at_work
 from feeds import Note
 from panel_asking import THREAD
 
@@ -69,6 +70,7 @@ class Folder(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.addCleanup(answered)
+        nobody_at_work(self)
 
     def service(self, **prefs):
         if prefs:
