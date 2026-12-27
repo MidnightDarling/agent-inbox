@@ -208,6 +208,21 @@ class Codex(Case):
         self.write("sessions/other.jsonl", turn(at()), counted(at(), 10))
         self.assertEqual(self.ledger(), ())
 
+    def test_two_sessions_that_note_the_same_sum_at_the_same_moment_each_have_their_own(self):
+        meta = lambda name: {"timestamp": at(0, 9), "type": "session_meta", "payload": {"id": name}}
+        self.write("sessions/rollout-one.jsonl", meta("one"), turn(at(0, 9)), counted(at(0, 9), 100, 10))
+        self.write("sessions/rollout-two.jsonl", meta("two"), turn(at(0, 9), LOOM_MINI), counted(at(0, 9), 90, 20))
+        self.assertEqual(self.models(), [(LOOM, 1, 100, 0, 10), (LOOM_MINI, 1, 90, 0, 20)], "the same tokens; the names decide")
+        self.same_days(self.days)
+        self.assertEqual(sum(day["tokens"] for day in self.week()["days"]), 220)
+
+    def test_a_session_found_in_two_places_counts_once(self):
+        lines = turn(at(0, 9)), counted(at(0, 9), 100, 10), counted(at(0, 10), 120, 12)
+        self.write("sessions/2026/03/13/rollout-one.jsonl", *lines)
+        self.write("archived_sessions/rollout-one.jsonl", *lines)
+        self.assertEqual(self.models(), [(LOOM, 2, 120, 0, 12)])
+        self.same_days(self.days)
+
     def test_archived_sessions_count_too(self):
         self.write("archived_sessions/rollout-a.jsonl", turn(at(1)), counted(at(1), 6, 1))
         self.assertEqual(self.models(), [(LOOM, 1, 6, 0, 1)])

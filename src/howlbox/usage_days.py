@@ -116,7 +116,9 @@ def _counted(line, before):
         grown = _grown(counts, summed, now - _used(*summed))
     else:
         grown = _counts(last) if isinstance(last, dict) else counts
-    return ((entry["timestamp"], now), feeds.stamp(entry["timestamp"]), _used(*grown), grown), (counts, None)
+    # An answer goes by its moment and the counts of the sum after it. A session found in two places, or a copy of it, says
+    # both alike and counts once; two sessions that noted the same tokens at the same moment have counted them differently.
+    return ((entry["timestamp"], counts), feeds.stamp(entry["timestamp"]), _used(*grown), grown), (counts, None)
 
 
 def codex_answer(line, before):

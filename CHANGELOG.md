@@ -15,6 +15,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - **A colour for each of them.** The line beside the steps is quicksilver for GPT, and a bead of it runs down for each thing GPT does. Antigravity's is now a deep fluorescent green, and Muse's a fluorescent pink. Claude and Hermes keep theirs.
 - **Claude and GPT by model.** Unfolded, the usage cards of Claude and GPT now have the table that Antigravity and Hermes have: for each model of the last seven days, its share of the tokens, how much it read and wrote, and how much of what it read came from its cache. It is added up from the records Claude Code and Codex keep on your computer, without going online and without a switch. Where Claude's or GPT's limits are not known, their card now shows the last seven days and this table by themselves, as Antigravity's and Hermes's do. Not tried on Windows.
 
+### Fixed
+
+- **GPT's last seven days count every session.** Two Codex sessions that noted the same number of tokens at the same moment were counted as one, so a day could show less than was used. Each now counts. A session found in two places, such as one that was archived, still counts once.
+
 ## [2.1.0] - 2026-12-25
 
 ### Added
