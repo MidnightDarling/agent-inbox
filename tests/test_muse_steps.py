@@ -53,6 +53,17 @@ class Behind(Kept):
             self.write(browses("b1", 120, 40, 400, status), wrote("u1", 405), answers("a1", 420))
             self.assertEqual(muse_steps.behind("m:a1")["calls"], 40, status)
 
+    def test_a_card_that_is_touched_long_afterwards_still_belongs_to_the_reply_it_led_to(self):
+        self.write(browses("b1", 120, 40, 4300, "Completed", latest_screenshot={"updated_at_ms": 400_000, "url": "a secret"}), answers("a1", 420), wrote("u1", 500), answers("a2", 510))
+        work = muse_steps.behind("m:a1")
+        self.assertEqual((work["calls"], work["took"], work["stages"][0]["took"]), (40, 301, 280))
+        self.assertEqual(muse_steps.behind("m:a2")["calls"], 0)
+        self.assertNotIn("secret", json.dumps(work))
+        self.write(browses("b1", 120, 40, 4300, "Completed", latest_screenshot={"updated_at_ms": 400_000}), answers("a1", 130), answers("a2", 420))
+        self.assertEqual([muse_steps.behind(f"m:{name}")["calls"] for name in ("a1", "a2")], [0, 40], "a word in between was said before its last step")
+        self.write(browses("b1", 120, 40, 4300, "Completed"), answers("a1", 420))
+        self.assertEqual(muse_steps.behind("m:a1")["calls"], 40, "also without the time of its last picture")
+
     def test_a_message_with_words_and_a_card_is_a_reply_like_any_other(self):
         card = browses("b1", 120, 40, 400, "Completed")
         self.write({**card, "content": "Done.", "analytics": {"finalModel": "Muse Wonder", "serverCompletedAtMs": 410_000}}, answers("a2", 420))

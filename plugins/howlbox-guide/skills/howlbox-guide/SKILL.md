@@ -103,7 +103,7 @@ Howlbox speaks English, Simplified and Traditional Chinese, and German. Until th
 | Language | 语言 | 語言 | Sprache |
 | Look | 外观 | 外觀 | Aussehen |
 | Start at login | 登录后自动启动 | 登入後自動啟動 | Bei der Anmeldung starten |
-| Apps | 应用 | App | Apps |
+| Agents | Agent | Agent | Agents |
 
 What is spelled in dots, such as **LISTEN**, **INBOX** and **SETUP**, is the same in all of them. So is **Skip**, at the bottom right of the first run.
 

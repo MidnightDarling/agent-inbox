@@ -31,10 +31,14 @@ def _task(message):
     cards = message.get("widgets")
     for card in map(as_dict, cards if isinstance(cards, list) else ()):
         task = as_dict(as_dict(card.get("data")).get("browserTask")) if card.get("kind") == CARD else {}
-        count, until = task.get("step_count"), task.get("updated_at_ms")
+        count, until, runs = task.get("step_count"), task.get("updated_at_ms"), task.get("status") == RUNNING
+        # The app touches the card of a task that is over again, also an hour later. Its last picture is of its last step.
+        pictured = as_dict(task.get("latest_screenshot")).get("updated_at_ms")
+        exact = runs or _known(pictured)
+        until = until if runs or not exact else pictured
         if type(count) is int and count > 0 and _known(until):
             begun = muse.moment(message["createdAt"])
-            return {"begun": begun, "until": max(begun, until / 1000), "count": count, "runs": task.get("status") == RUNNING, "stopped": task.get("status") not in (RUNNING, DONE)}
+            return {"begun": begun, "until": max(begun, until / 1000), "count": count, "runs": runs, "exact": exact, "stopped": task.get("status") not in (RUNNING, DONE)}
     return None
 
 
@@ -61,8 +65,10 @@ def _follow(talk):
         elif message["role"] == muse.REPLY and clean(message["content"]) and message.get("isTextStreaming") is not True:
             end = muse.ended(message) or muse.moment(message["createdAt"])
             model = _model(message)
-            yield message, [one for one in tasks if one["until"] <= end], model
-            tasks = [one for one in tasks if one["until"] > end]
+            # Where nobody knows when the last step of one that is over was, it is enough that it was begun before the answer.
+            led = [one for one in tasks if one["until"] <= end or not one["exact"] and one["begun"] <= end]
+            yield message, [{**one, "until": min(one["until"], end)} for one in led], model
+            tasks = [one for one in tasks if one not in led]
     yield None, tasks, model
 
 

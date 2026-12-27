@@ -23,7 +23,7 @@
   --heart: 250 252 255;
 }
 
-/* Three that glow by themselves, as under a black light: a deep fluorescent green, neon violet, and a sweet fluorescent pink. */
+/* Three that glow by themselves, as under a black light: a fluorescent green on its way to ink, neon violet, and a sweet fluorescent pink. */
 .v-ag,
 .v-grok,
 .v-muse {
@@ -32,8 +32,8 @@
 }
 
 .v-ag {
-  --near: 0 208 84;
-  --heart: 66 255 128;
+  --near: 0 158 74;
+  --heart: 34 214 112;
 }
 
 .v-grok {
