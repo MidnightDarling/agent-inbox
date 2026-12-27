@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -188,9 +189,16 @@ class NobodySignedIn(Case):
             self.assertEqual(self.after(self.panel(self.tell)), {"windows": [], "onRequest": True, "signedOut": True})
 
     def test_the_page_is_told_when_it_turns_out_and_when_it_is_over(self):
-        panel = self.panel(self.tell)
+        may_answer = threading.Event()
+
+        def tell():
+            # Not before the first look is over: that one would tell the page of it already.
+            may_answer.wait(30)
+            return self.tell()
+        panel = self.panel(tell)
         with self.assertLogs(level="WARNING"):
             self.look(panel)
+            may_answer.set()
             self.after(panel)
             self.assertTrue(self.look(panel), "nothing but this has changed")
             self.assertFalse(self.look(panel))
