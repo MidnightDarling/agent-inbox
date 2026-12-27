@@ -29,8 +29,9 @@ Howlbox shows what the five apps above say on this Mac, and stays empty for some
 
 1. Is the app connected, in **SETUP** under **Agents**? The lines there [do not name it](#connecting-an-app).
 2. Did it say anything in the last 24 hours? The view of all apps shows no more than that. A press on a single app's figure goes further back.
-3. Was it said on this Mac? Howlbox reads what the apps leave on the computer it runs on. What was said on a phone or a website is not there. From a terminal it shows what Claude Code said, but not Hermes or Grok.
-4. If all this is so, look into [the log](#the-log).
+3. Does the list say that nothing is unread? Then **Hide read replies** is on, in **SETUP** under **Inbox**. Switched off, it shows what was read as well.
+4. Was it said on this Mac? Howlbox reads what the apps leave on the computer it runs on. What was said on a phone or a website is not there. From a terminal it shows what Claude Code said, but not Hermes or Grok.
+5. If all this is so, look into [the log](#the-log).
 
 ## It does not open
 

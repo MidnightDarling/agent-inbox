@@ -14,10 +14,15 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - **Muse at work in its browser.** While your Muse uses its own browser, it has that line as well, and the opened line counts its steps. An opened reply shows the model that gave it, how long it took, and how many steps were taken in the browser for it. What else Muse does cannot be seen on your Mac before it has answered.
 - **What Grok's bots said on the way.** Where a bot said more than one thing in the same turn, its opened reply shows the first sentence of the last five, with how long it was until the next. From your word to a bot's first one it has the line that says it is at work. Grok keeps no steps, tools or models on your computer, and nothing says when a bot is done, so after its first word that line goes.
 - **A colour for each of them.** The line beside the steps is quicksilver for GPT, and a bead of it runs down for each thing GPT does. Antigravity's is now a deep green that glows, Muse's a fluorescent pink, and Grok's neon violet. Claude and Hermes keep theirs.
+- **Hide what you have read.** Setup has a switch for it on the Inbox page, off until you turn it on. The inbox then shows only unread replies, questions of GPT you have not answered, and who is at work. A reply you are reading goes once you close it, and what its conversation said before counts as read with it, as always. All of them are back when you switch it off. Whether a question stays until you have answered it is yours to choose, with a switch below. Settings from earlier versions load unchanged.
 
 ### Changed
 
 - **The page of setup on which you choose who is shown** is called Agents now. It was Apps.
+
+### Fixed
+
+- A question of GPT no longer stays unread while GPT goes on, once you have written something in that conversation. It counts as unanswered until you have made your choice. This goes with **Mark seen replies as read**, and is not done while that is off. Not tried on Windows.
 
 ## [2.1.0] - 2026-12-25
 

@@ -134,23 +134,27 @@ function look(store) {
   return { node, update };
 }
 
-/** What comes into the inbox: how far back it goes, what counts as read, and the sound of a new reply. */
+/** What comes into the inbox: how far back it goes, what counts as read and whether that is hidden, and the sound of a new reply. */
 function inbox(store) {
   const recentLabel = el('span', { class: 'line-label' });
   const recent = segment(Object.keys(RANGES), (value) => set(store, { recent: value }));
   // Five short words: each needs less room than the two or three of the other choices.
   recent.node.classList.add('many');
-  const sync = onOff(store, 'sync');
+  const [sync, hideRead, keepAsked] = [onOff(store, 'sync'), onOff(store, 'hideRead'), onOff(store, 'keepAsked')];
   const soundLabel = el('span', { class: 'line-label clip' });
   const volume = level((value) => set(store, { volume: value }));
   const figure = el('span', { class: 'num vol' });
   const sound = toggle(() => store.set((state) => withSettings(state, { sound: !state.settings.sound })));
-  const node = page('inbox', line(recentLabel, recent.node), sync.node, line(soundLabel, volume.node, figure, sound.node));
+  const node = page('inbox', line(recentLabel, recent.node), sync.node, hideRead.node, keepAsked.node, line(soundLabel, volume.node, figure, sound.node));
   const update = (state, text) => {
     const { settings } = state;
     say(recentLabel, text.recent);
     recent.update(settings.recent, text.ranges, text.recent);
     sync.update(state, text);
+    hideRead.update(state, text);
+    keepAsked.update(state, text);
+    // It says something only where what was read is hidden.
+    keepAsked.node.hidden = !settings.hideRead;
     say(soundLabel, text.replySound);
     volume.update(settings.volume, settings.sound, text.volume);
     say(figure, `${settings.volume}%`);

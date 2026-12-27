@@ -127,7 +127,7 @@ export function mountInbox(root, store, now) {
   const { scroll, content, look } = scrollBody(root);
   // Where a line that is dropped fades.
   scroll.append(el('div', { class: 'ghosts', 'aria-hidden': 'true' }));
-  // Says that nothing was said lately, where an empty list would look like a panel that does not work.
+  // Says that nothing was said lately, or that nothing is unread, where an empty list would look like a panel that does not work.
   const quiet = el('p', { class: 'quiet' });
   content.before(quiet);
   root.append(el('div', { class: 'foot-gap', 'aria-hidden': 'true' }));
@@ -149,7 +149,7 @@ export function mountInbox(root, store, now) {
       parts = arrange(content, parts, shown, (group) => group.app.id, (group) => groupPart(group, env));
       for (const [id, part] of parts) part.node.classList.toggle('first', id === first?.app.id);
       quiet.hidden = Boolean(first) || shownApps(state).length === 0;
-      say(quiet, state.ui.app === ALL ? text.nothingLately : text.nothingInRange);
+      say(quiet, text.quiet[state.settings.hideRead ? 'unread' : state.ui.app === ALL ? 'lately' : 'inRange']);
     };
     // A line that glides counts as more of the list for as long as it is on its way: that is looked at again afterwards.
     if (before && seen(before) && seen(state)) inOrder(scroll, content, order).then(look);
