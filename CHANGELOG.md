@@ -13,6 +13,11 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - **What GPT, Antigravity and Hermes do, too.** Until now only Claude had a line that says what it is doing right now, and the way to a reply with the model that gave it. A conversation in which one of these three is at work has that line as well, and an opened reply of theirs shows what was read, changed, run and searched on the way, with the model and the time. GPT writes a step down once it has ended, so its line tells what it did last. Where GPT waits for your choice, its question stands in the inbox as before. That Hermes waits for your answer is said on its line. The steps of replies from before are there as far as the app still has them. Settings and history from earlier versions load unchanged. [PRIVACY.md](PRIVACY.md) says what is read. Not tried on Windows.
 - **Muse at work in its browser.** While your Muse uses its own browser, it has that line as well, and the opened line counts its steps. An opened reply shows the model that gave it, how long it took, and how many steps were taken in the browser for it. What else Muse does cannot be seen on your Mac before it has answered. Grok's records hold neither steps nor a model.
 - **A colour for each of them.** The line beside the steps is quicksilver for GPT, and a bead of it runs down for each thing GPT does. Antigravity's is now a deep fluorescent green, and Muse's a fluorescent pink. Claude and Hermes keep theirs.
+- **Hide what you have read.** Setup has a switch for it on the Inbox page, off until you turn it on. The inbox then shows only unread replies, questions of GPT you have not answered, and who is at work. A reply you are reading goes once you close it, and what its conversation said before counts as read with it, as always. All of them are back when you switch it off. Whether a question stays until you have answered it is yours to choose, with a switch below. Settings from earlier versions load unchanged.
+
+### Fixed
+
+- A question of GPT no longer stays unread while GPT goes on, once you have written something in that conversation. It counts as unanswered until you have made your choice. This goes with **Mark seen replies as read**, and is not done while that is off. Not tried on Windows.
 
 ## [2.1.0] - 2026-12-25
 

@@ -136,6 +136,24 @@ class Settings(Folder):
         self.assertIs(kept.snapshot()["settings"]["perch"], False)
         self.assertEqual([kept.prefs()[name] for name in ("visible", "wake", "volume")], [["Claude Code"], False, 30])
 
+    def test_what_was_read_is_shown_until_the_user_hides_it(self):
+        # Settings saved before it could be hidden say nothing of it: everything is shown, as it always was.
+        (self.folder / "panel.json").write_text('{"visible": ["Claude Code"], "sync_reads": false, "volume": 30}', "utf8")
+        subject = self.service()
+        self.assertIs(subject.snapshot()["settings"]["hideRead"], False)
+        subject.save({"hideRead": True})
+        subject.save({"hideRead": "no"})
+        kept = service.Service(self.folder, figures={}, asking={})
+        self.assertIs(kept.snapshot()["settings"]["hideRead"], True)
+        self.assertEqual([kept.prefs()[name] for name in ("visible", "sync_reads", "volume")], [["Claude Code"], False, 30])
+
+    def test_questions_without_an_answer_stay_until_the_user_decides_otherwise(self):
+        subject = self.service(visible=["GPT"])
+        self.assertIs(subject.snapshot()["settings"]["keepAsked"], True)
+        subject.save({"keepAsked": False})
+        subject.save({"keepAsked": 1})
+        self.assertIs(service.Service(self.folder, figures={}, asking={}).snapshot()["settings"]["keepAsked"], False)
+
     def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()
@@ -547,7 +565,7 @@ class Recorder:
     """Stands in for the read-state and question checks, and says whether it was asked."""
 
     def __init__(self, fails=False):
-        self.asked = []
+        self.asked, self.open = [], set()
         self.fails = fails
 
     def sync(self, store, app):
@@ -559,6 +577,9 @@ class Recorder:
     def poll(self, store, auto_read):
         self.asked.append("questions")
         return False
+
+    def unanswered(self):
+        return self.open
 
 
 class Boundaries(Scan):
@@ -577,6 +598,42 @@ class Boundaries(Scan):
         subject = service.Service(self.folder, figures={0: asked, 2: asked}, asking={1: asked})
         subject.scan(self.store(subject), self.readers(called), receipts, questions)
         self.assertEqual((called, receipts.asked, questions.asked, figures), ([3], [3], [], []))
+
+    def test_a_question_that_was_read_is_told_as_unanswered_until_it_is_answered(self):
+        self.note(0, "q:turn:a", time.time(), unread=False)
+        self.note(0, "g:done", time.time(), unread=False)
+        subject, questions = self.service(visible=["GPT"]), Recorder()
+        store, looks = self.store(subject), []
+
+        def look(*still_open):
+            questions.open = set(still_open)
+            looks.append(subject.scan(store, self.readers([]), None, questions))
+            return {reply["id"] for reply in subject.snapshot()["replies"] if reply.get("unanswered")}
+        look()
+        self.assertEqual([look("q:turn:a"), look("q:turn:a"), look()], [{"q:turn:a"}, {"q:turn:a"}, set()])
+        self.assertEqual(looks[1:], [True, False, True], "the page is told when that changes, though nothing in the history has")
+
+    def test_a_question_that_waits_is_handed_over_however_many_replies_came_after_it(self):
+        now = time.time()
+        self.note(0, "q:turn:a", now - 2 * 86400, unread=False)
+        self.note(0, "q:turn:gone", now - 2 * 86400 - 1, unread=False)
+        for at in range(service.NEWEST - 1):
+            self.note(0, f"g:{at}", now - at, unread=False)
+        subject, questions = self.service(visible=["GPT"], recent="1d"), Recorder()
+        store, questions.open = self.store(subject), {"q:turn:a"}
+
+        def asked():
+            subject.scan(store, self.readers([]), None, questions)
+            return {reply["id"]: reply.get("unanswered", False) for reply in subject.snapshot()["replies"] if reply["id"].startswith("q:")}
+        self.assertEqual(asked(), {"q:turn:a": True})
+        self.note(0, "g:one more", now, unread=False)
+        self.assertEqual(asked(), {"q:turn:a": True}, "its place among the newest is gone, and it still waits")
+        questions.open = set()
+        self.assertEqual(asked(), {}, "answered, it is as old as any other")
+        questions.open = {"q:turn:a"}
+        asked()
+        subject.save({"hidden": {"gpt": True}})
+        self.assertEqual(subject.snapshot()["replies"], [], "of an app that is not connected nothing is handed over")
 
     def test_a_check_that_fails_does_not_lose_the_reply_that_was_found(self):
         subject = self.service(visible=["Hermes"])
