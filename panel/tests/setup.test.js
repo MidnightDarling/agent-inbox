@@ -46,6 +46,17 @@ test('every on-off setting has its switch, and a press changes that setting alon
   }
 });
 
+test('what was read is hidden only once that is switched on, under the switch for what counts as read', (t) => {
+  const { root, store } = setup(t);
+  const control = lineOf(root, text.hideRead).querySelector('.sw');
+  assert.equal(control.getAttribute('aria-checked'), 'false');
+  control.click();
+  assert.equal(store.get().settings.hideRead, true);
+  assert.equal(control.getAttribute('aria-checked'), 'true');
+  const names = root.querySelectorAll('.sw').map((node) => node.getAttribute('aria-label'));
+  assert.equal(names.indexOf(text.hideRead), names.indexOf(text.sync) + 1);
+});
+
 test('only that GitHub is asked is said under the pointer', (t) => {
   const { root } = setup(t);
   const said = root.querySelectorAll('.tt').filter((tip) => !tip.hidden).map((tip) => tip.textContent);
@@ -204,7 +215,7 @@ test('setup has five tabs with HOWL in the middle, and one page shows at a time 
   assert.equal(new Set(pagesOf(root).map((one) => one.getAttribute('id'))).size, TABS.length);
   const pages = {
     look: [text.language, text.motion, text.clear],
-    inbox: [text.recent, text.sync, text.replySound],
+    inbox: [text.recent, text.sync, text.hideRead, text.replySound],
     howl: [text.wake, text.perch],
     apps: store.get().apps.map(() => 'app'),
     system: [text.startup, text.updates],

@@ -245,3 +245,55 @@ test('a title line stays the same line when its conversation is answered again, 
   // The conversation that was answered last now comes first.
   assert.deepEqual(lines(groups(after)[0].rows).slice(0, 3), ['[b]', 'b2', 'b1']);
 });
+
+/** The state with what was read hidden. */
+const tidy = (overrides = {}) => state({ ...overrides, settings: { ...overrides.settings, hideRead: true } });
+
+test('with what was read hidden only the unread replies have a line, also in a chosen app and however far it goes back', () => {
+  assert.deepEqual(shownIn(tidy()), ['c1', 'c3', 'g1']);
+  assert.deepEqual(shownIn(tidy({ settings: { recent: 'all' }, ui: { app: 'claude' } })), ['c1', 'c3', 'g1']);
+  assert.deepEqual(shownIn(state({ ui: { app: 'claude' } })), ['c1', 'c2', 'c3', 'g1'], 'and all of them have one while it is off');
+});
+
+test('a read conversation that is hidden takes no place from an unread one', () => {
+  const said = [aged('read', 0.01), aged('read too', 0.02), aged('missed', 0.03, { unread: true })];
+  assert.deepEqual(shownIn(state({ replies: said })), ['read', 'read too']);
+  assert.deepEqual(shownIn(tidy({ replies: said })), ['missed']);
+});
+
+test('of a conversation with both, the read replies are hidden and its title line stays', () => {
+  const said = [aged('new', 0.01, { thread: 't', unread: true }), aged('old', 0.02, { thread: 't' })];
+  const [group] = groups(tidy({ replies: said, ui: { app: 'claude' } }));
+  assert.deepEqual(group.rows.map((row) => [row.kind, row.title]), [['head', 'new'], ['reply', 'new']]);
+});
+
+test('a reply that is being read is hidden once it is shut, not while it is open', () => {
+  const opened = toggleReply(tidy(), 'c1');
+  assert.deepEqual(shownIn(opened), ['c1', 'c3', 'g1']);
+  assert.deepEqual(shownIn(toggleReply(opened, 'c1')), ['g1', 'c3'], 'the app then stands where its newest unread reply puts it');
+  assert.deepEqual(shownIn(leaveFor(tidy(), 'c1')), ['g1', 'c3'], 'and as soon as its conversation was opened');
+});
+
+test('who is at work keeps a line while what was read is hidden, without the read replies under it', () => {
+  const way = { model: '', calls: 1, earlier: 0, took: null, began: NOW - 5, waits: false, stages: [] };
+  const working = [{ id: 'live:t', app: 'claude', thread: 't', title: 'busy', at: NOW, agent: null, way }];
+  const said = [aged('old', 0.02, { thread: 't' })];
+  assert.deepEqual(shownIn(tidy({ replies: said, working })), ['live:t']);
+  assert.deepEqual(shownIn(tidy({ replies: said, working, ui: { app: 'claude' } })), ['live:t']);
+});
+
+test('a question that was read and not answered stays while what was read is hidden, however old, and goes once it is answered', () => {
+  const asked = (unanswered, more = {}) => [aged('asked', 2, { app: 'gpt', thread: 't', question: true, unanswered, ...more }), aged('said before', 2.1, { app: 'gpt', thread: 't' })];
+  assert.deepEqual(shownIn(tidy({ replies: asked(true) })), ['asked']);
+  assert.deepEqual(shownIn(tidy({ replies: asked(true), settings: { recent: '1d' }, ui: { app: 'gpt' } })), ['asked']);
+  assert.deepEqual(shownIn(tidy({ replies: asked(false) })), []);
+  const read = toggleReply(toggleReply(tidy({ replies: asked(true, { unread: true }) }), 'asked'), 'asked');
+  assert.deepEqual([shownIn(read), read.replies[0].unread], [['asked'], false]);
+  assert.deepEqual(shownIn(state({ replies: asked(true) })), [], 'with nothing hidden it is as old as any other');
+});
+
+test('what is hidden is only not shown: the replies stay, and are there again once it is switched off', () => {
+  const read = tidy({ replies: [aged('one', 0.1), aged('two', 0.2)] });
+  assert.deepEqual(groups(read), []);
+  assert.deepEqual(shownIn({ ...read, settings: { ...read.settings, hideRead: false } }), ['one', 'two']);
+});

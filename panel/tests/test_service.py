@@ -134,6 +134,17 @@ class Settings(Folder):
         self.assertIs(kept.snapshot()["settings"]["perch"], False)
         self.assertEqual([kept.prefs()[name] for name in ("visible", "wake", "volume")], [["Claude Code"], False, 30])
 
+    def test_what_was_read_is_shown_until_the_user_hides_it(self):
+        # Settings saved before it could be hidden say nothing of it: everything is shown, as it always was.
+        (self.folder / "panel.json").write_text('{"visible": ["Claude Code"], "sync_reads": false, "volume": 30}', "utf8")
+        subject = self.service()
+        self.assertIs(subject.snapshot()["settings"]["hideRead"], False)
+        subject.save({"hideRead": True})
+        subject.save({"hideRead": "no"})
+        kept = service.Service(self.folder, figures={}, asking={})
+        self.assertIs(kept.snapshot()["settings"]["hideRead"], True)
+        self.assertEqual([kept.prefs()[name] for name in ("visible", "sync_reads", "volume")], [["Claude Code"], False, 30])
+
     def test_a_tone_taken_back_on_the_page_goes_back_to_the_apps_own(self):
         # "Reset sounds" on the page drops every choice: the page then shows each app's own sound, and so must the next run.
         subject = self.service()
@@ -545,7 +556,7 @@ class Recorder:
     """Stands in for the read-state and question checks, and says whether it was asked."""
 
     def __init__(self, fails=False):
-        self.asked = []
+        self.asked, self.open = [], set()
         self.fails = fails
 
     def sync(self, store, app):
@@ -557,6 +568,9 @@ class Recorder:
     def poll(self, store, auto_read):
         self.asked.append("questions")
         return False
+
+    def unanswered(self):
+        return self.open
 
 
 class Boundaries(Scan):
@@ -575,6 +589,20 @@ class Boundaries(Scan):
         subject = service.Service(self.folder, figures={0: asked, 2: asked}, asking={1: asked})
         subject.scan(self.store(subject), self.readers(called), receipts, questions)
         self.assertEqual((called, receipts.asked, questions.asked, figures), ([3], [3], [], []))
+
+    def test_a_question_that_was_read_is_told_as_unanswered_until_it_is_answered(self):
+        self.note(0, "q:turn:a", time.time(), unread=False)
+        self.note(0, "g:done", time.time(), unread=False)
+        subject, questions = self.service(visible=["GPT"]), Recorder()
+        store, looks = self.store(subject), []
+
+        def look(*still_open):
+            questions.open = set(still_open)
+            looks.append(subject.scan(store, self.readers([]), None, questions))
+            return {reply["id"] for reply in subject.snapshot()["replies"] if reply.get("unanswered")}
+        look()
+        self.assertEqual([look("q:turn:a"), look("q:turn:a"), look()], [{"q:turn:a"}, {"q:turn:a"}, set()])
+        self.assertEqual(looks[1:], [True, False, True], "the page is told when that changes, though nothing in the history has")
 
     def test_a_check_that_fails_does_not_lose_the_reply_that_was_found(self):
         subject = self.service(visible=["Hermes"])

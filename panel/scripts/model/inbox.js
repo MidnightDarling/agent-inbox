@@ -44,18 +44,18 @@ function conversations(replies) {
 }
 
 /**
- * The replies of a conversation that get a line: its newest `least`, every one still unread (so
+ * The replies of a conversation that get a line: its newest `least`, every one that `calls` for the user (so
  * what the app bar counts can be found), the open one (so that reading it does not take it away), and what is under way.
  */
-const spoken = (talk, least, openReply) => talk.filter((reply, at) => at < least || reply.unread || reply.live || reply.id === openReply);
+const spoken = (talk, least, calls, openReply) => talk.filter((reply, at) => at < least || calls(reply) || reply.live || reply.id === openReply);
 
 /**
  * The rows of one conversation: its title line (`kind: 'head'`), which says who is speaking and
  * names the conversation after its newest reply, and under it one line for each reply shown.
  */
-function talkRows(talk, least, openReply, appName, ways) {
+function talkRows(talk, least, calls, openReply, appName, ways) {
   const [newest] = talk;
-  const said = spoken(talk, least, openReply).map((reply) => {
+  const said = spoken(talk, least, calls, openReply).map((reply) => {
     const open = reply.id === openReply;
     return { ...reply, kind: 'reply', open, lit: reply.unread || open || reply.live === true, appName, way: reply.way ?? ways[reply.id] ?? null };
   });
@@ -93,7 +93,8 @@ function few(talks) {
  * its conversations, one conversation after the other. A chosen app shows its conversations of the
  * range picked in the setup view, and of each its newest SAID replies; with every app on screen
  * each shows its newest few of the last day, and of each only the newest reply. A conversation
- * with something unread or open in it is never too old. Those at work stand on top and take no place from the others, and the
+ * with something unread or open in it is never too old. With what was read hidden, only such conversations are shown, and of
+ * each only what is unread or open; a question that was not answered counts as unread there. Those at work stand on top and take no place from the others, and the
  * one with the open reply always stays. `now` is in seconds.
  *
  * While a reply is open the apps stay where they are, as `standing` names them from the top: one that speaks
@@ -102,6 +103,9 @@ function few(talks) {
 export function groups(state, now, standing = []) {
   const { app: chosen, openReply } = state.ui;
   const held = (group) => (openReply !== null && standing.includes(group.app.id) ? standing.indexOf(group.app.id) : standing.length);
+  const { hideRead } = state.settings;
+  // With what was read hidden, nothing else would say that a question the user has only looked at still waits.
+  const calls = (reply) => reply.unread || (hideRead && reply.unanswered === true);
   const lines = [...state.replies, ...state.working.map((one) => lineOf(one, state.replies))];
   return shownApps(state)
     .map((app) => {
@@ -110,14 +114,15 @@ export function groups(state, now, standing = []) {
       const since = now - (whole ? RANGES[state.settings.recent] * DAY : LATELY);
       const live = (talk) => talk.some((reply) => reply.live);
       const reads = (talk) => talk.some((reply) => reply.id === openReply);
-      const current = (talk) => talk[0].at >= since || live(talk) || reads(talk) || talk.some((reply) => reply.unread);
+      const current = (talk) => (!hideRead && talk[0].at >= since) || live(talk) || reads(talk) || talk.some(calls);
       const names = new Map(sharing(state, app.id).map((one) => [one.id, one.name]));
       const mine = conversations(lines.filter((reply) => names.has(reply.app))).filter(current);
       const others = mine.filter((talk) => !live(talk));
       const picked = few(others);
       const talks = [...mine.filter(live), ...(whole ? others : others.filter((talk) => picked(talk) || reads(talk)))];
       // Beside its newest replies a conversation at work has one line more, that of the work.
-      const rows = talks.flatMap((talk) => talkRows(talk, whole ? SAID + Number(live(talk)) : 1, openReply, names.get(talk[0].app), state.ways));
+      const least = (talk) => (hideRead ? 0 : whole ? SAID + Number(live(talk)) : 1);
+      const rows = talks.flatMap((talk) => talkRows(talk, least(talk), calls, openReply, names.get(talk[0].app), state.ways));
       return { app, rows, at: mine[0]?.[0].at, shown: whole || chosen === ALL };
     })
     .filter((group) => group.rows.length > 0)

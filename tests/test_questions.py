@@ -156,6 +156,21 @@ class DialogTests(unittest.TestCase):
         self.checker.poll(self.store)
         self.assertEqual(self.checker.waiting(), set())
 
+    def test_a_question_is_unanswered_until_it_is_answered_whether_or_not_it_was_read(self):
+        self.assertEqual(self.checker.unanswered(), set())
+        self.ask(titles=("Pick a color", "Pick a size"))
+        self.checker.poll(self.store)
+        key = f"q:{self.turn}:a"
+        self.assertEqual(self.checker.unanswered(), {key})
+        with self.store.c:
+            self.store.c.execute("UPDATE notes SET unread=0")
+        self.answer(index=0)
+        self.checker.poll(self.store)
+        self.assertEqual((self.unread(), self.checker.unanswered()), ([], {key}), "read, and one of its two choices is still open")
+        self.answer(index=1)
+        self.checker.poll(self.store)
+        self.assertEqual(self.checker.unanswered(), set())
+
     def test_sync_call_and_path_validation(self):
         self.ask(name=q.SYNC)
         self.assertTrue(self.checker.poll(self.store))

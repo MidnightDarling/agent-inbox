@@ -143,6 +143,10 @@ class Questions:
         """The turns in which GPT does nothing until the user has chosen. Asked the other way, it goes on meanwhile."""
         return {turn for (_, turn), known in self.turns.items() if not known.ended and any(name == SYNC for name, *_ in known.pending.values())}
 
+    def unanswered(self):
+        """The keys of the questions that the user has not answered yet, read or not, as of the last look."""
+        return {note.key for turn in self.turns.values() for note in turn.notes("")}
+
     def poll(self, store, auto_read=True):
         try:
             return self._poll(store, auto_read)
