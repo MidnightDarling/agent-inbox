@@ -103,7 +103,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 ### macOS
 
-**[下載 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)**　·　[檢查碼檔案](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[下載 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)**　·　[檢查碼檔案](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 適用於搭載 Apple 晶片的 Mac，已在 macOS 26 上測試。App 內建執行環境，不必另外安裝 Python。
 
@@ -119,13 +119,13 @@ https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
 
 **手動安裝**
 
-1. 從本專案的下載頁取得磁碟映像檔和檢查碼檔案。若兩個檔案都放在「下載項目」裡，就在終端機執行下方的指令。
-2. 看到 `OK`，表示檔案與檢查碼相符。下載來源請另外確認。打開磁碟映像檔，按兩下 Howlbox，把圖示拖進資料夾，它就裝進「應用程式」並從那裡打開。也可以在 Finder 視窗裡直接拖進去，再從「應用程式」打開。
-3. 這一版還沒有用 Apple 開發者憑證簽署。若系統不讓它打開，請先確認來源可信、檔案完好，再參考 [Apple 的安全提醒和打開步驟](https://support.apple.com/zh-tw/guide/mac-help/mh40616/mac)。你在磁碟映像檔裡放行後，安裝程式會核對裝好的是同一個 App，並去掉那一份的下載標記，macOS 不會再問第二次。用 Finder 拖進去的，會在第一次從「應用程式」打開時詢問。
+1. 從本專案的下載頁取得壓縮檔和檢查碼檔案。若兩個檔案都放在「下載項目」裡，就在終端機執行下方的指令。若 Safari 已自動解壓縮，請先從垃圾桶放回壓縮檔。
+2. 看到 `OK`，表示檔案與檢查碼相符。下載來源請另外確認。按兩下壓縮檔，再按兩下 Howlbox，HOWL 會浮在桌面上。把圖示拖進資料夾，它就裝進「應用程式」並從那裡打開。也可以在 Finder 裡直接移到「應用程式」，再從那裡打開。
+3. 這一版還沒有用 Apple 開發者憑證簽署。若系統不讓它打開，請先確認來源可信、檔案完好，再參考 [Apple 的安全提醒和打開步驟](https://support.apple.com/zh-tw/guide/mac-help/mh40616/mac)。你放行後，安裝程式會核對裝好的是同一個 App，並去掉那一份的下載標記，macOS 不會再問第二次。用 Finder 移過去的，會在第一次從「應用程式」打開時詢問。
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
 **從舊版升級**　第一次打開時，如果 `Howlbox` 資料夾還是空的，程式會複製舊版的歷史紀錄和設定，沿用你選過的 App。從 2.0.0 起不再接收 Kimi 桌面版和 ZCode 的回覆，複製過來的紀錄也不含這兩家的舊回覆。原本的 `AgentInbox` 資料夾保持原樣。[搬移細節 →](PRIVACY.md#upgrading)
@@ -149,7 +149,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-建置程式檢查完成後，`dist/` 裡會有 `Howlbox.app` 和磁碟映像檔。[面板的執行選項 →](panel/README.md#options)
+建置程式檢查完成後，`dist/` 裡會有 `Howlbox.app` 和它的壓縮檔。[面板的執行選項 →](panel/README.md#options)
 
 </details>
 

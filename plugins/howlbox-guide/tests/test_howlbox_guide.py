@@ -1,6 +1,5 @@
 """The guide as a package for every agent that takes one, and its script against a made-up release. Nothing goes online, and
 nothing is installed outside a throwaway folder."""
-from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import os
@@ -141,19 +140,19 @@ class Package(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "darwin" and os.uname().machine == "arm64", "takes the tools of a Mac with Apple silicon")
 class Install(unittest.TestCase):
-    """The script with a made-up release behind a stand-in for curl. Images, seals and copies are the system's own."""
+    """The script with a made-up release behind a stand-in for curl. Archives, seals and copies are the system's own."""
 
     @classmethod
     def setUpClass(cls):
         cls.release = Path(tempfile.mkdtemp(prefix="howlbox-release-"))
         cls.addClassCleanup(shutil.rmtree, cls.release, True)
-        # Making an image takes the system some seconds, however small it is.
         part = next(name for name in PACKAGED.WINDOW["darwin"])
-        with ThreadPoolExecutor() as pool:
-            for done in [pool.submit(cls.image, NEW), pool.submit(cls.image, "3.0.0", says="2.9.9"), pool.submit(cls.image, "4.0.0", broken=True),
-                         pool.submit(cls.image, "5.0.0", oldest="99.0"), pool.submit(cls.image, FAILING, does="exit 1"),
-                         pool.submit(cls.image, LACKING, does=f"echo '{json.dumps({'window': {'webview': True, part: 'ImportError'}})}'")]:
-                done.result()
+        cls.archive(NEW)
+        cls.archive("3.0.0", says="2.9.9")
+        cls.archive("4.0.0", broken=True)
+        cls.archive("5.0.0", oldest="99.0")
+        cls.archive(FAILING, does="exit 1")
+        cls.archive(LACKING, does=f"echo '{json.dumps({'window': {'webview': True, part: 'ImportError'}})}'")
 
     @classmethod
     def app(cls, folder, version, oldest="11.0", does="exit 0"):
@@ -169,15 +168,15 @@ class Install(unittest.TestCase):
         return app
 
     @classmethod
-    def image(cls, version, says=None, broken=False, oldest="11.0", does="exit 0"):
-        """A disk image with its checksum, as a release has them."""
+    def archive(cls, version, says=None, broken=False, oldest="11.0", does="exit 0"):
+        """An archive with its checksum, as a release has them."""
         source, files = cls.release / f"source-{version}", cls.release / "files" / f"v{version}"
         files.mkdir(parents=True)
         app = cls.app(source, says or version, oldest, does)
         if broken:
             (app / "Contents" / "MacOS" / "added-later").write_text("x")
-        name = f"Howlbox-{version}-arm64.dmg"
-        subprocess.run(["hdiutil", "create", "-quiet", "-srcfolder", source, "-volname", "Howlbox", "-fs", "HFS+", "-format", "UDZO", files / name], check=True)
+        name = f"Howlbox-{version}-arm64.zip"
+        subprocess.run(["ditto", "-c", "-k", "--norsrc", "--noextattr", "--noacl", "--keepParent", app, files / name], check=True)
         told = subprocess.run(["shasum", "-a", "256", name], cwd=files, check=True, capture_output=True, text=True).stdout
         (files / f"{name}.sha256").write_text(told)
 
@@ -207,7 +206,6 @@ class Install(unittest.TestCase):
         env = {"PATH": f"{self.tools}:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(self.home), "TMPDIR": str(self.tmp), "RELEASE": str(self.release),
                "NEWEST": self.newest, "TRASH": str(self.trash), "HOWLBOX_APPLICATIONS": str(self.apps), **more}
         done = subprocess.run([shell, SCRIPT, *words], env=env, capture_output=True, text=True, timeout=60)
-        self.assertNotIn(str(self.tmp), subprocess.run(["/sbin/mount"], capture_output=True, text=True).stdout, "an image was left open")
         self.assertEqual(list(self.tmp.iterdir()), [], "something was left behind")
         self.assertLessEqual({path.name for path in self.apps.iterdir()}, {"Howlbox.app"}, "something was left beside the app")
         return done.returncode, done.stdout + done.stderr
@@ -281,7 +279,7 @@ class Install(unittest.TestCase):
         trash, few = self.home / ".Trash", self.here / "few"
         trash.mkdir()
         few.mkdir()
-        for name in "awk sed sysctl sw_vers uname hdiutil codesign ditto shasum mktemp date dirname mkdir mv cp rm rmdir xattr".split():
+        for name in "awk sed sysctl sw_vers uname find codesign ditto shasum mktemp date dirname mkdir mv cp xattr".split():
             (few / name).symlink_to(shutil.which(name, path="/usr/bin:/bin:/usr/sbin:/sbin"))
         (self.tools / "trash").unlink()
         self.app(self.apps, OLD)
@@ -322,18 +320,18 @@ class Install(unittest.TestCase):
 
     def test_what_is_not_the_released_file_is_not_installed(self):
         files = self.release / "files" / f"v{NEW}"
-        kept = (files / f"Howlbox-{NEW}-arm64.dmg.sha256").read_text()
-        self.addCleanup((files / f"Howlbox-{NEW}-arm64.dmg.sha256").write_text, kept)
-        (files / f"Howlbox-{NEW}-arm64.dmg.sha256").write_text("0" * 64 + kept[64:])
+        kept = (files / f"Howlbox-{NEW}-arm64.zip.sha256").read_text()
+        self.addCleanup((files / f"Howlbox-{NEW}-arm64.zip.sha256").write_text, kept)
+        (files / f"Howlbox-{NEW}-arm64.zip.sha256").write_text("0" * 64 + kept[64:])
         self.assertEqual((self.run_it("install")[0], self.version()), (7, None))
         for number in ("3.0.0", "4.0.0"):
             self.newest = number
             code, said = self.run_it("install")
             self.assertEqual((code, self.version()), (7, None), said)
 
-    def test_an_image_that_cannot_be_opened_here_is_not_called_a_false_one(self):
-        """Its checksum was right: a sandbox may keep the system's tool from opening it."""
-        self.tool("hdiutil", 'case $1 in attach) exit 1 ;; esac; exec /usr/bin/hdiutil "$@"')
+    def test_an_archive_that_cannot_be_unpacked_here_is_not_called_a_false_one(self):
+        """Its checksum was right: the disk may be full, or a sandbox in the way."""
+        self.tool("ditto", 'case $1 in -x) exit 1 ;; esac; exec /usr/bin/ditto "$@"')
         self.assertEqual((self.run_it("install")[0], self.version()), (8, None))
 
     def test_what_cannot_be_fetched_changes_nothing(self):

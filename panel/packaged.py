@@ -134,7 +134,7 @@ def main(arguments):
     import app
     import panel_install
 
-    # Opened from its disk image, the app first has to get to where it can stay.
+    # Opened where it was unpacked, the app first has to get to where it can stay.
     return panel_install.main() if panel_install.wanted(arguments) else app.main(arguments)
 
 

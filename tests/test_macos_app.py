@@ -1,8 +1,8 @@
-"""The finished Howlbox.app and its disk image, checked from outside.
+"""The finished Howlbox.app and its archive, checked from outside.
 
-These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_DMG for the disk image:
+These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_ZIP for the archive:
 
-    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_DMG=dist/Howlbox-2.1.0-arm64.dmg panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_ZIP=dist/Howlbox-2.1.0-arm64.zip panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
 
 HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
 
@@ -24,12 +24,11 @@ import unittest
 
 import alerts
 import build_macos
-import disk_window
 import feeds
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = Path(os.environ["HOWLBOX_APP"]).resolve() if os.environ.get("HOWLBOX_APP") else None
-DMG = Path(os.environ["HOWLBOX_DMG"]).resolve() if os.environ.get("HOWLBOX_DMG") else None
+ZIP = Path(os.environ["HOWLBOX_ZIP"]).resolve() if os.environ.get("HOWLBOX_ZIP") else None
 KIND = os.environ.get("HOWLBOX_KIND")
 # The processors an app for each kind of Mac runs on, as `lipo` names them.
 PROCESSORS = {"arm64": {"arm64"}, "x86_64": {"x86_64"}, "universal2": {"arm64", "x86_64"}}
@@ -265,49 +264,41 @@ class WhatWasThereBefore(unittest.TestCase):
         self.assertEqual(list(empty.iterdir()), [])
 
 
-@unittest.skipUnless(APP and DMG, "HOWLBOX_APP and HOWLBOX_DMG name no built app and disk image")
-class TheDiskImage(unittest.TestCase):
+@unittest.skipUnless(APP and ZIP, "HOWLBOX_APP and HOWLBOX_ZIP name no built app and archive")
+class TheArchive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.mounted = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / "image"
-        cls.mounted.mkdir()
-        subprocess.run(["/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", str(cls.mounted), str(DMG)],
-                       capture_output=True, check=True)
-        cls.addClassCleanup(subprocess.run, ["/usr/bin/hdiutil", "detach", "-force", str(cls.mounted)], capture_output=True)
-        cls.app = cls.mounted / APP.name
+        cls.home = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
+        cls.folder = cls.home / "Downloads"
+        # Not Apple's own tool, which would hide the files another one leaves beside the app.
+        subprocess.run(["/usr/bin/unzip", "-q", str(ZIP), "-d", str(cls.folder)], check=True, capture_output=True)
+        cls.app = cls.folder / APP.name
 
-    def test_it_holds_the_app_and_a_link_to_the_applications_folder(self):
-        self.assertEqual({path.name for path in self.mounted.iterdir() if not path.name.startswith(".")}, {APP.name, "Applications"})
-        self.assertEqual(os.readlink(self.mounted / "Applications"), "/Applications")
+    def test_it_holds_the_app_and_nothing_else(self):
+        self.assertEqual([path.name for path in self.folder.iterdir()], [APP.name])
 
-    def test_its_window_opens_with_our_layout_and_the_picture_the_layout_names_is_there(self):
-        self.assertEqual((self.mounted / ".DS_Store").read_bytes(), disk_window.layout(build_macos.NAME, APP.name))
-        self.assertEqual((self.app / "Contents" / "Resources" / "window.png").read_bytes(), disk_window.PICTURE.read_bytes())
-
-    def test_nothing_hidden_lies_on_it_that_the_finder_would_show_to_whoever_shows_hidden_files(self):
-        # The Finder never shows .DS_Store itself. Anything else hidden would stand in the window, over the picture.
-        self.assertEqual({path.name for path in self.mounted.iterdir() if path.name.startswith(".")}, {".DS_Store"})
-
-    def test_the_app_on_it_is_the_app_that_was_built_with_its_seal_whole(self):
+    def test_the_app_in_it_is_the_app_that_was_built_with_its_seal_whole(self):
         seal = Path("Contents") / "_CodeSignature" / "CodeResources"
         self.assertEqual((self.app / seal).read_bytes(), (APP / seal).read_bytes())
         sealed = subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(self.app)], capture_output=True, text=True)
         self.assertEqual((sealed.returncode, sealed.stderr), (0, ""))
 
-    def test_the_app_finds_everything_when_run_from_the_image_which_cannot_be_written(self):
-        self.assertFalse(os.access(self.mounted, os.W_OK))
+    def test_opened_where_it_was_unpacked_it_starts_its_installer(self):
+        asked = subprocess.run([program(self.app), "--self-check"], capture_output=True, text=True, env={"HOME": str(self.home)}, cwd="/", check=True)
+        self.assertTrue(json.loads(asked.stdout)["installer"])
+
+    def test_it_finds_everything_where_nothing_can_be_written(self):
+        # macOS runs a download from a passing place that cannot be written.
+        subprocess.run(["/bin/chmod", "-R", "a-w", str(self.app)], check=True)
+        self.addCleanup(subprocess.run, ["/bin/chmod", "-R", "u+w", str(self.app)], check=True)
         report = ask([program(self.app)])
         self.assertEqual({name for name, place in report["places"].items() if not place["there"]}, set())
-        self.assertTrue(all(inside(place["path"], self.mounted.resolve()) for place in report["places"].values()))
+        self.assertTrue(all(inside(place["path"], self.app) for place in report["places"].values()))
         self.assertEqual(report["window"], {"webview": True, "webview.platforms.cocoa": True})
 
-    def test_opened_from_the_image_it_starts_its_installer(self):
-        self.assertTrue(ask([program(self.app)])["installer"])
-
     def test_the_checksum_beside_it_is_its_own_and_can_be_checked_with_shasum(self):
-        beside = DMG.with_name(DMG.name + ".sha256")
-        self.assertEqual(beside.read_bytes(), f"{sha256(DMG.read_bytes()).hexdigest()}  {DMG.name}\n".encode("ascii"))
-        checked = subprocess.run(["/usr/bin/shasum", "-a", "256", "-c", beside.name], cwd=DMG.parent, capture_output=True, text=True)
+        self.assertEqual(ZIP.with_name(ZIP.name + ".sha256").read_bytes(), f"{sha256(ZIP.read_bytes()).hexdigest()}  {ZIP.name}\n".encode("ascii"))
+        checked = subprocess.run(["/usr/bin/shasum", "-a", "256", "-c", ZIP.name + ".sha256"], cwd=ZIP.parent, capture_output=True, text=True)
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
 
 

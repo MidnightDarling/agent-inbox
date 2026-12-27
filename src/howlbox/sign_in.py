@@ -13,7 +13,7 @@ class TooLong(OSError):
 
 
 class NotInstalled(OSError):
-    """The app runs from a disk image, or from where macOS opens a download that was never moved. It will not be there at the next sign-in."""
+    """The app runs from a disk image, or is a download that was never moved. It will not be there at the next sign-in."""
 
 
 class SwitchedOff(OSError):

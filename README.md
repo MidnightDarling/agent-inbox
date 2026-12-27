@@ -112,7 +112,7 @@ The interface is available in English, Simplified Chinese, Traditional Chinese a
 
 ### macOS
 
-**[Download Howlbox 2.1.0 for Apple silicon](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)** · [Checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[Download Howlbox 2.1.0 for Apple silicon](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)** · [Checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 Tested on macOS 26. The app includes its own runtime, so you don’t need to install Python.
 
@@ -128,16 +128,16 @@ It asks you first, then fetches the app, compares it with its checksum, puts it 
 
 **Install manually.**
 
-1. Download the disk image and checksum file from this project’s release. If both are in Downloads, run the commands below in Terminal.
+1. Download the archive and checksum file from this project’s release. If both are in Downloads, run the commands below in Terminal. If Safari has already unpacked the archive, put it back from the Trash first.
 2. Look for `OK`. This confirms that the file matches the checksum. Verify the source separately.
-3. Open the disk image and double-click Howlbox. Pull its icon onto the folder: Howlbox goes into Applications and opens from there. Dragging it over in the Finder window works too; then open it from Applications.
+3. Double-click the archive, then Howlbox. HOWL rises over your desktop. Pull the icon onto the folder: Howlbox goes into Applications and opens from there. Moving it to Applications in the Finder works too; then open it from there.
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
-**Before you open it.** This build has no Apple Developer ID signature. If macOS blocks it, confirm that you trust the source and review [Apple’s guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) before proceeding. Once you have allowed it on the disk image, the installer checks that its copy is the same app and takes the download mark off that copy, so macOS does not ask a second time. After dragging it over in the Finder, macOS asks when you first open it from Applications.
+**Before you open it.** This build has no Apple Developer ID signature. If macOS blocks it, confirm that you trust the source and review [Apple’s guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) before proceeding. Once you have allowed it, the installer checks that its copy is the same app and takes the download mark off that copy, so macOS does not ask a second time. If you moved it in the Finder, macOS asks when you first open it from Applications.
 
 **Upgrading from Agent Inbox or Howlbox 1.0.0?** On the first start with an empty Howlbox data folder, Howlbox copies your settings and history and keeps existing app connections. Replies from Kimi desktop and ZCode, which Howlbox no longer reads since 2.0.0, are left out of the new copy. The original `AgentInbox` folder stays intact. [What carries over →](PRIVACY.md#upgrading)
 
@@ -160,7 +160,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-The build checks the app and disk image and leaves both in `dist/`. See the [panel guide](panel/README.md#options) for other ways to run it.
+The build checks the app and its archive and leaves both in `dist/`. See the [panel guide](panel/README.md#options) for other ways to run it.
 
 </details>
 
