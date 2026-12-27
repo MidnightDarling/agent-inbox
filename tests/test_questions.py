@@ -167,6 +167,31 @@ class DialogTests(unittest.TestCase):
         self.assertTrue(self.checker.poll(self.store))
         self.assertEqual(self.unread(), ["Pick a color"])
 
+    def test_a_log_that_is_left_while_the_panel_runs_is_told_of_as_after_a_new_start(self):
+        self.ask(name=q.SYNC)
+        self.checker.poll(self.store)
+        left = time.time() - q.LEFT - 60
+        os.utime(self.path, (left, left))
+        for checker in (self.checker, q.Questions()):
+            self.assertFalse(checker.poll(self.store))
+            self.assertEqual(checker.waiting(), set())
+        self.assertEqual(self.unread(), ["Pick a color"], "the history keeps it")
+        self.write("event_msg", type="token_count")
+        for checker in (self.checker, q.Questions()):
+            checker.poll(self.store)
+            self.assertEqual(checker.waiting(), {self.turn}, "the log goes on, and so does the question")
+        self.path.unlink()
+        for checker in (self.checker, q.Questions()):
+            checker.poll(self.store)
+            self.assertEqual(checker.waiting(), set(), "nor does a log that is gone")
+
+    def test_a_question_the_history_has_dropped_does_not_come_back_as_new(self):
+        self.ask()
+        with patch.object(q.time, "time", return_value=time.time() + q.HELD + 60):
+            os.utime(self.path, (q.time.time(), q.time.time()))
+            self.checker.poll(self.store)
+        self.assertEqual([(n.body, n.unread) for n in self.store.items(0)], [("Pick a color", 0)])
+
     def test_sync_call_and_path_validation(self):
         self.ask(name=q.SYNC)
         self.assertTrue(self.checker.poll(self.store))

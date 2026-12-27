@@ -17,6 +17,9 @@ REPLY = "send_user_message_question_reply"
 PREFIX = "q:"
 # A log in which nothing was written for this many seconds was left: Codex never ends a turn in which it was closed.
 LEFT = 7 * 86400
+# For how many seconds the panel's history holds a read question for certain. An unread one it never drops, so one that
+# was asked before that and is not there was read.
+HELD = 30 * 86400
 
 
 def session_path(root, path, thread):
@@ -182,9 +185,14 @@ class Questions:
                     try:
                         path = session_path(CODEX/"sessions", row[1], tid)
                         if not path or path.stat().st_mtime < time.time()-LEFT:
+                            # Followed since before it was left, it is no other than one found so at the start.
+                            self.turns.pop((tid, turn), None)
                             continue
                         cursor = self.turns.setdefault((tid, turn), Turn(tid, turn, offset))
                         cursor.read(path)
+                    except FileNotFoundError:
+                        self.turns.pop((tid, turn), None)
+                        continue
                     except (OSError, ValueError, RuntimeError):
                         continue
                     if cursor.started or cursor.ended:
@@ -198,8 +206,8 @@ class Questions:
         changed = False
         with store.c:
             for n in notes.values():
-                inserted = store.c.execute("INSERT OR IGNORE INTO notes VALUES (?,?,?,?,?,?,1)",
-                                           (0, n.key, n.target, n.title, n.body, n.at))
+                inserted = store.c.execute("INSERT OR IGNORE INTO notes VALUES (?,?,?,?,?,?,?)",
+                                           (0, n.key, n.target, n.title, n.body, n.at, int(n.at >= time.time()-HELD)))
                 changed |= inserted.rowcount > 0
             for key in ended:
                 changed |= store.c.execute(
