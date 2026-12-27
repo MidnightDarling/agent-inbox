@@ -10,6 +10,7 @@ view is never read at all.
 """
 from contextlib import closing
 from functools import partial
+import json
 import logging
 from pathlib import Path
 import sys
@@ -163,12 +164,13 @@ class Service(Steps, Leave, Kept):
         prefs, settings = self.for_page(snapshot=True)
         connected = _on(_connected(prefs))
         self._let_go(connected)
+        unanswered = self._unanswered
         with closing(self.store().c) as connection:
-            rows = [connection.execute(HANDED, (app, NEWEST, _since(settings["recent"]), SAID)).fetchall() for app in sorted(connected)]
+            rows = [connection.execute(HANDED, (app, NEWEST, _since(settings["recent"]), SAID, json.dumps([*unanswered]))).fetchall() for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         portrait = self._attempt(MUSE, "face", self._portrait) if any(row[0] == MUSE for group in rows for row in group) else None
         channels = (self._attempt(DUET, "channels", self._channels) or {}) if DUET in connected else {}
-        replies = newest_news(sorted((reply(feeds.Note(*row), bots, portrait, channels, self._unanswered) for group in rows for row in group), key=lambda item: -item["at"]))
+        replies = newest_news(sorted((reply(feeds.Note(*row), bots, portrait, channels, unanswered) for group in rows for row in group), key=lambda item: -item["at"]))
         # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.
         named = {item["agent"]["face"] for item in replies if item["agent"]}
         faces = (self._attempt(HERMES, "faces", lambda: self._faces(named)) or {}) if named else {}

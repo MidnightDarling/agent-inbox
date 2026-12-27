@@ -17,7 +17,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Fixed
 
-- A question of GPT that you answered in your own words, and not by one of its choices, no longer stays unread in Howlbox while GPT goes on. Not tried on Windows.
+- A question of GPT no longer stays unread while GPT goes on, once you have written something in that conversation. It counts as unanswered until you have made your choice. This goes with **Mark seen replies as read**, and is not done while that is off. Not tried on Windows.
 
 ## [2.1.0] - 2026-12-25
 

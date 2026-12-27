@@ -611,6 +611,28 @@ class Boundaries(Scan):
         self.assertEqual([look("q:turn:a"), look("q:turn:a"), look()], [{"q:turn:a"}, {"q:turn:a"}, set()])
         self.assertEqual(looks[1:], [True, False, True], "the page is told when that changes, though nothing in the history has")
 
+    def test_a_question_that_waits_is_handed_over_however_many_replies_came_after_it(self):
+        now = time.time()
+        self.note(0, "q:turn:a", now - 2 * 86400, unread=False)
+        self.note(0, "q:turn:gone", now - 2 * 86400 - 1, unread=False)
+        for at in range(service.NEWEST - 1):
+            self.note(0, f"g:{at}", now - at, unread=False)
+        subject, questions = self.service(visible=["GPT"], recent="1d"), Recorder()
+        store, questions.open = self.store(subject), {"q:turn:a"}
+
+        def asked():
+            subject.scan(store, self.readers([]), None, questions)
+            return {reply["id"]: reply.get("unanswered", False) for reply in subject.snapshot()["replies"] if reply["id"].startswith("q:")}
+        self.assertEqual(asked(), {"q:turn:a": True})
+        self.note(0, "g:one more", now, unread=False)
+        self.assertEqual(asked(), {"q:turn:a": True}, "its place among the newest is gone, and it still waits")
+        questions.open = set()
+        self.assertEqual(asked(), {}, "answered, it is as old as any other")
+        questions.open = {"q:turn:a"}
+        asked()
+        subject.save({"hidden": {"gpt": True}})
+        self.assertEqual(subject.snapshot()["replies"], [], "of an app that is not connected nothing is handed over")
+
     def test_a_check_that_fails_does_not_lose_the_reply_that_was_found(self):
         subject = self.service(visible=["Hermes"])
         with self.assertLogs(level="WARNING"):

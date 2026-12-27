@@ -50,8 +50,9 @@ class DialogTests(unittest.TestCase):
         self.start = time.time()-2
         self.write("event_msg", type="task_started", turn_id=self.turn)
 
-    def write(self, event="response_item", **payload):
-        record = dict(type=event, timestamp=datetime.now(timezone.utc).isoformat(), payload=payload)
+    def write(self, event="response_item", later=0, **payload):
+        at = datetime.fromtimestamp(time.time() + later, timezone.utc)
+        record = dict(type=event, timestamp=at.isoformat(), payload=payload)
         with self.path.open("ab") as f:
             f.write(json.dumps(record).encode()+b"\n")
 
@@ -171,27 +172,80 @@ class DialogTests(unittest.TestCase):
         self.checker.poll(self.store)
         self.assertEqual(self.checker.unanswered(), set())
 
-    def says(self, text, role="user"):
-        self.write(type="message", role=role, content=[dict(type="input_text", text=text)])
+    def says(self, text, role="user", later=60):
+        self.write(later=later, type="message", role=role, content=[dict(type="input_text", text=text)])
 
-    def test_a_line_of_the_user_answers_what_was_asked_before_it_without_a_choice(self):
-        self.ask(titles=("Pick a color", "Pick a size"))
+    def both(self):
+        """What is unread, and which questions are not answered, by the letters of their calls."""
+        return self.unread(), sorted(key.rsplit(":", 1)[1] for key in self.checker.unanswered())
+
+    def test_a_line_of_the_user_reads_what_was_asked_before_it_and_answers_nothing(self):
+        self.ask("a", ("Pick a color",))
+        self.ask("b", ("Pick a day",))
         self.checker.poll(self.store)
-        for text, role in (("<environment_context>...</environment_context>", "user"), ("# AGENTS.md instructions for /made/up", "user"), ("  ", "user"), ("Go on", "developer")):
+        for text, role in (("<environment_context>...</environment_context>", "user"), ("# AGENTS.md instructions for /made/up", "user"), ("  ", "user"), ("Go on", "developer"),
+                           ("Warning: The maximum number of unified exec processes you can keep open is 60", "user")):
             self.says(text, role)
-        self.assertFalse(self.checker.poll(self.store), "what Codex itself puts there is no answer")
-        self.says("Neither, take what you like")
+        self.assertFalse(self.checker.poll(self.store), "what Codex itself puts there was not said by the user")
+        self.says("I have not decided, leave both for now")
         self.assertTrue(self.checker.poll(self.store))
-        self.assertEqual((self.unread(), self.checker.unanswered()), ([], set()))
-        self.ask("b", ("And now?",))
+        self.assertEqual(self.both(), ([], ["a", "b"]))
+        self.answer("a")
+        self.checker.poll(self.store)
+        self.assertEqual(self.both(), ([], ["b"]), "a choice answers its own question alone")
+        self.write(type="function_call_output", call_id="b", output='{"cancelled":true}')
+        self.checker.poll(self.store)
+        self.assertEqual(self.both(), ([], []))
+        self.ask("c", ("And now?",))
         self.assertTrue(self.checker.poll(self.store))
-        self.assertEqual((self.unread(), self.checker.unanswered()), (["And now?"], {f"q:{self.turn}:b"}), "what is asked afterwards is new")
+        self.assertEqual(self.both(), (["And now?"], ["c"]), "what is asked afterwards is new")
+
+    def test_a_line_that_was_on_its_way_when_the_question_came_reads_nothing(self):
+        self.ask()
+        self.says("Run the linter, too", later=1)
+        self.assertTrue(self.checker.poll(self.store))
+        self.assertEqual(self.both(), (["Pick a color"], ["a"]))
+
+    def test_a_line_of_the_user_reads_nothing_while_seen_replies_are_not_marked_read(self):
+        self.ask()
+        self.checker.poll(self.store, False)
+        self.says("Not yet")
+        self.assertFalse(self.checker.poll(self.store, False))
+        self.assertEqual(self.both(), (["Pick a color"], ["a"]))
+        self.assertTrue(self.checker.poll(self.store), "once they are, it does")
+        self.assertEqual(self.both(), ([], ["a"]))
+
+    def test_a_panel_that_starts_later_finds_the_same(self):
+        self.ask("a", ("Pick a color",))
+        self.says("Not yet")
+        self.ask("b", ("Pick a day",))
+        self.assertTrue(self.checker.poll(self.store))
+        self.assertEqual(self.both(), (["Pick a day"], ["a", "b"]), "asked and written back to before the first look, it was never new")
+        self.checker = q.Questions()
+        self.assertFalse(self.checker.poll(self.store))
+        self.assertEqual(self.both(), (["Pick a day"], ["a", "b"]))
+
+    def test_a_conversation_that_was_archived_no_longer_waits(self):
+        self.ask("a")
+        self.ask("b", ("Pick a day",), name=q.SYNC)
+        self.checker.poll(self.store)
+        with self.state as s:
+            s.execute("UPDATE threads SET archived=1")
+        self.checker.poll(self.store)
+        self.assertEqual((self.checker.unanswered(), self.checker.waiting()), (set(), set()))
+        with self.state as s:
+            s.execute("UPDATE threads SET archived=0")
+        self.checker.poll(self.store)
+        self.assertEqual(self.both()[1], ["a", "b"], "brought back, it waits again")
 
     def test_a_question_that_holds_gpt_up_is_answered_only_by_a_choice(self):
-        self.ask(name=q.SYNC)
+        self.ask("a", ("Pick a color",), name=q.SYNC)
+        self.ask("b", ("Pick a day",))
+        self.checker.poll(self.store)
         self.says("Wait a moment")
         self.checker.poll(self.store)
         self.assertEqual(self.checker.waiting(), {self.turn})
+        self.assertEqual(self.both(), (["Pick a color"], ["a", "b"]), "GPT does nothing until then, so it stays unread as well")
 
     def test_sync_call_and_path_validation(self):
         self.ask(name=q.SYNC)
