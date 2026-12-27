@@ -14,12 +14,19 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - **Muse at work in its browser.** While your Muse uses its own browser, it has that line as well, and the opened line counts its steps. An opened reply shows the model that gave it, how long it took, and how many steps were taken in the browser for it. What else Muse does cannot be seen on your Mac before it has answered.
 - **What Grok's bots said on the way.** Where a bot said more than one thing in the same turn, its opened reply shows the first sentence of the last five, with how long it was until the next. From your word to a bot's first one it has the line that says it is at work. Grok keeps no steps, tools or models on your computer, and nothing says when a bot is done, so after its first word that line goes.
 - **A colour for each of them.** The line beside the steps is quicksilver for GPT, and a bead of it runs down for each thing GPT does. Antigravity's is now a deep green that glows, Muse's a fluorescent pink, and Grok's neon violet. Claude and Hermes keep theirs.
+- **Claude and GPT by model.** Unfolded, the usage cards of Claude and GPT now have the table that Antigravity and Hermes have: for each model of the last seven days, its share of the tokens, how much it read and wrote, and how much of what it read came from its cache. It is added up from the records Claude Code and Codex keep on your computer, without going online and without a switch. Where Claude's or GPT's limits are not known, their card now shows the last seven days and this table by themselves, as Antigravity's and Hermes's do. Not tried on Windows.
+- **Hide what you have read.** Setup has a switch for it on the Inbox page, off until you turn it on. The inbox then shows only unread replies, questions of GPT you have not answered, and who is at work. A reply you are reading goes once you close it, and what its conversation said before counts as read with it, as always. All of them are back when you switch it off. Whether a question stays until you have answered it is yours to choose, with a switch below. Settings from earlier versions load unchanged.
 
 ### Changed
 
 - **Who works for a long time stays in sight.** An app at work had its place in the list by when it began, so with every hour it sank further below what others had said, and came up again only once it had answered. Now those at work stand above every app that has nothing new, and the one that has been at it the longest comes first. A reply that came meanwhile stands above them until you have read it, for a day at most.
 - **GPT is shown at work for as long as it is.** Until now that ended seven days after it had begun, or after 15 minutes in which no step had ended. The days no longer count, and a pause may be three hours, since a long command is written down only when it is over. If Codex is closed in the middle of the work, the line can stay for up to three hours. A question of GPT comes up however long it has been at work, too. Not tried on Windows.
 - **The page of setup on which you choose who is shown** is called Agents now. It was Apps.
+
+### Fixed
+
+- A question of GPT no longer stays unread while GPT goes on, once you have written something in that conversation. It counts as unanswered until you have made your choice. This goes with **Mark seen replies as read**, and is not done while that is off. Not tried on Windows.
+- **GPT's last seven days count every session.** Two Codex sessions that noted the same number of tokens at the same moment were counted as one, so a day could show less than was used. Each session now counts by its own: by the id its log gives it, or else by the log's name. A session found in two places, such as one that was archived, still counts once.
 
 ## [2.1.0] - 2026-12-25
 

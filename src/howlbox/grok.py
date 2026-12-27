@@ -93,10 +93,13 @@ def chats(account):
 
 
 def bots():
-    """Every bot of the account in use. Of lists left behind by other accounts no more than the name is read."""
+    """Every bot of the account in use."""
     account = signed_in()
-    if account is None:
-        return []
+    return [] if account is None else bots_of(account)
+
+
+def bots_of(account):
+    """Every bot of an account. Of lists left behind by other accounts no more than the name is read."""
     paths, found = saved(account, ROSTER), {}
     if not paths:
         raise FileNotFoundError("No Grok bot list")

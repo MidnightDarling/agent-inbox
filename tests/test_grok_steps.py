@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import grok_steps
-from .test_grok import BOT, OTHER, SAVED_AS, GrokPanel, bot, filed
+from .test_grok import ACCOUNT, BOT, OTHER, SAVED_AS, SECOND, SECOND_SAVED_AS, GrokPanel, bot, filed
 
 NOW = 1_800_000_000
 
@@ -156,6 +156,45 @@ class Working(Chats):
         with patch.object(grok_steps.grok, "saved", side_effect=grok_steps.grok.saved) as saved, patch.object(grok_steps.grok, "chats", side_effect=grok_steps.grok.chats) as chats:
             self.assertEqual(len(self.working.look()), 1)
         self.assertEqual((chats.call_count, saved.call_count), (1, 1), "and once for their list")
+
+    def seen(self):
+        return [(one["title"], one["at"]) for one in self.working.look()]
+
+    def test_of_another_account_nothing_stands_while_its_files_are_half_written(self):
+        """The same bot in both accounts, under two names."""
+        for half in ("list", "chat"):
+            with self.subTest(half):
+                self.working = grok_steps.Working(clock=lambda: self.now)
+                self.sign_in(ACCOUNT)
+                self.write(bot(name="Mine"))
+                self.chat(asks("u1", NOW - 10))
+                self.assertEqual(self.seen(), [("Mine", NOW - 10)])
+                files = {"list": self.write(bot(name="Theirs"), account=SECOND_SAVED_AS), "chat": self.chat(asks("u1", NOW - 3), account=SECOND_SAVED_AS)}
+                whole = files[half].read_text("utf8")
+                files[half].write_text(whole[:-9], "utf8")
+                self.sign_in(SECOND)
+                self.assertEqual(self.seen(), [], "neither the name nor the time of the account before")
+                files[half].write_text(whole, "utf8")
+                self.assertEqual(self.seen(), [("Theirs", NOW - 3)])
+                files[half].write_text(whole[:-9], "utf8")
+                self.assertEqual(self.seen(), [("Theirs", NOW - 3)], "within one account what was known stands")
+
+    def test_an_account_that_changes_during_a_look_is_not_mixed_with_the_one_before(self):
+        self.write(bot(name="Mine"))
+        self.chat(asks("u1", NOW - 10))
+        self.write(bot(name="Theirs"), account=SECOND_SAVED_AS)
+        self.chat(asks("u1", NOW - 3), account=SECOND_SAVED_AS)
+        with patch.object(grok_steps.grok, "signed_in", side_effect=[ACCOUNT, SECOND, SECOND, SECOND]):
+            self.assertEqual(self.seen(), [("Mine", NOW - 10)])
+            self.assertEqual(self.seen(), [("Theirs", NOW - 3)])
+
+    def test_a_half_written_chat_of_another_team_does_not_take_the_time_of_the_one_before(self):
+        old = self.chat(asks("u1", NOW - 10))
+        os.utime(old, (100, 100))
+        self.assertEqual(self.seen(), [("Helper", NOW - 10)])
+        new = self.chat(asks("u1", NOW - 3), account=f"{SAVED_AS}.team.made")
+        new.write_text(new.read_text("utf8")[:-9], "utf8")
+        self.assertEqual(self.seen(), [])
 
     def test_signed_out_nobody_is_at_work(self):
         self.chat(asks("u1", NOW - 5))

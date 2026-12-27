@@ -75,6 +75,7 @@ Die Zahl zählt ungelesene Antworten. Die Ansicht aller Apps zeigt je App höchs
 
 - Unter **Letzte Tage** stellst du ein, wie weit der Verlauf zurückreicht: 1, 3, 7 oder 30 Tage oder **Alle**. Voreingestellt sind 7 Tage.
 - Ungelesene Vorschauen bleiben. Eine gelesene kann nach 30 Tagen entfernt werden, sobald es aus derselben App mindestens 100 neuere Einträge gibt. Mit **Alle** bleiben auch die gelesenen. Das betrifft nur die Kopie, die Howlbox hat.
+- **Gelesenes ausblenden** lässt im Posteingang nur, was ungelesen ist, Fragen ohne deine Antwort und wer gerade arbeitet. Was du gerade liest, verschwindet, sobald du es zuklappst. Der Schalter ist zu Beginn aus, und er löscht nichts. Mit **Offene Fragen behalten** darunter bleibt eine Frage von GPT stehen, bis du deine Auswahl getroffen hast. Schreibst du im Gespräch etwas, kann sie als gelesen gelten, beantwortet ist sie damit nicht.
 - Ob eine Antwort gelesen ist, erkennt Howlbox an Signalen der jeweiligen App. Bei Claude zählt auch, dass du zurückschreibst oder auf dem Mac den Mauszeiger ins Eingabefeld setzt. [Wie das geht und wo es sich irren kann](PRIVACY.md#what-is-read) (Englisch)
 
 </details>
@@ -85,7 +86,7 @@ Angenommen, dein Wochenlimit wird am Freitag zurückgesetzt, und bei diesem Temp
 
 **Die Limits deines Abos** zeigen, wie viel du verbraucht hast und wann sie zurückgesetzt werden. Je nach Tarif gelten sie für fünf Stunden, eine Woche oder einen Monat; dazu kann ein Limit für ein einzelnes Modell oder für deine Ausgaben kommen. Für einen Kimi-Coding-Plan, mit dem Hermes arbeitet, brauchst du das [Kimi-Plugin](integrations/hermes/kimi-coding-usage/README.md) (Englisch).
 
-**7 Tage** zählt die Token, die Claude Code, Codex, Antigravity und Hermes auf diesem Mac aufgezeichnet haben. Dein Abo kann auch auf anderen Geräten verbraucht werden, deshalb können die beiden Angaben voneinander abweichen. Antigravity und Hermes schlüsseln den Verbrauch nach Modellen auf. Bei Antigravity siehst du auch, was Subagenten und das Komprimieren des Kontexts gekostet haben.
+**7 Tage** zählt die Token, die Claude Code, Codex, Antigravity und Hermes auf diesem Mac aufgezeichnet haben. Dein Abo kann auch auf anderen Geräten verbraucht werden, deshalb können die beiden Angaben voneinander abweichen. Alle vier schlüsseln den Verbrauch nach Modellen auf. Bei Antigravity siehst du auch, was Subagenten und das Komprimieren des Kontexts gekostet haben.
 
 [Woher jede Zahl kommt →](docs/usage.de.md)
 

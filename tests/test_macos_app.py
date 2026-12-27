@@ -32,7 +32,7 @@ ZIP = Path(os.environ["HOWLBOX_ZIP"]).resolve() if os.environ.get("HOWLBOX_ZIP")
 KIND = os.environ.get("HOWLBOX_KIND")
 # The processors an app for each kind of Mac runs on, as `lipo` names them.
 PROCESSORS = {"arm64": {"arm64"}, "x86_64": {"x86_64"}, "universal2": {"arm64", "x86_64"}}
-SHARED = {"alerts", "antigravity_steps", "claude_steps", "claude_views", "claude_way", "desktop_feeds", "feeds", "gpt_steps", "grok", "hermes_steps", "languages", "questions", "receipts", "system", "tones",
+SHARED = {"alerts", "antigravity_steps", "claude_steps", "claude_views", "claude_way", "desktop_feeds", "feeds", "gpt_steps", "grok", "grok_steps", "hermes_steps", "languages", "links", "muse_steps", "questions", "receipts", "system", "tones",
           "system_macos", "usage", "usage_antigravity", "usage_claude", "usage_codex", "usage_grok", "usage_hermes", "vendor_tool", "way"}
 # The first bytes of a program or library for a Mac, of one kind of processor or of several.
 MACH_O = {bytes.fromhex(magic) for magic in ("cffaedfe", "cefaedfe", "cafebabe", "cafebabf")}

@@ -9,6 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import service  # first: it puts the shared readers on the search path
 import panel_steps
+from at_work import Nobody
 from test_service import Folder, setUpModule  # noqa: F401  (no sound in these tests either)
 
 ONE = {"id": "live:a", "app": "claude", "thread": "local_1", "title": "The shop", "at": 5.0, "work": {"calls": 1}}
@@ -149,6 +150,11 @@ class Others(Folder):
             follower = type("One", (), {"look": lambda self, *asking, one=one: [one] if one["thread"] not in (asking[0] if asking else ()) else []})
             self.enterContext(patch.object(getattr(panel_steps, self.NAMES[app][1]), "Working", follower))
             at += 1
+
+    def test_nobody_is_at_work_until_a_test_says_so(self):
+        subject = self.service(visible=[name for name, _ in self.NAMES.values()])
+        self.assertFalse(subject.follow_work())
+        self.assertEqual({app: type(follower) for app, follower in subject._followers.items()}, dict.fromkeys(panel_steps.WORKING, Nobody))
 
     def test_whoever_is_at_work_is_told_the_last_one_first(self):
         subject = self.service(visible=[name for name, _ in self.NAMES.values()])

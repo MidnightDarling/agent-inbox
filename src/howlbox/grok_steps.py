@@ -90,12 +90,12 @@ class Working:
     def __init__(self, clock=time.time):
         self._clock, self._account, self._bots, self._chats = clock, None, [], {}
 
-    def _asked(self, bot, path, now):
-        """The state a bot's chat was last read in, and since when the bot has owed a word, or None."""
-        known = self._chats.get(bot, (None, None))
+    def _asked(self, path, now):
+        """The state a chat was last read in, and since when its bot has owed a word, or None."""
+        known = self._chats.get(path, (None, None))
         try:
             state = path.stat()
-            mark = path, state.st_mtime_ns, state.st_size
+            mark = state.st_mtime_ns, state.st_size
             if known[0] == mark:
                 return known
             since = _waits_since(entries(path))
@@ -109,8 +109,11 @@ class Working:
         """Who is at work now, the one that was asked last first."""
         now, known, found = self._clock(), {}, []
         try:
-            self._account = grok.signed_in()
-            self._bots = grok.bots() if self._account else []
+            account = grok.signed_in()
+            if account != self._account:
+                # The same bot can be in two accounts. Nothing that was known of one is told of the other.
+                self._account, self._bots, self._chats = account, [], {}
+            self._bots = grok.bots_of(account) if account else []
         except ValueError:
             # Grok Bot writes its list anew with every message. Those known before stand until it can be read.
             pass
@@ -118,7 +121,8 @@ class Working:
         for bot in self._bots:
             if bot["id"] not in chats or grok.out_of_sight(bot):
                 continue
-            known[bot["id"]] = _, at = self._asked(bot["id"], chats[bot["id"]][0], now)
+            path = chats[bot["id"]][0]
+            known[path] = _, at = self._asked(path, now)
             if at is not None and now - at < PATIENCE:
                 here = {**stage_of("here", "", 0, 0, []), "does": "work"}
                 found.append({"id": f"live:{bot['id']}", "app": APP, "thread": bot["id"], "title": clean(bot.get("name"), 96), "at": at, "work": way_of([here], at)})

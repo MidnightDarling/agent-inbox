@@ -6,10 +6,10 @@ import usage
 import usage_antigravity
 import usage_claude
 import usage_codex
-import usage_days
 import usage_grok
 import usage_hermes
 import usage_ledger
+import usage_ledger_answers
 import usage_ledger_hermes
 from vendor_tool import SignedOut, TooOld
 
@@ -29,10 +29,10 @@ ACCOUNTS = {5: panel_muse_account.Account}
 # Why such a tool cannot answer where only the user can change that, and by which name the page is told.
 HELPLESS = {SignedOut: "signedOut", TooOld: "tooOld"}
 # What adds up an app's tokens by day from its records here. A week of records takes a while, so it has a thread of its
-# own, and is looked through again this many seconds later.
-DAYS = {0: usage_days.codex_days, 2: usage_days.claude_days}
-# The same for an app whose records also tell who took the tokens, and with which model.
-LEDGERS = {1: usage_ledger.antigravity, 3: usage_ledger_hermes.hermes}
+# own, and is looked through again this many seconds later. Every app whose records tell that has a ledger instead.
+DAYS = {}
+# The same for an app whose records also tell with which model the tokens were taken: its days come with that.
+LEDGERS = {0: usage_ledger_answers.codex, 1: usage_ledger.antigravity, 2: usage_ledger_answers.claude, 3: usage_ledger_hermes.hermes}
 ADD_UP = 60
 
 

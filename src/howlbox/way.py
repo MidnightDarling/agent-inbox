@@ -6,6 +6,7 @@ What is taken from an app's records, and what never is, stands in the module tha
 import re
 
 from feeds import clean
+from links import without_links
 
 # How many steps are handed on when the agent wrote no list of its own, and how many of the step it is at.
 SHOWN, DEEDS = 5, 3
@@ -38,8 +39,6 @@ def lines_of(value):
 
 # What an agent thinks, where an app left it among its words: marked off, cut off before its end, or without its beginning.
 THOUGHTS = re.compile(r"(?is)<(think|thinking|reasoning)\b[^>]*>.*?(?:</\1\s*>|\Z)|\A.*</(?:think|thinking|reasoning)\s*>")
-# A web address: with its scheme, with www, or a host with a path. It ends at a space and at a Chinese character.
-ADDRESS = re.compile(r"(?i)(?<![a-z0-9])(?:[a-z][a-z0-9+.-]*://|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?/)[^\s\u3000-\u9fff\uff00-\uffef]*")
 # Where a sentence ends: not after a number, nor after a single letter, as in "e.g." or "z. B.".
 SENTENCE = re.compile(r"(?<=[\u3002\uff01\uff1f])|(?<=[^\d\s][.!?])(?<!\b\w\.)\s")
 
@@ -47,9 +46,9 @@ SENTENCE = re.compile(r"(?<=[\u3002\uff01\uff1f])|(?<=[^\d\s][.!?])(?<!\b\w\.)\s
 def first_words(text):
     """The first sentence of what an agent said on the way, without its marks, its thoughts and any web address."""
     said = THOUGHTS.sub("", text) if isinstance(text, str) else ""
-    line = next((words for part in said.splitlines() if (words := clean(part, len(part)).strip(" *_#>-"))), "")
+    line = next((words for part in said.splitlines() if (words := clean(without_links(part), len(part)).strip(" *_#>-"))), "")
     # The number of an entry is none of its words.
-    line = ADDRESS.sub("\u2026", re.sub(r"^\d{1,2}[.)]\s+", "", line))
+    line = re.sub(r"^\d{1,2}[.)]\s+", "", line)
     return name_of(SENTENCE.split(line, maxsplit=1)[0].rstrip(".:\u3002\uff1a"))
 
 

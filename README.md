@@ -73,6 +73,7 @@ The badge counts unread replies. The combined view shows up to two conversations
 
 - Choose a history window of 1, 3, 7 or 30 days, or **All**. The default is 7 days.
 - Unread previews stay. A read preview becomes eligible for removal after 30 days, once the app has at least 100 newer entries. Choose **All** to keep read previews too. This setting only affects Howlbox’s copy.
+- **Hide read replies** in setup leaves unread replies, questions you have not answered and whoever is at work. A reply you are reading goes once you close it. It is off until you turn it on, and it deletes nothing. **Keep unanswered questions** below it decides whether a question of GPT stays until you have made your choice. Writing in the conversation can mark it read, but does not answer it.
 - Automatic read receipts use signals from the original app. For Claude, those include writing back and, on a Mac, resting the pointer in the input field. See [how read receipts work and where they can go wrong](PRIVACY.md#what-is-read).
 
 </details>
@@ -83,7 +84,7 @@ Say your weekly allowance resets on Friday. At this rate, you’ll hit the limit
 
 **Subscription limits** tell you how much you’ve used and when the allowance resets. Depending on the plan, you may see five-hour, weekly or monthly limits, a cap for one model, or a spending limit. To check a Kimi coding plan through Hermes, install the [Kimi usage plugin](integrations/hermes/kimi-coding-usage/README.md).
 
-**Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. Antigravity and Hermes break usage down by model. Antigravity also shows what went into subagents and context compaction.
+**Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. All four break usage down by model. Antigravity also shows what went into subagents and context compaction.
 
 [Where each number comes from →](docs/usage.md)
 

@@ -35,6 +35,8 @@ Hermes meldet vielleicht, das Plugin sei nicht aktiviert, es wirkt aber, sobald 
 
 Die Karte von Hermes hat dieselbe Tabelle nach Modellen, über alle seine Agenten zusammen und gleich, von welchem Anbieter ein Modell kam. Sie zählt, was Hermes auf diesem Computer verbraucht hat, mit jedem Modell. Die Limits darüber gehören dagegen zum Kimi-Plan und zählen alle mit, die ihn teilen. Gibt es keinen Kimi-Plan, nach dem gefragt werden kann, zeigt die Karte die letzten sieben Tage für sich.
 
+Auch die Karten von Claude und GPT haben diese Tabelle nach Modellen, zusammengezählt aus den Aufzeichnungen, die Claude Code und Codex auf diesem Computer führen: Claude Code nennt das Modell bei jeder Antwort, Codex zu Beginn jeder Runde. Jede Antwort ist ein Schritt. Ihre Tabellen trennen deine eigenen Unterhaltungen nicht von Subagenten und haben keine Zeile für die Komprimierung. Chats mit Claude in seiner App oder im Web stehen nicht darin.
+
 Für Claude, Grok und die lokale GPT-Nutzung werden weder Anmeldedaten noch Tokens gelesen. Die Anmeldung, die `agy`, `claude`, `codex` oder `grok` verwendet, bekommt Howlbox nie zu sehen, ebenso wenig den Schlüssel, den `hermes` verwendet. Ist die Rücksetzzeit eines Werts vorbei, wird er nicht mehr angezeigt. Das gesonderte Wochenlimit von Claude für ein einzelnes Modell ist nur bekannt, wenn `claude` gefragt wird.
 
 Für die neueren Werte aus Claude Code lässt du Claude Code (ab 2.1.80) die Daten seiner Statuszeile an `usage.py` weitergeben. Trage dazu Folgendes mit deinen eigenen Pfaden in `~/.claude/settings.json` ein (unter Windows liegt Python in `panel\.venv\Scripts\python.exe`):
