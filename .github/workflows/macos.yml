@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    # Apple silicon. The disk image is for that kind of Mac only.
+    # Apple silicon. The app is for that kind of Mac only.
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -46,7 +46,7 @@ jobs:
           python -B -m unittest discover -s plugins/howl/tests
           python -B -m unittest discover -s plugins/howlbox-guide/tests
           python -B -m unittest discover -s integrations/hermes/kimi-coding-usage/tests
-      - name: Build Howlbox.app and its disk image, and check both
+      - name: Build Howlbox.app and its archive, and check both
         # proxy_tools is published as source only; every other library has to come ready-made.
         run: |
           python -m venv panel/.venv
@@ -56,7 +56,7 @@ jobs:
         with:
           name: Howlbox-macos-arm64
           path: |
-            dist/Howlbox-*.dmg
-            dist/Howlbox-*.dmg.sha256
+            dist/Howlbox-*.zip
+            dist/Howlbox-*.zip.sha256
           if-no-files-found: error
           retention-days: 14
