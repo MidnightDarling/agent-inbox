@@ -1,5 +1,6 @@
 """The guide as a package for every agent that takes one, and its script against a made-up release. Nothing goes online, and
 nothing is installed outside a throwaway folder."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import json
 import os
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 PLUGIN = Path(__file__).resolve().parents[1]
@@ -141,6 +143,32 @@ class Package(unittest.TestCase):
             self.assertNotIn(word, script)
 
 
+class Breaking(BaseHTTPRequestHandler):
+    """The made-up release on a server of this Mac. Each connection brings as many bytes as the next of `pieces` says and then
+    breaks off, and all that come later as many as the last."""
+
+    def do_HEAD(self):
+        self.send_response(302)
+        self.send_header("Location", f"https://github.com/MidnightDarling/howlbox/releases/tag/v{NEW}")
+        self.end_headers()
+
+    def do_GET(self):
+        name = self.path.split("/releases/download/")[1]
+        whole = (self.server.files / name).read_bytes()
+        begin = int(re.fullmatch(r"bytes=(\d+)-", self.headers.get("Range", "bytes=0-"))[1])
+        self.server.asked.append((Path(name).suffix, begin))
+        piece = self.server.pieces.pop(0) if len(self.server.pieces) > 1 else self.server.pieces[0]
+        self.send_response(206 if begin else 200)
+        if begin:
+            self.send_header("Content-Range", f"bytes {begin}-{len(whole) - 1}/{len(whole)}")
+        self.send_header("Content-Length", str(len(whole) - begin))
+        self.end_headers()
+        self.wfile.write(whole[begin:begin + piece])
+
+    def log_message(self, *_):
+        pass
+
+
 @unittest.skipUnless(sys.platform == "darwin" and os.uname().machine == "arm64", "takes the tools of a Mac with Apple silicon")
 class Install(unittest.TestCase):
     """The script with a made-up release behind a stand-in for curl. Archives, seals and copies are the system's own."""
@@ -196,6 +224,7 @@ class Install(unittest.TestCase):
                           'if [ "$head" ]; then [ "$NEWEST" ] || exit 6; printf "https://github.com/MidnightDarling/howlbox/releases/tag/v$NEWEST"; exit; fi\n'
                           'case $out in "$TMPDIR"/*) ;; *) echo "written outside TMPDIR: $out" >&2; exit 23 ;; esac\n'
                           'cp "$RELEASE/files/${url#*/releases/download/}" "$out" 2>/dev/null || exit 22')
+        self.tool("sleep", "")
         self.tool("pgrep", "exit 1")
         self.tool("trash", 'mv "$1" "$TRASH/"')
 
@@ -212,6 +241,18 @@ class Install(unittest.TestCase):
         self.assertEqual(list(self.tmp.iterdir()), [], "something was left behind")
         self.assertLessEqual({path.name for path in self.apps.iterdir()}, {"Howlbox.app"}, "something was left beside the app")
         return done.returncode, done.stdout + done.stderr
+
+    def breaking(self, *pieces):
+        """From here on the system's own curl fetches, from `Breaking`. Answers what it asks for, as it comes: which kind of file, from which byte on."""
+        server = HTTPServer(("127.0.0.1", 0), Breaking)
+        server.files, server.pieces, server.asked = self.release / "files", list(pieces), []
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        # What the script says to curl stays as it is, but for where it leads.
+        self.tool("curl", 'for word; do shift; case $word in =https) word="=http" ;; https://github.com/*) word="http://127.0.0.1:'
+                          f'{server.server_port}/${{word#https://github.com/}}" ;; esac; set -- "$@" "$word"; done; exec /usr/bin/curl "$@"')
+        return server.asked
 
     def version(self, folder=None):
         path = (folder or self.apps) / "Howlbox.app" / "Contents" / "Info.plist"
@@ -343,6 +384,24 @@ class Install(unittest.TestCase):
             self.newest = newest
             code, said = self.run_it("install", "--replace")
             self.assertEqual((code, self.version()), (6, OLD), said)
+
+    def test_a_download_that_breaks_off_goes_on_from_where_it_was(self):
+        """On a slow network a connection may not live for as long as the download takes. Begun again each time, it would never arrive."""
+        self.app(self.apps, OLD)
+        size = (self.release / "files" / f"v{NEW}" / f"Howlbox-{NEW}-arm64.zip").stat().st_size
+        piece = size // 4 + 1
+        asked = self.breaking(piece)
+        code, said = self.run_it("install", "--replace")
+        self.assertEqual((code, self.version(), self.thrown()), (0, NEW, [f"Howlbox {OLD}"]), said)
+        self.assertEqual([begin for kind, begin in asked if kind == ".zip"], list(range(0, size, piece)), "no byte is fetched twice")
+
+    def test_where_nothing_more_comes_it_is_given_up_and_nothing_is_changed(self):
+        self.app(self.apps, OLD)
+        for shell in ("/bin/sh", "/bin/dash"):
+            for pieces, wanted in (((0,), [0]), ((700, 0), [0, 700, 700, 700])):
+                asked = self.breaking(*pieces)
+                code, said = self.run_it("install", "--replace", shell=shell)
+                self.assertEqual((code, self.version(), asked), (6, OLD, [(".zip", begin) for begin in wanted]), said)
 
     def test_a_mac_it_does_not_run_on_is_told_so(self):
         self.newest = "5.0.0"

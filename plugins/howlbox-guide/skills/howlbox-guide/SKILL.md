@@ -53,6 +53,8 @@ With their yes:
 sh "<skill_dir>/scripts/howlbox.sh" install
 ```
 
+On a slow network it can take minutes. Give the command that time, or run it in the background: where the connection breaks off it goes on by itself, but once stopped it begins again.
+
 It compares the download with the checksum published beside it, looks at the app's seal, has the app check itself, and only then puts it in place. No password is needed. Checksum and seal show that the app arrived whole. They do not show who made it or whether it can be trusted, so do not say that it was verified or found safe.
 
 The script ends with 0 when Howlbox is in its place. With any other code, what was there before is still there:
