@@ -49,7 +49,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 <p align="center">
   <a href="docs/screenshots/en-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.webp" width="48%" alt="收件匣依 App 和對話排列回信。新回覆出現時，對應的 App 移到最上方，未讀數隨之增加。"></picture></a>
-  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="用量頁依序列出五個 App 的額度、重置時間和本機用量。GPT 的每週額度預計在 13 小時後用完。"></picture></a>
+  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="用量頁依序列出六個 App 的額度、重置時間和本機用量。GPT 的每週額度預計在 13 小時後用完。"></picture></a>
 </p>
 
 <p align="center"><sub>左為收件匣，右為訂閱用量。畫面是英文介面，動態效果設為「豐富」，預設是「省電」。</sub></p>
@@ -61,6 +61,8 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 點開一封回信，先讀開頭的幾行。按「打開對話」，回到原本的 App 接著聊。若 App 不支援直接跳到那段對話，Howlbox 會試著把它的視窗帶到最前面。
 
 面板為每則已完成的回覆保留前 **220 個字元**，不顯示草稿或隱藏的推理。GPT 傳來的選擇題也會出現在這裡。回到 GPT，由你親自作答。
+
+還在忙的，也看得見。**Claude Code、GPT、Antigravity 和 Hermes** 正在做什麼，對話裡會有一行寫著。Muse 在自己的瀏覽器裡走了幾步，也數得出來。回信到了，點開就能看見牠一路是怎麼走來的。Grok 的 Bot 不留步驟，只留下路上說過的話。
 
 你可以調整音量，為每個 App 挑選提示音，或只讓其中一家靜音。除了 GPT 的門廊燈、Claude 的琴槌、Antigravity 的溫水、Grok 的飛蛾、Muse 的踮腳和 Hermes 的三支木笛，還有木魚、水滴、撥弦、短笛、玻璃風鈴、電子脈衝和低音鼓。十三種聲音都由程式即時合成。
 

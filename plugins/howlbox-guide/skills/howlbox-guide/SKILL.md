@@ -83,7 +83,7 @@ Use the folder the script named, if it was another one. Ask what they see, and g
 | Names of apps, one under the other, perhaps with a sheet open beside the first | These apps have records on this Mac. A press on a name shows, line by line, what Howlbox would read of it, and **Connect** connects it. Which ones, if any, is up to them |
 | **LISTEN**, spelled in dots under the names | It leads into the panel, but can be pressed only once an app is connected. With none connected, **Skip** at the bottom right leads there (up to 2.0.0 it says **Not now**) |
 | **LISTEN** and no names | None of the apps Howlbox reads has records on this Mac. **LISTEN** leads into the panel all the same |
-| A panel at the top right of the screen, headed HOWL INBOX or HOWL SETUP (AGENT, not HOWL, up to 2.1.0) | This is Howlbox, and they are done. It begins with SETUP as long as no app is connected |
+| A panel at the top right of the screen, headed HOWL INBOX or HOWL SETUP (AGENT, not HOWL, up to 2.0.0) | This is Howlbox, and they are done. It begins with SETUP as long as no app is connected |
 | A notice from macOS | [When macOS stops it](references/when-macos-stops-it.md) |
 | Nothing | Run `look` again. With `running: yes`, the window may be on another screen or desktop. With `running: no`, see [It does not open](references/using-it.md#it-does-not-open) |
 
