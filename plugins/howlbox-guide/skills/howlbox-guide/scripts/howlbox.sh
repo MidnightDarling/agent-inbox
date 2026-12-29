@@ -55,6 +55,23 @@ apple_silicon() { [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; }
 
 fetch() { curl -fsSL --proto '=https' --connect-timeout 20 --retry 3 --retry-delay 2 "$@"; }
 
+# Fetch $2 into the file $1. Where the connection breaks off, go on from there: curl's own --retry would begin again from
+# nothing, and on a slow network that may never arrive. What never began is given up, and so is what three tries in a row
+# bring no further.
+bring() {
+  : > "$1"
+  arrived=0
+  idle=0
+  until fetch -C - -o "$1" "$2"; do
+    now=$(($(wc -c < "$1")))
+    if [ "$now" -gt "$arrived" ]; then idle=0; else idle=$((idle + 1)); fi
+    if [ "$now" -eq 0 ] || [ "$idle" -ge 3 ]; then return 1; fi
+    arrived=$now
+    say "The connection broke off. Going on from where it was."
+    sleep 2
+  done
+}
+
 # The number of the newest release. Its address leads on to one that ends with the number, so no key and no API is needed.
 newest() {
   curl -fsSI --proto '=https' --connect-timeout 20 --retry 2 -o /dev/null -w '%{redirect_url}' "$RELEASES/latest" 2>/dev/null |
@@ -153,7 +170,7 @@ install() {
   file=Howlbox-$number-arm64.zip
   say "Fetching $file from $RELEASES/tag/v$number"
   for name in "$file" "$file.sha256"; do
-    fetch -o "$work/$name" "$RELEASES/download/v$number/$name" || stop 6 "$name could not be fetched."
+    bring "$work/$name" "$RELEASES/download/v$number/$name" || stop 6 "$name could not be fetched."
   done
   (cd "$work" && shasum -a 256 -c "$file.sha256" >/dev/null 2>&1) || stop 7 "$file is not the file its checksum was made of."
 

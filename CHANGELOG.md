@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Fixed
+
+- **An agent that installs or updates Howlbox for you goes on with a download that breaks off.** On a slow network the connection could end before all of it had come. The script gave up then, and every new run began from nothing, so that Howlbox might never arrive. `howlbox-guide` has this from 0.2.8 on.
+
 ## [2.1.0] - 2026-12-29
 
 This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The archive was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops a copy that a browser saved once, at its first open, and the [README](README.md#macos) says how to go on.
