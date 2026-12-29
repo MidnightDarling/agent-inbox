@@ -132,6 +132,43 @@ class Behind(MadeUp):
         self.write("assistant", reason="tool_calls", active=0, calls=[{"id": "undone", "function": {"name": "terminal", "arguments": "{}"}}])
         self.assertEqual(hermes_steps.behind(self.says())["calls"], 1)
 
+    def test_tools_that_are_called_through_another_are_told_by_their_own_names(self):
+        self.asks()
+        call = self.starts("tool_call", calls=[{"name": "mcp__shop__find_order", "arguments": {"id": "a secret"}}, {"name": "read_file", "arguments": {"path": "/x/shop.py"}}, {"name": "process_manage", "arguments": {}}, 7, {"arguments": {}}])
+        self.assertEqual(hermes_steps.Working(clock=lambda: self.now).look()[0]["work"]["calls"], 2)
+        self.write("tool", "a secret", 5, answers=call)
+        self.does("tool_call", calls="damaged")
+        work = hermes_steps.behind(self.says())
+        self.assertEqual([(stage["does"], stage["what"], stage["took"]) for stage in work["stages"]], [("use", "find order", 5), ("read", "shop.py", 5), ("use", "tool call", 1)], "one that holds none is told as itself")
+        self.assertNotIn("secret", json.dumps(work))
+
+    def test_what_it_said_on_the_way_makes_the_stages(self):
+        self.asks()
+        for words, tool in (("I look at the shop first. Then more.", "read_file"), ("", "search_files"), ("Now I mend it.", "patch")):
+            self.count += 1
+            self.write("assistant", words, reason="tool_calls", calls=[{"id": f"c{self.count}", "function": {"name": tool, "arguments": "{}"}}])
+            self.write("tool", answers=f"c{self.count}")
+        self.assertEqual([(stage["said"], stage["count"]) for stage in hermes_steps.behind(self.says())["stages"]], [("I look at the shop first", 2), ("Now I mend it", 1)])
+
+    def test_what_hermes_copies_from_before_the_way_is_no_part_of_it(self):
+        def says(words, at, call, tool="terminal", **given):
+            with self.records[""] as c:
+                c.execute("insert into messages(session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls) values('s1','assistant',?,?,'tool_calls',1,0,?)",
+                          (words, at, json.dumps([{"id": call, "function": {"name": tool, "arguments": json.dumps(given)}}])))
+        self.asks()
+        begun = self.now
+        says("Old words.", begun + 1, "old")
+        self.asks(seconds=300)
+        says("New words.", self.now + 1, "new")
+        says("Nothing to call.", self.now + 2, "empty", "tool_call", calls=[])
+        says("Old words.", begun + 1, "old")
+        says("Later words.", self.now + 3, "later")
+        says("Nothing to call.", self.now + 2, "empty", "tool_call", calls=[])
+        self.now += 5
+        work = hermes_steps.behind(self.says())
+        self.assertEqual(([stage["said"] for stage in work["stages"]], work["calls"]), (["New words", "Later words"], 2))
+        self.assertTrue(all(stage["took"] >= 0 for stage in work["stages"]))
+
     def test_an_answer_that_was_taken_back_ends_no_way(self):
         self.asks()
         self.does("read_file", path="shop.py")

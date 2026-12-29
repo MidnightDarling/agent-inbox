@@ -1,11 +1,12 @@
 """The way an agent went from what the user wrote to its answer, in the shape the page draws. It is the same for every app.
 
 What is taken from an app's records, and what never is, stands in the module that reads them: `claude_steps.py`, `gpt_steps.py`,
-`antigravity_steps.py`, `hermes_steps.py` and `muse_steps.py`.
+`antigravity_steps.py`, `hermes_steps.py`, `muse_steps.py` and `grok_steps.py`.
 """
 import re
 
 from feeds import clean
+from links import without_links
 
 # How many steps are handed on when the agent wrote no list of its own, and how many of the step it is at.
 SHOWN, DEEDS = 5, 3
@@ -34,6 +35,21 @@ def file_name(path):
 
 def lines_of(value):
     return value.splitlines()[:LINES] if isinstance(value, str) else []
+
+
+# What an agent thinks, where an app left it among its words: marked off, cut off before its end, or without its beginning.
+THOUGHTS = re.compile(r"(?is)<(think|thinking|reasoning)\b[^>]*>.*?(?:</\1\s*>|\Z)|\A.*</(?:think|thinking|reasoning)\s*>")
+# Where a sentence ends: not after a number, nor after a single letter, as in "e.g." or "z. B.".
+SENTENCE = re.compile(r"(?<=[\u3002\uff01\uff1f])|(?<=[^\d\s][.!?])(?<!\b\w\.)\s")
+
+
+def first_words(text):
+    """The first sentence of what an agent said on the way, without its marks, its thoughts and any web address."""
+    said = THOUGHTS.sub("", text) if isinstance(text, str) else ""
+    line = next((words for part in said.splitlines() if (words := clean(without_links(part), len(part)).strip(" *_#>-"))), "")
+    # The number of an entry is none of its words.
+    line = re.sub(r"^\d{1,2}[.)]\s+", "", line)
+    return name_of(SENTENCE.split(line, maxsplit=1)[0].rstrip(".:\u3002\uff1a"))
 
 
 def model_name(name):
@@ -74,11 +90,25 @@ def _grouped(steps):
     return [{**group, "took": _took([group])} for group in groups]
 
 
+def stage_of(kind, said, count, took, steps):
+    """A stage that has words of its own. What is done in the one the agent is at is told beneath it."""
+    return {"kind": kind, "said": said, "does": "", "what": "", "count": count, "more": 0, "less": 0, "bad": False, "took": took,
+            "deeds": _grouped(steps)[-DEEDS:] if kind == "here" else []}
+
+
+def way_of(stages, began, ended=None):
+    """The way that these stages make, where an app tells of no steps: only what the agent said, or that it is at work."""
+    return {"model": "", "began": began, "ended": ended, "took": None if ended is None else max(0, ended - began), "calls": 0, "plan": ended is not None,
+            "earlier": 0, "waits": False, "stages": stages}
+
+
 class Way:
     """What an agent has done since its last answer. Each app's own way (`take`) makes this out of its records."""
 
     def __init__(self):
         self.steps, self.plan, self.out = [], [], {}
+        # What it said to the user on the way, each with when that was and the steps that were begun after it.
+        self.words = []
         self.model, self.began, self.last = "", None, None
 
     def begin(self, does, what, at, more=0, less=0, key=None, count=1):
@@ -90,6 +120,9 @@ class Way:
         doing = next((stage for stage in self.plan if stage["status"] == DOING), None)
         if doing:
             doing["steps"].append(step)
+        after = next((one for one in reversed(self.words) if one["at"] <= at), None)
+        if after:
+            after["steps"].append(step)
         return step
 
     @staticmethod
@@ -105,6 +138,12 @@ class Way:
         self.plan = [{"steps": [], "since": None, "took": 0, **before.get(words, {}), "said": words, "status": status if status in (DONE, DOING) else AHEAD}
                      for words, status in said if words]
         self.timed(at)
+
+    def spoke(self, text, at):
+        """Take in what the agent said to the user on the way."""
+        said = first_words(text)
+        if said:
+            self.words.append({"said": said, "at": at, "steps": []})
 
     def timed(self, at):
         """Keep how long it was at each stage of its list. Thinking and writing count: no step tells of them."""
@@ -122,7 +161,20 @@ class Way:
         """For how many seconds without a word it is still said to be at work."""
         return DAY if self.waits() else LONG if self.out else QUIET
 
+    def _spoken(self, ended):
+        """The stages of an agent that wrote no list of its own: its words, and under them what it did. Those after which nothing was
+        done are left out, but for the last while it goes on. An agent that talks as it works would fill the panel: the steps of all
+        but the last few are only counted."""
+        told = [one for one in self.words if one["steps"] or one is self.words[-1] and not ended]
+        count = lambda one: sum(step["count"] for step in one["steps"])
+        until = [one["at"] for one in told[1:]] + [self.last]
+        stages = [stage_of("past" if ended or one is not told[-1] else "here", one["said"], count(one), max(0, end - one["at"]) if ended or one is not told[-1] else 0, one["steps"])
+                  for one, end in zip(told, until)][-SHOWN:]
+        return sum(step["count"] for step in self.steps) - sum(stage["count"] for stage in stages), stages
+
     def _stages(self, ended):
+        if not self.plan and any(one["steps"] for one in self.words):
+            return self._spoken(ended)
         if not self.plan:
             groups = _grouped(self.steps)
             kinds = ["past"] * (len(groups) - 1) + ["past" if ended else "here"]
@@ -132,9 +184,8 @@ class Way:
         if not ended and "here" not in kinds:
             # Between two steps of its list it is still at the last one, or not yet at the first.
             kinds[max((at for at, kind in enumerate(kinds) if kind == "past"), default=0)] = "here"
-        return 0, [{"kind": kind, "said": stage["said"], "does": "", "what": "", "count": sum(step["count"] for step in stage["steps"]), "more": 0, "less": 0, "bad": False,
-                    "took": stage["took"] + (self.last - stage["since"] if ended and stage["since"] is not None else 0),
-                    "deeds": _grouped(stage["steps"])[-DEEDS:] if kind == "here" else []}
+        return 0, [stage_of(kind, stage["said"], sum(step["count"] for step in stage["steps"]),
+                          stage["took"] + (self.last - stage["since"] if ended and stage["since"] is not None else 0), stage["steps"])
                    for stage, kind in zip(self.plan, kinds)]
 
     def told(self, ended=None):
@@ -144,7 +195,7 @@ class Way:
         earlier, stages = self._stages(ended is not None)
         plain = ("kind", "said", "does", "what", "count", "more", "less", "bad", "took", "deeds")
         return {"model": self.model, "began": self.began, "ended": ended, "took": None if ended is None else max(0, ended - self.began),
-                "calls": sum(step["count"] for step in self.steps), "plan": bool(self.plan), "earlier": earlier, "waits": ended is None and self.waits(),
+                "calls": sum(step["count"] for step in self.steps), "plan": bool(self.plan or self.words), "earlier": earlier, "waits": ended is None and self.waits(),
                 "stages": [{key: [{name: deed[name] for name in plain[2:9]} for deed in stage[key]] if key == "deeds" else stage[key] for key in plain} for stage in stages]}
 
 

@@ -149,6 +149,26 @@ class Behind(MadeUp):
         self.assertIn(("past", "read", "shop.py", 1), self.stages(gpt_steps.behind(self.ends())))
 
 
+class Said(MadeUp):
+    def says(self, text, phase="commentary"):
+        self.does({"type": "agentMessage", "phase": phase, "text": text}, 1)
+
+    def test_what_gpt_says_on_the_way_makes_the_stages_and_its_answer_does_not(self):
+        self.does(command("unknown"))
+        self.says("I read the shop first. Then I mend it, see https://secret.example.")
+        self.does(command("read", name="shop.py"))
+        self.does(command("unknown"))
+        self.says("**Now I mend it.**")
+        self.does(command("unknown"))
+        [one] = gpt_steps.Working(clock=lambda: self.now).look()
+        self.assertEqual([(stage["kind"], stage["said"], [deed["does"] for deed in stage["deeds"]]) for stage in one["work"]["stages"]],
+                         [("past", "I read the shop first", []), ("here", "Now I mend it", ["run"])])
+        self.says("All done. The shop is mended.", "final_answer")
+        work = gpt_steps.behind(self.ends())
+        self.assertEqual(([stage["said"] for stage in work["stages"]], work["calls"], work["earlier"]), (["I read the shop first", "Now I mend it"], 4, 1))
+        self.assertNotIn("secret", json.dumps(work))
+
+
 class Working(MadeUp):
     def setUp(self):
         super().setUp()

@@ -10,6 +10,7 @@ import time
 import antigravity_steps
 import claude_steps
 import gpt_steps
+import grok_steps
 import hermes_steps
 import muse_steps
 from desktop_feeds import passing
@@ -20,11 +21,12 @@ from way import LONG
 
 GPT = IDS.index("gpt")
 HERMES = IDS.index("hermes")
-# What tells who is at work and of the way to a reply, for each app whose records say so. Muse's do only while it is in its browser.
+# What tells who is at work and of the way to a reply, for each app whose records say so. Muse's do only while it is in its browser, and Grok's
+# until a bot's first word.
 WORKING = {GPT: gpt_steps, IDS.index("ag"): antigravity_steps, IDS.index("claude"): claude_steps, HERMES: hermes_steps,
-           IDS.index("muse"): muse_steps}
+           IDS.index("muse"): muse_steps, IDS.index("grok"): grok_steps}
 # Whose a reply is, by how its key begins.
-BEHIND = {"g:": GPT, "a:": IDS.index("ag"), "c:": IDS.index("claude"), "h:": HERMES, "m:": IDS.index("muse")}
+BEHIND = {"g:": GPT, "a:": IDS.index("ag"), "c:": IDS.index("claude"), "h:": HERMES, "m:": IDS.index("muse"), "x:": IDS.index("grok")}
 
 
 class Steps:

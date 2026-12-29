@@ -138,10 +138,10 @@ class Told(Folder):
 
 
 class Others(Folder):
-    """GPT, Antigravity, Hermes and Muse, beside Claude."""
+    """GPT, Antigravity, Hermes, Muse and Grok, beside Claude."""
 
     NAMES = {"gpt": ("GPT", "gpt_steps"), "ag": ("Antigravity", "antigravity_steps"), "claude": ("Claude Code", "claude_steps"), "hermes": ("Hermes", "hermes_steps"),
-             "muse": ("Muse", "muse_steps")}
+             "muse": ("Muse", "muse_steps"), "grok": ("Grok", "grok_steps")}
 
     def at_work(self, at=5.0, **threads):
         """These apps each have somebody at work, in the conversation that is named."""
@@ -158,14 +158,14 @@ class Others(Folder):
 
     def test_whoever_is_at_work_is_told_the_last_one_first(self):
         subject = self.service(visible=[name for name, _ in self.NAMES.values()])
-        self.at_work(gpt="g", ag="a", claude="c", hermes="scout/h", muse="main")
+        self.at_work(gpt="g", ag="a", claude="c", hermes="scout/h", muse="main", grok="bot")
         self.assertTrue(subject.follow_work())
-        self.assertEqual([one["app"] for one in subject.snapshot()["working"]], ["muse", "hermes", "claude", "ag", "gpt"])
+        self.assertEqual([one["app"] for one in subject.snapshot()["working"]], ["grok", "muse", "hermes", "claude", "ag", "gpt"])
 
     def test_an_app_that_is_not_connected_is_not_looked_at(self):
         subject = self.service(visible=["GPT"])
         self.at_work(gpt="g")
-        for name in ("claude_steps", "antigravity_steps", "hermes_steps", "muse_steps"):
+        for name in ("claude_steps", "antigravity_steps", "hermes_steps", "muse_steps", "grok_steps"):
             self.enterContext(patch.multiple(getattr(panel_steps, name), Working=lambda: self.fail("looked"), behind=lambda key: self.fail("read")))
         subject.follow_work()
         self.assertEqual([one["app"] for one in subject.working()], ["gpt"])
@@ -209,10 +209,10 @@ class Others(Folder):
 
     def test_the_steps_of_a_reply_are_asked_of_its_own_app(self):
         subject = self.service(visible=[name for name, _ in self.NAMES.values()])
-        for module in ("gpt_steps", "antigravity_steps", "claude_steps", "hermes_steps", "muse_steps"):
+        for module in ("gpt_steps", "antigravity_steps", "claude_steps", "hermes_steps", "muse_steps", "grok_steps"):
             self.enterContext(patch.object(getattr(panel_steps, module), "behind", side_effect=lambda key, module=module: module))
         self.assertEqual([subject.steps(key) for key in ("g:1", "a:x:1", "c:x:y", "h:x:1", "m:1", "x:1:2", "q:1:2", "d:1")],
-                         ["gpt_steps", "antigravity_steps", "claude_steps", "hermes_steps", "muse_steps", None, None, None])
+                         ["gpt_steps", "antigravity_steps", "claude_steps", "hermes_steps", "muse_steps", "grok_steps", None, None])
 
     def test_one_of_hermes_s_agents_at_work_is_told_with_its_name(self):
         subject = self.service(visible=["Hermes"])

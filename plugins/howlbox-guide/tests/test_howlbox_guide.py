@@ -111,7 +111,7 @@ class Package(unittest.TestCase):
         guide = "".join((skill, *(path.read_text("utf8") for path in (SKILL / "references").glob("*.md"))))
         table = skill.split("## What the buttons say\n")[1].split("\n## ")[0]
         buttons = [tuple(row.split(" | ")) for row in re.findall(r"^\| (.+) \|$", table, re.M)[2:]]
-        self.assertLessEqual({"Connect", "Language", "Apps", "Start at login", "Open conversation"}, {button[0] for button in buttons})
+        self.assertLessEqual({"Connect", "Language", "Agents", "Start at login", "Open conversation"}, {button[0] for button in buttons})
         there = said("panel/first/strings.js") | said("panel/scripts/strings.js")
         for button in buttons:
             self.assertIn(button, there)

@@ -2,7 +2,7 @@
 
 Hermes keeps every message of a conversation in the record of its agent, a step before it is carried out and its result after it.
 From these only this is taken: what kind of step it was, the name of the file, the tool or the skill, the entries of the list the
-agent writes itself for the work, how many lines a change added and took away, when it began and ended, whether it failed, whether
+agent writes itself for the work, the first sentence of what it says on the way, how many lines a change added and took away, when it began and ended, whether it failed, whether
 it waits for the user, and which model took it. A command, a result, a search, an address and what the agent thinks are never
 handed on. Nothing is kept: the steps behind a reply are read when somebody opens that reply, and who is at work now is held in
 memory.
@@ -25,6 +25,8 @@ KINDS = {"read_file": "read", "vision_analyze": "read", "patch": "edit", "write_
          "session_search": "look", "web_search": "web", "web_extract": "web", "delegate_task": "ask", "clarify": "wait"}
 # The step with which an agent writes its own list, and others that only look after what is under way already. They are no work, and are not counted.
 LIST = "todo"
+# The tool through which an agent calls others, one or several at once.
+THROUGH = "tool_call"
 KEEPS = ("process", "process_manage", "close_terminal", "read_terminal")
 # An answer, also one that broke off: it ends a way. A message with steps in it does not.
 ENDING = "role='assistant' and tool_calls is null and finish_reason is not null"
@@ -33,17 +35,25 @@ KEPT = "(active=1 or compacted=1)"
 MESSAGES = f"""select role, timestamp, tool_calls, tool_call_id,
     case when role='tool' and json_valid(content) and json_type(content)='object' then
       coalesce(cast(json_extract(content,'$.exit_code') as integer),0)!=0 or json_type(content,'$.success')='false'
-      or json_type(content,'$.error') in ('text','object') and json_extract(content,'$.error') not in ('','{{}}') end, display_kind='steer'
+      or json_type(content,'$.error') in ('text','object') and json_extract(content,'$.error') not in ('','{{}}') end, display_kind='steer',
+    case when role='assistant' and tool_calls is not null then substr(content,1,2000) end
     from messages where session_id=? and id>? and id<=? and {KEPT} order by id"""
 # The conversations whose replies are shown: see desktop_feeds.hermes_replies.
 SHOWN = "source in ('local','gui') and hidden=0 and archived=0 and parent_session_id is null"
 
 
 def _given(function):
+    given = function.get("arguments")
     try:
-        return as_dict(json.loads(function.get("arguments") or "{}"))
+        return given if isinstance(given, dict) else as_dict(json.loads(given or "{}"))
     except (ValueError, TypeError, RecursionError):
         return {}
+
+
+def _within(function):
+    """The calls that are in one call: itself, or those it was only the way to."""
+    calls = _given(function).get("calls") if function.get("name") == THROUGH else None
+    return [call for call in calls if isinstance(call, dict) and isinstance(call.get("name"), str)] if isinstance(calls, list) else [function]
 
 
 class Steps(Way):
@@ -52,8 +62,10 @@ class Steps(Way):
     def __init__(self):
         super().__init__()
         self._seen, self._list = set(), {}
+        # The steps that one call set going together: they end with it.
+        self._together = {}
 
-    def take(self, role, at, calls, answers, bad, added):
+    def take(self, role, at, calls, answers, bad, added, words=None):
         """Take in one message."""
         if not isinstance(at, (int, float)):
             return
@@ -64,16 +76,27 @@ class Steps(Way):
         self.last = at if self.last is None else max(self.last, at)
         self.began = at if self.began is None else self.began
         if role == "tool":
-            step = self.out.pop(answers, None)
-            if step:
-                self.end(step, at, bool(bad))
-        elif role == "assistant" and calls:
+            for key in self._together.pop(answers, (answers,)):
+                step = self.out.pop(key, None)
+                if step:
+                    self.end(step, at, bool(bad))
+        # When Hermes compacts a conversation it copies messages from before this way as well.
+        elif role == "assistant" and calls and at >= self.began:
             try:
                 given = json.loads(calls)
             except (ValueError, TypeError, RecursionError):
                 return
-            for call in map(as_dict, given if isinstance(given, list) else ()):
-                self._begin(call.get("id"), as_dict(call.get("function")), at)
+            given = [call for call in map(as_dict, given if isinstance(given, list) else ()) if isinstance(call.get("id"), str)]
+            # What Hermes copied when it compacted the conversation was said before.
+            if any(call["id"] not in self._seen for call in given):
+                self.spoke(words, at)
+            for call in given:
+                within = _within(as_dict(call.get("function")))
+                keys = [call["id"], *(f"{call['id']} {nth}" for nth in range(1, len(within)))][:len(within)]
+                self._together[call["id"]] = keys
+                for key, function in zip(keys, within):
+                    self._begin(key, function, at)
+                self._seen.add(call["id"])
 
     def _begin(self, key, function, at):
         """A step was begun. After compacting, Hermes writes some of them down again under their old names."""

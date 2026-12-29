@@ -27,5 +27,69 @@ class Counted(unittest.TestCase):
             self.assertEqual((told["calls"], told["stages"][0]["count"]), (7, 7), plan)
 
 
+class Spoken(unittest.TestCase):
+    """What an agent said to the user on the way makes the stages where it wrote no list."""
+
+    def went(self, *things):
+        """A way of these things, a second apart: words, or the kind of a step in brackets."""
+        went = way.Way()
+        went.began = 0
+        for at, thing in enumerate(things, 1):
+            if isinstance(thing, list):
+                went.end(went.begin(thing[0], "", at), at + 0.5)
+            else:
+                went.spoke(thing, at)
+            went.last = at
+        return went
+
+    def told(self, *things, ended=None):
+        told = self.went(*things).told(ended)
+        return told["earlier"], [(stage["kind"], stage["said"], stage["count"], [deed["does"] for deed in stage["deeds"]]) for stage in told["stages"]]
+
+    def test_the_steps_stand_under_the_words_before_them_and_the_line_bends_where_it_is_now(self):
+        self.assertEqual(self.told("I look first.", ["read"], ["read"], "Now I mend it.", ["edit"], ["run"]),
+                         (0, [("past", "I look first", 2, []), ("here", "Now I mend it", 2, ["edit", "run"])]))
+        self.assertEqual(self.told("I look first.", ["read"], "Now I mend it.", ["edit"], ended=9),
+                         (0, [("past", "I look first", 1, []), ("past", "Now I mend it", 1, [])]))
+
+    def test_what_came_before_the_first_words_and_before_the_last_few_is_counted(self):
+        earlier, stages = self.told(["run"], ["run"], *(thing for n in range(8) for thing in (f"Step {n}.", ["run"])))
+        self.assertEqual((earlier, [said for _, said, *_ in stages]), (5, [f"Step {n}" for n in range(3, 8)]))
+
+    def test_words_after_which_nothing_was_done_give_way_to_the_next(self):
+        self.assertEqual(self.told("Hm.", "I look first.", ["read"], "Done soon."), (0, [("past", "I look first", 1, []), ("here", "Done soon", 0, [])]))
+
+    def test_a_step_stands_under_the_words_it_was_begun_after_also_when_it_is_told_of_later(self):
+        went = way.Way()
+        went.began = 0
+        went.spoke("I build it.", 2)
+        went.spoke("Meanwhile I read.", 5)
+        went.end(went.begin("run", "", 3), 60)
+        went.end(went.begin("read", "", 6), 7)
+        went.last = 60
+        self.assertEqual([(stage["said"], stage["count"], stage["took"]) for stage in went.told(61)["stages"]], [("I build it", 1, 3), ("Meanwhile I read", 1, 55)])
+
+    def test_where_nothing_was_done_after_its_words_the_steps_are_told_as_without_them(self):
+        self.assertEqual([stage["does"] for stage in self.went(["run"], ["read"], "That is all.").told(9)["stages"]], ["run", "read"])
+
+    def test_a_list_of_its_own_counts_for_more(self):
+        for order in (("words", "list"), ("list", "words")):
+            went = self.went(["run"])
+            for thing in order:
+                went.spoke("Some words.", 2) if thing == "words" else went.listed([("Look", way.DOING)], 2)
+            went.begin("read", "", 3)
+            self.assertEqual([stage["said"] for stage in went.told()["stages"]], ["Look"], order)
+
+    def test_only_the_first_sentence_is_taken_and_without_its_marks(self):
+        for words, said in (("**Plan:** I read `shop.py` first. Then more.", "Plan: I read shop.py first"), ("\n\n## 先看测试。然后再改。", "先看测试"), ("See [the notes](https://secret.example/x) now", "See the notes now"),
+                            ("- version 2.1.0 is out", "version 2.1.0 is out"), ("1. Look at 3. Then mend", "Look at 3. Then mend"), ("2) 先看测试", "先看测试"), ("Look at https://secret.example/x?key=1 now", "Look at \u2026 now"), ("I open secret.example.com/admin?token=9 now", "I open \u2026 now"), ("www.secret.example/x?key=1 is what I open", "\u2026 is what I open"),
+                            ("HTTPS://Secret.example/x now", "\u2026 now"), ("See https://made.example/Foo_(bar)/secret?x=1 now", "See \u2026 now"), ("See http://[::1]:8000/secret now", "See \u2026 now"), ("打开https://secret.example/x看看。好", "打开\u2026看看"),
+                            ("I read src/shop.py and shop.py", "I read src/shop.py and shop.py"),
+                            ("<think>A secret.</think>\nI look.", "I look"), ("<thinking>A secret. And so on", ""), ("A secret</think> I look.", "I look"), ("<reasoning>A secret</reasoning>", ""),
+                            ("Ich sehe z. B. nach dem Laden. Dann weiter.", "Ich sehe z. B. nach dem Laden"), ("I check e.g. the shop. Then more.", "I check e.g. the shop"),
+                            ("", ""), (None, ""), ("***", ""), ("x" * 500, "x" * way.WORDS)):
+            self.assertEqual(way.first_words(words), said)
+
+
 if __name__ == "__main__":
     unittest.main()

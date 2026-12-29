@@ -2,7 +2,7 @@
 
 Codex keeps every step of a turn in its database as soon as the step has ended. From a step only these are taken: what kind it
 was, the name of the file or of the tool, how many lines a change added and took away, when it began and ended, and whether it
-failed; and from the conversation's log the model that took the turn. A command, a result, a search, an address and what GPT
+failed; of what GPT says to the user on the way the first sentence; and from the conversation's log the model that took the turn. A command, a result, a search, an address and what GPT
 thinks are never handed on. Nothing is kept: the steps behind a reply are read when somebody opens that reply, and who is at
 work now is held in memory.
 """
@@ -21,7 +21,8 @@ OLDEST = 7 * 86400
 # Within how many lines of its log a turn says which model takes it, and the longest line that is read for it.
 OPENING, LINE = 40, 1024 * 1024
 # The kinds of a step that are looked into. Of all others only the time is taken.
-TOLD = ("commandExecution", "fileChange", "mcpToolCall", "dynamicToolCall", "collabAgentToolCall", "webSearch", "imageView")
+SAYS = "agentMessage"
+TOLD = (SAYS, "commandExecution", "fileChange", "mcpToolCall", "dynamicToolCall", "collabAgentToolCall", "webSearch", "imageView")
 STEPS = f"""select rollout_ordinal, item_type, started_at_ms / 1000.0, completed_at_ms / 1000.0,
     case when item_type in ({", ".join(f"'{kind}'" for kind in TOLD)}) then item_json end
     from thread_items where thread_id=? and turn_id=? and rollout_ordinal>? order by rollout_ordinal"""
@@ -84,6 +85,11 @@ class Turn(Way):
             try:
                 item = json.loads(item) if item else None
             except (ValueError, RecursionError):
+                continue
+            if kind == SAYS:
+                # Its answer is no word on the way.
+                if as_dict(item).get("phase") == "commentary":
+                    self.spoke(item.get("text"), ended)
                 continue
             for does in _does(item) if isinstance(item, dict) else ():
                 self.end(self.begin(does[0], does[1], begun if isinstance(begun, float) else ended, *does[2:]), ended, item.get("status") in ("failed", "declined"))

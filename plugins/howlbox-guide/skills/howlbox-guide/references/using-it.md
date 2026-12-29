@@ -11,7 +11,7 @@ Answer what was asked, in a sentence or two.
 
 ## Connecting an app
 
-It is done by the user. On the first run they press the app's name. Later it is in **SETUP** under **Apps**: one line for each app, with a box to tick, the app's mark and the name of its sound, but not the app's own name. From the top they are Claude Code, GPT, Antigravity, Grok and Hermes. GPT is Codex in the ChatGPT desktop app; the first run calls it ChatGPT.
+It is done by the user. On the first run they press the app's name. Later it is in **SETUP** under **Agents** (**Apps** up to 2.1.0): one line for each app, with a box to tick, the app's mark and the name of its sound, but not the app's own name. From the top they are Claude Code, GPT, Antigravity, Grok and Hermes. GPT is Codex in the ChatGPT desktop app; the first run calls it ChatGPT.
 
 The first run names only apps that have records on this Mac, setup shows all five. Nothing of an app is read until it is connected, and nothing any more once it is disconnected.
 
@@ -27,7 +27,7 @@ From version 2.1.0 on, **SETUP** has the switch **Start at login**. It is off un
 
 Howlbox shows what the five apps above say on this Mac, and stays empty for somebody who uses none of them here. Of Claude it reads Claude Code, not the chats. Begin with what the user's own words leave open, one question at a time:
 
-1. Is the app connected, in **SETUP** under **Apps**? The lines there [do not name it](#connecting-an-app).
+1. Is the app connected, in **SETUP** under **Agents**? The lines there [do not name it](#connecting-an-app).
 2. Did it say anything in the last 24 hours? The view of all apps shows no more than that. A press on a single app's figure goes further back.
 3. Does the list say that nothing is unread? Then **Hide read replies** is on, in **SETUP** under **Inbox**. Switched off, it shows what was read as well.
 4. Was it said on this Mac? Howlbox reads what the apps leave on the computer it runs on. What was said on a phone or a website is not there. From a terminal it shows what Claude Code said, but not Hermes or Grok.

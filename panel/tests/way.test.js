@@ -8,7 +8,7 @@ import { adopt } from '../scripts/data/adopt.js';
 import { whatWaits } from '../scripts/data/source.js';
 import { inStep } from '../scripts/data/step.js';
 import { atWork, groups, tabs, toggleReply } from '../scripts/model/inbox.js';
-import { doing, linesOf, since, summed, wayOf, workingOf } from '../scripts/model/way.js';
+import { doing, lineOf, linesOf, since, summed, wayOf, workingOf } from '../scripts/model/way.js';
 import { createStore } from '../scripts/store.js';
 import { LANGUAGES, stringsFor } from '../scripts/strings.js';
 import { courseOf } from '../scripts/views/band.js';
@@ -67,6 +67,15 @@ test('one at work stands in its conversation, is lit and counts as nothing unrea
   const rows = groups(before, NOW).find((group) => group.app.id === 'claude').rows;
   assert.deepEqual(rows.slice(0, 2).map((row) => [row.kind, row.id, row.lit, row.live]), [['head', 'head:t:shop', true, true], ['reply', 'live:a', true, true]]);
   assert.deepEqual(tabs(before, () => true).map((tab) => tab.count), tabs(state(), () => true).map((tab) => tab.count));
+});
+
+test('a bot of Grok at work has the head its replies have, and none where it has not spoken yet', () => {
+  const bot = { id: 'b1', shape: 'round', color: '#a0f', photo: null };
+  const said = { id: 'x1', app: 'grok', thread: 'b1', at: NOW - 60, unread: false, title: 'Helper', body: 'before', full: null, agent: null, bot };
+  const [one] = workingOf([live({ app: 'grok', thread: 'b1', work: raw([stage('here', { does: 'work' })]) })]);
+  assert.equal(lineOf(one, [{ ...said, thread: 'b2', bot: { ...bot, id: 'b2' } }, said]).bot, bot);
+  assert.equal(lineOf(one, []).bot, null);
+  assert.equal(doing(one.way, words), 'Working');
 });
 
 test('its last reply keeps the line the conversation has while it goes on working', () => {
@@ -198,6 +207,17 @@ test('no light sets out where nobody sees it, and what was done meanwhile sends 
   }
   go(calls += 1);
   assert.equal(lights().length, before + 1, 'seen again, the next thing done is a light again');
+});
+
+test('where neither a model nor a step is known no line is kept free for them, and the ring stands beside its words', (t) => {
+  const { store, part } = row(t);
+  store.set((before) => toggleReply(before, 'live:a'));
+  const ring = () => Number(part.node.querySelector('.ring').getAttribute('cy'));
+  const only = (more) => store.set((before) => atWork(before, workingOf([live({ work: raw([stage('here', { does: 'work' })], more) })])));
+  only({ model: 'M', calls: 0 });
+  const [held, before] = [part.node.querySelector('.way-by').hidden, ring()];
+  only({ model: '', calls: 0 });
+  assert.deepEqual([held, part.node.querySelector('.way-by').hidden, before - ring()], [false, true, 24]);
 });
 
 test('the ring turns while somebody is at work, and stands still, lit, while they wait for the user', (t) => {
