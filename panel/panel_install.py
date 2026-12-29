@@ -1,8 +1,8 @@
 """Installing Howlbox without a window: the app, the folder it goes into and the howl float over the desktop.
 
-This is what opens when the app is opened from its disk image, where it can neither stay nor be written to. The user pulls
+This is what opens when the app is opened where it was unpacked, which is no place for it to stay. The user pulls
 the app onto the folder; it is copied there (panel_place.py), and once they have gone on from its page, opened. Escape, or a
-press where nothing is, ends it, and the disk image's own window is still there to do the same by hand.
+press where nothing is, ends it, and nothing is installed.
 
     panel/.venv/bin/python -B panel/panel_install.py
 
@@ -79,9 +79,15 @@ class InstallBridge:
         self.seen = True
         return True
 
-    def may_close(self):
-        """Whether the window may go: not in the middle of an exchange, when the app might be left without its place."""
-        return not self._busy.locked()
+    def closing(self):
+        """Whether the window may go: not in the middle of an exchange, when the app might be left without its place.
+
+        Command-Q closes it past the page. What was installed is opened all the same.
+        """
+        if self._busy.locked():
+            return False
+        self._open_installed()
+        return True
 
     def install(self):
         """Install, and answer whether it is, or why not."""
@@ -104,11 +110,15 @@ class InstallBridge:
         except Exception as error:
             logging.warning("The installed app could not be opened: %s", type(error).__name__)
 
-    def done(self, on):
-        """The page is over. With `on` the user has gone on from it, and the app they installed is opened."""
-        self._left = True
-        if on and self._place:
+    def _open_installed(self):
+        """Open what was installed, once: the one before was asked to quit for it."""
+        if self._place:
             self._end()
+
+    def done(self):
+        """The page is over, however it came to that."""
+        self._left = True
+        self._open_installed()
         self._over()
         return True
 
@@ -143,7 +153,7 @@ def main():
     window = panel_guest.open_window(PAGE, bridge, (screen.width, screen.height), screen, lambda: None, PATIENCE,
                                      stuck=lambda: not any(one.seen for one in bridges), focus=True)
     # The window library holds a window back, and with it the end of the program, where one that is asked answers False.
-    window.events.closing += lambda: all(one.may_close() for one in bridges)
+    window.events.closing += lambda: all(one.closing() for one in bridges)
     webview.start()
     return 0
 

@@ -34,7 +34,7 @@ Go by the first row that fits:
 | --- | --- |
 | An Intel Mac | [Other computers](references/other-computers.md) |
 | `newest release: could not be asked` and `installed: no` | GitHub cannot be reached from here. Say so, and stop |
-| `installed: no`, also when the user has opened a copy from the disk image or from Downloads | [Install](#2-install) |
+| `installed: no`, also when the user has only opened the copy in Downloads | [Install](#2-install) |
 | An installed version newer than `newest release` | It was never released. Ask where it came from. If they neither built it nor were given it to try, advise against opening it. With their yes, move it to the Trash and [install](#2-install) the release |
 | `marked: yes`, and the user cannot open it | [When macOS stops it](references/when-macos-stops-it.md) |
 | An installed version older than `newest release`, or `unknown` | [Updating](references/updating-and-removing.md#updating) |
@@ -83,11 +83,11 @@ Use the folder the script named, if it was another one. Ask what they see, and g
 | Names of apps, one under the other, perhaps with a sheet open beside the first | These apps have records on this Mac. A press on a name shows, line by line, what Howlbox would read of it, and **Connect** connects it. Which ones, if any, is up to them |
 | **LISTEN**, spelled in dots under the names | It leads into the panel, but can be pressed only once an app is connected. With none connected, **Skip** at the bottom right leads there (up to 2.0.0 it says **Not now**) |
 | **LISTEN** and no names | None of the apps Howlbox reads has records on this Mac. **LISTEN** leads into the panel all the same |
-| A panel at the top right of the screen, headed AGENT INBOX or AGENT SETUP | This is Howlbox, and they are done. It begins with SETUP as long as no app is connected |
+| A panel at the top right of the screen, headed HOWL INBOX or HOWL SETUP (AGENT, not HOWL, up to 2.0.0) | This is Howlbox, and they are done. It begins with SETUP as long as no app is connected |
 | A notice from macOS | [When macOS stops it](references/when-macos-stops-it.md) |
 | Nothing | Run `look` again. With `running: yes`, the window may be on another screen or desktop. With `running: no`, see [It does not open](references/using-it.md#it-does-not-open) |
 
-Finish with what they need tomorrow: Howlbox is in Applications, and the rightmost of the three small lights at the top of the panel puts it away, which also ends it. If the panel does not speak the user's language but could, say so: clicks on the word after AGENT turn it to **SETUP**, and **Language** is there, from 2.1.0 on under **Look**. Offer the rest without reading it out.
+Finish with what they need tomorrow: Howlbox is in Applications, and the rightmost of the three small lights at the top of the panel puts it away, which also ends it. If the panel does not speak the user's language but could, say so: clicks on the second word at its top turn it to **SETUP**, and **Language** is there, from 2.1.0 on under **Look**. Offer the rest without reading it out.
 
 ## What the buttons say
 
@@ -103,7 +103,7 @@ Howlbox speaks English, Simplified and Traditional Chinese, and German. Until th
 | Language | 语言 | 語言 | Sprache |
 | Look | 外观 | 外觀 | Aussehen |
 | Start at login | 登录后自动启动 | 登入後自動啟動 | Bei der Anmeldung starten |
-| Apps | 应用 | App | Apps |
+| Agents | Agent | Agent | Agents |
 
 What is spelled in dots, such as **LISTEN**, **INBOX** and **SETUP**, is the same in all of them. So is **Skip**, at the bottom right of the first run.
 

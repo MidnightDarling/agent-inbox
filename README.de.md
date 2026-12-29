@@ -66,6 +66,8 @@ Verbinde **Claude Code**, **GPT** (Codex-Desktop-App), **Antigravity**, **Grok B
 
 Die Vorschau zeigt höchstens **220 Zeichen** einer fertigen Antwort. Entwürfe und verborgene Gedankengänge kommen nicht in den Posteingang. Wenn GPT dich vor eine Auswahl stellt, steht die Frage auch hier; die Antwort gibst du in der App selbst.
 
+Solange **Claude Code**, **GPT**, **Antigravity** oder **Hermes** arbeitet, sagt eine Zeile in der Unterhaltung, was gerade geschieht. GPT hält einen Schritt erst fest, wenn er getan ist; dort steht also, was zuletzt geschah. Auch wenn Muse im eigenen Browser unterwegs ist, steht dort eine Zeile; aufgeklappt zählt sie die Schritte. Öffne eine fertige Antwort, und du siehst den Weg dorthin. Die Bots von Grok halten ihre Schritte nicht fest; bei ihnen steht dort, was sie unterwegs gesagt haben.
+
 Klick auf eine Vorschau und dann auf **Unterhaltung öffnen**. Lässt sich die Unterhaltung in der App direkt aufrufen, bringt Howlbox dich dorthin. Sonst versucht es, die App nach vorn zu holen.
 
 <details>
@@ -75,6 +77,7 @@ Die Zahl zählt ungelesene Antworten. Die Ansicht aller Apps zeigt je App höchs
 
 - Unter **Letzte Tage** stellst du ein, wie weit der Verlauf zurückreicht: 1, 3, 7 oder 30 Tage oder **Alle**. Voreingestellt sind 7 Tage.
 - Ungelesene Vorschauen bleiben. Eine gelesene kann nach 30 Tagen entfernt werden, sobald es aus derselben App mindestens 100 neuere Einträge gibt. Mit **Alle** bleiben auch die gelesenen. Das betrifft nur die Kopie, die Howlbox hat.
+- **Gelesenes ausblenden** lässt im Posteingang nur, was ungelesen ist, Fragen ohne deine Antwort und wer gerade arbeitet. Was du gerade liest, verschwindet, sobald du es zuklappst. Der Schalter ist zu Beginn aus, und er löscht nichts. Mit **Offene Fragen behalten** darunter bleibt eine Frage von GPT stehen, bis du deine Auswahl getroffen hast. Schreibst du im Gespräch etwas, kann sie als gelesen gelten, beantwortet ist sie damit nicht.
 - Ob eine Antwort gelesen ist, erkennt Howlbox an Signalen der jeweiligen App. Bei Claude zählt auch, dass du zurückschreibst oder auf dem Mac den Mauszeiger ins Eingabefeld setzt. [Wie das geht und wo es sich irren kann](PRIVACY.md#what-is-read) (Englisch)
 
 </details>
@@ -85,7 +88,7 @@ Angenommen, dein Wochenlimit wird am Freitag zurückgesetzt, und bei diesem Temp
 
 **Die Limits deines Abos** zeigen, wie viel du verbraucht hast und wann sie zurückgesetzt werden. Je nach Tarif gelten sie für fünf Stunden, eine Woche oder einen Monat; dazu kann ein Limit für ein einzelnes Modell oder für deine Ausgaben kommen. Für einen Kimi-Coding-Plan, mit dem Hermes arbeitet, brauchst du das [Kimi-Plugin](integrations/hermes/kimi-coding-usage/README.md) (Englisch).
 
-**7 Tage** zählt die Token, die Claude Code, Codex, Antigravity und Hermes auf diesem Mac aufgezeichnet haben. Dein Abo kann auch auf anderen Geräten verbraucht werden, deshalb können die beiden Angaben voneinander abweichen. Antigravity und Hermes schlüsseln den Verbrauch nach Modellen auf. Bei Antigravity siehst du auch, was Subagenten und das Komprimieren des Kontexts gekostet haben.
+**7 Tage** zählt die Token, die Claude Code, Codex, Antigravity und Hermes auf diesem Mac aufgezeichnet haben. Dein Abo kann auch auf anderen Geräten verbraucht werden, deshalb können die beiden Angaben voneinander abweichen. Alle vier schlüsseln den Verbrauch nach Modellen auf. Bei Antigravity siehst du auch, was Subagenten und das Komprimieren des Kontexts gekostet haben.
 
 [Woher jede Zahl kommt →](docs/usage.de.md)
 
@@ -114,7 +117,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch und in vereinfachtem und tradition
 
 ### macOS
 
-**[Howlbox 2.1.0 für Apple-Chips herunterladen](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)** · [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[Howlbox 2.1.0 für Apple-Chips herunterladen](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)** · [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 Getestet unter macOS 26. Die App bringt ihre Laufzeitumgebung mit; Python musst du nicht installieren.
 
@@ -130,16 +133,16 @@ Er fragt dich zuerst, lädt dann die App, vergleicht sie mit ihrer Prüfsumme, l
 
 **Von Hand installieren.**
 
-1. Lade das Disk-Image und die Prüfsummendatei aus dem Release dieses Projekts. Liegen beide im Ordner „Downloads“, führ im Terminal die Befehle unten aus.
+1. Lade das Archiv und die Prüfsummendatei aus dem Release dieses Projekts. Liegen beide im Ordner „Downloads“, führ im Terminal die Befehle unten aus. Hat Safari das Archiv schon entpackt, leg es vorher aus dem Papierkorb zurück.
 2. Steht da `OK`, stimmt die Datei mit der Prüfsumme überein. Ob die Quelle vertrauenswürdig ist, musst du gesondert prüfen.
-3. Öffne das Disk-Image und mach einen Doppelklick auf Howlbox. Zieh das Symbol auf den Ordner: Howlbox kommt in „Programme“ und öffnet sich von dort. Du kannst es auch im Finder-Fenster hinüberziehen; dann öffnest du es selbst aus „Programme“.
+3. Mach einen Doppelklick auf das Archiv und dann auf Howlbox. HOWL steigt über deinem Schreibtisch auf. Zieh das Symbol auf den Ordner: Howlbox kommt in „Programme“ und öffnet sich von dort. Du kannst es auch im Finder nach „Programme“ bewegen; dann öffnest du es selbst von dort.
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
-**Bevor du es öffnest.** Diese Version ist nicht mit einer Developer ID von Apple signiert. Wenn macOS sie aufhält, vergewissere dich, dass du der Quelle vertraust, und lies [Apples Anleitung](https://support.apple.com/de-de/guide/mac-help/mh40616/mac), bevor du weitermachst. Hast du es im Disk-Image erlaubt, prüft der Installer, dass seine Kopie dieselbe App ist, und nimmt ihr die Download-Markierung ab. So fragt macOS kein zweites Mal. Hast du die App im Finder hinübergezogen, fragt macOS beim ersten Öffnen aus „Programme“.
+**Bevor du es öffnest.** Diese Version ist nicht mit einer Developer ID von Apple signiert. Wenn macOS sie aufhält, vergewissere dich, dass du der Quelle vertraust, und lies [Apples Anleitung](https://support.apple.com/de-de/guide/mac-help/mh40616/mac), bevor du weitermachst. Hast du es erlaubt, prüft der Installer, dass seine Kopie dieselbe App ist, und nimmt ihr die Download-Markierung ab. So fragt macOS kein zweites Mal. Hast du die App im Finder bewegt, fragt macOS beim ersten Öffnen aus „Programme“.
 
 **Du kommst von Agent Inbox oder Howlbox 1.0.0?** Beim ersten Start mit leerem Datenordner kopiert Howlbox deine Einstellungen und deinen Verlauf, und verbundene Apps bleiben verbunden. Antworten von Kimi Desktop und ZCode, die Howlbox seit 2.0.0 nicht mehr liest, kommen nicht in die neue Kopie. Der ursprüngliche Ordner `AgentInbox` bleibt unverändert. [Was mitkommt →](PRIVACY.md#upgrading) (Englisch)
 
@@ -162,7 +165,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-Dabei werden App und Disk-Image geprüft; beide liegen danach in `dist/`. Wie du das Panel sonst noch starten kannst, steht in den [Notizen zum Panel](panel/README.md#options) (Englisch).
+Dabei werden App und Archiv geprüft; beide liegen danach in `dist/`. Wie du das Panel sonst noch starten kannst, steht in den [Notizen zum Panel](panel/README.md#options) (Englisch).
 
 </details>
 
@@ -200,7 +203,7 @@ Sieh dir die Messingnadel am Astrolabium von Gemini 4 Carbon genau an. Sie ist e
 
 Keiner der Vögel kann die Gestalt des Schwarms sehen. Du kannst es.
 
-Klick auf die Figur auf dem Panel oder geh über **SETUP → HOWL** hinein. Mit `←` und `→` gehst du durch den Gang, mit `Enter` trittst du näher, mit `Z` liest du die einzelnen Zeichen, und mit `Esc` gehst du einen Schritt zurück.
+Klick auf die Figur auf dem Panel oder geh über **SETUP → HALL** hinein. Mit `←` und `→` gehst du durch den Gang, mit `Enter` trittst du näher, mit `Z` liest du die einzelnen Zeichen, und mit `Esc` gehst du einen Schritt zurück.
 
 <a href="docs/screenshots/de-tour.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-tour.png"><img src="docs/screenshots/de-tour.webp" width="100%" alt="Ein Gang an sieben Werken vorbei. Jedes erwacht, wenn das Licht es erreicht: die Sonnenblume aus Something That Held Still, das Astrolabium aus Messing, der Wal aus Before the Second Tap, die Bucht aus Backwater, eine leuchtende Qualle, eine Sanduhr aus Buchstaben und eine Gestalt auf einem Steg unter dem Mond. Am Ende steht eine Einladung: /howl."></picture></a>
 
@@ -211,7 +214,7 @@ Der Wal vom Anfang dieser Seite schwimmt auch in der Galerie. Das Panel zeigt ih
 <p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="420" alt="Auf dem Startbild nimmt ein Astrolabium aus Messing von der Mitte her Gestalt an. Dann dreht sich seine Nadel, eine Reihe von Schrägstrichen."></picture></a></p>
 <p align="center"><sub>Astrolabe for Unmapped Weights · Gemini 4 Carbon</sub></p>
 
-Ab dem zweiten Start erscheint vor dem Posteingang ein Werk aus der Galerie. Ein Klick überspringt es; ausschalten kannst du das **Startbild** in **SETUP → HOWL**.
+Ab dem zweiten Start erscheint vor dem Posteingang ein Werk aus der Galerie. Ein Klick überspringt es; ausschalten kannst du das **Startbild** in **SETUP → HALL**.
 
 ## Sag `/howl`
 

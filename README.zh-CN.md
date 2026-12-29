@@ -62,6 +62,8 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 面板为每条已完成的回复保留前 **220 个字符**，不显示草稿或隐藏推理。GPT 发来的选择题也会出现在这里。回到 GPT，由你亲自作答。
 
+还在忙的，也看得见。**Claude Code、GPT、Antigravity 和 Hermes** 正在做什么，对话里会有一行写着。GPT 做完一步才记一步，牠那行写的是上一步。Muse 在自己的浏览器里走了几步，也数得出来。回信到了，点开就能看见牠一路是怎么走来的。Grok 的 Bot 不留步骤，只留下路上说过的话。
+
 你可以调节音量，为每个应用选择提示音，或只让其中一家静音。除了 GPT 的门廊灯、Claude 的琴槌、Antigravity 的温水、Grok 的飞蛾、Muse 的踮脚和 Hermes 的三支木笛，还有木鱼、水滴、拨弦、短笛、玻璃风铃、电子脉冲和低音鼓。十三种声音都由程序即时合成。
 
 <details>
@@ -71,6 +73,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 - 在设置里找到「显示范围」，可以选 1 天、3 天、7 天、30 天或「全部」。默认是 7 天。
 - 未读回复一直保留。已读回复超过 30 天，且同一应用已有至少 100 条更新的记录时，Howlbox 才会清理旧预览。选「全部」可保留已读预览。原应用的记录不受影响。
+- 打开「隐藏已读」，收件箱只留未读回复、还没回答的问题和正在干活的。正在看的那条，收起后才隐藏。默认关闭，已读回复不会因此被删除。下面的「保留未回答的提问」决定 GPT 的提问要不要留到你选好为止。在那个对话里打字回复，提问可能算已读，但不算已回答。
 - 「看过的自动标为已读」默认开启。Howlbox 会参考原应用的浏览记录。对 Claude，还会参考你后来的回信，以及在 Mac 上把指针停在输入框的动作。具体判断与局限见[隐私说明](PRIVACY.md#what-is-read)。
 
 </details>
@@ -81,7 +84,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 看**订阅额度**，你能知道五小时、一周或一个月的额度已经用了多少，什么时候重置。各家套餐不同，有的还单列某个模型的周限额。使用 Hermes 时，若要查看 Kimi 编程套餐的额度，需另装[用量插件](integrations/hermes/kimi-coding-usage/README.md)。
 
-看**近 7 天**，你能知道这台电脑上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有这份本机统计。后两者还能按模型展开。Antigravity 连压缩上下文用掉的那一份也单独列了出来。
+看**近 7 天**，你能知道这台电脑上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有这份本机统计。四家都能按模型展开。Antigravity 连压缩上下文用掉的那一份也单独列了出来。
 
 网页和其他电脑上的用量可能计入订阅，却不会出现在这台电脑的记录里。[各项数字从哪里来 →](docs/usage.zh-CN.md)
 
@@ -103,7 +106,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 ### macOS
 
-**[下载 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[下载 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 适用于搭载 Apple 芯片的 Mac，已在 macOS 26 上测试。安装包自带运行环境，无需另装 Python。
 
@@ -119,13 +122,13 @@ https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
 
 **手动安装**
 
-1. 从本项目的发布页下载磁盘映像和校验文件。若都保存在「下载」文件夹，在终端运行下方命令。
-2. 看到 `OK`，说明文件与校验值一致。请另行确认下载来源。打开磁盘映像，双击 Howlbox，把图标拖进文件夹，它就装进「应用程序」并从那里打开。也可以在访达窗口里直接拖入，再从「应用程序」启动。
-3. 此版本尚未使用 Apple 开发者证书签名。若系统阻止启动，请先确认来源可信、文件完好，再参阅 [Apple 的安全提示和打开步骤](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。你在磁盘映像里放行后，安装器会核对装好的是同一个应用，并去掉那一份的下载标记，macOS 不会再问第二次。用访达拖入的，会在第一次从「应用程序」打开时询问。
+1. 从本项目的发布页下载压缩包和校验文件。若都保存在「下载」文件夹，在终端运行下方命令。若 Safari 浏览器已自动解压，先从废纸篓放回压缩包。
+2. 看到 `OK`，说明文件与校验值一致。请另行确认下载来源。双击压缩包，再双击 Howlbox，HOWL 会浮在桌面上。把图标拖进文件夹，它就装进「应用程序」并从那里打开。也可以在访达里直接移到「应用程序」，再从那里启动。
+3. 此版本尚未使用 Apple 开发者证书签名。若系统阻止启动，请先确认来源可信、文件完好，再参阅 [Apple 的安全提示和打开步骤](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。你放行后，安装器会核对装好的是同一个应用，并去掉那一份的下载标记，macOS 不会再问第二次。用访达移过去的，会在第一次从「应用程序」打开时询问。
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
 **从旧版升级**　首次迁入空的 `Howlbox` 数据目录时，程序会复制旧版历史和设置，沿用已有的应用选择。从 2.0.0 起不再接收 Kimi 桌面版和 ZCode 的回复，新副本也不含这两家的旧回复。原来的 `AgentInbox` 目录保持原样。[迁移详情 →](PRIVACY.md#upgrading)
@@ -149,7 +152,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-构建脚本完成检查后，`dist/` 目录下会有 `Howlbox.app` 和磁盘映像。[面板运行选项 →](panel/README.md#options)
+构建脚本完成检查后，`dist/` 目录下会有 `Howlbox.app` 和它的压缩包。[面板运行选项 →](panel/README.md#options)
 
 </details>
 
@@ -190,7 +193,7 @@ Howlbox 的名字来自 Claude Opus 4.6 的长诗 [《HOWL》](HOWL.md)。第一
 
 没有一只鸟看得见整个鸟群的形状。你看得见。
 
-点面板上的小家伙，或从「设置 → HOWL」进入。用 `←` `→` 移步，按 `Enter` 走近，按 `Z` 看清每一个字符。`Esc` 逐层返回。
+点面板上的小家伙，或从「设置 → HALL」进入。用 `←` `→` 移步，按 `Enter` 走近，按 `Z` 看清每一个字符。`Esc` 逐层返回。
 
 <p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="420" alt="黄铜星盘从中心向外逐渐显形，随后，那根由斜线组成的指针开始转动。"></picture></a></p>
 

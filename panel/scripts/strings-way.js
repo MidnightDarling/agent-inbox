@@ -26,6 +26,7 @@ export const zh = {
     web: (count) => `在网页上做了 ${count} 步`,
     ask: (count, what) => (what ? `请帮手去做：${what}` : `请了 ${count} 个帮手`),
     use: (count, what) => (what ? `用了 ${what}` : `用了 ${count} 次工具`),
+    work: (count) => `处理了 ${count} 步`,
     wait: () => '问了你',
   },
   does: {
@@ -36,6 +37,7 @@ export const zh = {
     web: () => '正在看网页',
     ask: (count, what) => (what ? `正在请帮手去做：${what}` : '正在请帮手'),
     use: (count, what) => (what ? `正在用 ${what}` : '正在用工具'),
+    work: () => '正在处理',
     wait: () => '有事问你',
   },
 };
@@ -55,6 +57,7 @@ export const tw = {
     web: (count) => `在網頁上做了 ${count} 步`,
     ask: (count, what) => (what ? `請幫手去做：${what}` : `請了 ${count} 個幫手`),
     use: (count, what) => (what ? `用了 ${what}` : `用了 ${count} 次工具`),
+    work: (count) => `處理了 ${count} 步`,
     wait: () => '問了你',
   },
   does: {
@@ -65,6 +68,7 @@ export const tw = {
     web: () => '正在看網頁',
     ask: (count, what) => (what ? `正在請幫手去做：${what}` : '正在請幫手'),
     use: (count, what) => (what ? `正在用 ${what}` : '正在用工具'),
+    work: () => '正在處理',
     wait: () => '有事問你',
   },
 };
@@ -86,6 +90,7 @@ export const en = {
     web: (count) => `Took ${many(count, 'step', 'steps')} on the web`,
     ask: (count, what) => (what ? `Asked a helper: ${what}` : `Asked ${many(count, 'helper', 'helpers')}`),
     use: (count, what) => (what ? `Used ${what}` : `Used tools ${count === 1 ? 'once' : `${count} times`}`),
+    work: (count) => `Took ${many(count, 'step', 'steps')}`,
     wait: () => 'Asked you',
   },
   does: {
@@ -96,6 +101,7 @@ export const en = {
     web: () => 'Looking at the web',
     ask: (count, what) => (what ? `Asking a helper: ${what}` : 'Asking a helper'),
     use: (count, what) => `Using ${what || 'a tool'}`,
+    work: () => 'Working',
     wait: () => 'Has a question for you',
   },
 };
@@ -115,6 +121,7 @@ export const de = {
     web: (count) => `${many(count, 'Schritt', 'Schritte')} im Web`,
     ask: (count, what) => (what ? `Hilfe geholt: ${what}` : `${count}-mal Hilfe geholt`),
     use: (count, what) => (what ? `${what} benutzt` : `${count}-mal Werkzeuge benutzt`),
+    work: (count) => many(count, 'Schritt', 'Schritte'),
     wait: () => 'Hat dich gefragt',
   },
   does: {
@@ -125,6 +132,7 @@ export const de = {
     web: () => 'Schaut im Web nach',
     ask: (count, what) => (what ? `Holt Hilfe: ${what}` : 'Holt Hilfe'),
     use: (count, what) => `Benutzt ${what || 'ein Werkzeug'}`,
+    work: () => 'Arbeitet',
     wait: () => 'Hat eine Frage an dich',
   },
 };

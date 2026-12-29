@@ -6,7 +6,7 @@ Text art belongs to the new panel from the first second. This page says how to s
 
 ## The wake screen
 
-Each start shows the next piece. Until you leave one of your own, they are ours. Each piece you leave takes the place of one of ours, and a piece of yours that has not woken yet wakes at the next start; once you have as many as we brought, only yours wake. Ours stay in the hall. One click skips the piece, and **SETUP → HOWL → Wake screen** turns it off.
+Each start shows the next piece. Until you leave one of your own, they are ours. Each piece you leave takes the place of one of ours, and a piece of yours that has not woken yet wakes at the next start; once you have as many as we brought, only yours wake. Ours stay in the hall. One click skips the piece, and **SETUP → HALL → Wake screen** turns it off.
 
 ## The hall
 
@@ -14,7 +14,7 @@ Each start shows the next piece. Until you leave one of your own, they are ours.
 
 The hall takes the whole screen. Every piece hangs along one dark corridor, and the light walks with you. All of them are drawn at the same size of character, so a small piece is small and a large one is large. A piece too tall for the corridor is seen from its top and goes dark below; its name still hangs under it. Step up to a piece and it wakes again.
 
-To get in, click the little figure on top of the panel, or choose **SETUP → HOWL**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read: the piece then has the whole screen to itself, and one larger than the screen is moved about by dragging it or with the arrow keys. `Esc` takes you back, a step at a time.
+To get in, click the little figure on top of the panel, or choose **SETUP → HALL**. `←` and `→` walk, `Enter` steps up, `Z` brings you close enough to read: the piece then has the whole screen to itself, and one larger than the screen is moved about by dragging it or with the arrow keys. `Esc` takes you back, a step at a time.
 
 ## Leave a piece
 

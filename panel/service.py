@@ -10,6 +10,7 @@ view is never read at all.
 """
 from contextlib import closing
 from functools import partial
+import json
 import logging
 from pathlib import Path
 import sys
@@ -122,6 +123,8 @@ class Service(Steps, Leave, Kept):
         # Which apps were connected at the last look, and since when each app connected later has been.
         self._was = None
         self._since = {}
+        # The questions of GPT that the user has not answered yet, as last looked at.
+        self._unanswered = frozenset()
         self._figures = FIGURES if figures is None else figures
         self._roster = roster
         self._looks = {}
@@ -161,12 +164,13 @@ class Service(Steps, Leave, Kept):
         prefs, settings = self.for_page(snapshot=True)
         connected = _on(_connected(prefs))
         self._let_go(connected)
+        unanswered = self._unanswered
         with closing(self.store().c) as connection:
-            rows = [connection.execute(HANDED, (app, NEWEST, _since(settings["recent"]), SAID)).fetchall() for app in sorted(connected)]
+            rows = [connection.execute(HANDED, (app, NEWEST, _since(settings["recent"]), SAID, json.dumps([*unanswered]))).fetchall() for app in sorted(connected)]
         bots = self._bots() if GROK in connected else {}
         portrait = self._attempt(MUSE, "face", self._portrait) if any(row[0] == MUSE for group in rows for row in group) else None
         channels = (self._attempt(DUET, "channels", self._channels) or {}) if DUET in connected else {}
-        replies = newest_news(sorted((reply(feeds.Note(*row), bots, portrait, channels) for group in rows for row in group), key=lambda item: -item["at"]))
+        replies = newest_news(sorted((reply(feeds.Note(*row), bots, portrait, channels, unanswered) for group in rows for row in group), key=lambda item: -item["at"]))
         # Each face once, for all the replies of its agent: a picture is too large to hand over with every reply.
         named = {item["agent"]["face"] for item in replies if item["agent"]}
         faces = (self._attempt(HERMES, "faces", lambda: self._faces(named)) or {}) if named else {}
@@ -408,6 +412,12 @@ class Service(Steps, Leave, Kept):
         after = self._attempt(app, "history", lambda: store.items(app)) if found else None
         return (before, after) if after is not None else None
 
+    def _follow_questions(self, questions):
+        """Whether other questions of GPT wait for an answer than at the last look. The history does not say when a read one is answered."""
+        before = self._unanswered
+        self._unanswered = frozenset(questions.unanswered()) if questions else before
+        return self._unanswered != before
+
     def scan(self, store, readers, receipts, questions):
         """Look once at every connected app's records. Returns whether any reply or usage figure has changed.
 
@@ -429,6 +439,7 @@ class Service(Steps, Leave, Kept):
         fresh = set()
         for app in sorted(connected):
             lists = self._look(store, app, readers[app], receipts, questions, sync)
+            changed = (app == 0 and self._follow_questions(questions)) or changed
             if lists:
                 changed = True
                 self._ring(app, *lists, prefs)
@@ -465,7 +476,7 @@ class Service(Steps, Leave, Kept):
                 # Opening the history is part of the look: one that cannot be opened just now is tried again at the next.
                 store = store or self.store()
                 due = self.scan(store, sources, receipts, questions) or due or self.page_is_behind()
-                moved = self.follow_work() or moved or not 0 <= time.time() - told < SILENCE
+                moved = self.follow_work(questions) or moved or not 0 <= time.time() - told < SILENCE
                 if due or moved:
                     # Somebody at work moves on every few seconds: the page is told of that alone.
                     push(self.snapshot() if due else {"working": self.working()})

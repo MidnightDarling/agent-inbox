@@ -9,6 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import service  # first: it puts the modules the panel shares on the path
 from test_service import Folder, Quiet
+import usage_ledger_answers  # noqa: E402
 
 AG = service.IDS.index("ag")
 NAME = service.feeds.NAMES[AG]
@@ -87,7 +88,12 @@ class OnlyConnected(Case):
 
     def test_with_made_up_figures_no_real_ledger_is_kept(self):
         self.assertEqual(service.Service(self.folder, figures={}, roster=list, asking={})._ledgers, {})
-        self.assertEqual(set(service.Service(self.folder)._ledgers), {AG, service.IDS.index("hermes")})
+        self.assertEqual(set(service.Service(self.folder)._ledgers), {service.IDS.index(name) for name in ("gpt", "ag", "claude", "hermes")})
+
+    def test_claude_and_codex_have_their_days_with_the_models_that_took_them(self):
+        self.assertIs(service.LEDGERS[service.IDS.index("claude")], usage_ledger_answers.claude)
+        self.assertIs(service.LEDGERS[service.IDS.index("gpt")], usage_ledger_answers.codex)
+        self.assertEqual(service.DAYS, {}, "no app adds up its days twice")
 
 
 class Route(Case):

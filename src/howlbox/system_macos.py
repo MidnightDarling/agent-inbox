@@ -260,16 +260,17 @@ def _switched_off(agent):
 
 
 def not_installed():
-    """Whether the app lies on a disk image, or is a download that was never moved. Neither can be written, and neither is there later.
+    """Whether the app lies on a disk image, or is a download that was never moved. Neither is there later.
 
     macOS runs a download from a passing place that cannot be written, also one in Applications that still bears the mark of a download.
+    One without the mark runs from Downloads itself.
     """
     if not getattr(sys, "frozen", False):
         return False
     program = first_place(sys.executable)
     if program != Path(sys.executable):
         return not any(same(parent, folder) for parent in program.parents for folder in _app_folders())
-    return bool(os.statvfs(program).f_flag & os.ST_RDONLY)
+    return any(same(parent, Path.home() / "Downloads") for parent in program.parents) or bool(os.statvfs(program).f_flag & os.ST_RDONLY)
 
 
 def _entry():

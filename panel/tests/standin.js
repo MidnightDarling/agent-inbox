@@ -50,7 +50,7 @@ function animation(frames, timing) {
 
 class Node {
   constructor(tag, owner) {
-    Object.assign(this, { tagName: tag, owner, parent: null, children: [], dataset: {}, textContent: '', hidden: false, disabled: false, offsetHeight: 0, clientHeight: 0 });
+    Object.assign(this, { tagName: tag, owner, parent: null, children: [], dataset: {}, textContent: '', hidden: false, disabled: false, offsetHeight: 0, offsetTop: 0, clientHeight: 0 });
     const properties = new Map();
     Object.assign(this, { attributes: new Map(), listeners: new Map(), classes: new Set(), dataset: {}, played: [], style: { properties, setProperty: (name, value) => { properties.set(name, value); } } });
   }

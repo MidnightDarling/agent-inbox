@@ -41,10 +41,10 @@ def bot_looks(rows):
     return looks
 
 
-def reply(note, bots=None, portrait=None, channels=None):
+def reply(note, bots=None, portrait=None, channels=None, unanswered=()):
     """A stored reply in the shape the page draws. A reply from one of Grok's bots carries that bot, for its head, and
     one of Muse, where the user's own has a face (`portrait`), names that face. One of Duet carries its channel, by what
-    the user gave each (`channels`).
+    the user gave each (`channels`). A question whose key is among `unanswered` still waits for the user, read or not.
 
     `thread` names the conversation the reply belongs to, so the page can keep a conversation's replies together.
     """
@@ -56,6 +56,7 @@ def reply(note, bots=None, portrait=None, channels=None):
             "at": note.at, "unread": bool(note.unread), "agent": hermes_agent(note), "bot": bot,
             # A question is not a finished reply: the agent is waiting for the user to choose.
             "question": note.key.startswith(QUESTION),
+            **({"unanswered": True} if note.key in unanswered else {}),
             **(beside(note, channels or {}) if note.app == DUET else {})}
 
 

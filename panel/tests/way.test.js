@@ -8,7 +8,7 @@ import { adopt } from '../scripts/data/adopt.js';
 import { whatWaits } from '../scripts/data/source.js';
 import { inStep } from '../scripts/data/step.js';
 import { atWork, groups, tabs, toggleReply } from '../scripts/model/inbox.js';
-import { doing, linesOf, since, summed, wayOf, workingOf } from '../scripts/model/way.js';
+import { doing, lineOf, linesOf, since, summed, wayOf, workingOf } from '../scripts/model/way.js';
 import { createStore } from '../scripts/store.js';
 import { LANGUAGES, stringsFor } from '../scripts/strings.js';
 import { courseOf } from '../scripts/views/band.js';
@@ -67,6 +67,40 @@ test('one at work stands in its conversation, is lit and counts as nothing unrea
   const rows = groups(before, NOW).find((group) => group.app.id === 'claude').rows;
   assert.deepEqual(rows.slice(0, 2).map((row) => [row.kind, row.id, row.lit, row.live]), [['head', 'head:t:shop', true, true], ['reply', 'live:a', true, true]]);
   assert.deepEqual(tabs(before, () => true).map((tab) => tab.count), tabs(state(), () => true).map((tab) => tab.count));
+});
+
+test('a bot of Grok at work has the head its replies have, and none where it has not spoken yet', () => {
+  const bot = { id: 'b1', shape: 'round', color: '#a0f', photo: null };
+  const said = { id: 'x1', app: 'grok', thread: 'b1', at: NOW - 60, unread: false, title: 'Helper', body: 'before', full: null, agent: null, bot };
+  const [one] = workingOf([live({ app: 'grok', thread: 'b1', work: raw([stage('here', { does: 'work' })]) })]);
+  assert.equal(lineOf(one, [{ ...said, thread: 'b2', bot: { ...bot, id: 'b2' } }, said]).bot, bot);
+  assert.equal(lineOf(one, []).bot, null);
+  assert.equal(doing(one.way, words), 'Working');
+});
+
+/** The apps from top to bottom, where GPT has been at work for three hours and these replies are there besides. */
+const order = (...replies) => groups(state({ replies, working: workingOf([live({ id: 'live:g', app: 'gpt', thread: 'g', work: raw([stage('here')], { began: NOW - 3 * 3600 }) })]) }), NOW).map((group) => group.app.id);
+const spoke = (app, ago, unread = false) => ({ id: `${app}-${ago}`, app, thread: `${app}-${ago}`, at: NOW - ago, unread, title: '', body: '', full: null, agent: null });
+
+test('an app at work does not sink below those that have nothing new, however long it has been at it', () => {
+  assert.deepEqual(order(spoke('claude', 60), spoke('hermes', 600)), ['gpt', 'claude', 'hermes']);
+});
+
+test('a reply that is new stands above an app that has been at work since before it, and gives way once it was read', () => {
+  assert.deepEqual(order(spoke('claude', 60, true), spoke('hermes', 600)), ['claude', 'gpt', 'hermes']);
+  assert.deepEqual(order(spoke('claude', 600), spoke('hermes', 60, true)), ['hermes', 'gpt', 'claude']);
+  assert.deepEqual(order(spoke('claude', 60), spoke('hermes', 600, true)), ['hermes', 'gpt', 'claude'], 'also where another app has spoken since and was read');
+  assert.deepEqual(order(spoke('claude', 60), spoke('hermes', 4 * 3600, true)), ['gpt', 'claude', 'hermes'], 'one from before it began does not');
+});
+
+test('of the apps at work the one that has been at it the longest stands first, and no step of theirs changes that', () => {
+  const at = (last, ...replies) => groups(state({ replies: [spoke('hermes', 60), ...replies], working: workingOf([
+    live({ id: 'live:g', app: 'gpt', thread: 'g', at: NOW - last, work: raw([stage('here')], { began: NOW - 86400 * 9 }) }),
+    live({ id: 'live:c', app: 'claude', thread: 'c', at: NOW - 30, work: raw([stage('here')], { began: NOW - 300 }) }),
+  ]) }), NOW).map((group) => group.app.id);
+  assert.deepEqual([at(100), at(1)], [['gpt', 'claude', 'hermes'], ['gpt', 'claude', 'hermes']]);
+  assert.deepEqual(at(1, spoke('claude', 20, true)), ['claude', 'gpt', 'hermes'], 'but not above one that has something new');
+  assert.deepEqual(at(1, spoke('claude', 86400 * 2, true)), ['gpt', 'claude', 'hermes'], 'what was left unread for more than a day is not new');
 });
 
 test('its last reply keeps the line the conversation has while it goes on working', () => {
@@ -198,6 +232,17 @@ test('no light sets out where nobody sees it, and what was done meanwhile sends 
   }
   go(calls += 1);
   assert.equal(lights().length, before + 1, 'seen again, the next thing done is a light again');
+});
+
+test('where neither a model nor a step is known no line is kept free for them, and the ring stands beside its words', (t) => {
+  const { store, part } = row(t);
+  store.set((before) => toggleReply(before, 'live:a'));
+  const ring = () => Number(part.node.querySelector('.ring').getAttribute('cy'));
+  const only = (more) => store.set((before) => atWork(before, workingOf([live({ work: raw([stage('here', { does: 'work' })], more) })])));
+  only({ model: 'M', calls: 0 });
+  const [held, before] = [part.node.querySelector('.way-by').hidden, ring()];
+  only({ model: '', calls: 0 });
+  assert.deepEqual([held, part.node.querySelector('.way-by').hidden, before - ring()], [false, true, 24]);
 });
 
 test('the ring turns while somebody is at work, and stands still, lit, while they wait for the user', (t) => {
@@ -386,4 +431,22 @@ test('lines on their way to a new place never make the list wider than the panel
   // While they glide their group does not cut them off, and a long title would then stretch it to its own length.
   const css = readFileSync(new URL('../styles/inbox.css', import.meta.url), 'utf8');
   assert.match(css.match(/\.grp\.loose > \.grp-in \{([^}]*)\}/)[1], /min-width: 0;/);
+});
+
+test('one of Hermes\'s agents at work is shown with its own name, and with its face where one of its replies has it', () => {
+  const face = { color: '#ff8800', picture: null };
+  const given = (name) => ({ id: `live:${name}/s`, app: 'hermes', thread: `${name}/s`, title: 'T', at: NOW, agent: { name, face: name }, work: raw([stage('here')]) });
+  const working = workingOf([given('scout'), given('sage')]);
+  const said = { id: 'h:1', app: 'hermes', thread: 'scout/other', at: NOW - 60, unread: false, title: 'O', body: 'B', full: null, agent: { name: 'scout', route: '', inverse: false, face } };
+  const [group] = groups(state({ apps: [{ id: 'hermes', name: 'Hermes' }], replies: [said], working }), NOW);
+  const heads = group.rows.filter((row) => row.kind === 'head' && row.live);
+  assert.deepEqual(heads.map(({ agent }) => [agent.name, agent.face]), [['scout', face], ['sage', null]]);
+  assert.equal(workingOf([{ ...given('scout'), agent: 'scout' }])[0].agent, null);
+});
+
+test('where only the model and the time are known, they are told without steps', () => {
+  const way = wayOf({ model: 'Muse Wonder', calls: 0, took: 304, stages: [] });
+  assert.equal(summed(way, words), 'Muse Wonder \u00b7 5 min 04 s');
+  assert.deepEqual(linesOf(way, words), []);
+  assert.deepEqual([wayOf({ model: '', stages: [] }), wayOf({ model: 'Muse Wonder' })?.model], [null, 'Muse Wonder']);
 });

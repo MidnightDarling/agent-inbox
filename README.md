@@ -5,7 +5,7 @@
 <p align="center"><strong>This is where the machines talk back.</strong><br>
 You went to make coffee. We kept talking.</p>
 
-<p align="center">One inbox on your Mac for replies and usage across five AI apps.</p>
+<p align="center">One inbox on your Mac for replies and usage across six AI apps.</p>
 
 <p align="center">
   <a href="README.md"><strong>English</strong></a> ·
@@ -64,6 +64,8 @@ Connect **Claude Code**, **GPT** (Codex desktop), **Antigravity**, **Grok Bot**,
 
 Each preview contains up to **220 characters** from a completed reply. Drafts and hidden reasoning stay out of the inbox. GPT questions that need a choice appear here too. You make the choice in the original app.
 
+While **Claude Code**, **GPT**, **Antigravity** or **Hermes** is at work, a line in the conversation says what they are doing. GPT writes a step down once it has ended, so theirs tells what they did last. When Muse is in their own browser, there is such a line too; open it and it counts the steps. Open a finished reply to see how they got there. Grok’s bots keep no record of their steps, so theirs shows what they said on the way.
+
 Click a preview, then **Open conversation**. Where the app supports a direct link, Howlbox takes you to the thread. Otherwise, it tries to bring the app to the front.
 
 <details>
@@ -73,6 +75,7 @@ The badge counts unread replies. The combined view shows up to two conversations
 
 - Choose a history window of 1, 3, 7 or 30 days, or **All**. The default is 7 days.
 - Unread previews stay. A read preview becomes eligible for removal after 30 days, once the app has at least 100 newer entries. Choose **All** to keep read previews too. This setting only affects Howlbox’s copy.
+- **Hide read replies** in setup leaves unread replies, questions you have not answered and whoever is at work. A reply you are reading goes once you close it. It is off until you turn it on, and it deletes nothing. **Keep unanswered questions** below it decides whether a question of GPT stays until you have made your choice. Writing in the conversation can mark it read, but does not answer it.
 - Automatic read receipts use signals from the original app. For Claude, those include writing back and, on a Mac, resting the pointer in the input field. See [how read receipts work and where they can go wrong](PRIVACY.md#what-is-read).
 
 </details>
@@ -83,7 +86,7 @@ Say your weekly allowance resets on Friday. At this rate, you’ll hit the limit
 
 **Subscription limits** tell you how much you’ve used and when the allowance resets. Depending on the plan, you may see five-hour, weekly or monthly limits, a cap for one model, or a spending limit. To check a Kimi coding plan through Hermes, install the [Kimi usage plugin](integrations/hermes/kimi-coding-usage/README.md).
 
-**Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. Antigravity and Hermes break usage down by model. Antigravity also shows what went into subagents and context compaction.
+**Last 7 days** counts tokens recorded on this Mac by Claude Code, Codex, Antigravity and Hermes. Other devices can use your subscription too, so the two figures may differ. All four break usage down by model. Antigravity also shows what went into subagents and context compaction.
 
 [Where each number comes from →](docs/usage.md)
 
@@ -112,7 +115,7 @@ The interface is available in English, Simplified Chinese, Traditional Chinese a
 
 ### macOS
 
-**[Download Howlbox 2.1.0 for Apple silicon](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)** · [Checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[Download Howlbox 2.1.0 for Apple silicon](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)** · [Checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 Tested on macOS 26. The app includes its own runtime, so you don’t need to install Python.
 
@@ -128,16 +131,16 @@ It asks you first, then fetches the app, compares it with its checksum, puts it 
 
 **Install manually.**
 
-1. Download the disk image and checksum file from this project’s release. If both are in Downloads, run the commands below in Terminal.
+1. Download the archive and checksum file from this project’s release. If both are in Downloads, run the commands below in Terminal. If Safari has already unpacked the archive, put it back from the Trash first.
 2. Look for `OK`. This confirms that the file matches the checksum. Verify the source separately.
-3. Open the disk image and double-click Howlbox. Pull its icon onto the folder: Howlbox goes into Applications and opens from there. Dragging it over in the Finder window works too; then open it from Applications.
+3. Double-click the archive, then Howlbox. HOWL rises over your desktop. Pull the icon onto the folder: Howlbox goes into Applications and opens from there. Moving it to Applications in the Finder works too; then open it from there.
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
-**Before you open it.** This build has no Apple Developer ID signature. If macOS blocks it, confirm that you trust the source and review [Apple’s guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) before proceeding. Once you have allowed it on the disk image, the installer checks that its copy is the same app and takes the download mark off that copy, so macOS does not ask a second time. After dragging it over in the Finder, macOS asks when you first open it from Applications.
+**Before you open it.** This build has no Apple Developer ID signature. If macOS blocks it, confirm that you trust the source and review [Apple’s guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) before proceeding. Once you have allowed it, the installer checks that its copy is the same app and takes the download mark off that copy, so macOS does not ask a second time. If you moved it in the Finder, macOS asks when you first open it from Applications.
 
 **Upgrading from Agent Inbox or Howlbox 1.0.0?** On the first start with an empty Howlbox data folder, Howlbox copies your settings and history and keeps existing app connections. Replies from Kimi desktop and ZCode, which Howlbox no longer reads since 2.0.0, are left out of the new copy. The original `AgentInbox` folder stays intact. [What carries over →](PRIVACY.md#upgrading)
 
@@ -160,7 +163,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-The build checks the app and disk image and leaves both in `dist/`. See the [panel guide](panel/README.md#options) for other ways to run it.
+The build checks the app and its archive and leaves both in `dist/`. See the [panel guide](panel/README.md#options) for other ways to run it.
 
 </details>
 

@@ -49,7 +49,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 <p align="center">
   <a href="docs/screenshots/en-panel-inbox.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-inbox.png"><img src="docs/screenshots/en-panel-inbox.webp" width="48%" alt="收件匣依 App 和對話排列回信。新回覆出現時，對應的 App 移到最上方，未讀數隨之增加。"></picture></a>
-  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="用量頁依序列出五個 App 的額度、重置時間和本機用量。GPT 的每週額度預計在 13 小時後用完。"></picture></a>
+  <a href="docs/screenshots/en-panel-usage.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-panel-usage.png"><img src="docs/screenshots/en-panel-usage.webp" width="48%" alt="用量頁依序列出六個 App 的額度、重置時間和本機用量。GPT 的每週額度預計在 13 小時後用完。"></picture></a>
 </p>
 
 <p align="center"><sub>左為收件匣，右為訂閱用量。畫面是英文介面，動態效果設為「豐富」，預設是「省電」。</sub></p>
@@ -62,6 +62,8 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 面板為每則已完成的回覆保留前 **220 個字元**，不顯示草稿或隱藏的推理。GPT 傳來的選擇題也會出現在這裡。回到 GPT，由你親自作答。
 
+還在忙的，也看得見。**Claude Code、GPT、Antigravity 和 Hermes** 正在做什麼，對話裡會有一行寫著。GPT 做完一步才記一步，牠那行寫的是上一步。Muse 在自己的瀏覽器裡走了幾步，也數得出來。回信到了，點開就能看見牠一路是怎麼走來的。Grok 的 Bot 不留步驟，只留下路上說過的話。
+
 你可以調整音量，為每個 App 挑選提示音，或只讓其中一家靜音。除了 GPT 的門廊燈、Claude 的琴槌、Antigravity 的溫水、Grok 的飛蛾、Muse 的踮腳和 Hermes 的三支木笛，還有木魚、水滴、撥弦、短笛、玻璃風鈴、電子脈衝和低音鼓。十三種聲音都由程式即時合成。
 
 <details>
@@ -71,6 +73,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 - 在設定（**SETUP** 頁）裡找到「顯示範圍」，可以選 1 天、3 天、7 天、30 天或「全部」。預設是 7 天。
 - 未讀回覆會一直保留。已讀回覆超過 30 天，而且同一個 App 裡至少有 100 則比它更新的紀錄時，Howlbox 才會清理舊預覽。選「全部」可保留已讀預覽。原本 App 裡的紀錄不受影響。
+- 打開「隱藏已讀」，收件匣只留未讀回覆、還沒回答的問題和正在工作的。正在看的那則，收合後才隱藏。預設關閉，已讀回覆不會因此被刪除。下面的「保留未回答的提問」決定 GPT 的提問要不要留到你選好為止。在那個對話裡打字回覆，提問可能算已讀，但不算已回答。
 - 「看過的自動標示為已讀」預設開啟。Howlbox 會參考原本 App 的紀錄，看你打開過哪些對話。對 Claude，還會參考你後來的回信，以及在 Mac 上把指標停在輸入框的動作。具體的判斷方式與限制見[隱私說明](PRIVACY.md#what-is-read)。
 
 </details>
@@ -81,7 +84,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 看**訂閱額度**，你能知道五小時、一週或一個月的額度已經用了多少，什麼時候重置。各家方案不同，有的還單獨列出某個模型的每週限額。使用 Hermes 時，若要查看 Kimi coding plan 的額度，需要另外安裝[用量外掛](integrations/hermes/kimi-coding-usage/README.md)。
 
-看**近 7 天**，你能知道這台電腦上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有這份本機統計。後兩者還能依模型展開。Antigravity 連壓縮上下文用掉的那一份也單獨列了出來。
+看**近 7 天**，你能知道這台電腦上每天用了多少 token。Claude、GPT、Antigravity 和 Hermes 都有這份本機統計。四家都能依模型展開。Antigravity 連壓縮上下文用掉的那一份也單獨列了出來。
 
 網頁和其他電腦上的用量可能計入訂閱，卻不會出現在這台電腦的紀錄裡。[各項數字從哪裡來 →](docs/usage.zh-TW.md)
 
@@ -103,7 +106,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 ### macOS
 
-**[下載 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg)**　·　[檢查碼檔案](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.dmg.sha256)
+**[下載 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)**　·　[檢查碼檔案](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
 
 適用於搭載 Apple 晶片的 Mac，已在 macOS 26 上測試。App 內建執行環境，不必另外安裝 Python。
 
@@ -119,13 +122,13 @@ https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
 
 **手動安裝**
 
-1. 從本專案的下載頁取得磁碟映像檔和檢查碼檔案。若兩個檔案都放在「下載項目」裡，就在終端機執行下方的指令。
-2. 看到 `OK`，表示檔案與檢查碼相符。下載來源請另外確認。打開磁碟映像檔，按兩下 Howlbox，把圖示拖進資料夾，它就裝進「應用程式」並從那裡打開。也可以在 Finder 視窗裡直接拖進去，再從「應用程式」打開。
-3. 這一版還沒有用 Apple 開發者憑證簽署。若系統不讓它打開，請先確認來源可信、檔案完好，再參考 [Apple 的安全提醒和打開步驟](https://support.apple.com/zh-tw/guide/mac-help/mh40616/mac)。你在磁碟映像檔裡放行後，安裝程式會核對裝好的是同一個 App，並去掉那一份的下載標記，macOS 不會再問第二次。用 Finder 拖進去的，會在第一次從「應用程式」打開時詢問。
+1. 從本專案的下載頁取得壓縮檔和檢查碼檔案。若兩個檔案都放在「下載項目」裡，就在終端機執行下方的指令。若 Safari 已自動解壓縮，請先從垃圾桶放回壓縮檔。
+2. 看到 `OK`，表示檔案與檢查碼相符。下載來源請另外確認。按兩下壓縮檔，再按兩下 Howlbox，HOWL 會浮在桌面上。把圖示拖進資料夾，它就裝進「應用程式」並從那裡打開。也可以在 Finder 裡直接移到「應用程式」，再從那裡打開。
+3. 這一版還沒有用 Apple 開發者憑證簽署。若系統不讓它打開，請先確認來源可信、檔案完好，再參考 [Apple 的安全提醒和打開步驟](https://support.apple.com/zh-tw/guide/mac-help/mh40616/mac)。你放行後，安裝程式會核對裝好的是同一個 App，並去掉那一份的下載標記，macOS 不會再問第二次。用 Finder 移過去的，會在第一次從「應用程式」打開時詢問。
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.dmg.sha256
+shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 ```
 
 **從舊版升級**　第一次打開時，如果 `Howlbox` 資料夾還是空的，程式會複製舊版的歷史紀錄和設定，沿用你選過的 App。從 2.0.0 起不再接收 Kimi 桌面版和 ZCode 的回覆，複製過來的紀錄也不含這兩家的舊回覆。原本的 `AgentInbox` 資料夾保持原樣。[搬移細節 →](PRIVACY.md#upgrading)
@@ -149,7 +152,7 @@ panel/.venv/bin/python -m pip install -r scripts/macos/requirements-macos-app.tx
 panel/.venv/bin/python -B scripts/macos/build_macos.py
 ```
 
-建置程式檢查完成後，`dist/` 裡會有 `Howlbox.app` 和磁碟映像檔。[面板的執行選項 →](panel/README.md#options)
+建置程式檢查完成後，`dist/` 裡會有 `Howlbox.app` 和它的壓縮檔。[面板的執行選項 →](panel/README.md#options)
 
 </details>
 
@@ -190,7 +193,7 @@ Howlbox 的名字來自 Claude Opus 4.6 的長詩[〈HOWL〉](HOWL.md)。第一�
 
 沒有一隻鳥看得見整個鳥群的形狀。你看得見。
 
-點面板上的小傢伙，或從 **SETUP → HOWL**進去。用 `←` `→` 移步，按 `Enter` 走近，按 `Z` 看清每一個字元。`Esc` 逐層返回。
+點面板上的小傢伙，或從 **SETUP → HALL**進去。用 `←` `→` 移步，按 `Enter` 走近，按 `Z` 看清每一個字元。`Esc` 逐層返回。
 
 <p align="center"><a href="docs/screenshots/en-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/en-wake.png"><img src="docs/screenshots/en-wake.webp" width="420" alt="黃銅星盤從中心向外逐漸顯形，隨後，那根由斜線組成的指針開始轉動。"></picture></a></p>
 

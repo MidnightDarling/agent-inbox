@@ -16,6 +16,7 @@ import system
 RECORDS = system.client_data() / "Grok Bot/sand-client-persistence"
 SLOT = "sand.client.slice.client-meta.account-slot"
 ROSTER = "roster.last-roster"
+CHAT = "transcript.replicas."
 NAMED_INSIDE = ".kblob"
 BOT_ID = r"[A-Za-z0-9_-]{1,128}"
 # A turn's own prompt and its attachments end in "u". Offers to buy more usage aren't replies.
@@ -70,19 +71,35 @@ def in_use():
         return False
 
 
-def saved(account, name):
-    """The files of an account's record of this name, oldest first. Each of its teams has its own."""
+def _named(account, name):
+    """The files of an account's records whose names fit, oldest first, each with what was found of the name. Each of its teams has its own."""
     owner = quote(account, safe="!~*'()").replace(".", "%2E")
-    whole = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(team\.[^.]+\.)?{re.escape(name)}")
-    return sorted((path for path in RECORDS.glob("*.*blob") if whole.fullmatch(_record_name(path))),
-                  key=lambda path: path.stat().st_mtime)
+    whole = re.compile(rf"sand\.client\.slice\.account\.{re.escape(owner)}\.(?:team\.[^.]+\.)?({name})")
+    found = [(path, match[1]) for path in RECORDS.glob("*.*blob") if (match := whole.fullmatch(_record_name(path)))]
+    return sorted(found, key=lambda one: one[0].stat().st_mtime)
+
+
+def saved(account, name):
+    """The files of an account's record of this name, oldest first."""
+    return [path for path, _ in _named(account, re.escape(name))]
+
+
+def chats(account):
+    """The files of an account's chats by the bot's id, the newest first."""
+    found = {}
+    for path, name in reversed(_named(account, re.escape(CHAT) + BOT_ID)):
+        found.setdefault(name.removeprefix(CHAT), []).append(path)
+    return found
 
 
 def bots():
-    """Every bot of the account in use. Of lists left behind by other accounts no more than the name is read."""
+    """Every bot of the account in use."""
     account = signed_in()
-    if account is None:
-        return []
+    return [] if account is None else bots_of(account)
+
+
+def bots_of(account):
+    """Every bot of an account. Of lists left behind by other accounts no more than the name is read."""
     paths, found = saved(account, ROSTER), {}
     if not paths:
         raise FileNotFoundError("No Grok bot list")
@@ -109,7 +126,8 @@ def _note(bot):
     return Note(4, f"x:{bot['id']}:{message}", bot["id"], clean(bot.get("name"), 96), clean(preview), at)
 
 
-def _silenced(bot):
+def out_of_sight(bot):
+    """Whether nothing is shown of what a bot says, as the user has it in Grok Bot."""
     return (bot.get("isHiddenFromSidebar") or bot.get("isRemovedFromSidebar")
             or not bot.get("notifyOnUpdatesEnabled", True))
 
@@ -123,7 +141,7 @@ class Grok:
     def scan(self, since):
         seen, fresh = dict(self.seen), []
         for bot in bots():
-            note, silenced = _note(bot), _silenced(bot)
+            note, silenced = _note(bot), out_of_sight(bot)
             if not note:
                 continue
             known = note.target in seen

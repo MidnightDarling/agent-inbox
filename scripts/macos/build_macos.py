@@ -1,6 +1,6 @@
-"""Build Howlbox.app and its disk image in dist/, unsigned.
+"""Build Howlbox.app and the archive it is downloaded in, both in dist/, unsigned.
 
-    panel/.venv/bin/python -B scripts/macos/build_macos.py                     the app, its disk image, then the checks
+    panel/.venv/bin/python -B scripts/macos/build_macos.py                     the app, its archive, then the checks
     panel/.venv/bin/python -B scripts/macos/build_macos.py --arch=universal2   the same, for Apple silicon and Intel in one
     panel/.venv/bin/python -B scripts/macos/build_macos.py --check             only the checks, on what is in dist/
 
@@ -10,7 +10,8 @@ Python that holds both, such as the one from python.org. --check takes the same 
 The app starts the web panel through panel/packaged.py. Our own files are put into it as they lie in the
 repository, so the panel runs there unchanged; only the libraries are packed the packaging tool's way. Only
 files that git tracks go in, as they are in the working folder, so nothing that merely lies in someone's folder
-can get into the app.
+can get into the app. The one exception is the typeface Switzer, which may not lie in a repository: switzer.py
+fetches it from its maker and names its files by their SHA-256.
 """
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, distribution, distributions
@@ -30,7 +31,7 @@ SHARED = ROOT / "src" / "howlbox"
 sys.path.insert(0, str(SHARED))
 
 from alerts import VERSION  # noqa: E402
-import disk_window  # noqa: E402
+import switzer  # noqa: E402
 
 NAME = "Howlbox"
 IDENTIFIER = "io.github.midnightdarling.howlbox"
@@ -209,11 +210,10 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     built_for = os.environ.get(ARCH) or platform.machine()
     known = tracked()
     files = shipped(name for name in known if name in ALONE or name.startswith(tuple(f"{folder}/" for folder in FOLDERS)))
-    drawn = [picture.relative_to(ROOT).as_posix() for picture in (PICTURE, disk_window.PICTURE)]
-    unknown = [name for name in drawn if name not in known]
-    if unknown:
-        raise SystemExit("The app would hold pictures that git does not track: " + ", ".join(unknown))
-    found_at = {name: lying(ROOT / name) for name in (*files, *drawn)}
+    drawn = PICTURE.relative_to(ROOT).as_posix()
+    if drawn not in known:
+        raise SystemExit(f"The app would have an icon that git does not track: {drawn}")
+    found_at = {name: lying(ROOT / name) for name in (*files, drawn)}
     gone = [name for name, what in found_at.items() if what == "missing"]
     if gone:
         raise SystemExit("Tracked, but not in the working folder: " + ", ".join(gone))
@@ -222,9 +222,13 @@ def assemble(Analysis, PYZ, EXE, COLLECT, BUNDLE):
     odd = [name for name, what in found_at.items() if what != "file"]
     if odd:
         raise SystemExit("Tracked, but not a plain file, so what would go in is not what git tracks: " + ", ".join(odd))
+    lacking = switzer.wrong()
+    if lacking:
+        raise SystemExit("Not the files scripts/macos/switzer.py names: " + ", ".join(lacking))
+    files = [*files, *switzer.FILES]
     modules = sorted(Path(name).stem for name in files if re.fullmatch(r"panel/[^/]+\.py", name))
     found = Analysis([str(ENTRY)], pathex=[str(ROOT / "panel"), str(SHARED), str(ROOT)], hiddenimports=modules, excludes=list(EXCLUDED),
-                     datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), "."), (str(disk_window.PICTURE), ".")])
+                     datas=[(str(ROOT / name), str(Path(name).parent)) for name in files] + [(str(WORK / "Notices.txt"), ".")])
     gathered = [os.path.realpath(file) for _, file, _ in (*found.pure, *found.binaries, *found.datas)]
     extra, missing = strangers(gathered, owners())
     if extra or missing:
@@ -268,20 +272,15 @@ def package(kind):
     return DIST / f"{NAME}.app"
 
 
-def image_path(kind):
-    return DIST / f"{NAME}-{VERSION}-{kind}.dmg"
+def archive_path(kind):
+    return DIST / f"{NAME}-{VERSION}-{kind}.zip"
 
 
-def disk_image(app, target):
-    """A disk image holding the app and a link to the Applications folder, in a window laid out for dragging the one to the other."""
-    stage = WORK / "image"
-    shutil.rmtree(stage, ignore_errors=True)
-    stage.mkdir(parents=True)
-    # ditto keeps the app's links and its seal.
-    run("/usr/bin/ditto", app, stage / app.name)
-    (stage / "Applications").symlink_to("/Applications")
-    (stage / ".DS_Store").write_bytes(disk_window.layout(NAME, app.name))
-    run("/usr/bin/hdiutil", "create", "-volname", NAME, "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO", "-ov", target, capture_output=True)
+def archive(app, target):
+    """The app alone in an archive, which a Mac unpacks to the app itself: opened, it is its own installer."""
+    target.unlink(missing_ok=True)
+    # Links and the seal are kept. The marks this Mac has put on the files are left out: other tools would unpack them as files of their own.
+    run("/usr/bin/ditto", "-c", "-k", "--norsrc", "--noextattr", "--noacl", "--keepParent", app, target)
     return target
 
 
@@ -292,9 +291,9 @@ def checksum(file):
     return target
 
 
-def checks(app, image, kind):
-    """The checks against the finished app and its disk image. Returns 0 when all of them pass."""
-    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_DMG": str(image), "HOWLBOX_KIND": kind}
+def checks(app, packed, kind):
+    """The checks against the finished app and its archive. Returns 0 when all of them pass."""
+    asked = {**os.environ, "HOWLBOX_APP": str(app), "HOWLBOX_ZIP": str(packed), "HOWLBOX_KIND": kind}
     return subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", CHECKS], cwd=ROOT, env=asked).returncode
 
 
@@ -307,22 +306,24 @@ def main(arguments):
     if odd or built_for not in KINDS:
         print(f"Not understood: {' '.join(odd) or built_for}. {OPTIONS}{', '.join(KINDS)}.", file=sys.stderr)
         return 2
-    app, image = DIST / f"{NAME}.app", image_path(built_for)
+    app, packed = DIST / f"{NAME}.app", archive_path(built_for)
     if "--check" not in arguments:
         wrong = unpinned(pins(PINS.read_text(encoding="utf8")))
         if wrong:
             print("\n".join([*wrong, f"Install what the build asks for: {sys.executable} -m pip install -r {PINS.relative_to(ROOT)}"]), file=sys.stderr)
             return 2
+        switzer.fetch()
         WORK.mkdir(parents=True, exist_ok=True)
         icon(WORK)
         notices(WORK)
         package(built_for)
-        disk_image(app, image)
-        print(f"Built {app} and {image}\n{checksum(image).read_text(encoding='ascii').strip()}")
+        archive(app, packed)
+        print(f"Built {app} and {packed}")
+        print(checksum(packed).read_text(encoding="ascii").strip())
         changed = altered()
         if changed:
             print("Built from files that differ from the last commit: " + ", ".join(changed), file=sys.stderr)
-    return checks(app, image, built_for)
+    return checks(app, packed, built_for)
 
 
 if __name__ == "__main__":

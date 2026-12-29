@@ -19,7 +19,7 @@ class When(unittest.TestCase):
         with patch.object(system_macos, "not_installed", lambda: homeless):
             return install.wanted(list(arguments), platform)
 
-    def test_it_floats_when_the_app_is_opened_from_the_disk_image(self):
+    def test_it_floats_when_the_app_is_opened_where_it_cannot_stay(self):
         self.assertTrue(self.wanted())
 
     def test_not_once_the_app_is_in_its_place(self):
@@ -63,38 +63,41 @@ class Bridge(unittest.TestCase):
     def test_whoever_has_left_is_installed_nothing(self):
         put = []
         bridge = install.InstallBridge({}, lambda: None, lambda: put.append(True), self.opened.append)
-        bridge.done(False)
+        bridge.done()
         self.assertEqual((bridge.install()["installed"], put), (False, []))
 
     def test_the_window_stays_while_the_app_is_put_into_its_place_and_a_second_call_does_nothing(self):
         told = []
 
         def put():
-            told.append((bridge.may_close(), bridge.install()["installed"]))
+            told.append((bridge.closing(), bridge.install()["installed"]))
             return Path("/made-up")
         bridge = install.InstallBridge({}, lambda: None, put, self.opened.append)
-        self.assertTrue(bridge.may_close())
+        self.assertTrue(bridge.closing())
         self.assertTrue(bridge.install()["installed"])
-        self.assertEqual((told, bridge.may_close()), ([(False, False)], True))
+        self.assertEqual((told, bridge.closing()), ([(False, False)], True))
 
-    def test_once_installed_and_gone_through_the_new_app_is_opened(self):
+    def test_once_installed_the_new_app_is_opened_however_the_page_ends(self):
         self.assertEqual(self.bridge.install(), {"installed": True})
-        self.bridge.done(True)
+        self.bridge.done()
         self.assertEqual((self.opened, self.over), ([Path("/made-up/Howlbox.app")], [True]))
 
-    def test_whoever_turns_away_is_opened_nothing(self):
+    def test_once_installed_the_new_app_is_opened_when_the_window_is_closed_past_the_page_too(self):
+        # As Command-Q does.
         self.bridge.install()
-        self.bridge.done(False)
-        self.assertEqual((self.opened, self.over), ([], [True]))
+        self.assertTrue(self.bridge.closing())
+        self.bridge.done()
+        self.assertEqual(self.opened, [Path("/made-up/Howlbox.app")])
 
     def test_nothing_is_opened_that_was_not_installed(self):
-        self.bridge.done(True)
+        self.assertTrue(self.bridge.closing())
+        self.bridge.done()
         self.assertEqual((self.opened, self.over), ([], [True]))
 
     def test_the_end_comes_once(self):
         self.bridge.install()
-        self.bridge.done(True)
-        self.bridge.done(True)
+        self.bridge.done()
+        self.bridge.done()
         self.assertEqual((len(self.opened), self.over), (1, [True]))
 
     def test_the_page_is_told_why_it_could_not_be(self):
@@ -116,7 +119,7 @@ class Bridge(unittest.TestCase):
         bridge = install.InstallBridge({}, lambda: self.over.append(True), lambda: Path("/made-up"), refuse)
         bridge.install()
         with self.assertLogs(level="WARNING"):
-            bridge.done(True)
+            bridge.done()
         self.assertEqual(self.over, [True])
 
 

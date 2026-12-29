@@ -34,7 +34,8 @@ const places = () => {
 
 /**
  * Play the scene. `text` holds its words, `calm` says that nothing is to move by itself, and `api` is the window. Answers
- * `leave`, which ends it from outside: it does nothing while the app is being copied, for then it is done in a moment.
+ * `leave`, which ends it from outside: it does nothing while the app is being copied, for then it is done in a moment, and once
+ * the app is in it lets the figure come to its end.
  */
 export function play({ api, text, calm }) {
   const ink = inkOn(part('air'));
@@ -78,12 +79,16 @@ export function play({ api, text, calm }) {
     part('why').textContent = reason(text, kept);
   }
 
-  /** Go without having come to the end: everything fades where it is. */
+  /** Go without having come to the end: everything fades where it is. Once the app is in there is only going on, for it is to be opened. */
   function leave() {
-    if (over || (when.dropped !== null && !end)) return;
+    if (end) {
+      press();
+      return;
+    }
+    if (over || when.dropped !== null) return;
     over = true;
     things.stop();
-    document.body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards', easing: 'ease' }).finished.then(() => api.done(false));
+    document.body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards', easing: 'ease' }).finished.then(() => api.done());
   }
 
   function press() {
@@ -133,7 +138,7 @@ export function play({ api, text, calm }) {
     } else key.hidden = true;
     if (gone !== null && end.left(gone) && !over) {
       over = true;
-      api.done(true);
+      api.done();
     }
   }
 

@@ -35,6 +35,8 @@ Hermes 可能會提示外掛沒有啟用，不用管它，一裝上就能用。�
 
 Hermes 的卡片也有同樣的模型明細，把它所有的 Agent 加在一起，不管模型是從哪家接來的。這裡算的是 Hermes 在這台電腦上用掉的，包括所有模型；上面的額度則是 Kimi 方案的，和你共用這個方案的人也算在內。沒有 Kimi 方案可問時，卡片就單獨顯示近 7 天。
 
+Claude 和 GPT 的卡片也有同樣的模型明細，由 Claude Code 和 Codex 在本機的紀錄加總得來：Claude Code 在每則回答旁寫明模型，Codex 在每一輪開始時寫明。每則回答算一步。這兩張表不區分你自己的對話和子代理，也沒有單獨的「壓縮」一項。在 Claude 桌面版或網頁上的聊天不在這些紀錄裡。
+
 讀取 Claude、Grok 和本機 GPT 的用量時，不會碰任何登入資訊或權杖。`agy`、`claude`、`codex` 與 `grok` 使用的登入資訊，以及 `hermes` 使用的金鑰，Howlbox 也接觸不到。數字過了重置時間就不再顯示。Claude 針對單一模型的每週限額，只有向 `claude` 查詢時才知道。
 
 如果要讀取 Claude Code 較新的數字，請讓 Claude Code（2.1.80 或更新版本）把狀態列資料交給 `usage.py`。在 `~/.claude/settings.json` 中加入以下內容，並換成你自己的路徑（Windows 上的 Python 位於 `panel\.venv\Scripts\python.exe`）：

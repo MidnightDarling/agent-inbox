@@ -2,7 +2,7 @@
 // shown in which words. Nothing here touches the page.
 
 const KINDS = ['past', 'here', 'ahead'];
-const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'wait'];
+const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'work', 'wait'];
 /** What the ids of those at work begin with: they are no replies, and no history holds them. */
 const LIVE = 'live:';
 
@@ -15,26 +15,34 @@ const whole = (value) => Math.round(amount(value));
 const step = (raw) => ({ does: DOES.includes(raw.does) ? raw.does : 'use', what: text(raw.what), count: whole(raw.count), more: whole(raw.more), less: whole(raw.less), bad: raw.bad === true, took: amount(raw.took) });
 const stage = (raw) => ({ ...step(raw), kind: KINDS.includes(raw.kind) ? raw.kind : 'past', said: text(raw.said), deeds: list(raw.deeds).map(step) });
 
-/** A way as the window tells it, or null where there is none to show. */
+/** A way as the window tells it, or null where there is none to show. Of some replies only the model and the time are known. */
 export function wayOf(raw) {
   if (!isRecord(raw)) return null;
   const stages = list(raw.stages).map(stage);
-  if (!stages.length) return null;
+  if (!stages.length && !text(raw.model)) return null;
   return { model: text(raw.model), calls: whole(raw.calls), earlier: whole(raw.earlier), took: Number.isFinite(raw.took) ? amount(raw.took) : null, began: amount(raw.began), waits: raw.waits === true, stages };
 }
 
+/** Which of an app's agents is at work, by its name. Its face comes with its replies (`lineOf`). */
+const agentOf = (raw) => (isRecord(raw) && text(raw.name) ? { name: raw.name, route: '', inverse: false, face: null } : null);
+
 /** Those at work, as the window tells of them. */
 export const workingOf = (raw) => list(raw)
-  .map((one) => ({ id: text(one.id), app: text(one.app), thread: text(one.thread) || null, title: text(one.title), at: one.at, way: wayOf(one.work) }))
-  .filter((one) => one.id.startsWith(LIVE) && one.app && Number.isFinite(one.at) && one.way);
+  .map((one) => ({ id: text(one.id), app: text(one.app), thread: text(one.thread) || null, title: text(one.title), at: one.at, agent: agentOf(one.agent), way: wayOf(one.work) }))
+  .filter((one) => one.id.startsWith(LIVE) && one.app && Number.isFinite(one.at) && one.way?.stages.length);
 
 export const isLive = (id) => typeof id === 'string' && id.startsWith(LIVE);
 
 /**
  * One at work in the shape of a reply, so that it has its line in its conversation. It has said nothing yet, and nothing of it is
- * unread. Its time is when it began: by that of its last step it would change its place with every one.
+ * unread. Its time is when it began: by that of its last step it would change its place with every one. The face of its agent, or
+ * the head of the bot, is found among the `replies`: a picture is too large to be told again with every step.
  */
-export const lineOf = ({ id, app, thread, title, way }) => ({ id, app, thread, title, at: way.began, way, live: true, unread: false, body: '', full: null, agent: null, bot: null, question: way.waits });
+export function lineOf({ id, app, thread, title, agent = null, way }, replies = []) {
+  const known = agent && replies.find((reply) => reply.app === app && reply.agent?.name === agent.name)?.agent;
+  const bot = replies.find((reply) => reply.app === app && reply.bot && reply.thread === thread)?.bot ?? null;
+  return { id, app, thread, title, at: way.began, way, live: true, unread: false, body: '', full: null, agent: known || agent, bot, question: way.waits };
+}
 
 const called = ({ said, does, count, what }, words, now) => said || words[now ? 'does' : 'did'][does](count, what);
 
@@ -53,7 +61,7 @@ export function doing(way, words) {
 }
 
 /** The line that says who went the way, how much was done on it and how long it took. */
-export const summed = (way, words) => [way.model, words.actions(way.calls), way.took === null ? '' : words.took(way.took)].filter(Boolean).join(' · ');
+export const summed = (way, words) => [way.model, way.calls ? words.actions(way.calls) : '', way.took === null ? '' : words.took(way.took)].filter(Boolean).join(' · ');
 
 /** The lines of a way from the top: `kind` is that of its stage, `deed` for what is done in the stage it is at, or `earlier`. */
 export function linesOf(way, words) {

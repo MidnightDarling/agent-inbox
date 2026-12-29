@@ -74,6 +74,8 @@ function reply(raw, faces) {
     agent: agent(raw.agent, faces),
     bot: bot(raw.bot, faces),
     question: raw.question === true,
+    // A question that still waits for the user, whether or not it was read.
+    unanswered: raw.unanswered === true,
     channel: channel(raw.channel),
     // Word that something was said, where what it was is not on this computer.
     news: raw.news === true,
@@ -94,6 +96,10 @@ export function settings(raw) {
     // null means the window cannot do it yet, and the setup view leaves the line out.
     startup: typeof given.startup === 'boolean' ? given.startup : null,
     sync: typeof given.sync === 'boolean' ? given.sync : true,
+    // What was read has its lines in the inbox until the user hides it.
+    hideRead: given.hideRead === true,
+    // Where that is hidden, a question without an answer stays all the same until the user wants it to go as well.
+    keepAsked: given.keepAsked !== false,
     wake: typeof given.wake === 'boolean' ? given.wake : true,
     // The figure on the panel's top edge stands there until the user sends it away.
     perch: typeof given.perch === 'boolean' ? given.perch : true,
