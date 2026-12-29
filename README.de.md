@@ -66,7 +66,7 @@ Verbinde **Claude Code**, **GPT** (Codex-Desktop-App), **Antigravity**, **Grok B
 
 Die Vorschau zeigt höchstens **220 Zeichen** einer fertigen Antwort. Entwürfe und verborgene Gedankengänge kommen nicht in den Posteingang. Wenn GPT dich vor eine Auswahl stellt, steht die Frage auch hier; die Antwort gibst du in der App selbst.
 
-Solange **Claude Code**, **GPT**, **Antigravity** oder **Hermes** arbeitet, sagt eine Zeile in der Unterhaltung, was gerade geschieht. Auch wenn Muse im eigenen Browser unterwegs ist, steht dort eine Zeile; aufgeklappt zählt sie die Schritte. Öffne eine fertige Antwort, und du siehst den Weg dorthin. Die Bots von Grok halten ihre Schritte nicht fest; bei ihnen steht dort, was sie unterwegs gesagt haben.
+Solange **Claude Code**, **GPT**, **Antigravity** oder **Hermes** arbeitet, sagt eine Zeile in der Unterhaltung, was gerade geschieht. GPT hält einen Schritt erst fest, wenn er getan ist; dort steht also, was zuletzt geschah. Auch wenn Muse im eigenen Browser unterwegs ist, steht dort eine Zeile; aufgeklappt zählt sie die Schritte. Öffne eine fertige Antwort, und du siehst den Weg dorthin. Die Bots von Grok halten ihre Schritte nicht fest; bei ihnen steht dort, was sie unterwegs gesagt haben.
 
 Klick auf eine Vorschau und dann auf **Unterhaltung öffnen**. Lässt sich die Unterhaltung in der App direkt aufrufen, bringt Howlbox dich dorthin. Sonst versucht es, die App nach vorn zu holen.
 
