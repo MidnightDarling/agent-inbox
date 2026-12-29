@@ -13,11 +13,13 @@ import time
 import feeds
 from feeds import clean, db
 from questions import session_path
-from way import LONG, Way, as_dict, at_work, file_name, lines_of, model_name, name_of
+from way import Way, as_dict, at_work, file_name, lines_of, model_name, name_of
 
 APP = "gpt"
-# A turn begun longer ago is not looked at. Codex never ends one in which it was closed, and those stay in its database.
-OLDEST = 7 * 86400
+# After how many seconds without a finished step a turn is no longer said to be at work. A step is written down only once it has
+# ended, and Codex itself says that the turn is under way. In 40 days nothing ended for over 15 minutes 20 times in turns of the
+# user's; 15 of them went on, one after 173 minutes. But a turn in which Codex was closed is never ended there, so there is a limit.
+PAUSE = 3 * 3600
 # Within how many lines of its log a turn says which model takes it, and the longest line that is read for it.
 OPENING, LINE = 40, 1024 * 1024
 # The kinds of a step that are looked into. Of all others only the time is taken.
@@ -63,9 +65,13 @@ def _does(item):
 
 
 # The turns under way, each the newest of its conversation: one in which Codex was closed gives way to what came after it.
-CURRENT = """select thread_id, turn_id, started_at, rollout_byte_offset from thread_turns as this where status='inProgress' and started_at>=?
+CURRENT = """select thread_id, turn_id, started_at, rollout_byte_offset from thread_turns as this where status='inProgress' and started_at is not null
     and not exists (select 1 from thread_turns as later where later.thread_id=this.thread_id
       and (later.started_at, later.rollout_ordinal) > (this.started_at, this.rollout_ordinal))"""
+
+
+# When the last step of a turn had ended.
+LAST = "select max(completed_at_ms) / 1000.0 from thread_items where thread_id=? and turn_id=?"
 
 
 class Turn(Way):
@@ -146,16 +152,18 @@ class Working:
         stands in the inbox already."""
         now, known, found = self._clock(), {}, []
         with db(feeds.CODEX / "thread_history_1.sqlite") as history, db(feeds.CODEX / "state_5.sqlite") as state:
-            current = history.execute(CURRENT, (int(now - OLDEST),)).fetchall()
+            current = history.execute(CURRENT).fetchall()
             for thread, turn, began, offset in current:
                 # A helper of another conversation has a source of its own, and is no conversation of the user's: see feeds.gpt.
                 row = state.execute("""select coalesce(nullif(name,''),substr(title,1,96)), model, rollout_path from threads
                     where id=? and archived=0 and source not like '{%'""", (thread,)).fetchone()
                 if not row:
                     continue
-                known[thread, turn] = way = (self._turns.get((thread, turn)) or Turn(began)).follow(history, thread, turn)
-                # A step is told of only once it has ended, so there is no knowing here that one is under way.
-                if turn in asking or not way.steps or now - way.last > LONG:
+                way = self._turns.get((thread, turn))
+                if way is None and now - (history.execute(LAST, (thread, turn)).fetchone()[0] or 0) > PAUSE:
+                    continue  # It was left, and may be long.
+                known[thread, turn] = way = (way or Turn(began)).follow(history, thread, turn)
+                if turn in asking or not way.steps or now - way.last > PAUSE:
                     continue
                 way.model = way.model or _model(thread, turn, row[2], offset) or model_name(row[1])
                 found.append(at_work(APP, thread, clean(row[0], 96), way))

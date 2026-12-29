@@ -8,13 +8,14 @@ import re
 import sqlite3
 import time
 
-from feeds import CODEX, UUID, Note, clean, db, stamp
+from feeds import CODEX, QUESTION as PREFIX, UUID, Note, clean, db, stamp
 from system import codex_foreground as foreground, visible_questions
 
 ASYNC = "request_user_input_async"
 SYNC = "request_user_input"
 REPLY = "send_user_message_question_reply"
-PREFIX = "q:"
+# A log in which nothing was written for this many seconds was left: Codex never ends a turn in which it was closed.
+LEFT = 7 * 86400
 # How the lines begin that Codex itself puts under the user's name, such as what it says of the folder.
 OF_CODEX = ("<", "# AGENTS.md", "Warning: The maximum number of unified exec processes you can keep open is",
             "Warning: Your account was flagged for potentially high-risk cyber activity")
@@ -172,8 +173,7 @@ class Questions:
     def _poll(self, store, auto_read):
         with db(CODEX/"thread_history_1.sqlite") as history:
             current = history.execute("""SELECT thread_id,turn_id,rollout_byte_offset
-                FROM thread_turns WHERE status='inProgress' AND started_at>=?""",
-                (int(time.time())-7*86400,)).fetchall()
+                FROM thread_turns WHERE status='inProgress'""").fetchall()
             unread = dict(store.c.execute(
                 "SELECT k,target FROM notes WHERE app=0 AND k LIKE 'q:%' AND unread=1"))
             ended = set()
@@ -202,10 +202,16 @@ class Questions:
                         continue
                     try:
                         path = session_path(CODEX/"sessions", row[1], tid)
-                        if not path:
+                        if not path or path.stat().st_mtime < time.time()-LEFT:
+                            # Drop the stale in-memory cursor so a running panel and a fresh start agree. Keep the
+                            # stored question.
+                            self.turns.pop((tid, turn), None)
                             continue
                         cursor = self.turns.setdefault((tid, turn), Turn(tid, turn, offset))
                         cursor.read(path)
+                    except FileNotFoundError:
+                        self.turns.pop((tid, turn), None)
+                        continue
                     except (OSError, ValueError, RuntimeError):
                         continue
                     if cursor.started or cursor.ended:
@@ -227,6 +233,9 @@ class Questions:
             for key in ended:
                 changed |= store.c.execute(
                     "UPDATE notes SET unread=0 WHERE app=0 AND k=? AND unread=1", (key,)).rowcount > 0
+            # Dropped while its turn goes on, a read question would be found in the log again, and be new.
+            store.drop(key for key, thread in store.past(0, time.time())
+                       if key.startswith(PREFIX) and (thread, key.split(":", 2)[1]) not in active)
         return changed
 
 

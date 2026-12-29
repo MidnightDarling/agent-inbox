@@ -58,7 +58,8 @@ class Steps:
         except sqlite3.Error as error:
             if not passing(error):
                 raise
-            return [one for one in self._at_work.get(app, ()) if time.time() - one["at"] <= LONG]
+            patience = gpt_steps.PAUSE if app == GPT else LONG
+            return [one for one in self._at_work.get(app, ()) if time.time() - one["at"] <= patience]
 
     def working(self):
         """Who is at work, as last looked at, for the page: the one that did something last first."""

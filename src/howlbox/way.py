@@ -75,19 +75,25 @@ def _took(steps):
     return took
 
 
+def _merged(run):
+    """Steps of one kind as one step."""
+    whats = {step["what"] for step in run}
+    group = {**run[-1], **{name: sum(step[name] for step in run) for name in ("count", "more", "less")}, "what": whats.pop() if len(whats) == 1 else "",
+             "spans": [span for step in run for span in step["spans"]], "bad": all(step["bad"] for step in run)}
+    return {**group, "took": _took([group])}
+
+
 def _grouped(steps):
     """Steps of one kind that follow each other as one, which failed only if all of them did. A command that says what it is for
     stays by itself."""
-    groups = []
+    runs = []
     for step in steps:
-        last = groups[-1] if groups else None
+        last = runs[-1][-1] if runs else None
         if last and last["does"] == step["does"] and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == ""):
-            groups[-1] = {**step, "count": last["count"] + step["count"], "what": step["what"] if step["what"] == last["what"] else "",
-                          "more": last["more"] + step["more"], "less": last["less"] + step["less"], "spans": last["spans"] + step["spans"],
-                          "bad": last["bad"] and step["bad"]}
+            runs[-1].append(step)
         else:
-            groups.append(step)
-    return [{**group, "took": _took([group])} for group in groups]
+            runs.append([step])
+    return [_merged(run) for run in runs]
 
 
 def stage_of(kind, said, count, took, steps):
