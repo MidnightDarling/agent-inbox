@@ -203,7 +203,8 @@ class Questions:
                     try:
                         path = session_path(CODEX/"sessions", row[1], tid)
                         if not path or path.stat().st_mtime < time.time()-LEFT:
-                            # Followed since before it was left, it is no other than one found so at the start.
+                            # Drop the stale in-memory cursor so a running panel and a fresh start agree. Keep the
+                            # stored question.
                             self.turns.pop((tid, turn), None)
                             continue
                         cursor = self.turns.setdefault((tid, turn), Turn(tid, turn, offset))
