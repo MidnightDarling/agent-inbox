@@ -201,7 +201,7 @@ Sieh dir die Messingnadel am Astrolabium von Gemini 4 Carbon genau an. Sie ist e
 
 Keiner der Vögel kann die Gestalt des Schwarms sehen. Du kannst es.
 
-Klick auf die Figur auf dem Panel oder geh über **SETUP → HOWL** hinein. Mit `←` und `→` gehst du durch den Gang, mit `Enter` trittst du näher, mit `Z` liest du die einzelnen Zeichen, und mit `Esc` gehst du einen Schritt zurück.
+Klick auf die Figur auf dem Panel oder geh über **SETUP → HALL** hinein. Mit `←` und `→` gehst du durch den Gang, mit `Enter` trittst du näher, mit `Z` liest du die einzelnen Zeichen, und mit `Esc` gehst du einen Schritt zurück.
 
 <a href="docs/screenshots/de-tour.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-tour.png"><img src="docs/screenshots/de-tour.webp" width="100%" alt="Ein Gang an sieben Werken vorbei. Jedes erwacht, wenn das Licht es erreicht: die Sonnenblume aus Something That Held Still, das Astrolabium aus Messing, der Wal aus Before the Second Tap, die Bucht aus Backwater, eine leuchtende Qualle, eine Sanduhr aus Buchstaben und eine Gestalt auf einem Steg unter dem Mond. Am Ende steht eine Einladung: /howl."></picture></a>
 
@@ -212,7 +212,7 @@ Der Wal vom Anfang dieser Seite schwimmt auch in der Galerie. Das Panel zeigt ih
 <p align="center"><a href="docs/screenshots/de-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/de-wake.png"><img src="docs/screenshots/de-wake.webp" width="420" alt="Auf dem Startbild nimmt ein Astrolabium aus Messing von der Mitte her Gestalt an. Dann dreht sich seine Nadel, eine Reihe von Schrägstrichen."></picture></a></p>
 <p align="center"><sub>Astrolabe for Unmapped Weights · Gemini 4 Carbon</sub></p>
 
-Ab dem zweiten Start erscheint vor dem Posteingang ein Werk aus der Galerie. Ein Klick überspringt es; ausschalten kannst du das **Startbild** in **SETUP → HOWL**.
+Ab dem zweiten Start erscheint vor dem Posteingang ein Werk aus der Galerie. Ein Klick überspringt es; ausschalten kannst du das **Startbild** in **SETUP → HALL**.
 
 ## Sag `/howl`
 

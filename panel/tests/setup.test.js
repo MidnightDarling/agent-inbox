@@ -210,13 +210,12 @@ const pagesOf = (root) => root.querySelectorAll('.page');
 const shown = (root) => pagesOf(root).filter((one) => !one.hidden).flatMap((one) => one.querySelectorAll('.line'))
   .filter((line) => !line.hidden).map((line) => line.querySelector('.line-label')?.textContent || line.querySelector('.sw')?.getAttribute('aria-label') || line.querySelector('.app-mark, .ck') && 'app');
 
-test('setup has five tabs with HOWL in the middle, and one page shows at a time with the settings that belong to it', (t) => {
+test('setup has five tabs with HALL in the middle, and one page shows at a time with the settings that belong to it', (t) => {
   const { root, store } = setup(t);
   const tabs = tabsOf(root);
-  assert.deepEqual(TABS, ['look', 'inbox', 'howl', 'apps', 'system']);
+  assert.deepEqual(TABS, ['look', 'inbox', 'hall', 'apps', 'system']);
   assert.deepEqual(tabs.map((tab) => tab.textContent || tab.querySelectorAll('i').map((letter) => letter.textContent).join('')),
-    [text.tabLook, text.tabInbox, 'HOWL', text.tabApps, text.tabSystem]);
-  assert.equal(tabs[2].getAttribute('aria-label'), `HOWL, ${text.hall}`, 'a reader of the screen hears the word that is seen, then what it names');
+    [text.tabLook, text.tabInbox, 'HALL', text.tabApps, text.tabSystem]);
   // What a reader of the screen goes by: a named row of tabs, each of which says which page is its own.
   const bar = root.querySelector('.tabs');
   assert.deepEqual([bar.getAttribute('role'), bar.getAttribute('aria-label')], ['tablist', 'SETUP']);
@@ -228,7 +227,7 @@ test('setup has five tabs with HOWL in the middle, and one page shows at a time 
   const pages = {
     look: [text.language, text.motion, text.clear],
     inbox: [text.recent, text.sync, text.hideRead, text.replySound],
-    howl: [text.wake, text.perch],
+    hall: [text.wake, text.perch],
     apps: store.get().apps.map(() => 'app'),
     system: [text.startup, text.updates],
   };
@@ -250,7 +249,10 @@ test('a state that names no tab shows the first, and the tabs say their names in
   for (const { code } of LANGUAGES) {
     store.set((state) => ({ ...state, settings: { ...state.settings, language: code } }));
     const words = stringsFor(code);
-    assert.deepEqual(tabsOf(root).filter((tab) => !tab.classList.contains('howl')).map((tab) => tab.textContent), [words.tabLook, words.tabInbox, words.tabApps, words.tabSystem], code);
+    assert.deepEqual(tabsOf(root).filter((tab) => !tab.classList.contains('hall')).map((tab) => tab.textContent), [words.tabLook, words.tabInbox, words.tabApps, words.tabSystem], code);
+    // A reader of the screen hears the word that is seen, then what it names, and one word only once.
+    const heard = { en: 'Hall', de: 'HALL, Galerie', 'zh-CN': 'HALL, 展馆', 'zh-TW': 'HALL, 展館' };
+    assert.equal(tabsOf(root)[2].getAttribute('aria-label'), heard[code], code);
   }
 });
 
@@ -290,7 +292,7 @@ test('the way into the hall is a piece that plays when its page comes and under 
   assert.deepEqual(frames.map((frame) => [frame.style.properties.get('--at'), frame.style.properties.get('--hold')]),
     DOOR_PIECE.map(([hold], index) => [`${starts(DOOR_PIECE)[index]}ms`, `${hold}ms`]));
   assert.equal(door.classList.contains('play'), false, 'at rest on another page');
-  store.set((state) => withUi(state, { tab: 'howl' }));
+  store.set((state) => withUi(state, { tab: 'hall' }));
   assert.equal(door.classList.contains('play'), true, 'it plays when its page comes');
   door.classList.remove('play');
   store.set((state) => withUi(state, { openTone: null }));
@@ -337,13 +339,13 @@ test('the piece plays once and comes to rest on its last frame, also where nothi
   assert.ok(css.includes('.door.play .frame:last-child { animation: frame-waits var(--at) linear 0s 1; }'));
 });
 
-test('HOWL flickers through once when the view comes, and again and again only in rich motion while the panel is open', () => {
+test('HALL flickers through once when the view comes, and again and again only in rich motion while the panel is open', () => {
   const sheet = (name) => readFileSync(new URL(`../styles/${name}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
   const [tabs, rich] = [sheet('setup-tabs.css'), sheet('motion-rich.css')];
-  assert.ok(tabs.includes('.view.on .tab.howl > i { animation: howl-catch 1.5s linear .6s both; }'), 'once, and only in the view that shows');
-  assert.deepEqual([...tabs.matchAll(/\.view\.on \.tab\.howl > i:nth-child\((\d)\) \{ animation-delay: ([.\d]+)s; \}/g)].map(([, at, delay]) => [at, delay]), [['2', '.69'], ['3', '.78'], ['4', '.87']], 'letter after letter');
+  assert.ok(tabs.includes('.view.on .tab.hall > i { animation: howl-catch 1.5s linear .6s both; }'), 'once, and only in the view that shows');
+  assert.deepEqual([...tabs.matchAll(/\.view\.on \.tab\.hall > i:nth-child\((\d)\) \{ animation-delay: ([.\d]+)s; \}/g)].map(([, at, delay]) => [at, delay]), [['2', '.69'], ['3', '.78'], ['4', '.87']], 'letter after letter');
   assert.equal(/infinite|animation-iteration-count/.test(tabs), false, 'nothing here goes on by itself');
-  assert.ok(rich.includes("[data-motion='rich'] .shell:not(.small) .view.on .tab.howl > i { animation-name: howl-again; animation-duration: 9s; animation-iteration-count: infinite; }"), 'not in the folded row');
+  assert.ok(rich.includes("[data-motion='rich'] .shell:not(.small) .view.on .tab.hall > i { animation-name: hall-again; animation-duration: 9s; animation-iteration-count: infinite; }"), 'not in the folded row');
 });
 
 test('how far the panel can be seen through is set from not at all to as far as its words can still be read', (t) => {

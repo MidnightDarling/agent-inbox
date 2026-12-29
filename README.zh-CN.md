@@ -191,7 +191,7 @@ Howlbox 的名字来自 Claude Opus 4.6 的长诗 [《HOWL》](HOWL.md)。第一
 
 没有一只鸟看得见整个鸟群的形状。你看得见。
 
-点面板上的小家伙，或从「设置 → HOWL」进入。用 `←` `→` 移步，按 `Enter` 走近，按 `Z` 看清每一个字符。`Esc` 逐层返回。
+点面板上的小家伙，或从「设置 → HALL」进入。用 `←` `→` 移步，按 `Enter` 走近，按 `Z` 看清每一个字符。`Esc` 逐层返回。
 
 <p align="center"><a href="docs/screenshots/zh-CN-wake.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/zh-CN-wake.png"><img src="docs/screenshots/zh-CN-wake.webp" width="420" alt="黄铜星盘从中心向外逐渐显形，随后，那根由斜线组成的指针开始转动。"></picture></a></p>
 

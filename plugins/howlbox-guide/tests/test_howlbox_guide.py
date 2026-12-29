@@ -120,6 +120,9 @@ class Package(unittest.TestCase):
         for word, page in {"LISTEN": "panel/first/gate.js", "INBOX": "panel/scripts/rail.js", "SETUP": "panel/scripts/rail.js"}.items():
             self.assertIn(f"**{word}**", table)
             self.assertIn(f"'{word}'", (ROOT / page).read_text("utf8"))
+        # The panel is headed by the name and the word that turns.
+        self.assertIn("headed HOWL INBOX or HOWL SETUP", skill)
+        self.assertIn('<span class="wm">HOWL<span class="drum"', (ROOT / "panel/index.html").read_text("utf8"))
         # Nor has the word at the bottom right of the first run.
         self.assertIn("**Skip**", table)
         self.assertIn("WAY = 'Skip'", (ROOT / "panel/first/strings.js").read_text("utf8"))
