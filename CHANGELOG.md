@@ -22,6 +22,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 - **Who works for a long time stays in sight.** An app at work had its place in the list by when it began, so with every hour it sank further below what others had said, and came up again only once it had answered. Now those at work stand above every app that has nothing new, and the one that has been at it the longest comes first. A reply that came meanwhile stands above them until you have read it, for a day at most.
 - **GPT is shown at work for as long as it is.** Until now that ended seven days after it had begun, or after 15 minutes in which no step had ended. The days no longer count, and a pause may be three hours, since a long command is written down only when it is over. If Codex is closed in the middle of the work, the line can stay for up to three hours. A question of GPT comes up however long it has been at work, too. Not tried on Windows.
 - **The page of setup on which you choose who is shown** is called Agents now. It was Apps.
+- **The panel is headed HOWL.** HOWL INBOX, HOWL USAGE and HOWL SETUP stand at its top, where it said AGENT, and the second word stands closer to the first. The page of setup that leads into the hall is called HALL now, where it said HOWL.
 
 ### Fixed
 

@@ -22,10 +22,12 @@ const CHECK = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14
 const MOTIONS = ['calm', 'rich'];
 const LANGUAGE_NAMES = Object.fromEntries(LANGUAGES.map((language) => [language.code, language.name]));
 /** The pages of setup in the order of their tabs. The way into the hall stands in the middle. */
-export const TABS = ['look', 'inbox', 'howl', 'apps', 'system'];
+export const TABS = ['look', 'inbox', 'hall', 'apps', 'system'];
 /** The page that shows for a state: the one its tab names, or the first. */
 export const tabOf = (state) => (TABS.includes(state.ui.tab) ? state.ui.tab : TABS[0]);
-/** Which of the panel's words names each tab. HOWL is spelled the same in every language. */
+/** The word on the middle tab, spelled the same in every language. */
+const HALL = 'HALL';
+/** Which of the panel's words names each of the others. */
 const TAB_WORDS = { look: 'tabLook', inbox: 'tabInbox', apps: 'tabApps', system: 'tabSystem' };
 
 const line = (...children) => el('div', { class: 'line' }, ...children);
@@ -36,17 +38,17 @@ const set = (store, fields) => store.set((state) => withSettings(state, fields))
 const WAYS = { back: ['ArrowLeft'], on: ['ArrowRight'], round: true };
 
 /**
- * The tabs: four names and, in the middle, HOWL in the letters of the panel's name, each letter an element of its own so
+ * The tabs: four names and, in the middle, HALL in the letters of the panel's name, each letter an element of its own so
  * that the word can flicker through (styles/setup-tabs.css). The tab that shows is the only one Tab stops at; the arrow
  * keys go to its neighbours and show them, Home and End to the first and the last. A reader of the screen is told the
  * row by the name of the view, which the header spells the same in every language.
  */
 function tabBar(store) {
   const keys = TABS.map((name) => {
-    const key = el('button', { type: 'button', class: name === 'howl' ? 'tab howl' : 'tab', role: 'tab', id: `tab-${name}`, 'aria-controls': `page-${name}`, on: {
+    const key = el('button', { type: 'button', class: name === 'hall' ? 'tab hall' : 'tab', role: 'tab', id: `tab-${name}`, 'aria-controls': `page-${name}`, on: {
       click: () => store.set((state) => withUi(state, { tab: name })),
     } });
-    if (name === 'howl') key.append(...[...'HOWL'].map((letter) => el('i', { text: letter })));
+    if (name === 'hall') key.append(...[...HALL].map((letter) => el('i', { text: letter })));
     plainToPointer(key);
     return key;
   });
@@ -65,8 +67,8 @@ function tabBar(store) {
     key.classList.toggle('on', on);
     flag(key, 'aria-selected', on);
     mark(key, 'tabindex', on ? '0' : '-1');
-    // A reader of the screen is told the word that is seen, then what it is the name of.
-    if (name === 'howl') mark(key, 'aria-label', `HOWL, ${text.hall}`);
+    // A reader of the screen is told the word that is seen, then what it is the name of; in English the two are one.
+    if (name === 'hall') mark(key, 'aria-label', text.hall.toUpperCase() === HALL ? text.hall : `${HALL}, ${text.hall}`);
     else say(key, text[TAB_WORDS[name]]);
   });
   return { node, update };
@@ -165,17 +167,17 @@ function inbox(store) {
 }
 
 /** The way into the hall, and what else belongs to it: the piece that wakes at the start, and the figure that leads there. */
-function howl(store) {
+function hall(store) {
   const way = door();
   const [wake, perch] = [onOff(store, 'wake'), onOff(store, 'perch')];
-  const node = page('howl', way.node, wake.node, perch.node);
+  const node = page('hall', way.node, wake.node, perch.node);
   let seen = false;
   const update = (state, text) => {
     way.update(text);
     wake.update(state, text);
     perch.update(state, text);
     // The piece plays when its page comes into sight, by its tab or with the setup view.
-    const shows = state.ui.view === 'setup' && tabOf(state) === 'howl';
+    const shows = state.ui.view === 'setup' && tabOf(state) === 'hall';
     if (shows && !seen) way.play();
     seen = shows;
   };
@@ -246,7 +248,7 @@ function apps(store) {
 export function mountSetup(root, store) {
   const { content } = scrollBody(root);
   const bar = tabBar(store);
-  const pages = { look: look(store), inbox: inbox(store), howl: howl(store), apps: apps(store), system: system(store) };
+  const pages = { look: look(store), inbox: inbox(store), hall: hall(store), apps: apps(store), system: system(store) };
   const parts = [...TABS.map((name) => pages[name]), foot(store), unsaved()];
   content.className = 'sbody';
   content.append(bar.node, ...parts.map((part) => part.node));

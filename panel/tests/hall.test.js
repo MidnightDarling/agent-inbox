@@ -184,6 +184,7 @@ test('while the line at the door is said no key walks the corridor or leaves the
 test('the name over the hall is a key back to the panel, a letter at a time, and flickers only once the line is said', () => {
   const read = (name) => readFileSync(new URL(`../hall/${name}`, import.meta.url), 'utf8');
   assert.match(read('index.html'), /<h1 class="wm"><button type="button" class="home" id="home"><i>H<\/i><i>O<\/i><i>W<\/i><i>L<\/i><\/button><\/h1>/);
+  assert.match(read('index.html'), /<title>Howl Hall<\/title>/);
   assert.match(read('main.js'), /getElementById\('home'\)\.addEventListener\('click', leave\)/);
   const flicker = read('hall.css').split('\n').filter((line) => line.includes('howl-catch'));
   assert.ok(flicker.length === 1 && flicker[0].startsWith('.room[data-on]:not([data-saying]) .home > i '), 'not while the line is said');

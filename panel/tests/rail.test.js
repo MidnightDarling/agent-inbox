@@ -1,6 +1,7 @@
 // The header: the word and the three marks beside it both lead from view to view.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { el } from '../scripts/dom.js';
@@ -52,4 +53,12 @@ test('going to another view by a mark shuts an open list of sounds, and the mark
 test('the marks say where they lead', (t) => {
   const { marks } = header(t, 'inbox');
   assert.deepEqual([...marks.children].map((mark) => mark.getAttribute('title')), ['INBOX', 'USAGE', 'SETUP']);
+});
+
+test('the panel is headed HOWL, and the word that turns stands close beside it', () => {
+  const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+  // No space between them: it would be as wide as a letter. The room is the drum's own.
+  assert.match(read('index.html'), /<span class="wm">HOWL<span class="drum" role="group">/);
+  const drum = /^\.drum \{([^}]*)\}/m.exec(read('styles/rail.css'))[1];
+  assert.match(drum, /margin-left: 5px;/);
 });

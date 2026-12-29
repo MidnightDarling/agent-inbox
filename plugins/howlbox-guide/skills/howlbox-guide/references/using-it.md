@@ -4,10 +4,10 @@ Answer what was asked, in a sentence or two.
 
 ## Getting around
 
-- At the top stands AGENT and a second word, which turns between three views: **INBOX**, **USAGE** and **SETUP**. A click, the wheel or the arrow keys turn it.
+- At the top stands HOWL (AGENT up to 2.1.0) and a second word, which turns between three views: **INBOX**, **USAGE** and **SETUP**. A click, the wheel or the arrow keys turn it.
 - The three small lights at the right of it grow into buttons under the pointer. From left to right they keep the panel on top of other windows, fold it into one slim row, and put it away. Putting it away ends the program. On the folded panel the first press only turns the lights into buttons.
 - A press on a row unfolds what was said. **Open conversation** goes to the app it came from.
-- The little figure on the top edge leads to the hall, where the text art hangs.
+- The little figure on the top edge leads to the hall, where the text art hangs. So does **SETUP** under **HALL** (**HOWL** in 2.1.0).
 
 ## Connecting an app
 

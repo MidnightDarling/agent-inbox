@@ -21,8 +21,8 @@
   white-space: nowrap;
 }
 
-/* The word howl flickers through, a letter after the other, as a tube catches: where it is a key to press, in setup
-   and over the hall. Each letter is given this with a delay of its own. */
+/* A word flickers through, a letter after the other, as a tube catches: HALL among setup's tabs and HOWL over the
+   hall, the keys that lead there and back. Each letter is given this with a delay of its own. */
 @keyframes howl-catch {
   0%, 7%, 14%, 21%, 26%, 100% { opacity: 1; }
   8%, 13% { opacity: .3; }
@@ -115,11 +115,12 @@
    the pointer, and for a few seconds when the panel appears or the pointer comes onto it, its
    window opens to show the neighbouring words above and below; then it is one line again. Open,
    it fades out at its top and bottom edges and keeps clear of the panel's rim and of the line
-   under the header. */
+   under the header. The room before it is about as wide as the room to the marks after it. */
 .drum {
   position: relative;
   display: inline-block;
   height: 17px;
+  margin-left: 5px;
   vertical-align: top;
   cursor: ns-resize;
 }
