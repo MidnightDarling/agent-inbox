@@ -23,7 +23,8 @@ KEY = re.compile(f"b:({feeds.UUID}):[0-9a-f]{{32}}")
 CHATS = """select h.composerId, json_extract(d.value,'$.name'), json_extract(d.value,'$.status'),
     json_extract(d.value,'$.modelConfig.modelName'), json_extract(d.value,'$.headerLog.chunkCount'),
     json_extract(d.value,'$.fullConversationHeadersOnly'), json_extract(d.value,'$.subagentInfo.parentComposerId'),
-    json_extract(d.value,'$.subagentInfo.toolCallId'), json_extract(d.value,'$.subagentInfo.toolCallIdHistory')
+    json_extract(d.value,'$.subagentInfo.toolCallId'), json_extract(d.value,'$.subagentInfo.toolCallIdHistory'),
+    json_extract(d.value,'$.unfinishedRunAt')
     from composerHeaders h join cursorDiskKV d on d.key='composerData:'||h.composerId
     where h.isArchived=0 and json_valid(d.value) and not coalesce(json_extract(d.value,'$.isDraft'),0)
     and not coalesce(json_extract(d.value,'$.isArchived'),0) and (h.isSubagent=0 or json_type(d.value,'$.subagentInfo')='object')"""
@@ -62,6 +63,12 @@ class Chat:
     parent: str
     trigger: str
     history: str
+    unfinished: int
+
+    def running(self):
+        # A local editor saves generating as aborted for crash recovery. Its unfinishedRunAt distinguishes
+        # this from a real stop. A finished turn or a stale last action still ends the live row.
+        return self.status == "generating" or (self.status == "aborted" and _seconds(self.unfinished) is not None)
 
     def rows(self, c, replies=False):
         if self.chunks:
@@ -273,7 +280,7 @@ class Working:
                 chats = list(_chats(c, now - DAY))
                 children = _children(chats)
                 for chat in chats:
-                    if chat.parent or chat.status != "generating":
+                    if chat.parent or not chat.running():
                         continue
                     for rows, answer in _turns(chat.rows(c)):
                         if answer:

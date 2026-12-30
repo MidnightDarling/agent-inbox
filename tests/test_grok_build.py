@@ -85,6 +85,17 @@ class Build(unittest.TestCase):
             self.assertEqual(self.work.look(),[])
             self.assertEqual(list(build.scan(0)),[])
 
+    def test_local_generating_session_is_serialized_as_aborted_with_unfinished_time(self):
+        rows = [{"type": 1}, self.tool("local", status="loading")]
+        self.talk(rows, "aborted", unfinishedRunAt=NOW*1000)
+        [row] = self.work.look()
+        self.assertTrue(row["work"]["tools"][0]["running"])
+        self.assertEqual(build.Working(clock=lambda: NOW+9010).look(), [])
+        self.talk(rows, "aborted")
+        self.assertEqual(self.work.look(), [])
+        self.talk(rows+[{"text":"Done", "turnDurationMs":2500}], "aborted", unfinishedRunAt=NOW*1000)
+        self.assertEqual(self.work.look(), [])
+
     def test_resumed_child_keeps_the_old_trigger_but_belongs_to_the_new_turn(self):
         def finish():
             return {"text": "Finished", "turnDurationMs": 3000}
