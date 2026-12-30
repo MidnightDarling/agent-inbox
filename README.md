@@ -64,7 +64,7 @@ Connect **Claude Code**, **GPT** (Codex desktop), **Antigravity**, **Grok Bot**,
 
 Each preview contains up to **220 characters** from a completed reply. Drafts and hidden reasoning stay out of the inbox. GPT questions that need a choice appear here too. You make the choice in the original app.
 
-While **Claude Code**, **GPT**, **Antigravity** or **Hermes** is at work, a line in the conversation says what they are doing. Open GPT or Antigravity’s line to see the latest tool calls under the current step, even if there is no plan. When there are more, choose **Show all actions this turn**. GPT can name a tool while it waits for a result. Details such as the file it read arrive once the step has ended. When Muse is in their own browser, there is such a line too; open it and it counts the steps. Open a finished reply to see how they got there. Grok’s bots keep no record of their steps, so theirs shows what they said on the way.
+While **Claude Code**, **GPT**, **Antigravity** or **Hermes** is at work, a line in the conversation says what they are doing. Open the line for GPT, Antigravity or any Hermes agent to see the latest tool calls under the current step, even if there is no plan. When there are more, choose **Show all actions this turn**. GPT can name a tool while it waits for a result. Details such as the file it read arrive once the step has ended. When Muse is in their own browser, there is such a line too; open it and it counts the steps. Open a finished reply to see how they got there. Grok’s bots keep no record of their steps, so theirs shows what they said on the way.
 
 Click a preview, then **Open conversation**. Where the app supports a direct link, Howlbox takes you to the thread. Otherwise, it tries to bring the app to the front.
 

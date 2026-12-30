@@ -13,6 +13,7 @@ const length = (hour, minute, second, gap) => (seconds) => {
 
 export const zh = {
   tools: '工具调用',
+  batch: '整批',
   allTools: '查看本轮全部动作',
   closeTools: '收起全部动作',
   now: '此刻',
@@ -51,6 +52,7 @@ export const zh = {
 
 export const tw = {
   tools: '工具呼叫',
+  batch: '整批',
   allTools: '查看本輪全部動作',
   closeTools: '收起全部動作',
   now: '此刻',
@@ -91,6 +93,7 @@ const many = (count, one, more) => (count === 1 ? `1 ${one}` : `${count} ${more}
 
 export const en = {
   tools: 'Tool calls',
+  batch: 'Batch',
   allTools: 'Show all actions this turn',
   closeTools: 'Hide all actions',
   now: 'right now',
@@ -129,6 +132,7 @@ export const en = {
 
 export const de = {
   tools: 'Werkzeugaufrufe',
+  batch: 'Gruppe',
   allTools: 'Alle Schritte dieser Runde zeigen',
   closeTools: 'Schritte ausblenden',
   now: 'gerade jetzt',

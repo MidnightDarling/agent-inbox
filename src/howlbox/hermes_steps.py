@@ -17,7 +17,7 @@ import desktop_feeds
 from claude_way import changed
 from desktop_feeds import DEFAULT, HERMES_ID, HERMES_PROFILE, hermes_profiles, hermes_record, passing
 from feeds import clean, db
-from way import DAY, Way, as_dict, at_work, file_name, model_name, name_of
+from way import DAY, ToolWay, as_dict, at_work, file_name, model_name, name_of, program_name
 
 APP = "hermes"
 # What each tool does, in the words the page has for it. The others are told by their names.
@@ -36,7 +36,11 @@ MESSAGES = f"""select role, timestamp, tool_calls, tool_call_id,
     case when role='tool' and json_valid(content) and json_type(content)='object' then
       coalesce(cast(json_extract(content,'$.exit_code') as integer),0)!=0 or json_type(content,'$.success')='false'
       or json_type(content,'$.error') in ('text','object') and json_extract(content,'$.error') not in ('','{{}}') end, display_kind='steer',
-    case when role='assistant' and tool_calls is not null then substr(content,1,2000) end
+    case when role='assistant' and tool_calls is not null then substr(content,1,2000) end,
+    case when role='tool' and json_valid(content) and json_type(content,'$.results')='array'
+              and json_extract(content,'$.total_count')=json_array_length(content,'$.results')
+         then (select json_group_array(r.key) from json_each(messages.content,'$.results') r
+               where r.type='object' and json_extract(r.value,'$.index')=r.key and json_type(r.value,'$.error')='object') end
     from messages where session_id=? and id>? and id<=? and {KEPT} order by id"""
 # The conversations whose replies are shown: see desktop_feeds.hermes_replies.
 SHOWN = "source in ('local','gui') and hidden=0 and archived=0 and parent_session_id is null"
@@ -53,10 +57,11 @@ def _given(function):
 def _within(function):
     """The calls that are in one call: itself, or those it was only the way to."""
     calls = _given(function).get("calls") if function.get("name") == THROUGH else None
-    return [call for call in calls if isinstance(call, dict) and isinstance(call.get("name"), str)] if isinstance(calls, list) else [function]
+    # Keep original positions, even for an entry we cannot show. A batch can report errors by position.
+    return list(map(as_dict, calls)) if isinstance(calls, list) else [function]
 
 
-class Steps(Way):
+class Steps(ToolWay):
     """What was done since an agent's last answer, message by message."""
 
     def __init__(self):
@@ -65,7 +70,7 @@ class Steps(Way):
         # The steps that one call set going together: they end with it.
         self._together = {}
 
-    def take(self, role, at, calls, answers, bad, added, words=None):
+    def take(self, role, at, calls, answers, bad, added, words=None, failed_slots=None):
         """Take in one message."""
         if not isinstance(at, (int, float)):
             return
@@ -76,44 +81,58 @@ class Steps(Way):
         self.last = at if self.last is None else max(self.last, at)
         self.began = at if self.began is None else self.began
         if role == "tool":
-            for key in self._together.pop(answers, (answers,)):
+            keys = self._together.pop(answers, ())
+            failures = set(json.loads(failed_slots)) if failed_slots and keys else set()
+            for key in keys:
                 step = self.out.pop(key, None)
                 if step:
-                    self.end(step, at, bool(bad))
+                    self.end(step, at, bool(bad) or step["wrapped"] and key[1] in failures)
         # When Hermes compacts a conversation it copies messages from before this way as well.
         elif role == "assistant" and calls and at >= self.began:
             try:
                 given = json.loads(calls)
             except (ValueError, TypeError, RecursionError):
                 return
-            given = [call for call in map(as_dict, given if isinstance(given, list) else ()) if isinstance(call.get("id"), str)]
-            # What Hermes copied when it compacted the conversation was said before.
-            if any(call["id"] not in self._seen for call in given):
+            batch = []
+            for call in map(as_dict, given if isinstance(given, list) else ()):
+                ref = call.get("id")
+                if not isinstance(ref, str) or ref in self._seen:
+                    continue
+                self._seen.add(ref)
+                function = as_dict(call.get("function"))
+                within = _within(function)
+                keys = [(ref, nth) for nth in range(len(within))]
+                self._together[ref] = keys
+                batch.extend((key, inner, function.get("name") == THROUGH) for key, inner in zip(keys, within))
+            if batch:
                 self.spoke(words, at)
-            for call in given:
-                within = _within(as_dict(call.get("function")))
-                keys = [call["id"], *(f"{call['id']} {nth}" for nth in range(1, len(within)))][:len(within)]
-                self._together[call["id"]] = keys
-                for key, function in zip(keys, within):
-                    self._begin(key, function, at)
-                self._seen.add(call["id"])
+            # An agent may announce a stage alongside its first actions, in either order.
+            for _, function, _ in batch:
+                if function.get("name") == LIST:
+                    self._listed(_given(function), at)
+            for key, function, wrapped in batch:
+                self._begin(key, function, at, wrapped)
 
-    def _begin(self, key, function, at):
-        """A step was begun. After compacting, Hermes writes some of them down again under their old names."""
+    def _begin(self, key, function, at, wrapped):
+        """Keep a call open until the matching tool result arrives."""
         tool = function.get("name")
-        if not isinstance(tool, str) or not isinstance(key, str) or key in self._seen:
+        if not isinstance(tool, str) or tool == LIST or tool in KEEPS:
             return
-        self._seen.add(key)
         given = _given(function)
-        if tool == LIST:
-            self._listed(given, at)
-        elif tool not in KEEPS:
-            does = KINDS.get(tool, "web" if re.search("browser|chrome", tool, re.I) else "use")
-            what = file_name(given.get("path")) if does in ("read", "edit") else ""
-            if does == "use":
-                what = name_of(given.get("name") if tool == "skill_view" else re.split("__", tool)[-1].replace("_", " "))
-            more, less = changed([(given.get("old_string"), given.get("new_string"))]) if tool == "patch" else (0, 0)
-            self.begin(does, what, at, more, less, key)
+        does = KINDS.get(tool, "web" if re.search("browser|chrome", tool, re.I) else "use")
+        what = file_name(given.get("path")) if does in ("read", "edit") else ""
+        if does == "use":
+            what = name_of(given.get("name") if tool == "skill_view" else re.split("__", tool)[-1].replace("_", " "))
+        more, less = changed([(given.get("old_string"), given.get("new_string"))]) if tool == "patch" else (0, 0)
+        step = self.begin(does, what, at, more, less, key)
+        step.update(key=key, wrapped=wrapped, batch=len(self._together[key[0]]) > 1)
+        if tool == "terminal":
+            step["label"] = program_name(given.get("command"))
+        elif tool == "execute_code":
+            step["label"] = "execute_code"
+
+    def _tool(self, step):
+        return {**super()._tool(step), "batch": step["batch"]}
 
     def _listed(self, given, at):
         """Follow the agent's list. It writes all of it anew, or, to `merge`, only the entries that changed, by their ids."""

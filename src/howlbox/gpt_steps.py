@@ -14,7 +14,7 @@ import time
 import feeds
 from feeds import clean, db
 from questions import session_path
-from way import ToolWay, as_dict, at_work, file_name, lines_of, model_name, name_of
+from way import ToolWay, as_dict, at_work, file_name, lines_of, model_name, name_of, program_name
 
 APP = "gpt"
 # After how many seconds without a finished step a turn is no longer said to be at work. A step is written down only once it has
@@ -41,37 +41,13 @@ def _command(item):
     return ("look" if kinds and kinds <= {"search", "listFiles"} else "run"), ""
 
 
-# Only fixed names can reach the page, never a command fragment, option, search or argument.
-PROGRAMS = {"python": "Python", "python3": "Python", "node": "Node.js", "git": "Git", "gh": "GitHub CLI",
-            "npm": "npm", "pnpm": "pnpm", "pytest": "pytest", "rg": "ripgrep", "ls": "ls", "cat": "cat",
-            "sed": "sed", "find": "find", "grep": "grep", "unzip": "unzip", "curl": "curl"}
-
-
 def _program(item):
     """A known program at the start of an otherwise unnamed command."""
     actions = item.get("commandActions")
     if not isinstance(actions, list) or not actions:
         return ""
     command = as_dict(actions[0]).get("command")
-    if not isinstance(command, str):
-        return ""
-    # Pass simple environment assignments and exports. Stop at the first program, even if we do not know it.
-    command = command[:1024].lstrip()
-    while prefix := re.match(r"(?:export[ \t]+[A-Za-z_]\w*|(?:export[ \t]+)?[A-Za-z_]\w*=[^\s;|&`$]+)\s+", command):
-        command = command[prefix.end():]
-    if capture := re.match(r'[A-Za-z_]\w*="?\$\(\s*', command):
-        command = command[capture.end():]
-        if re.search(r"(?:^|\s)python3?\s+(?:-B\s+)?-\s+<<", command.partition("\n")[0]):
-            return "Python"
-    words = command.split(None, 2)
-    if not words:
-        return ""
-    program = PROGRAMS.get(words[0], "")
-    if program == "Git" and len(words) > 1 and words[1] in ("status", "diff", "log", "show", "fetch", "add", "commit", "push", "switch"):
-        return f"Git · {words[1]}"
-    if program == "Python" and re.match(r"\s*python3?\s+(?:-B\s+)?-m\s+unittest(?:\s|$)", command):
-        return "Python · unittest"
-    return program
+    return program_name(command)
 
 
 def _changed(change):

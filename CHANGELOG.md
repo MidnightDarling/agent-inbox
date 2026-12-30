@@ -10,6 +10,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Changed
 
+- **Follow each Hermes agent’s tool calls as it works.** The blue line bends from the first action, even without a plan. Consecutive file reads keep their names. Open the full list to see earlier actions in this turn. When several calls share one result, the time shown is for the batch.
 - **Follow individual tool calls while GPT or Antigravity works.** Open the running row to see the line bend toward the latest actions, even without a plan. Consecutive reads keep their file names. When there are more actions, expand the list to see the whole turn so far. Finished replies keep their summary.
 
 ### Fixed
