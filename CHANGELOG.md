@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Changed
+
+- **Follow individual tool calls while GPT or Antigravity works.** Open the running row to see the line bend toward the latest actions, even without a plan. Consecutive reads keep their file names. When there are more actions, expand the list to see the whole turn so far. Finished replies keep their summary.
+
 ### Fixed
 
 - **An agent that installs or updates Howlbox for you goes on with a download that breaks off.** On a slow network the connection could end before all of it had come. The script gave up then, and every new run began from nothing, so that Howlbox might never arrive. `howlbox-guide` has this from 0.2.8 on.

@@ -32,11 +32,13 @@ const path = (points) => `M${points.map(({ x, y }) => `${x.toFixed(2)} ${y.toFix
  * The course of a line. `marks` are the places it passes, from the top: `y` and `kind` (past, here, ahead, deed, earlier).
  * Answers the points of its lit part, how long that is, and where the ring stands (null once the way is over).
  */
-export function courseOf(marks) {
+export function courseOf(marks, fullBend = false) {
   const here = marks.find((mark) => mark.kind === 'here');
   const deeds = marks.filter((mark) => mark.kind === 'deed');
   const at = deeds.at(-1) ?? here;
-  const x = (y) => MAIN + (deeds.length ? (SIDE - MAIN) * ease((y - here.y - 4) / TURN) : 0);
+  // Even a single tool gets the full indent. Finish the curve just before its ring.
+  const turn = fullBend && deeds.length === 1 ? at.y - here.y - RING - 4 : TURN;
+  const x = (y) => MAIN + (deeds.length ? (SIDE - MAIN) * ease((y - here.y - 4) / turn) : 0);
   const ring = here ? { x: x(at.y), y: at.y } : null;
   const end = ring ? ring.y - RING : marks.at(-1).y + 14;
   const points = [];
@@ -91,7 +93,7 @@ function send(layer, course, id, wait, metal) {
 }
 
 /** The line for one way, of quicksilver if `metal`. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
-export function bandPart(metal = false) {
+export function bandPart(metal = false, fullBend = false) {
   const id = `band-${++made}`;
   const svg = shape('svg', { width: 60, height: 0, 'aria-hidden': 'true' });
   const node = el('div', { class: 'band' }, svg);
@@ -105,7 +107,7 @@ export function bandPart(metal = false) {
     const as = JSON.stringify([marks, asks]);
     if (as === laid) return;
     laid = as;
-    course = courseOf(marks);
+    course = courseOf(marks, fullBend);
     const d = path(course.points);
     const end = course.points.at(-1).y;
     const fade = shape('linearGradient', { id: `${id}-fade`, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: end });

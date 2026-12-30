@@ -98,6 +98,58 @@
   color: color-mix(in oklab, var(--ink), rgb(var(--heart)) 45%);
 }
 
+.way-more {
+  margin-left: 57px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: rgb(var(--ink-rgb) / .62);
+  font-size: 11.5px;
+}
+
+.way-more::after {
+  display: inline-block;
+  content: '';
+  margin: 0 0 3px 7px;
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  transform: rotate(45deg);
+}
+
+.way-more[aria-expanded=true]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.way-more:hover,
+.way-more:focus-visible {
+  color: var(--ink);
+}
+
+.way-tools {
+  margin: 3px 0;
+  padding: 0;
+  max-height: 144px;
+  overflow-y: auto;
+  counter-reset: tool;
+}
+
+.way-line.tool {
+  height: 24px;
+  padding-left: 18px;
+  font-size: 12px;
+  counter-increment: tool;
+}
+
+.way-line.tool::before {
+  content: counter(tool);
+  width: 27px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-rgb) / .5);
+}
+
 .way-name {
   flex: 1;
   min-width: 0;

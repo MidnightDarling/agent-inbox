@@ -181,9 +181,41 @@ class Behind(MadeUp):
 
 
 class Working(MadeUp):
+    def actions(self, work):
+        [here] = work["stages"]
+        self.assertEqual((here["kind"], here["does"]), ("here", "work"))
+        return [(d["running"], d["does"], d["what"], d["count"]) for d in here["deeds"]]
+
     def setUp(self):
         super().setUp()
         self.working = antigravity_steps.Working(clock=lambda: self.now)
+
+    def test_even_a_single_action_without_a_plan_has_its_own_line(self):
+        key = self.asks()
+        self.calls(("read_file", {"Path": "/secret/shop.py"}))
+        [stage] = self.working.look()[0]["work"]["stages"]
+        self.assertEqual([(d["what"], d["running"]) for d in stage["deeds"]], [("shop.py", True)])
+        self.results(status="ERROR")
+        failed = self.working.look()[0]["work"]["tools"][0]
+        self.assertTrue(failed["bad"])
+        self.assertFalse(failed["running"])
+        self.calls(("read_file", {"Path": "a.py"}), ("read_file", {"Path": "b.py"}))
+        work = self.working.look()[0]["work"]
+        self.assertEqual([(d["what"], d["running"], d["bad"]) for d in work["stages"][0]["deeds"]],
+                         [("shop.py", False, True), ("a.py", True, False), ("b.py", True, False)])
+        self.assertNotIn("secret", json.dumps(work))
+        self.assertNotIn("tools", antigravity_steps.behind(key))
+
+    def test_the_active_plan_keeps_its_own_calls_and_other_calls_stay_accessible(self):
+        self.asks()
+        self.does("read_file", Path="first.py")
+        self.does("update_steps", steps=[{"title": "Test", "status": "in_progress"}, {"title": "Send"}])
+        self.does("read_file", Path="next.py")
+        self.calls(("read_file", {"Path": "last.py"}))
+        work = self.working.look()[0]["work"]
+        self.assertEqual([s["kind"] for s in work["stages"]], ["here", "ahead"])
+        self.assertEqual([d["what"] for d in work["stages"][0]["deeds"]], ["next.py", "last.py"])
+        self.assertEqual([d["what"] for d in work["tools"]], ["first.py", "next.py", "last.py"])
 
     def test_who_is_at_work_is_told_with_what_it_does(self):
         self.asks()
@@ -191,10 +223,10 @@ class Working(MadeUp):
         self.calls(("run_command", {"toolSummary": "Run the tests"}))
         [one] = self.working.look()
         self.assertEqual((one["id"], one["app"], one["thread"], one["title"], one["at"]), ("live:" + self.talk, "ag", self.talk, "The shop", self.now))
-        self.assertEqual((one["work"]["model"], self.stages(one["work"])), ("Gemini 4 Carbon High", [("here", "run", "Run the tests", 1)]))
+        self.assertEqual((one["work"]["model"], self.actions(one["work"])), ("Gemini 4 Carbon High", [(True, "run", "Run the tests", 1)]))
         self.results()
         self.does("read_file", Path="shop.py")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("past", "run", "Run the tests", 1), ("here", "read", "shop.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "run", "Run the tests", 1), (False, "read", "shop.py", 1)])
 
     def test_once_it_is_idle_it_is_at_work_no_longer(self):
         self.asks()
@@ -228,7 +260,7 @@ class Working(MadeUp):
         self.working.look()
         self.asks()
         self.does("read_file", Path="second.py")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("here", "read", "second.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "read", "second.py", 1)])
 
     def test_a_panel_opened_meanwhile_finds_the_way_from_its_beginning(self):
         self.asks()
@@ -237,7 +269,7 @@ class Working(MadeUp):
         self.asks()
         self.does("read_file", Path="second.py")
         self.does("search_web")
-        self.assertEqual([stage[2] for stage in self.stages(self.working.look()[0]["work"])], ["second.py", ""])
+        self.assertEqual([stage[2] for stage in self.actions(self.working.look()[0]["work"])], ["second.py", ""])
 
     def test_a_line_still_being_written_is_left_for_the_next_look(self):
         self.asks()
@@ -279,7 +311,7 @@ class Working(MadeUp):
         self.log.unlink()
         self.asks()
         self.does("read_file", Path="second.py")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("here", "read", "second.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "read", "second.py", 1)])
 
     def test_odd_values_in_one_conversation_do_not_silence_the_others(self):
         self.asks()

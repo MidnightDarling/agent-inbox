@@ -17,7 +17,7 @@ from claude_steps import back
 from claude_way import changed
 from feeds import clean, db, stamp
 from usage_ledger import LOG, STEP
-from way import AHEAD, DOING, DONE, Way, as_dict, at_work, file_name, lines_of, model_name, name_of
+from way import AHEAD, DOING, DONE, ToolWay, as_dict, at_work, file_name, lines_of, model_name, name_of
 
 APP = "ag"
 # What the lines of a log are called: what the user wrote, and what came of a step.
@@ -88,7 +88,7 @@ def _lines(tool, args):
     return changed([(edit.get("Target"), edit.get("Replacement")) for edit in edits])
 
 
-class Steps(Way):
+class Steps(ToolWay):
     """What was done since the user wrote something, line by line."""
 
     def __init__(self):
@@ -127,7 +127,10 @@ class Steps(Way):
         step = self.out.pop(key, None)
         if step:
             step["at"] = max(step["at"], at)
-            self._answered.append((step, entry.get("status") == "ERROR" or entry.get("exit_code") not in (None, 0)))
+            bad = entry.get("status") == "ERROR" or entry.get("exit_code") not in (None, 0)
+            # A result settles success immediately. Its duration only becomes known at the next line.
+            self.end(step, at, bad)
+            self._answered.append((step, bad))
 
     def _begin(self, tool, args, at, whole):
         self._made += 1
@@ -138,7 +141,8 @@ class Steps(Way):
                 self.listed([(name_of(item.get("title")), STATES.get(str(item.get("status")), AHEAD)) for item in map(as_dict, said)], at)
         elif isinstance(tool, str) and tool not in KEEPS:
             does, what = _step(tool, args)
-            self.begin(does, what, at, *(_lines(tool, args) if does == "edit" and whole else (0, 0)), key=self._made)
+            step = self.begin(does, what, at, *(_lines(tool, args) if does == "edit" and whole else (0, 0)), key=self._made)
+            step["key"] = self._made
 
 
 def _log(talk):

@@ -14,6 +14,7 @@ import { LANGUAGES, stringsFor } from '../scripts/strings.js';
 import { courseOf } from '../scripts/views/band.js';
 import { headPart } from '../scripts/views/head.js';
 import { replyPart } from '../scripts/views/reply.js';
+import { wayPart } from '../scripts/views/way.js';
 import { NOW, state } from './helpers.js';
 import { stage as inboxOn } from './stage.js';
 import { page } from './standin.js';
@@ -191,6 +192,31 @@ function row(t, calm = false) {
   const go = (calls) => store.set((before) => atWork(before, workingOf([live({ work: { ...live().work, calls } })])));
   return { store, part, go, group, view, shell, lights: () => part.node.querySelectorAll('.band-light') };
 }
+
+for (const app of ['gpt', 'ag']) test(`${app} bends at the first action, distinguishes finished tools and shows the whole turn on request`, (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const display = wayPart(() => stringsFor('en'), app);
+  const open = (tools, began = NOW) => {
+    const [one] = workingOf([live({ app, work: raw([stage('here', { does: 'work', deeds: tools.slice(-3) })], { tools, began }) })]);
+    display.update(one.way, 30, true);
+    return doing(one.way, words);
+  };
+  const tools = ['a', 'b', 'c', 'd'].map((name) => step({ does: 'read', what: name + '.py', running: false, took: 2 }));
+  assert.equal(open(tools.slice(0, 1)), 'Read a.py');
+  assert.equal(Number(display.band.querySelector('.ring').getAttribute('cx')), 38);
+  assert.equal(display.node.querySelector('.deed .way-note').textContent, '2 s');
+  assert.equal(open([...tools, step({ does: 'read', what: 'e.py', running: true })]), 'Reading e.py');
+  const labels = (selector) => [...display.node.querySelectorAll(selector)].map((el) => el.textContent);
+  assert.deepEqual(labels('.deed .way-name'), ['Read c.py', 'Read d.py', 'Reading e.py']);
+  const button = display.node.querySelector('.way-more');
+  button.click();
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(labels('.way-tools .way-name'), ['Read a.py', 'Read b.py', 'Read c.py', 'Read d.py', 'Reading e.py']);
+  open(tools, NOW + 1);
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(display.node.querySelector('.way-tools').hidden, true);
+});
 
 test('the row says what is being done, and shut it sends out no light', (t) => {
   const { part, go, lights } = row(t);

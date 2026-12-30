@@ -205,6 +205,47 @@ class Way:
                 "stages": [{key: [{name: deed[name] for name in plain[2:9]} for deed in stage[key]] if key == "deeds" else stage[key] for key in plain} for stage in stages]}
 
 
+class ToolWay(Way):
+    """Individual actions while GPT or Antigravity is working. Finished replies keep the shared, grouped view."""
+
+    pending = ()
+
+    def _tool(self, step):
+        return {**{key: step[key] for key in ("does", "count", "more", "less", "bad")},
+                "what": step.get("label", step["what"]), "took": _took([step]), "running": step.get("key") in self.out}
+
+    def told(self, ended=None):
+        if ended is not None or not (self.steps or self.pending):
+            return super().told(ended)
+        tools = [self._tool(step) for step in self.steps]
+        # A call from the log is a temporary sign of life. Only the database counts GPT's actions.
+        pending = [{"does": "use", "what": name, "count": 1, "running": True} for _, name in self.pending]
+        tools.extend(pending)
+        current = next((s for s in self.plan if s["status"] == DOING), None)
+        if self.plan:
+            earlier, stages = self._stages(False)
+        elif self.words:
+            earlier, stages = self._spoken(False)
+            current = self.words[-1]
+            pending = [tool for (at, _), tool in zip(self.pending, pending) if at >= current["at"]]
+        else:
+            earlier, stages = 0, []
+        if current:
+            recent = [self._tool(step) for step in current["steps"][-DEEDS:]]
+            recent.extend(pending)
+            here = next(stage for stage in stages if stage["kind"] == "here")
+        else:
+            # Between plan entries there can still be actions. Give them a neutral heading of their own.
+            for stage, entry in zip(stages, self.plan):
+                stage.update(kind="past" if entry["status"] == DONE else "ahead", deeds=[])
+            here = {**stage_of("here", "", 0, 0, []), "does": "work"}
+            stages.insert(next((i for i, s in enumerate(stages) if s["kind"] == "ahead"), len(stages)), here)
+            recent = tools
+        here["deeds"] = recent[-DEEDS:]
+        return {**way_of(stages, self.began), "model": self.model, "calls": len(self.steps), "tools": tools,
+                "earlier": earlier, "plan": bool(self.plan or self.words)}
+
+
 def at_work(app, thread, title, way, session=None):
     """One at work as the page is told of it, or None where it has done nothing yet. `session` names it where `thread` is a link of its app's."""
     work = way.told()
