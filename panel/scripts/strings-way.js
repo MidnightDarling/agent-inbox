@@ -21,6 +21,7 @@ export const zh = {
   took: length('小时', '分', '秒', ' '),
   earlier: (count) => `更早的 ${count} 步`,
   failed: '没有成功',
+  skipped: '已跳过',
   did: {
     read: (count, what) => (what ? `读了 ${what}` : `读了 ${count} 个文件`),
     edit: (count, what) => (what ? `改了 ${what}` : `改了 ${count} 处`),
@@ -55,6 +56,7 @@ export const tw = {
   took: length('小時', '分', '秒', ' '),
   earlier: (count) => `更早的 ${count} 步`,
   failed: '沒有成功',
+  skipped: '已略過',
   did: {
     read: (count, what) => (what ? `讀了 ${what}` : `讀了 ${count} 個檔案`),
     edit: (count, what) => (what ? `改了 ${what}` : `改了 ${count} 處`),
@@ -91,6 +93,7 @@ export const en = {
   took: length('h', 'min', 's', ' '),
   earlier: (count) => many(count, 'earlier step', 'earlier steps'),
   failed: 'did not work',
+  skipped: 'Skipped',
   did: {
     read: (count, what) => `Read ${what || many(count, 'file', 'files')}`,
     edit: (count, what) => `Changed ${what || many(count, 'place', 'places')}`,
@@ -125,6 +128,7 @@ export const de = {
   took: length('Std.', 'Min.', 'Sek.', ' '),
   earlier: (count) => many(count, 'früherer Schritt', 'frühere Schritte'),
   failed: 'hat nicht geklappt',
+  skipped: 'Übersprungen',
   did: {
     read: (count, what) => `${what || many(count, 'Datei', 'Dateien')} gelesen`,
     edit: (count, what) => `${what || many(count, 'Stelle', 'Stellen')} geändert`,

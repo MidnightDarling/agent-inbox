@@ -218,6 +218,31 @@ for (const app of ['gpt', 'ag']) test(`${app} bends at the first action, disting
   assert.equal(display.node.querySelector('.way-tools').hidden, true);
 });
 
+test('only future steps below the ring extend the line and skipped steps are named', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const display = wayPart(() => stringsFor('en'), 'ag');
+  const steps = [stage('ahead'), stage('past', { said: 'Deploy', skipped: true }), stage('here', { said: 'Check', deeds: [step({})] })];
+  display.update(wayOf(raw(steps)), 30, true);
+  assert.equal(display.band.querySelectorAll('.coming').length, 0);
+  assert.equal(display.node.querySelector('.past .way-note').textContent, 'Skipped');
+  display.update(wayOf(raw([...steps, stage('ahead')])), 30, true);
+  const path = display.band.querySelector('.coming').getAttribute('d');
+  assert.ok(Number(path.split('V').at(-1)) > Number(display.band.querySelector('.ring').getAttribute('cy')));
+});
+
+test('a named background command still shows that it is running beside a later action', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const show = (running, bad) => linesOf(wayOf(raw([stage('here', { said: 'Test', deeds: [
+      step({ what: 'Build', running, bad, took: 8 }), step({ does: 'read', running: false }),
+    ] })])), text)[1].note;
+    assert.equal(show(true, false), text.now);
+    assert.equal(show(false, true), text.failed);
+    assert.equal(show(false, false), text.took(8));
+  }
+});
+
 test('the row says what is being done, and shut it sends out no light', (t) => {
   const { part, go, lights } = row(t);
   assert.equal(part.node.querySelector('.rx').textContent, 'Mend');

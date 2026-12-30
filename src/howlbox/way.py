@@ -210,6 +210,12 @@ class ToolWay(Way):
 
     pending = ()
 
+    def listed(self, said, at):
+        # Only actions begun since leaving an active stage belong to the gap before the next one.
+        if not self.plan or any(s["status"] == DOING for s in self.plan):
+            self._gap = len(self.steps)
+        super().listed(said, at)
+
     def _tool(self, step):
         return {**{key: step[key] for key in ("does", "count", "more", "less", "bad")},
                 "what": step.get("label", step["what"]), "took": _took([step]), "running": step.get("key") in self.out}
@@ -234,16 +240,20 @@ class ToolWay(Way):
             recent = [self._tool(step) for step in current["steps"][-DEEDS:]]
             recent.extend(pending)
             here = next(stage for stage in stages if stage["kind"] == "here")
+        elif self.plan and self._gap == len(self.steps):
+            # A last plan update can precede the answer. Keep the ring on the plan without replaying old actions.
+            here = next(stage for stage in stages if stage["kind"] == "here")
+            recent = []
         else:
             # Between plan entries there can still be actions. Give them a neutral heading of their own.
             for stage, entry in zip(stages, self.plan):
                 stage.update(kind="past" if entry["status"] == DONE else "ahead", deeds=[])
             here = {**stage_of("here", "", 0, 0, []), "does": "work"}
             stages.insert(next((i for i, s in enumerate(stages) if s["kind"] == "ahead"), len(stages)), here)
-            recent = tools
+            recent = tools[self._gap:] if self.plan else tools
         here["deeds"] = recent[-DEEDS:]
         return {**way_of(stages, self.began), "model": self.model, "calls": len(self.steps), "tools": tools,
-                "earlier": earlier, "plan": bool(self.plan or self.words)}
+                "earlier": earlier, "plan": bool(self.plan or self.words), "waits": self.waits()}
 
 
 def at_work(app, thread, title, way, session=None):

@@ -120,7 +120,7 @@ export function bandPart(metal = false, fullBend = false) {
     const defs = shape('defs', {});
     defs.append(fade, mask, halo);
     const rest = shape('g', { mask: `url(#${id})` });
-    const ahead = marks.filter((mark) => mark.kind === 'ahead');
+    const ahead = marks.filter((mark) => mark.kind === 'ahead' && (!course.ring || mark.y > course.ring.y));
     const points = marks.filter((mark) => mark.kind === 'past' || (mark.kind === 'here' && course.bent));
     if (metal) {
       const drops = points.map(({ y }) => y);

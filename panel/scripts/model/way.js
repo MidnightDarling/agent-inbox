@@ -14,7 +14,7 @@ const whole = (value) => Math.round(amount(value));
 
 const step = (raw) => ({ does: DOES.includes(raw.does) ? raw.does : 'use', what: text(raw.what), count: whole(raw.count), more: whole(raw.more), less: whole(raw.less), bad: raw.bad === true, took: amount(raw.took),
   running: typeof raw.running === 'boolean' ? raw.running : null });
-const stage = (raw) => ({ ...step(raw), kind: KINDS.includes(raw.kind) ? raw.kind : 'past', said: text(raw.said), deeds: list(raw.deeds).map(step) });
+const stage = (raw) => ({ ...step(raw), kind: KINDS.includes(raw.kind) ? raw.kind : 'past', said: text(raw.said), skipped: raw.skipped === true, deeds: list(raw.deeds).map(step) });
 
 /** A way as the window tells it, or null where there is none to show. Of some replies only the model and the time are known. */
 export function wayOf(raw) {
@@ -71,7 +71,8 @@ export const summed = (way, words) => [way.model, way.calls ? words.actions(way.
 /** The newest recorded action may already have finished, or more than one may be running. */
 export function toolLine(deed, words, last = false) {
   const now = deed.running ?? last;
-  return { label: called(deed, words, now), note: aside(deed, words, now) };
+  const namedCommand = deed.running && deed.does === 'run' && deed.what;
+  return { label: called(deed, words, now), note: namedCommand ? words.now : aside(deed, words, now) };
 }
 
 /** The lines of a way from the top: `kind` is that of its stage, `deed` for what is done in the stage it is at, or `earlier`. */
@@ -80,7 +81,8 @@ export function linesOf(way, words) {
     const now = one.kind === 'here';
     const last = one.deeds.length - 1;
     const label = !one.said && one.deeds.length ? words.tools : called(one, words, now);
-    return [{ kind: one.kind, label, note: one.kind === 'ahead' || (now && one.said) ? '' : aside(one, words, now) },
+    const note = one.skipped ? words.skipped : one.kind === 'ahead' ? '' : aside(one, words, now);
+    return [{ kind: one.kind, label, note },
       ...one.deeds.map((deed, at) => ({ kind: 'deed', ...toolLine(deed, words, at === last), last: at === last }))];
   });
   return way.earlier ? [{ kind: 'earlier', label: words.earlier(way.earlier), note: '' }, ...stages] : stages;

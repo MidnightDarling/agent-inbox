@@ -181,6 +181,114 @@ class Behind(MadeUp):
 
 
 class Working(MadeUp):
+    def work(self):
+        return self.working.look()[0]["work"]
+
+    def test_no_old_tools_move_to_a_gap_or_to_the_end_of_a_plan(self):
+        self.asks()
+        self.does("read_file", Path="before.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "in_progress"}])
+        self.does("read_file", Path="first.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Fix", "status": "pending"}])
+        self.assertEqual([(s["said"], s["kind"], s["deeds"]) for s in self.work()["stages"]],
+                         [("Look", "here", []), ("Fix", "ahead", [])])
+        self.does("read_file", Path="between.py")
+        stages = self.work()["stages"]
+        self.assertEqual([s["kind"] for s in stages], ["past", "here", "ahead"])
+        self.assertEqual([d["what"] for d in stages[1]["deeds"]], ["between.py"])
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Fix", "status": "in_progress"}])
+        self.does("read_file", Path="last.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Fix", "status": "done"}])
+        self.assertEqual([(s["said"], s["kind"], s["deeds"]) for s in self.work()["stages"]],
+                         [("Look", "past", []), ("Fix", "here", [])])
+        self.does("read_file", Path="after.py")
+        self.assertEqual([d["what"] for d in self.work()["stages"][-1]["deeds"]], ["after.py"])
+        self.assertEqual(len(self.work()["tools"]), 5)
+
+    def test_the_plan_applies_to_the_whole_batch_but_results_keep_their_order(self):
+        key = self.asks()
+        self.does("update_steps", steps=[{"title": "Look", "status": "in_progress"}])
+        self.does("read_file", Path="first.py")
+        self.calls(("read_file", {"Path": "mend.py"}),
+                   ("update_steps", {"steps": [{"title": "Look", "status": "done"}, {"title": "Fix", "status": "in_progress"}]}),
+                   ("read_file", {"Path": "test.py"}))
+        self.results(status="ERROR")
+        self.results(2)
+        self.assertEqual([(d["what"], d["bad"]) for d in self.work()["stages"][1]["deeds"]], [("mend.py", True), ("test.py", False)])
+        self.says()
+        self.assertEqual([s["count"] for s in antigravity_steps.behind(key)["stages"]], [1, 2])
+
+    def test_skipped_and_failed_plan_entries_are_terminal_and_distinct(self):
+        key = self.asks()
+        self.does("update_steps", steps=[{"title": name, "status": name} for name in ("skipped", "failed", "in_progress")])
+        self.does("read_file", Path="cart.py")
+        for work in (self.work(), antigravity_steps.behind(key)):
+            first, second, _ = work["stages"]
+            self.assertEqual([first["kind"], second["kind"]], ["past", "past"])
+            self.assertTrue(first["skipped"])
+            self.assertTrue(second["bad"])
+
+    def test_each_result_has_its_own_clock_before_the_next_response(self):
+        key = self.asks()
+        self.calls(("read_file", {"Path": "quick.py"}), ("run_command", {"toolSummary": "Build"}))
+        for elapsed in (.125, 11):
+            end = datetime.fromtimestamp(self.now + elapsed, timezone.utc).isoformat()
+            self.write("GENERIC", 0, content=f"Created At: {datetime.fromtimestamp(self.now, timezone.utc).isoformat()}\nCompleted At: {end}\nsecret")
+        self.assertEqual([d["took"] for d in self.work()["tools"]], [.125, 11])
+        self.now += 40
+        self.says()
+        self.assertEqual([s["took"] for s in antigravity_steps.behind(key)["stages"]], [.125, 11])
+
+    def test_background_commands_wait_for_their_own_completion_even_across_batches(self):
+        key = self.asks()
+        self.calls(("run_command", {"toolSummary": "Test"}), ("run_command", {"toolSummary": "Build"}))
+        for task in ("task-a", "task-b"):
+            self.write("GENERIC", 0, status="RUNNING", content=f"Tool is running as a background task with task id: {task}")
+        def message(sender, body, seconds=1):
+            end = datetime.fromtimestamp(self.now + seconds, timezone.utc).isoformat()
+            self.write("SYSTEM_MESSAGE", seconds, content=f"[Message] timestamp={end} sender={sender} recipient=agent content={body}")
+        self.does("read_file", Path="cart.py")
+        message("task-a", "Background command is still running after 3 seconds")
+        message("task-b", 'Task id "task-a" finished with result:\nCommand exited with code 0.')
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, True, False])
+        message("task-b", 'Task id "task-b" finished with result:\nCommand exited with code 0.\nsecret')
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, False, False])
+        message("task-a", 'Task id "task-a" finished with result:\nCommand exited with code 3.\nsecret', 4)
+        work = self.work()
+        self.assertEqual([(d["running"], d["bad"], d["took"]) for d in work["tools"][:2]], [(False, True, 9), (False, False, 5)])
+        self.assertNotIn("task-a", json.dumps(work))
+        self.assertNotIn("secret", json.dumps(work))
+        self.says()
+        self.assertEqual([s["bad"] for s in antigravity_steps.behind(key)["stages"][:2]], [True, False])
+
+    def test_a_new_file_and_an_append_count_lines_but_an_overwrite_does_not(self):
+        self.asks()
+        for args in ({}, {"Append": True}, {"Overwrite": True}):
+            self.does("write_file", Path="cart.py", Content="a\nb\nc\nd\n", **args)
+        self.assertEqual([d["more"] for d in self.work()["tools"]], [4, 4, 0])
+
+    def test_only_result_headers_supply_times_and_only_exit_notices_end_background_work(self):
+        self.asks()
+        self.calls(("run_command", {"toolSummary": "Build", "IsDaemon": False}), ("read_file", {"Path": "cart.py"}))
+        self.write("GENERIC", 0, status="RUNNING", content="Created At: ...\nTool is running as a background task with task id: abc-1.")
+        self.write("GENERIC", 0, content="output\nCompleted At: 2099-02-01T00:00:00Z")
+        self.calls(("run_command", {"toolSummary": "Serve", "IsDaemon": True}), seconds=2)
+        self.write("GENERIC", 0, status="RUNNING", content="Tool is running as a background task with task id: daemon")
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, False, False])
+        self.assertEqual(self.work()["tools"][1]["took"], 2)
+        self.write("SYSTEM_MESSAGE", content='[Message] timestamp=2027-01-15T08:00:05Z sender=abc-1 content=Task id "abc-1" finished with result: Command exited with code 2.')
+        self.assertTrue(self.work()["tools"][0]["bad"])
+
+    def test_a_question_keeps_the_ring_waiting_only_until_its_answer(self):
+        self.asks()
+        self.calls(("ask_question", {"Question": "secret"}))
+        self.now += way.LONG + 1
+        self.assertTrue(self.work()["waits"])
+        self.assertEqual(self.work()["tools"][0]["does"], "wait")
+        self.assertNotIn("secret", json.dumps(self.work()))
+        self.results()
+        self.assertFalse(self.work()["waits"])
+
     def actions(self, work):
         [here] = work["stages"]
         self.assertEqual((here["kind"], here["does"]), ("here", "work"))

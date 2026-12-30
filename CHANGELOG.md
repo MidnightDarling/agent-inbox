@@ -14,6 +14,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Fixed
 
+- **Antigravity keeps actions with the right plan step.** Skipped and failed steps are marked, and finishing a plan no longer brings back old actions. The panel follows background commands until their exit notice, times parallel tools separately when completion times are available, counts lines in new files and appends, and lights the waiting ring for questions.
 - **An agent that installs or updates Howlbox for you goes on with a download that breaks off.** On a slow network the connection could end before all of it had come. The script gave up then, and every new run began from nothing, so that Howlbox might never arrive. `howlbox-guide` has this from 0.2.8 on.
 
 ## [2.1.0] - 2026-12-29
