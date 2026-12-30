@@ -116,6 +116,15 @@ class Bubble:
     def final(self):
         return self.role == 2 and not self.ref and type(self.duration) in (int, float) and self.duration >= 0
 
+    def finished(self, prompt):
+        """The editor can leave the last text bubble open but put the whole turn's duration on it."""
+        if ended := _seconds(self.end):
+            return ended
+        start = self.at()
+        if prompt is None:
+            return start
+        return max(start or prompt, prompt + self.duration / 1000)
+
 
 def _chats(c, since=0, cid=None):
     query = CHATS + (" and h.composerId=?" if cid else " and (h.recency>=? or h.isSubagent=1)")
@@ -134,9 +143,15 @@ def scan(since):
         for chat in _chats(c, since - DAY):
             if chat.parent:
                 continue
+            prompt = None
             for row in chat.rows(c, replies=True):
-                if row.final() and isinstance(row.text, str) and (at := row.at()) and at >= since and (body := feeds.clean(row.text)):
-                    yield feeds.Note(APP, row.key(chat.cid), THREAD + chat.cid, _title(chat), body, at)
+                if row.role == 1:
+                    prompt = row.at()
+                elif row.final():
+                    at = row.finished(prompt)
+                    prompt = None
+                    if at and at >= since and isinstance(row.text, str) and (body := feeds.clean(row.text)):
+                        yield feeds.Note(APP, row.key(chat.cid), THREAD + chat.cid, _title(chat), body, at)
 
 
 def _mark():
@@ -263,7 +278,7 @@ def behind(key):
             if row and row.key(chat.cid) == key:
                 way = _steps(c, chat, rows, _children(_chats(c)), False)
                 if way.began:
-                    return way.summary(max(way.last or 0, way.began + row.duration / 1000))
+                    return way.summary(max(way.last or 0, row.finished(way.began)))
     return None
 
 

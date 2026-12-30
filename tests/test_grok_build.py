@@ -85,6 +85,17 @@ class Build(unittest.TestCase):
             self.assertEqual(self.work.look(),[])
             self.assertEqual(list(build.scan(0)),[])
 
+    def test_a_slow_reply_is_collected_when_it_finishes_and_is_not_read_early(self):
+        for completion in ({"completedAtMs": (NOW + 300)*1000}, {}):
+            with self.subTest(completion=completion):
+                rows = [{"type": 1}, {"text": "Done", "turnDurationMs": 300000, **completion}]
+                self.talk(rows, "completed", lastReadAtMs=(NOW+50)*1000)
+                [note] = build.scan(NOW+180)
+                self.assertEqual(note.at, NOW+300)
+                self.assertEqual(list(build.scan(NOW+301)), [])
+                with patch.object(build.time, "time", return_value=NOW+310):
+                    self.assertEqual(list(build.viewed({note.target:[(note.key,note.at)]})), [])
+
     def test_local_generating_session_is_serialized_as_aborted_with_unfinished_time(self):
         rows = [{"type": 1}, self.tool("local", status="loading")]
         self.talk(rows, "aborted", unfinishedRunAt=NOW*1000)
@@ -114,7 +125,7 @@ class Build(unittest.TestCase):
 
     def test_seven_actions_in_history_and_read_by_target(self):
         rows = [{"type":1}] + [self.tool(str(i),status="completed") for i in range(7)]
-        self.talk(rows + [{"text":"ok","turnDurationMs":9200}], "completed", lastReadAtMs=(NOW+9)*1000)
+        self.talk(rows + [{"text":"ok","turnDurationMs":9200}], "completed", lastReadAtMs=NOW*1000+9500)
         [note] = build.scan(NOW)
         work = build.behind(note.key)
         self.assertEqual((work["earlier"],len(work["tools"])), (2,7))
