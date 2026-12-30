@@ -243,6 +243,29 @@ test('a named background command still shows that it is running beside a later a
   }
 });
 
+test('background cancellation and stop notices stay distinct from failures and completed commands', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const actions = ['canceled', 'stopped'].map((termination) => step({ what: 'Build', running: false, took: 8, termination }));
+    const notes = linesOf(wayOf(raw([stage('here', { said: 'Check', deeds: actions })])), text).slice(1).map((line) => line.note);
+    assert.deepEqual(notes, [text.canceled, text.stopped].map((status) => `${status} · ${text.took(8)}`));
+    assert.equal(new Set([...notes, text.failed, text.now]).size, 4);
+    assert.equal(linesOf(wayOf(raw([stage('past', actions[0])])), text)[0].note, notes[0]);
+  }
+});
+
+test('a failed background command keeps both its exit code and elapsed time', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const failed = step({ what: 'Test', bad: true, running: false, took: 5, exitCode: 17 });
+    const way = wayOf(raw([stage('past', failed), stage('here', { said: 'Check', deeds: [failed] })]));
+    for (const row of linesOf(way, text).filter(({ kind }) => kind !== 'here')) {
+      assert.match(row.note, /17/);
+      assert.ok(row.note.includes(text.took(5)));
+    }
+  }
+});
+
 test('the row says what is being done, and shut it sends out no light', (t) => {
   const { part, go, lights } = row(t);
   assert.equal(part.node.querySelector('.rx').textContent, 'Mend');

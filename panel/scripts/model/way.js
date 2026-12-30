@@ -13,7 +13,8 @@ const amount = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
 const whole = (value) => Math.round(amount(value));
 
 const step = (raw) => ({ does: DOES.includes(raw.does) ? raw.does : 'use', what: text(raw.what), count: whole(raw.count), more: whole(raw.more), less: whole(raw.less), bad: raw.bad === true, took: amount(raw.took),
-  running: typeof raw.running === 'boolean' ? raw.running : null });
+  running: typeof raw.running === 'boolean' ? raw.running : null, termination: ['canceled', 'stopped'].includes(raw.termination) ? raw.termination : null,
+  exitCode: Number.isSafeInteger(raw.exitCode) ? raw.exitCode : null });
 const stage = (raw) => ({ ...step(raw), kind: KINDS.includes(raw.kind) ? raw.kind : 'past', said: text(raw.said), skipped: raw.skipped === true, deeds: list(raw.deeds).map(step) });
 
 /** A way as the window tells it, or null where there is none to show. Of some replies only the model and the time are known. */
@@ -48,10 +49,12 @@ export function lineOf({ id, app, thread, title, agent = null, way }, replies = 
 const called = ({ said, does, count, what }, words, now) => said || words[now ? 'does' : 'did'][does](count, what);
 
 /** What stands at the end of a line: that it failed, what it changed, or how long it took. What is under way has taken no time yet. */
-function aside({ bad, more, less, took }, words, now) {
+function aside({ bad, more, less, took, termination, exitCode }, words, now) {
+  const duration = !now && took >= 1 ? words.took(took) : '';
+  if (termination || exitCode) return [termination ? words[termination] : words.exitFailure(exitCode), duration].filter(Boolean).join(' · ');
   if (bad) return words.failed;
   if (more || less) return `+${more} \u2212${less}`;
-  return !now && took >= 1 ? words.took(took) : '';
+  return duration;
 }
 
 /** What the agent is doing now, in a few words. */

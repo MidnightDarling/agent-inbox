@@ -16,6 +16,8 @@ import way
 
 NOW = 1_800_000_000.0
 IDLE, RUNNING = "CASCADE_RUN_STATUS_IDLE", "CASCADE_RUN_STATUS_RUNNING"
+WRAPPER = ("The following is a <SYSTEM_MESSAGE> not actually sent by the user. "
+           "It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\n")
 
 
 class MadeUp(unittest.TestCase):
@@ -260,6 +262,68 @@ class Working(MadeUp):
         self.assertNotIn("secret", json.dumps(work))
         self.says()
         self.assertEqual([s["bad"] for s in antigravity_steps.behind(key)["stages"][:2]], [True, False])
+
+    def background_pair(self):
+        key = self.asks()
+        self.calls(("run_command", {"toolSummary": "Test"}), ("run_command", {"toolSummary": "Build"}))
+        tasks = [f"00000000-0000-0000-0000-000000000000/task-{n}" for n in (7, 8)]
+        for task in tasks:
+            self.write("GENERIC", 0, status="RUNNING", content=f"Tool is running as a background task with task id: {task}\n")
+        return key, *tasks
+
+    def notice(self, sender, body, seconds=1, wrapper=WRAPPER):
+        end = datetime.fromtimestamp(self.now + seconds, timezone.utc).isoformat().replace("+00:00", "Z")
+        self.write("SYSTEM_MESSAGE", seconds, content=f"{wrapper}[Message] timestamp={end} sender={sender} priority=MESSAGE_PRIORITY_HIGH content={body}")
+
+    def test_wrapped_exits_with_the_same_session_prefix_finish_separately_in_reverse_order(self):
+        self.now = feeds.stamp("2026-12-30T07:59:58Z")
+        key, first, second = self.background_pair()
+        self.notice(second, f'Task id "{second}" finished with result:\nDuration: 2s\nCommand exited with code 0.', 2)
+        self.assertEqual([(d["running"], d["took"]) for d in self.work()["tools"]], [(True, 0), (False, 2)])
+        self.notice(first, f'Task id "{first}" finished with result:\nDuration: 5s\nCommand exited with code 1.', 3)
+        work = self.work()
+        self.assertEqual([(d["running"], d["bad"], d["took"]) for d in work["tools"]], [(False, True, 5), (False, False, 2)])
+        self.assertEqual([d["exitCode"] for d in work["tools"]], [1, 0])
+        self.assertNotIn("task-", json.dumps(work))
+        self.says()
+        self.assertEqual([(s["bad"], s["took"], s["exitCode"]) for s in antigravity_steps.behind(key)["stages"]], [(True, 5, 1), (False, 2, 0)])
+
+    def test_unnamed_background_commands_keep_their_individual_exit_status(self):
+        key = self.asks()
+        self.calls(("run_command", {}), ("run_command", {}))
+        for task in ("job-1", "job-2"):
+            self.write("GENERIC", 0, status="RUNNING", content=f"Tool is running as a background task with task id: {task}")
+        for task, code in (("job-1", 2), ("job-2", 0)):
+            self.notice(task, f'Task id "{task}" finished with result:\nCommand exited with code {code}.')
+        self.says()
+        self.assertEqual([s["exitCode"] for s in antigravity_steps.behind(key)["stages"]], [2, 0])
+
+    def test_wrapped_cancellation_does_not_finish_a_sibling_or_accept_a_second_result(self):
+        key, first, second = self.background_pair()
+        self.notice(second, f'Task id "{first}" was canceled')
+        self.notice(first, f'Task id "{first}" was canceled', wrapper="command output\n<SYSTEM_MESSAGE>\n")
+        self.notice(first, f'Task id "{first}" was canceled', wrapper=WRAPPER + "[Message] timestamp=old sender=other content=output\n")
+        self.notice(first, "[Notice] All your background tasks have been stopped")
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, True])
+        self.notice(first, f'Task id "{first}" was canceled', wrapper=WRAPPER.replace("\n", "\r\n"))
+        self.notice(first, f'Task id "{first}" finished with result:\nCommand exited with code 0.')
+        a, b = self.work()["tools"]
+        self.assertEqual((a["running"], a["termination"], a["took"], b["running"]), (False, "canceled", 5, True))
+        self.notice(second, f'Task id "{second}" finished with result:\nCommand exited with code 0.')
+        self.says()
+        self.assertEqual(antigravity_steps.behind(key)["stages"][0]["termination"], "canceled")
+
+    def test_stop_all_only_ends_background_work_in_the_current_turn(self):
+        for extra in ("", "subagents and "):
+            with self.subTest(extra=extra):
+                self.background_pair()
+                self.calls(("read_file", {"Path": "cart.py"}))
+                self.notice("system", f"[Notice] All your {extra}background tasks have been stopped.")
+                tools = self.work()["tools"]
+                self.assertEqual([d["running"] for d in tools], [False, False, True])
+                self.assertEqual([d.get("termination") for d in tools], ["stopped", "stopped", None])
+                self.results()
+                self.assertFalse(self.work()["tools"][-1]["running"])
 
     def test_a_new_file_and_an_append_count_lines_but_an_overwrite_does_not(self):
         self.asks()

@@ -89,11 +89,22 @@ def _grouped(steps):
     runs = []
     for step in steps:
         last = runs[-1][-1] if runs else None
-        if last and last["does"] == step["does"] and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == ""):
+        if (last and last["does"] == step["does"] and "exitCode" not in step and "exitCode" not in last
+                and last.get("termination") == step.get("termination")
+                and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == "")):
             runs[-1].append(step)
         else:
             runs.append([step])
     return [_merged(run) for run in runs]
+
+
+def _public(step):
+    """Only the fields that describe an action. Its internal key and any task identifiers stay here."""
+    fields = {key: step[key] for key in ("does", "what", "count", "more", "less", "bad")}
+    for key in ("termination", "exitCode"):
+        if key in step:
+            fields[key] = step[key]
+    return fields
 
 
 def stage_of(kind, said, count, took, steps):
@@ -199,10 +210,10 @@ class Way:
         if not self.steps:
             return None
         earlier, stages = self._stages(ended is not None)
-        plain = ("kind", "said", "does", "what", "count", "more", "less", "bad", "took", "deeds")
         return {"model": self.model, "began": self.began, "ended": ended, "took": None if ended is None else max(0, ended - self.began),
                 "calls": sum(step["count"] for step in self.steps), "plan": bool(self.plan or self.words), "earlier": earlier, "waits": ended is None and self.waits(),
-                "stages": [{key: [{name: deed[name] for name in plain[2:9]} for deed in stage[key]] if key == "deeds" else stage[key] for key in plain} for stage in stages]}
+                "stages": [{**_public(stage), "kind": stage["kind"], "said": stage["said"], "took": stage["took"],
+                            "deeds": [{**_public(deed), "took": deed["took"]} for deed in stage["deeds"]]} for stage in stages]}
 
 
 class ToolWay(Way):
@@ -217,8 +228,7 @@ class ToolWay(Way):
         super().listed(said, at)
 
     def _tool(self, step):
-        return {**{key: step[key] for key in ("does", "count", "more", "less", "bad")},
-                "what": step.get("label", step["what"]), "took": _took([step]), "running": step.get("key") in self.out}
+        return {**_public(step), "what": step.get("label", step["what"]), "took": _took([step]), "running": step.get("key") in self.out}
 
     def told(self, ended=None):
         if ended is not None or not (self.steps or self.pending):

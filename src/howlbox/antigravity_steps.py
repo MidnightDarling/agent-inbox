@@ -31,8 +31,15 @@ LIST = "update_steps"
 KEEPS = ("update_focus", "manage_task", "manage_subagents", "schedule")
 STATES = {"done": DONE, "skipped": DONE, "failed": DONE, "in_progress": DOING}
 # Only the app's headers and exit notice are metadata. Tool output never supplies a plan or a result for another task.
-BACKGROUND = re.compile(r"(?m)^Tool is running as a background task with task id:\s*([\w.-]*[\w-])")
-FINISHED = re.compile(r'\[Message\]\s+timestamp=(\S+)\s+sender=([\w.-]+)\s+.*?content=Task id "\2" finished with result:\s*')
+# The part before the slash is shared by every task of a conversation. Never match a prefix of an id.
+TASK_ID = r"[\w.-]*[\w-](?:/[\w.-]*[\w-])?"
+BACKGROUND = re.compile(rf"(?m)^Tool is running as a background task with task id:[ \t]*({TASK_ID})\.?(?=\s|$)")
+# Match only the first message, bare or in Antigravity's envelope. A quoted message in the body is not a notice.
+HEADER = (r"(?:(?:The following is a <SYSTEM_MESSAGE> not actually sent by the user\.[^\r\n]*\r?\n\r?\n)?<SYSTEM_MESSAGE>\r?\n)?"
+          rf"\[Message\] timestamp=(\S+) sender=({TASK_ID}) (?:[\w.-]+=\S+ )*?content=")
+FINISHED = re.compile(HEADER + r'Task id "\2" finished with result:\s*')
+CANCELED = re.compile(HEADER + r'Task id "\2" was canceled\b')
+STOPPED = re.compile(HEADER + r"\[Notice\] All your (?:subagents and )?background tasks have been stopped\b")
 EXIT = re.compile(r"(?m)^Command exited with code (-?\d{1,10})\.")
 # Within how many seconds the moment in the app's list and the one in the log are the same. The log leaves out the fractions.
 SAME = 2
@@ -198,15 +205,28 @@ class Steps(ToolWay):
         content = entry.get("content")
         if not self._background or not isinstance(content, str):
             return
-        notice = FINISHED.match(content)
-        if not notice or notice[2] not in self._background:
+        if notice := STOPPED.match(content):
+            if notice[2] == "system":
+                for task in list(self._background):
+                    self._finish(task, _time(notice[1]) or at, termination="stopped")
             return
-        code = EXIT.search(content[notice.end():])
-        if code:
-            step = self.out.pop(self._background.pop(notice[2]))
-            end = _time(notice[1]) or at
-            self.end(step, end, int(code[1]) != 0)
-            self.last = max(self.last, end)
+        if notice := CANCELED.match(content):
+            self._finish(notice[2], _time(notice[1]) or at, termination="canceled")
+        elif notice := FINISHED.match(content):
+            if code := EXIT.search(content[notice.end():]):
+                self._finish(notice[2], _time(notice[1]) or at, exit_code=int(code[1]))
+
+    def _finish(self, task, end, *, exit_code=None, termination=None):
+        key = self._background.pop(task, None)
+        if key is None:
+            return  # A different turn, or a late notice for a task that has already ended.
+        step = self.out.pop(key)
+        self.end(step, end, exit_code not in (None, 0))
+        if termination:
+            step["termination"] = termination
+        else:
+            step["exitCode"] = exit_code
+        self.last = max(self.last, end)
 
     def _begin(self, tool, args, at, whole):
         self._made += 1
