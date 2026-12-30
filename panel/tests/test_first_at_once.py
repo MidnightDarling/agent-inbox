@@ -26,7 +26,7 @@ OTHER = textwrap.dedent("""
     import service, panel_first, panel_lock
     panel_lock.LIMIT = float(sys.argv[3])
     live = service.Service(sys.argv[2], figures={}, roster=list, asking={1: tuple}, tools={1: lambda: "/tool"})
-    bridge = panel_first.FirstBridge(live, "# HOWL\\n", lambda: [True] * 7, lambda: None, lambda: None)
+    bridge = panel_first.FirstBridge(live, "# HOWL\\n", lambda: [True] * len(service.IDS), lambda: None, lambda: None)
     print("ready", flush=True)
     print(json.dumps(bridge.connect("ag", False)), flush=True)
 """)

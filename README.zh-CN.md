@@ -58,6 +58,8 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 **Claude Code、GPT（Codex 桌面版）、Antigravity、Grok Bot、Hermes**，以及 Mac 上的 **Claude Duet** 和 **Muse**，回信都按对话排列。Grok 的每个 Bot 和 Hermes 的每位 Agent 都有自己的名字和头像，你的 Muse 用你给牠取的名字、选的模样，Duet 的每个频道带着你给它挑的图标和颜色。
 
+在「应用」里可以分别勾选 **Grok Build（Cursor）** 和 Grok Bot。两者共用 Grok 标签页和提示音。点开运行中的 Build 对话，能看到桌面编辑器记录的工具动作和所选模型。Auto 和 Default 表示暂时无法确认实际执行的模型。
+
 点开一封回信，先读开头的几行。点「打开对话」，回到原应用接着聊。若应用不支持直接跳转，Howlbox 会尝试把它的窗口带到前台。
 
 面板为每条已完成的回复保留前 **220 个字符**，不显示草稿或隐藏推理。GPT 发来的选择题也会出现在这里。回到 GPT，由你亲自作答。

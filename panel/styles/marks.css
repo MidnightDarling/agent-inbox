@@ -31,6 +31,7 @@
   --mask-size: 104%;
 }
 
+.m-build,
 .m-grok {
   --mask: var(--own-grok, url(../app-marks/grok.png));
 }

@@ -84,7 +84,7 @@ export function headPart(env) {
     agent.update(next.agent);
     // A conversation with no title is named after its app.
     say(title, next.title || env.text().conversation(next.appName ?? ''));
-    say(place, next.channel?.project ? env.text().project : next.channel?.folder ?? '');
+    say(place, app === 'build' ? 'Build' : next.channel?.project ? env.text().project : next.channel?.folder ?? '');
     // One that waits for a choice says so, and one at work that it is; of any other it says when it spoke last.
     // Only one that was neither read nor answered calls for the user.
     node.classList.toggle('waits', next.question === true && next.lit === true);

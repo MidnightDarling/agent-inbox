@@ -26,6 +26,7 @@
 /* Three that glow by themselves, as under a black light: a fluorescent green on its way to ink, neon violet, and a sweet fluorescent pink. */
 .v-ag,
 .v-grok,
+.v-build,
 .v-muse {
   --rest: .78;
   --air: .15;
@@ -36,7 +37,8 @@
   --heart: 34 214 112;
 }
 
-.v-grok {
+.v-grok,
+.v-build {
   --near: 172 20 255;
   --heart: 218 104 255;
 }

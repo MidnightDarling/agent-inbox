@@ -831,7 +831,7 @@ class Agents(Folder):
 class Order(Folder):
     def test_the_panel_shows_the_apps_in_the_order_the_first_run_offers_them_in(self):
         shown = [app["id"] for app in self.service().snapshot()["apps"]]
-        self.assertEqual([name for name in shown if name not in ("muse", "duet")], ["claude", "gpt", "ag", "grok", "hermes"])
+        self.assertEqual([name for name in shown if name not in ("muse", "duet")], ["claude", "gpt", "ag", "grok", "build", "hermes"])
         self.assertEqual(shown, [app["id"] for app in panel_first.offered({}, [True] * len(service.IDS))])
 
     def test_every_per_app_list_has_one_entry_per_app_in_the_same_order(self):

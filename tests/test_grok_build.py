@@ -1,0 +1,112 @@
+"""The Cursor desktop store, with synthetic parent and child conversations."""
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("APPDATA", tempfile.gettempdir())
+import grok_build as build
+
+NOW = 1800000000
+CHAT = "00111111-2222-3333-4444-555555555555"
+CHILD = "11111111-2222-3333-4444-555555555555"
+
+
+class Build(unittest.TestCase):
+    def setUp(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = folder / "state.vscdb"
+        self.enterContext(patch.object(build, "RECORD", self.path))
+        self.c = sqlite3.connect(self.path)
+        self.addCleanup(self.c.close)
+        self.c.executescript("""create table cursorDiskKV(key text primary key,value text);
+            create table composerHeaders(composerId text primary key,recency integer,isArchived integer,isSubagent integer,value text);""")
+        self.work = build.Working(clock=lambda: NOW + 30)
+
+    def talk(self, rows, status="generating", cid=CHAT, archived=False, **extra):
+        with self.c as c:
+            def put(k, v):
+                c.execute("replace into cursorDiskKV values(?,?)", (k, json.dumps(v)))
+            c.execute("replace into composerHeaders values(?,?,?,?,?)", (cid, NOW * 1000, archived, cid != CHAT, "{}"))
+            put("composerData:" + cid, dict(name="Test", status=status, composerId=cid, headerLog={"count": len(rows), "chunkCount": 1},
+                                            fullConversationHeadersOnly=[], **extra))
+            heads = []
+            for i, row in enumerate(rows):
+                bid = f"{cid}:step/\n{i}"
+                heads.append({"bubbleId": bid})
+                put(f"bubbleId:{cid}:{bid}", {"type": 2, "bubbleId": bid, "startedAtMs": (NOW+i)*1000, **row})
+            put(f"composerConvHeaders:{cid}:000000", heads)
+
+    def tool(self, ref, name="web_search", status="running", **fields):
+        return {"toolFormerData": {"name": name, "status": status, "toolCallId": ref, "rawArgs": "PRIVATE",
+                                   "result": "PRIVATE"}, **fields}
+
+    def test_first_call_and_out_of_order(self):
+        rows = [{"type": 1, "text": "PRIVATE", "modelInfo": {"modelName": "auto"}}, self.tool("a")]
+        self.talk(rows)
+        work = self.work.look()[0]["work"]
+        self.assertEqual((work["model"], work["calls"], work["stages"][0]["deeds"][0]["running"]), ("Auto", 1, True))
+        self.talk(rows + [self.tool("b", "read_file_v2", "error", completedAtMs=(NOW+4)*1000)])
+        work = self.work.look()[0]["work"]
+        self.assertEqual([(t["running"],t["bad"]) for t in work["tools"]], [(True, False),(False, True)])
+        self.assertNotIn("PRIVATE", json.dumps(work))
+
+    def test_child_replaces_cancelled_mirror_only_in_its_parent(self):
+        self.talk([{"type": 1}, self.tool("spawn", "task_v2"), self.tool("web", status="cancelled", startedAtMs=None),
+                   self.tool("other", status="cancelled", completedAtMs=(NOW+8)*1000)])
+        self.talk([{"type": 1, "startedAtMs": (NOW+1)*1000}, self.tool("web", status="completed", completedAtMs=(NOW+3)*1000), self.tool("extra")],
+                  cid=CHILD, subagentInfo={"parentComposerId": CHAT, "toolCallId": "spawn"})
+        [row] = self.work.look()
+        tools = row["work"]["tools"]
+        self.assertEqual(len(tools), 4)
+        self.assertEqual(sum(t.get("termination")=="canceled" for t in tools), 1)
+        self.assertEqual(sum(t["took"]==2 for t in tools), 1)
+
+    def test_final_text_only_and_history(self):
+        rows = [{"type": 1, "text": "PRIVATE","modelInfo":{"modelName":"gpt-5.5"}}, {"text":"PRIVATE"},
+                self.tool("a",status="completed",completedAtMs=(NOW+3)*1000), {"text":"Finished", "turnDurationMs":4300}]
+        self.talk(rows, "completed")
+        self.assertEqual(self.work.look(), [])
+        [reply] = build.scan(NOW-1)
+        self.assertEqual((reply.body,reply.target),("Finished","build:"+CHAT))
+        way = build.behind(reply.key)
+        self.assertEqual((way["calls"],way["model"]),(1,"GPT-5.5"))
+        self.assertNotIn("PRIVATE",json.dumps(way))
+        self.talk(rows+[{"type":1},self.tool("b")])
+        self.assertEqual(build.behind(reply.key)["calls"],1)
+        self.assertEqual(self.work.look()[0]["work"]["calls"],1)
+
+    def test_archive_and_draft_and_aborted(self):
+        for kw in ({"archived":True},{"isDraft":True},{"status":"aborted"}):
+            self.talk([{"type":1},self.tool("a")],**kw)
+            self.assertEqual(self.work.look(),[])
+            self.assertEqual(list(build.scan(0)),[])
+
+    def test_resumed_child_keeps_the_old_trigger_but_belongs_to_the_new_turn(self):
+        def finish():
+            return {"text": "Finished", "turnDurationMs": 3000}
+        def mirror(ref):
+            return self.tool(ref, status="cancelled", startedAtMs=None)
+        def timed(ref):
+            return self.tool(ref, "mcp service", "completed", completedAtMs=(NOW+4)*1000)
+        self.talk([{"type":1}, self.tool("task","task_v2","completed",completedAtMs=(NOW+3)*1000),
+                   mirror("a"), finish(), {"type":1}, mirror("b"), finish()], "completed")
+        self.talk([{"type":1, "startedAtMs": (NOW+1)*1000}, timed("a"), finish(),
+                   {"type":1, "startedAtMs": (NOW+5)*1000}, timed("b"), timed("extra"), finish()],
+                  cid=CHILD, subagentInfo={"parentComposerId": CHAT, "toolCallId": "task", "toolCallIdHistory":["task"]})
+        first, second = [build.behind(note.key) for note in build.scan(0)]
+        self.assertEqual([s["what"] for s in first["stages"]], ["task", "mcp service"])
+        self.assertEqual([s["what"] for s in second["stages"]], ["mcp service", "mcp service"])
+
+    def test_seven_actions_in_history_and_read_by_target(self):
+        rows = [{"type":1}] + [self.tool(str(i),status="completed") for i in range(7)]
+        self.talk(rows + [{"text":"ok","turnDurationMs":9200}], "completed", lastReadAtMs=(NOW+9)*1000)
+        [note] = build.scan(NOW)
+        work = build.behind(note.key)
+        self.assertEqual((work["earlier"],len(work["tools"])), (2,7))
+        with patch.object(build.time, "time", return_value=NOW+10):
+            self.assertEqual(list(build.viewed({note.target:[(note.key,note.at),("next",NOW+10)]})), [note.key])
+        self.assertFalse(list(build.scan(NOW+12)))

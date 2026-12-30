@@ -194,7 +194,7 @@ class SystemSeam(unittest.TestCase):
 
     def test_windows_looks_for_every_app(self):
         with patch.dict(sys.modules, psutil=Mock(process_iter=Mock(return_value=[]))), \
-                patch.multiple(system_windows, _antigravity=Mock(), _grok=Mock(), _packaged=Mock()):
+                patch.multiple(system_windows, _antigravity=Mock(), _grok=Mock(), _packaged=Mock(), _local=Mock(return_value=Path("local"))):
             self.assertEqual(len(system_windows.app_files()), len(feeds.NAMES))
 
     def test_a_grok_handler_on_the_network_is_never_probed(self):

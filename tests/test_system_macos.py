@@ -58,7 +58,7 @@ class Folders(unittest.TestCase):
                 contents.mkdir(parents=True)
                 (contents / "Info.plist").write_bytes(damaged)
                 with patch.object(mac, "_app_folders", return_value=[contents.parent.parent, shared, own]):
-                    self.assertEqual(mac.app_files(), [codex, None, claude, None, None, None, None])
+                    self.assertEqual(mac.app_files(), [codex, None, claude, None, None, None, None, None])
             antigravity = self.bundle(own, "Antigravity", "com.google.antigravity")
             hermes = self.bundle(own, "Hermes", "any.identifier")
             # Grok is recognised by the identifier of its desktop app, not the browser or terminal version.
@@ -66,7 +66,8 @@ class Folders(unittest.TestCase):
             grok = self.bundle(own, "Grok Bot", "com.anysphere.sand")
             muse = self.bundle(shared, "Muse", "com.meta.endo")
             duet = self.bundle(own, "Claude Duet", "com.anthropic.aibo.macOS")
-            self.assertEqual(mac.app_files(), [codex, antigravity, claude, hermes, grok, muse, duet])
+            build = self.bundle(own, "Cursor", "com.todesktop.230313mzl4w4u92")
+            self.assertEqual(mac.app_files(), [codex, antigravity, claude, hermes, grok, muse, duet, build])
             self.assertEqual(len(mac.app_files()), len(feeds.NAMES))
 
     def test_hermes_records_are_found_where_each_system_keeps_them(self):
@@ -267,7 +268,7 @@ class Commands(unittest.TestCase):
             ["/usr/bin/open", "-b", "com.anthropic.claudefordesktop"], ["/usr/bin/open", "-a", "Hermes"],
             ["/usr/bin/open", "-b", "com.anysphere.sand"],
             ["/usr/bin/open", "-b", "com.meta.endo"],
-            ["/usr/bin/open", "-b", "com.anthropic.aibo.macOS"]])
+            ["/usr/bin/open", "-b", "com.anthropic.aibo.macOS"], ["/usr/bin/open", "-b", "com.todesktop.230313mzl4w4u92"]])
         seen, runner = self.run_with(returncode=1)
         with runner, self.assertRaises(FileNotFoundError):
             mac.foreground(2)

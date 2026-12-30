@@ -58,6 +58,7 @@ def places():
     import duet
     import feeds
     import grok
+    import grok_build
     import muse
     import usage_grok
 
@@ -66,7 +67,7 @@ def places():
             (desktop_feeds.HERMES_DB, desktop_feeds.HERMES_DB.parent / "profiles"), (grok.RECORDS, *([tool] if tool else [])),
             (muse.CACHE / muse.TALK,) if muse.CACHE else (),
             # Not what is inside that folder: macOS guards it, and may ask the user about whoever looks there.
-            (duet.LIBRARY.parent,) if duet.LIBRARY else ())
+            (duet.LIBRARY.parent,) if duet.LIBRARY else (), (grok_build.RECORD,))
 
 
 def _there(path):

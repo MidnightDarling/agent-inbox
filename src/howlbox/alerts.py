@@ -19,7 +19,7 @@ TONE_NAMES = {
 }
 AVAILABLE_TONES = tuple(key for key in TONE_NAMES if key != "off")
 # Match the app order in feeds.NAMES. Saved choices take precedence.
-DEFAULT_TONES = ("porch", "cup", "hammer", "pipes", "moth", "toes", "hammer")
+DEFAULT_TONES = ("porch", "cup", "hammer", "pipes", "moth", "toes", "hammer", "moth")
 # So many sounds are saved under "tones", and those of later apps under "more_tones". A longer list there is one of an
 # earlier version that had ZCode and Kimi, and every Howlbox up to 2.0.0 reads it so.
 FIRST_TONES = 5

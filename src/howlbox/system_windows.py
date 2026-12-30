@@ -109,7 +109,7 @@ def _on_this_computer(path):
 def app_files():
     """One executable per app, or None."""
     import psutil
-    files = [None, _antigravity(), None, None, _grok(), None, None]
+    files = [None, _antigravity(), None, None, _grok(), None, None, _local() / "Programs/cursor/Cursor.exe"]
     for p in psutil.process_iter(["exe", "name"]):
         path = p.info["exe"] or ""
         if "windowsapps" not in path.lower():
@@ -160,6 +160,9 @@ def foreground(app):
         return
     if app == 4:
         os.startfile("grokbot://app/v1/open")
+        return
+    if app == 7:
+        os.startfile("cursor://")
         return
     if app in (5, 6):
         raise FileNotFoundError(("Muse", "Claude Duet")[app - 5])
