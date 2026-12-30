@@ -89,11 +89,22 @@ def _grouped(steps):
     runs = []
     for step in steps:
         last = runs[-1][-1] if runs else None
-        if last and last["does"] == step["does"] and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == ""):
+        if (last and last["does"] == step["does"] and "exitCode" not in step and "exitCode" not in last
+                and last.get("termination") == step.get("termination")
+                and (step["does"] not in ("run", "ask") or last["what"] == step["what"] == "")):
             runs[-1].append(step)
         else:
             runs.append([step])
     return [_merged(run) for run in runs]
+
+
+def _public(step):
+    """Only the fields that describe an action. Its internal key and any task identifiers stay here."""
+    fields = {key: step[key] for key in ("does", "what", "count", "more", "less", "bad")}
+    for key in ("termination", "exitCode"):
+        if key in step:
+            fields[key] = step[key]
+    return fields
 
 
 def stage_of(kind, said, count, took, steps):
@@ -199,10 +210,60 @@ class Way:
         if not self.steps:
             return None
         earlier, stages = self._stages(ended is not None)
-        plain = ("kind", "said", "does", "what", "count", "more", "less", "bad", "took", "deeds")
         return {"model": self.model, "began": self.began, "ended": ended, "took": None if ended is None else max(0, ended - self.began),
                 "calls": sum(step["count"] for step in self.steps), "plan": bool(self.plan or self.words), "earlier": earlier, "waits": ended is None and self.waits(),
-                "stages": [{key: [{name: deed[name] for name in plain[2:9]} for deed in stage[key]] if key == "deeds" else stage[key] for key in plain} for stage in stages]}
+                "stages": [{**_public(stage), "kind": stage["kind"], "said": stage["said"], "took": stage["took"],
+                            "deeds": [{**_public(deed), "took": deed["took"]} for deed in stage["deeds"]]} for stage in stages]}
+
+
+class ToolWay(Way):
+    """Individual actions while GPT or Antigravity is working. Finished replies keep the shared, grouped view."""
+
+    pending = ()
+
+    def listed(self, said, at):
+        # Only actions begun since leaving an active stage belong to the gap before the next one.
+        if not self.plan or any(s["status"] == DOING for s in self.plan):
+            self._gap = len(self.steps)
+        super().listed(said, at)
+
+    def _tool(self, step):
+        return {**_public(step), "what": step.get("label", step["what"]), "took": _took([step]), "running": step.get("key") in self.out}
+
+    def told(self, ended=None):
+        if ended is not None or not (self.steps or self.pending):
+            return super().told(ended)
+        tools = [self._tool(step) for step in self.steps]
+        # A call from the log is a temporary sign of life. Only the database counts GPT's actions.
+        pending = [{"does": "use", "what": name, "count": 1, "running": True} for _, name in self.pending]
+        tools.extend(pending)
+        current = next((s for s in self.plan if s["status"] == DOING), None)
+        if self.plan:
+            earlier, stages = self._stages(False)
+        elif self.words:
+            earlier, stages = self._spoken(False)
+            current = self.words[-1]
+            pending = [tool for (at, _), tool in zip(self.pending, pending) if at >= current["at"]]
+        else:
+            earlier, stages = 0, []
+        if current:
+            recent = [self._tool(step) for step in current["steps"][-DEEDS:]]
+            recent.extend(pending)
+            here = next(stage for stage in stages if stage["kind"] == "here")
+        elif self.plan and self._gap == len(self.steps):
+            # A last plan update can precede the answer. Keep the ring on the plan without replaying old actions.
+            here = next(stage for stage in stages if stage["kind"] == "here")
+            recent = []
+        else:
+            # Between plan entries there can still be actions. Give them a neutral heading of their own.
+            for stage, entry in zip(stages, self.plan):
+                stage.update(kind="past" if entry["status"] == DONE else "ahead", deeds=[])
+            here = {**stage_of("here", "", 0, 0, []), "does": "work"}
+            stages.insert(next((i for i, s in enumerate(stages) if s["kind"] == "ahead"), len(stages)), here)
+            recent = tools[self._gap:] if self.plan else tools
+        here["deeds"] = recent[-DEEDS:]
+        return {**way_of(stages, self.began), "model": self.model, "calls": len(self.steps), "tools": tools,
+                "earlier": earlier, "plan": bool(self.plan or self.words), "waits": self.waits()}
 
 
 def at_work(app, thread, title, way, session=None):

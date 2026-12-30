@@ -225,7 +225,7 @@ class Others(Folder):
     def test_a_gpt_that_waits_for_a_choice_has_its_question_and_no_line_beside_it(self):
         subject = self.service(visible=["GPT"])
         self.at_work(gpt="turn-1")
-        questions = type("Questions", (), {"waiting": lambda self: {"turn-1"}})()
+        questions = type("Questions", (), {"waiting": lambda self: {"turn-1"}, "tools": lambda self: {}})()
         self.assertFalse(subject.follow_work(questions))
         self.assertEqual(subject.working(), [])
 

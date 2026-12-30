@@ -46,7 +46,8 @@ class Steps:
         # Nothing is held of an app that is not connected.
         self._followers = {app: self._followers.get(app) or WORKING[app].Working() for app in self._connected(WORKING)}
         asking = questions.waiting() if questions else set()
-        looks = {app: partial(follower.look, asking) if app == GPT else follower.look for app, follower in self._followers.items()}
+        tools = questions.tools() if questions and GPT in self._followers else {}
+        looks = {app: partial(follower.look, asking, tools) if app == GPT else follower.look for app, follower in self._followers.items()}
         found = {app: tuple(self._attempt(app, "work", partial(self._look_for_work, app, look)) or ()) for app, look in looks.items()}
         self._at_work = {app: ones for app, ones in found.items() if ones}
         return self._at_work != before
