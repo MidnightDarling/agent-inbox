@@ -92,7 +92,7 @@ function send(layer, course, id, wait, metal) {
   answer.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: 900, delay: wait + TRAVEL * 0.8, easing: 'ease-out', fill: 'both' }).finished.then(over, over);
 }
 
-/** The line for one way, of quicksilver if `metal`. `draw(marks, height, asks)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
+/** The line for one way, of quicksilver if `metal`. `draw(marks, height, asks, individual)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
 export function bandPart(metal = false, fullBend = false) {
   const id = `band-${++made}`;
   const svg = shape('svg', { width: 60, height: 0, 'aria-hidden': 'true' });
@@ -103,11 +103,11 @@ export function bandPart(metal = false, fullBend = false) {
   let course = null;
   let laid = null;
   let flow = null;
-  const draw = (marks, height, asks) => {
-    const as = JSON.stringify([marks, asks]);
+  const draw = (marks, height, asks, individual = false) => {
+    const as = JSON.stringify([marks, asks, individual]);
     if (as === laid) return;
     laid = as;
-    course = courseOf(marks, fullBend);
+    course = courseOf(marks, fullBend || individual);
     const d = path(course.points);
     const end = course.points.at(-1).y;
     const fade = shape('linearGradient', { id: `${id}-fade`, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: end });

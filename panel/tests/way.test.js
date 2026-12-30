@@ -534,3 +534,15 @@ test('Build shows individual operations in the panel language and does not guess
   assert.equal(linesOf(way,words)[1].label,'读了文件');
   assert.equal(doing(wayOf({stages:[{kind:'here',deeds:[{does:'action',what:'__proto__',running:true}]}]}),words),'正在用工具');
 });
+
+test('a live list bends to the full depth on its first call, independent of the sender', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  for (const app of ['build', 'muse']) {
+    const display = wayPart(() => stringsFor('en'), app);
+    const tools = [step({ does: 'action', what: 'Read', running: true })];
+    display.update(wayOf(raw([stage('here', { does: 'work', deeds: tools })], { tools })), 30, true);
+    assert.equal(Number(display.band.querySelector('.ring').getAttribute('cx')), 38);
+    assert.equal(display.node.querySelector('.deed .way-name').textContent, 'Reading a file');
+  }
+});
