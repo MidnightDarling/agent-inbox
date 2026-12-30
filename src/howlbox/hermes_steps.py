@@ -32,6 +32,12 @@ KEEPS = ("process", "process_manage", "close_terminal", "read_terminal")
 ENDING = "role='assistant' and tool_calls is null and finish_reason is not null"
 # What Hermes compacted is still part of the way, though the agent no longer sees it. What the user took back is not.
 KEPT = "(active=1 or compacted=1)"
+# A compacted prompt and its calls can be copied together after a later answer. Check for the original only when
+# the clock goes back across that answer. Count the copied rows in Talk._held, but never replay them as new work.
+COPIED = """case when timestamp < (select timestamp from messages where id=?1) then exists(
+    select 1 from messages old where old.session_id=messages.session_id and old.id<?1 and old.compacted=1
+      and old.role=messages.role and old.timestamp=messages.timestamp
+      and old.tool_calls is messages.tool_calls and old.tool_call_id is messages.tool_call_id) end"""
 MESSAGES = f"""select role, timestamp, tool_calls, tool_call_id,
     case when role='tool' and json_valid(content) and json_type(content)='object' then
       coalesce(cast(json_extract(content,'$.exit_code') as integer),0)!=0 or json_type(content,'$.success')='false'
@@ -40,7 +46,8 @@ MESSAGES = f"""select role, timestamp, tool_calls, tool_call_id,
     case when role='tool' and json_valid(content) and json_type(content,'$.results')='array'
               and json_extract(content,'$.total_count')=json_array_length(content,'$.results')
          then (select json_group_array(r.key) from json_each(messages.content,'$.results') r
-               where r.type='object' and json_extract(r.value,'$.index')=r.key and json_type(r.value,'$.error')='object') end
+               where r.type='object' and json_extract(r.value,'$.index')=r.key and json_type(r.value,'$.error')='object') end,
+    {COPIED}
     from messages where session_id=? and id>? and id<=? and {KEPT} order by id"""
 # The conversations whose replies are shown: see desktop_feeds.hermes_replies.
 SHOWN = "source in ('local','gui') and hidden=0 and archived=0 and parent_session_id is null"
@@ -70,9 +77,12 @@ class Steps(ToolWay):
         # The steps that one call set going together: they end with it.
         self._together = {}
 
-    def take(self, role, at, calls, answers, bad, added, words=None, failed_slots=None):
+    def take(self, role, at, calls, answers, bad, added, words, failed_slots, copied):
         """Take in one message."""
-        if not isinstance(at, (int, float)):
+        if copied or not isinstance(at, (int, float)):
+            return
+        # A summary inserted ahead of the restored prompt can have a later timestamp than the entire turn.
+        if self.began is None and role == "assistant" and not calls:
             return
         # What the user writes begins a new way, also where the one before was cut off and never ended. Not what they `added` while
         # the agent works, nor what Hermes copied from earlier when it compacted the conversation.
@@ -180,7 +190,8 @@ def behind(key):
         if not answer:
             return None
         steps = Steps()
-        for message in c.execute(MESSAGES, (session, _answered(c, session, int(named[3])), int(named[3]))):
+        begin = _answered(c, session, int(named[3]))
+        for message in c.execute(MESSAGES, (begin, session, begin, int(named[3]))):
             steps.take(*message)
         steps.model = _model(c, session, steps) if steps.steps else ""
     return steps.told(ended=answer[0])
@@ -202,7 +213,7 @@ class Talk:
         begin = _answered(c, self.session, newest + 1)
         if begin != self._begin or self._held(c) != self._count:
             self.steps, self._begin, self._last, self._count = Steps(), begin, begin, 0
-        for message in c.execute(MESSAGES, (self.session, self._last, newest)):
+        for message in c.execute(MESSAGES, (begin, self.session, self._last, newest)):
             self.steps.take(*message)
             self._count += 1
         self._last = newest

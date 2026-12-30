@@ -233,6 +233,40 @@ class Working(MadeUp):
         super().setUp()
         self.working = hermes_steps.Working(clock=lambda: self.now)
 
+    def test_an_earlier_turn_copied_before_the_new_tools_is_not_a_new_action(self):
+        self.asks()
+        self.does("read_file", path="old.py")
+        first = self.says()
+        with self.records[""] as c:
+            c.execute("update messages set active=0, compacted=1")
+            c.execute("""insert into messages(session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls,tool_call_id)
+                         select session_id,role,content,timestamp,finish_reason,1,0,tool_calls,tool_call_id
+                         from messages where id<=3 order by id""")
+        self.assertEqual(self.working.look(), [])
+        # The compaction summary can be newer than the messages that Hermes restores after it.
+        self.write("assistant", "Summary", seconds=100)
+        self.now -= 100
+        self.asks()
+        begun = self.now
+        ref = self.starts("read_file", path="new.py")
+        work = self.working.look()[0]["work"]
+        self.assertEqual([d["what"] for d in work["tools"]], ["new.py"])
+        self.assertEqual(work["began"], begun)
+        self.write("tool", answers=ref)
+        self.assertFalse(self.working.look()[0]["work"]["tools"][0]["running"])
+        for key, name in [(self.says(), "new.py"), (first, "old.py")]:
+            work = hermes_steps.behind(key)
+            self.assertEqual((work["calls"], work["stages"][0]["what"]), (1, name))
+
+    def test_an_earlier_clock_alone_does_not_make_an_action_a_copy(self):
+        self.asks()
+        self.does("read_file", path="old.py")
+        self.says()
+        self.now = NOW
+        self.asks()
+        self.does("read_file", path="new.py")
+        self.assertEqual([d["what"] for d in self.working.look()[0]["work"]["tools"]], ["new.py"])
+
     def test_each_desktop_agent_keeps_its_own_live_calls_even_with_the_same_ids(self):
         for profile in ("", "scout", "tailor"):
             if profile:
