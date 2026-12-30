@@ -36,6 +36,9 @@ ROWS = """select json_extract(b.value,'$.bubbleId'),json_extract(b.value,'$.type
           and json_extract(b.value,'$.toolFormerData') is null then substr(json_extract(b.value,'$.text'),1,2000) end
     from json_each(?1) j join cursorDiskKV b on b.key='bubbleId:'||?2||':'||json_extract(j.value,'$.bubbleId')
     where j.type='object' and json_valid(b.value) order by j.key"""
+ACTIONS = {"read_file": "Read", "read_file_v2": "Read", "run_terminal_command_v2": "Terminal", "run_terminal_cmd": "Terminal",
+           "web_search": "Search", "web_fetch": "Fetch", "task_v2": "Delegate", "glob_file_search": "Find", "list_dir_v2": "List",
+           "edit_file_v2": "Edit", "write_file": "Write", "apply_patch": "Edit"}
 TERMINAL = {"completed", "cancelled", "canceled", "error", "failed"}
 
 
@@ -226,7 +229,8 @@ def _steps(c, chat, rows, children, current):
         label = row.tool.rsplit("__", 1)[-1].removesuffix("_v2").replace("_", " ")
         if not re.fullmatch(r"[\w. :\-]{1,120}", label):
             label = "MCP" if row.tool.startswith("mcp") else ""
-        action = way.begin("use", label, at, key=row.ref)
+        verb = ACTIONS.get(row.tool)
+        action = way.begin("action" if verb else "use", verb or label, at, key=row.ref)
         action["key"] = row.ref
         end = _seconds(row.end)
         if end or row.status in TERMINAL:

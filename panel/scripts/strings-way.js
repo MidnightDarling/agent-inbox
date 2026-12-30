@@ -12,6 +12,17 @@ const length = (hour, minute, second, gap) => (seconds) => {
 };
 
 export const zh = {
+  verbs: {
+    Read: ['正在读文件', '读了文件'],
+    Terminal: ['正在运行终端命令', '运行了终端命令'],
+    Search: ['正在搜索网页', '搜索了网页'],
+    Fetch: ['正在读取网页', '读取了网页'],
+    Delegate: ['正在请子代理帮忙', '请了子代理帮忙'],
+    Find: ['正在查找文件', '查找了文件'],
+    List: ['正在查看目录', '查看了目录'],
+    Edit: ['正在修改文件', '修改了文件'],
+    Write: ['正在写入文件', '写入了文件'],
+  },
   tools: '工具调用',
   allTools: '查看本轮全部动作',
   closeTools: '收起全部动作',
@@ -50,6 +61,17 @@ export const zh = {
 };
 
 export const tw = {
+  verbs: {
+    Read: ['正在讀取檔案', '讀取了檔案'],
+    Terminal: ['正在執行終端指令', '執行了終端指令'],
+    Search: ['正在搜尋網頁', '搜尋了網頁'],
+    Fetch: ['正在讀取網頁', '讀取了網頁'],
+    Delegate: ['正在請子代理幫忙', '請了子代理幫忙'],
+    Find: ['正在尋找檔案', '尋找了檔案'],
+    List: ['正在查看目錄', '查看了目錄'],
+    Edit: ['正在修改檔案', '修改了檔案'],
+    Write: ['正在寫入檔案', '寫入了檔案'],
+  },
   tools: '工具呼叫',
   allTools: '查看本輪全部動作',
   closeTools: '收起全部動作',
@@ -90,6 +112,17 @@ export const tw = {
 const many = (count, one, more) => (count === 1 ? `1 ${one}` : `${count} ${more}`);
 
 export const en = {
+  verbs: {
+    Read: ['Reading a file', 'Read a file'],
+    Terminal: ['Running a terminal command', 'Ran a terminal command'],
+    Search: ['Searching the web', 'Searched the web'],
+    Fetch: ['Fetching a page', 'Fetched a page'],
+    Delegate: ['Delegating to a subagent', 'Delegated to a subagent'],
+    Find: ['Finding files', 'Searched for files'],
+    List: ['Listing a directory', 'Listed a directory'],
+    Edit: ['Editing a file', 'Edited a file'],
+    Write: ['Writing a file', 'Wrote a file'],
+  },
   tools: 'Tool calls',
   allTools: 'Show all actions this turn',
   closeTools: 'Hide all actions',
@@ -128,6 +161,17 @@ export const en = {
 };
 
 export const de = {
+  verbs: {
+    Read: ['Liest eine Datei', 'Datei gelesen'],
+    Terminal: ['Führt Terminalbefehl aus', 'Terminalbefehl ausgeführt'],
+    Search: ['Sucht im Web', 'Im Web gesucht'],
+    Fetch: ['Ruft Webseite ab', 'Webseite abgerufen'],
+    Delegate: ['Beauftragt Unteragenten', 'Unteragenten beauftragt'],
+    Find: ['Sucht Dateien', 'Dateien gesucht'],
+    List: ['Listet Verzeichnis auf', 'Verzeichnis aufgelistet'],
+    Edit: ['Bearbeitet Datei', 'Datei bearbeitet'],
+    Write: ['Schreibt Datei', 'Datei geschrieben'],
+  },
   tools: 'Werkzeugaufrufe',
   allTools: 'Alle Schritte dieser Runde zeigen',
   closeTools: 'Schritte ausblenden',

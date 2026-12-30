@@ -58,7 +58,7 @@ Claude 落下兩個音，GPT 敲了兩下門。<br>
 
 **Claude Code、GPT（Codex 桌面版）、Antigravity、Grok Bot、Hermes**，以及 Mac 上的 **Claude Duet** 和 **Muse**，回信都依對話排列。Grok 的每個 Bot 和 Hermes 的每位 Agent 都有自己的名字和頭像，你的 Muse 帶著你替牠取的名字和選的模樣，Duet 的每個頻道也帶著你為它挑的圖示和顏色。
 
-在「App」裡可分別勾選 **Grok Build（Cursor）** 和 Grok Bot。兩者共用 Grok 分頁和提示音。展開執行中的 Build 對話，可查看桌面編輯器記錄的工具動作與所選模型。Auto 和 Default 表示暫時無法確認實際執行的模型。
+在「設定 → Agent」裡可分別勾選 **Grok Build（Cursor）** 和 Grok Bot。兩者共用 Grok 分頁和提示音。展開執行中的 Build 對話，可查看桌面編輯器記錄的工具動作與所選模型。Auto 和 Default 表示暫時無法確認實際執行的模型。
 
 點開一封回信，先讀開頭的幾行。按「打開對話」，回到原本的 App 接著聊。若 App 不支援直接跳到那段對話，Howlbox 會試著把它的視窗帶到最前面。
 

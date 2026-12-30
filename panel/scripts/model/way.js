@@ -2,7 +2,7 @@
 // shown in which words. Nothing here touches the page.
 
 const KINDS = ['past', 'here', 'ahead'];
-const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'work', 'wait'];
+const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'work', 'wait', 'action'];
 /** What the ids of those at work begin with: they are no replies, and no history holds them. */
 const LIVE = 'live:';
 
@@ -46,7 +46,12 @@ export function lineOf({ id, app, thread, title, agent = null, way }, replies = 
   return { id, app, thread, title, at: way.began, way, live: true, unread: false, body: '', full: null, agent: known || agent, bot, question: way.waits };
 }
 
-const called = ({ said, does, count, what }, words, now) => said || words[now ? 'does' : 'did'][does](count, what);
+const called = ({ said, does, count, what }, words, now) => {
+  if (said) return said;
+  const tense = words[now ? 'does' : 'did'];
+  if (does === 'action') return Object.hasOwn(words.verbs, what) ? words.verbs[what][now ? 0 : 1] : tense.use(count, '');
+  return tense[does](count, what);
+};
 
 /** What stands at the end of a line: that it failed, what it changed, or how long it took. What is under way has taken no time yet. */
 function aside({ bad, more, less, took, termination, exitCode }, words, now) {

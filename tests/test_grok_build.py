@@ -98,7 +98,7 @@ class Build(unittest.TestCase):
                    {"type":1, "startedAtMs": (NOW+5)*1000}, timed("b"), timed("extra"), finish()],
                   cid=CHILD, subagentInfo={"parentComposerId": CHAT, "toolCallId": "task", "toolCallIdHistory":["task"]})
         first, second = [build.behind(note.key) for note in build.scan(0)]
-        self.assertEqual([s["what"] for s in first["stages"]], ["task", "mcp service"])
+        self.assertEqual([s["what"] for s in first["stages"]], ["Delegate", "mcp service"])
         self.assertEqual([s["what"] for s in second["stages"]], ["mcp service", "mcp service"])
 
     def test_seven_actions_in_history_and_read_by_target(self):

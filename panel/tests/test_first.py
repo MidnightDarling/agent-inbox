@@ -510,6 +510,7 @@ class GrokBuild(unittest.TestCase):
         self.assertTrue(apps["grok"]["connected"])
         self.assertFalse(apps["build"]["connected"])
         self.assertEqual(apps["build"]["within"], "grok")
+        self.assertEqual(next(x for x in service.listed() if x["id"] == "grok")["label"], "Grok Bot")
         saved = panel_prefs.merged(old, {"hidden": {"build": False}})
         self.assertEqual(saved["visible"], ["Grok", "Grok Build"])
         self.assertEqual(saved["usage_allowed"], ["Grok"])

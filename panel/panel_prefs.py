@@ -54,7 +54,8 @@ def absent():
 def listed():
     """Those apps as the page is told of them: each with its name, and which of them stand under one."""
     missing = absent()
-    return [{"id": name, "name": feeds.NAMES[IDS.index(name)], **({"within": WITHIN[name], "label": LABEL[name]} if name in WITHIN else {}),
+    return [{"id": name, "name": feeds.NAMES[IDS.index(name)], **({"within": WITHIN[name]} if name in WITHIN else {}),
+             **({"label": LABEL[name]} if name in LABEL else {}),
              **({"family": FAMILY[name]} if name in FAMILY else {}), **({"missing": True} if name in missing else {})} for name in shown_here()]
 
 

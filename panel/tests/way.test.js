@@ -524,3 +524,13 @@ test('where only the model and the time are known, they are told without steps',
   assert.deepEqual(linesOf(way, words), []);
   assert.deepEqual([wayOf({ model: '', stages: [] }), wayOf({ model: 'Muse Wonder' })?.model], [null, 'Muse Wonder']);
 });
+
+test('Build shows individual operations in the panel language and does not guess unknown actions', () => {
+  const words = stringsFor('zh-CN').way;
+  const way = wayOf({ stages:[{kind:'here', deeds:[
+    {does:'action', what:'Read',running:false}, {does:'action', what:'Terminal', running:true},
+  ]}] });
+  assert.equal(doing(way,words),'正在运行终端命令');
+  assert.equal(linesOf(way,words)[1].label,'读了文件');
+  assert.equal(doing(wayOf({stages:[{kind:'here',deeds:[{does:'action',what:'__proto__',running:true}]}]}),words),'正在用工具');
+});
