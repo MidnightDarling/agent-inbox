@@ -92,34 +92,8 @@ function send(layer, course, id, wait, metal) {
   answer.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: 900, delay: wait + TRAVEL * 0.8, easing: 'ease-out', fill: 'both' }).finished.then(over, over);
 }
 
-// Use the height of the path, even on a straight line whose bounding box has zero width.
-// Each open row owns its paint, so moving a light or closing a neighbour changes nothing here.
-function grokLine(app, id, end, d, defs, rest) {
-  const build = app === 'build';
-  const colors = build
-    ? [[0, '#9c3b0b'], [.24, '#f57b19'], [.52, '#ffb329'], [.73, '#ffdb83'], [1, '#f8a627']]
-    : [[0, '#f2489c'], [.54, '#f2489c'], [.85, '#ce43dd'], [1, '#ac14ff']];
-  const tint = shape('linearGradient', { id: `${id}-tint`, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: end });
-  tint.append(...colors.map(([offset, color]) => shape('stop', { offset, 'stop-color': color })));
-  defs.append(tint);
-  const paint = `url(#${id}-tint)`;
-  rest.append(shape('path', { d, stroke: paint, 'stroke-width': 5, opacity: build ? .1 : .15 }));
-  if (build) {
-    // A dark edge lets the narrow streak of amber catch the existing travelling light.
-    rest.append(shape('path', { d, stroke: '#241506', 'stroke-width': 2.8 }));
-    const bead = shape('radialGradient', { id: `${id}-bead`, cx: '.36', cy: '.25', r: '.77' });
-    bead.append(...[[0, '#fff4c8'], [.42, '#ffbf3c'], [.83, '#d7790c'], [1, '#844003']]
-      .map(([offset, color]) => shape('stop', { offset, 'stop-color': color })));
-    defs.append(bead);
-  }
-  rest.append(shape('path', { d, stroke: paint, 'stroke-width': 1.35, opacity: .88 }));
-  return build ? `url(#${id}-bead)` : paint;
-}
-
-/** The line for one way. `draw(marks, height, asks, individual)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
-export function bandPart(app) {
-  const metal = app === 'gpt';
-  const fullBend = metal || app === 'ag';
+/** The line for one way, of quicksilver if `metal`. `draw(marks, height, asks, individual)` lays it out, `asks` where the agent waits for the user; `light(count)` lets that many lights run down it, one after the other, where it is seen. */
+export function bandPart(metal = false, fullBend = false) {
   const id = `band-${++made}`;
   const svg = shape('svg', { width: 60, height: 0, 'aria-hidden': 'true' });
   const node = el('div', { class: 'band' }, svg);
@@ -155,9 +129,12 @@ export function bandPart(app) {
       defs.append(...metals(id, course.points, drops));
       rest.append(shape('path', { d, class: 'air' }), ...made.parts);
       flow = made.flow;
-    } else if (app === 'grok' || app === 'build') {
-      fill = grokLine(app, id, end, d, defs, rest);
-    } else rest.append(shape('path', { d, class: 'air' }), shape('path', { d, class: 'hair' }));
+    } else {
+      // The reply owns the colour. The gradient belongs to this SVG, whose height changes with the drawer.
+      const grok = node.closest('.v-build, .v-grok');
+      if (grok) fill = grokLine(grok.classList.contains('v-build'), id, end, d, defs, rest);
+      else rest.append(shape('path', { d, class: 'air' }), shape('path', { d, class: 'hair' }));
+    }
     svg.setAttribute('height', height);
     lines.replaceChildren(defs, rest,
       ...(ahead.length && course.ring ? [shape('path', { d: comingPath(course, ahead), class: 'coming' })] : []),
@@ -172,4 +149,27 @@ export function bandPart(app) {
     if (count) flow?.animate([{ transform: 'none' }, { transform: `translateY(${HIGH}px)` }], { ...going(0), duration: TRAVEL + (count - 1) * 420, fill: 'none' });
   };
   return { node, draw, light };
+}
+
+// Use the height of the path, even on a straight line whose bounding box has zero width.
+// Each open row owns its paint, so moving a light or closing a neighbour changes nothing here.
+function grokLine(build, id, end, d, defs, rest) {
+  const colors = build
+    ? [[0, '#9c3b0b'], [.24, '#f57b19'], [.52, '#ffb329'], [.73, '#ffdb83'], [1, '#f8a627']]
+    : [[0, '#f2489c'], [.54, '#f2489c'], [.85, '#ce43dd'], [1, '#ac14ff']];
+  const tint = shape('linearGradient', { id: `${id}-tint`, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: end });
+  tint.append(...colors.map(([offset, color]) => shape('stop', { offset, 'stop-color': color })));
+  defs.append(tint);
+  const paint = `url(#${id}-tint)`;
+  rest.append(shape('path', { d, stroke: paint, 'stroke-width': 5, opacity: build ? .1 : .15 }));
+  if (build) {
+    // A dark edge lets the narrow streak of amber catch the existing travelling light.
+    rest.append(shape('path', { d, stroke: '#241506', 'stroke-width': 2.8 }));
+    const bead = shape('radialGradient', { id: `${id}-bead`, cx: '.36', cy: '.25', r: '.77' });
+    bead.append(...[[0, '#fff4c8'], [.42, '#ffbf3c'], [.83, '#d7790c'], [1, '#844003']]
+      .map(([offset, color]) => shape('stop', { offset, 'stop-color': color })));
+    defs.append(bead);
+  }
+  rest.append(shape('path', { d, stroke: paint, 'stroke-width': 1.35, opacity: .88 }));
+  return build ? `url(#${id}-bead)` : paint;
 }

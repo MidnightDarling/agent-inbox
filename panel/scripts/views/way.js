@@ -29,7 +29,7 @@ function marksOf(lines, top) {
 export function wayPart(text, app) {
   const by = el('div', { class: 'way-by' });
   const list = el('ol', { class: 'way-list', role: 'list' });
-  const band = bandPart(app);
+  const band = bandPart(app === 'gpt', app === 'gpt' || app === 'ag');
   const history = el('ol', { class: 'way-tools', role: 'list', tabindex: '0', hidden: true });
   const more = el('button', { class: 'way-more', type: 'button', hidden: true, on: { click: () => showTools(history.hidden) } });
   const node = el('div', { class: 'way' }, by, list, more, history);

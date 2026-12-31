@@ -70,6 +70,58 @@ test('one at work stands in its conversation, is lit and counts as nothing unrea
   assert.deepEqual(tabs(before, () => true).map((tab) => tab.count), tabs(state(), () => true).map((tab) => tab.count));
 });
 
+test('the Build cube follows the current turn across redraws, including a return to Auto', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
+  const apps = [{ id: 'grok', name: 'Grok' }, { id: 'build', name: 'Grok Build', within: 'grok' }];
+  const previous = { id: 'b:old', app: 'build', at: NOW - 60, thread: 'shop', title: 'Shop', body: 'Done', unread: true };
+  const ways = { 'b:old': wayOf({ model: 'Gemini 3', badge: 'gemini' }) };
+  const update = (model, badge) => {
+    const working = workingOf([live({ app: 'build', work: raw([stage('here')], { model, badge }) })]);
+    const before = state({ apps, working, replies: [previous], ways, ui: { openReply: previous.id } });
+    part.update(groups(before, NOW)[0].rows[0]);
+    assert.ok(part.node.querySelector('.m-build'));
+    return part.node.querySelector('.model-badge');
+  };
+  const first = update('Opus 4.7', 'claude');
+  assert.equal(first.getAttribute('data-model'), 'claude');
+  assert.equal(update('Opus 4.7', 'claude'), first);
+  assert.equal(update('GPT-5.5', 'gpt').getAttribute('data-model'), 'gpt');
+  assert.equal(part.node.querySelector('.gslot').getAttribute('title'), 'GPT-5.5');
+  for (const family of ['gemini', 'grok', 'kimi', 'glm', 'deepseek', 'muse', 'composer']) {
+    assert.equal(update(family, family).getAttribute('data-model'), family);
+  }
+  assert.equal(update('Auto'), null);
+  assert.equal(update('Default'), null);
+  assert.equal(update('Opus 4.7'), null, 'the composer setting alone never chooses a badge');
+  assert.equal(update('Unknown', 'constructor'), null);
+  assert.equal(part.node.querySelector('.gslot').getAttribute('title'), null);
+  part.update(groups(state({ apps, working: [], replies: [previous], ways }), NOW)[0].rows[0]);
+  assert.equal(part.node.querySelector('.model-badge').getAttribute('data-model'), 'gemini');
+});
+
+test('Bot and Build have distinct paints local to each path, even when straight', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const paint = (app) => {
+    const display = wayPart(() => stringsFor('en'), app);
+    const item = document.createElement('div');
+    item.className = 'item v-' + app;
+    item.append(display.band);
+    display.update(wayOf(raw([stage('past'), stage('here')])), 30, true);
+    const line = display.band.querySelector('path[stroke]');
+    const id = line.getAttribute('stroke').slice(5, -1);
+    const tint = display.band.querySelectorAll('linearGradient').find((n) => n.getAttribute('id') === id);
+    assert.equal(tint.getAttribute('gradientUnits'), 'userSpaceOnUse');
+    const colors = [...tint.children].map((s) => s.getAttribute('stop-color'));
+    assert.ok(colors.includes(app === 'build' ? '#ffb329' : '#f2489c'));
+    if (app === 'grok') assert.equal(colors.at(-1), '#ac14ff');
+    return id;
+  };
+  assert.equal(new Set([paint('grok'), paint('build'), paint('build')]).size, 3);
+});
+
 test('a bot of Grok at work has the head its replies have, and none where it has not spoken yet', () => {
   const bot = { id: 'b1', shape: 'round', color: '#a0f', photo: null };
   const said = { id: 'x1', app: 'grok', thread: 'b1', at: NOW - 60, unread: false, title: 'Helper', body: 'before', full: null, agent: null, bot };
@@ -533,55 +585,6 @@ test('Build shows individual operations in the panel language and does not guess
   assert.equal(doing(way,words),'正在运行终端命令');
   assert.equal(linesOf(way,words)[1].label,'读了文件');
   assert.equal(doing(wayOf({stages:[{kind:'here',deeds:[{does:'action',what:'__proto__',running:true}]}]}),words),'正在用工具');
-});
-
-test('the Build cube follows the current turn across redraws, including a return to Auto', (t) => {
-  globalThis.document = page();
-  t.after(() => { delete globalThis.document; });
-  const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
-  const apps = [{ id: 'grok', name: 'Grok' }, { id: 'build', name: 'Grok Build', within: 'grok' }];
-  const previous = { id: 'b:old', app: 'build', at: NOW - 60, thread: 'shop', title: 'Shop', body: 'Done', unread: true };
-  const ways = { 'b:old': wayOf({ model: 'Gemini 3', badge: 'gemini' }) };
-  const update = (model, badge) => {
-    const working = workingOf([live({ app: 'build', work: raw([stage('here')], { model, badge }) })]);
-    const before = state({ apps, working, replies: [previous], ways, ui: { openReply: previous.id } });
-    part.update(groups(before, NOW)[0].rows[0]);
-    assert.ok(part.node.querySelector('.m-build'));
-    return part.node.querySelector('.model-badge');
-  };
-  const first = update('Opus 4.7', 'claude');
-  assert.equal(first.getAttribute('data-model'), 'claude');
-  assert.equal(update('Opus 4.7', 'claude'), first);
-  assert.equal(update('GPT-5.5', 'gpt').getAttribute('data-model'), 'gpt');
-  assert.equal(part.node.querySelector('.gslot').getAttribute('title'), 'GPT-5.5');
-  for (const family of ['gemini', 'grok', 'kimi', 'glm', 'deepseek', 'muse', 'composer']) {
-    assert.equal(update(family, family).getAttribute('data-model'), family);
-  }
-  assert.equal(update('Auto'), null);
-  assert.equal(update('Default'), null);
-  assert.equal(update('Opus 4.7'), null, 'the composer setting alone never chooses a badge');
-  assert.equal(update('Unknown', 'constructor'), null);
-  assert.equal(part.node.querySelector('.gslot').getAttribute('title'), null);
-  part.update(groups(state({ apps, working: [], replies: [previous], ways }), NOW)[0].rows[0]);
-  assert.equal(part.node.querySelector('.model-badge').getAttribute('data-model'), 'gemini');
-});
-
-test('Bot and Build have distinct paints local to each path, even when straight', (t) => {
-  globalThis.document = page();
-  t.after(() => { delete globalThis.document; });
-  const paint = (app) => {
-    const display = wayPart(() => stringsFor('en'), app);
-    display.update(wayOf(raw([stage('past'), stage('here')])), 30, true);
-    const line = display.band.querySelector('path[stroke]');
-    const id = line.getAttribute('stroke').slice(5, -1);
-    const tint = display.band.querySelectorAll('linearGradient').find((n) => n.getAttribute('id') === id);
-    assert.equal(tint.getAttribute('gradientUnits'), 'userSpaceOnUse');
-    const colors = [...tint.children].map((s) => s.getAttribute('stop-color'));
-    assert.ok(colors.includes(app === 'build' ? '#ffb329' : '#f2489c'));
-    if (app === 'grok') assert.equal(colors.at(-1), '#ac14ff');
-    return id;
-  };
-  assert.equal(new Set([paint('grok'), paint('build'), paint('build')]).size, 3);
 });
 
 test('a live list bends to the full depth on its first call, independent of the sender', (t) => {
