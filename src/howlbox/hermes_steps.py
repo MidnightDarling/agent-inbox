@@ -30,8 +30,13 @@ THROUGH = "tool_call"
 KEEPS = ("process", "process_manage", "close_terminal", "read_terminal")
 # An answer, also one that broke off: it ends a way. A message with steps in it does not.
 ENDING = "role='assistant' and tool_calls is null and finish_reason is not null"
-# What Hermes compacted is still part of the way, though the agent no longer sees it. What the user took back is not.
-KEPT = "(active=1 or compacted=1)"
+# Keep the original actions. The summary can have role=user and a timestamp at or after the last action.
+KEPT = "(active=1 or compacted=1) and _compressed_summary is not 1"
+# A protected answer may be reinserted after the next turn has already started.
+ORIGINAL = """not exists (select 1 from messages old where old.session_id=messages.session_id
+    and old.id<messages.id and old.compacted=1 and old.role=messages.role
+    and old.timestamp=messages.timestamp and old.tool_calls is messages.tool_calls
+    and old.finish_reason is not null and old._compressed_summary is not 1)"""
 # A compacted prompt and its calls can be copied together after a later answer. Check for the original only when
 # the clock goes back across that answer. Count the copied rows in Talk._held, but never replay them as new work.
 COPIED = """case when timestamp < (select timestamp from messages where id=?1) then exists(
@@ -156,13 +161,15 @@ class Steps(ToolWay):
 
 def _answered(c, session, before):
     """The last answer in a conversation before a message, or 0. One that was taken back ended nothing: the steps before it may still stand."""
-    return c.execute(f"select coalesce(max(id),0) from messages where session_id=? and id<? and {ENDING} and {KEPT}", (session, before)).fetchone()[0]
+    return c.execute(f"select coalesce(max(id),0) from messages where session_id=? and id<? and {ENDING} and {KEPT} and {ORIGINAL}", (session, before)).fetchone()[0]
 
 
 def _rests(c, session):
     """Whether nothing was done in a conversation since its last answer, also where that answer was taken back."""
-    return c.execute(f"""select coalesce(max(case when {ENDING} then id end),0)>=coalesce(max(case when {KEPT} then id end),0)
-        from messages where session_id=?""", (session,)).fetchone()[0]
+    last = c.execute(f"""select {ENDING} from messages where session_id=? and _compressed_summary is not 1
+        and case when {ENDING} then {ORIGINAL} else active=1 or compacted=1 end
+        order by id desc limit 1""", (session,)).fetchone()
+    return not last or last[0]
 
 
 def _model(c, session, steps):

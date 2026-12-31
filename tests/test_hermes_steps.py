@@ -14,7 +14,7 @@ import way
 
 NOW = 1_800_000_000.0
 TABLES = """create table sessions(id,title,model,source,hidden,archived,parent_session_id);
-    create table messages(id integer primary key,session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls,tool_call_id,display_kind);
+    create table messages(id integer primary key,session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls,tool_call_id,display_kind,_compressed_summary integer default 0);
     create table session_model_usage(session_id,model,task,first_seen,last_seen)"""
 
 
@@ -232,6 +232,54 @@ class Working(MadeUp):
     def setUp(self):
         super().setUp()
         self.working = hermes_steps.Working(clock=lambda: self.now)
+
+    def compact(self, later, copy_answer):
+        # Hermes restores protected messages at new ids, then writes a summary with role=user.
+        with self.records[""] as c:
+            c.execute("update messages set active=0,compacted=1")
+            if copy_answer:
+                c.execute("""insert into messages(session_id,role,content,timestamp,finish_reason,active,compacted)
+                             select session_id,role,content,timestamp,finish_reason,1,0 from messages
+                             where id<=2 order by id""")
+            c.execute("""insert into messages(session_id,role,content,timestamp,active,compacted,_compressed_summary)
+                         values('s1','user','Summary',?,1,0,1)""", (self.now + later,))
+
+    def check_compaction(self, previous, counts, later):
+        if previous:
+            self.asks()
+            self.says()
+        self.asks()
+        began = self.now
+        for number, count in enumerate(counts):
+            if number:
+                self.compact(later, previous)
+                self.assertEqual(self.working.look()[0]["work"]["calls"], self.count)
+            for _ in range(count):
+                self.does("read_file", path=f"{self.count}.py")
+            work = self.working.look()[0]["work"]
+            self.assertEqual([d["what"] for d in work["tools"]], [f"{i}.py" for i in range(self.count)])
+            self.assertEqual(work["began"], began)
+        cold = hermes_steps.Working(clock=lambda: self.now).look()[0]["work"]
+        self.assertEqual(cold["calls"], sum(counts))
+        self.assertEqual(hermes_steps.behind(self.says())["calls"], sum(counts))
+
+    def test_compaction_in_first_turn_at_the_last_message_time(self):
+        self.check_compaction(False, [35, 6], 0)
+
+    def test_previous_answer_copied_during_a_turn_with_a_later_summary(self):
+        self.check_compaction(True, [35, 6], 30)
+
+    def test_two_compactions_in_one_turn(self):
+        self.check_compaction(True, [35, 20, 6], 0)
+
+    def test_compaction_between_turns_keeps_the_next_turn_separate(self):
+        self.asks()
+        self.says()
+        self.compact(0, True)
+        self.asks()
+        self.does("read_file", path="single.py")
+        [tool] = self.working.look()[0]["work"]["tools"]
+        self.assertEqual((tool["what"], tool["batch"]), ("single.py", False))
 
     def test_an_earlier_turn_copied_before_the_new_tools_is_not_a_new_action(self):
         self.asks()
