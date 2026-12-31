@@ -15,7 +15,7 @@ const whole = (value) => Math.round(amount(value));
 
 const step = (raw) => ({ does: DOES.includes(raw.does) ? raw.does : 'use', what: text(raw.what), count: whole(raw.count), more: whole(raw.more), less: whole(raw.less), bad: raw.bad === true, took: amount(raw.took),
   running: typeof raw.running === 'boolean' ? raw.running : null, termination: ['canceled', 'stopped'].includes(raw.termination) ? raw.termination : null,
-  exitCode: Number.isSafeInteger(raw.exitCode) ? raw.exitCode : null });
+  exitCode: Number.isSafeInteger(raw.exitCode) ? raw.exitCode : null, batch: raw.batch === true });
 const stage = (raw) => ({ ...step(raw), kind: KINDS.includes(raw.kind) ? raw.kind : 'past', said: text(raw.said), skipped: raw.skipped === true, deeds: list(raw.deeds).map(step) });
 
 /** A way as the window tells it, or null where there is none to show. Of some replies only the model and the time are known. */
@@ -82,7 +82,9 @@ export const summed = (way, words) => [way.model, way.calls ? words.actions(way.
 export function toolLine(deed, words, last = false) {
   const now = deed.running ?? last;
   const namedCommand = deed.running && deed.does === 'run' && deed.what;
-  return { label: called(deed, words, now), note: namedCommand ? words.now : aside(deed, words, now) };
+  const note = namedCommand ? words.now : aside(deed, words, now);
+  const sharedTime = deed.batch && !now && !deed.bad && !deed.more && !deed.less && note;
+  return { label: called(deed, words, now), note: sharedTime ? words.batch + ' · ' + note : note };
 }
 
 /** The lines of a way from the top: `kind` is that of its stage, `deed` for what is done in the stage it is at, or `earlier`. */

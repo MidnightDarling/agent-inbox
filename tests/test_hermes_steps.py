@@ -14,7 +14,7 @@ import way
 
 NOW = 1_800_000_000.0
 TABLES = """create table sessions(id,title,model,source,hidden,archived,parent_session_id);
-    create table messages(id integer primary key,session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls,tool_call_id,display_kind);
+    create table messages(id integer primary key,session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls,tool_call_id,display_kind,_compressed_summary integer default 0);
     create table session_model_usage(session_id,model,task,first_seen,last_seen)"""
 
 
@@ -233,13 +233,216 @@ class Working(MadeUp):
         super().setUp()
         self.working = hermes_steps.Working(clock=lambda: self.now)
 
+    def compact(self, later, copy_answer):
+        # Hermes restores protected messages at new ids, then writes a summary with role=user.
+        with self.records[""] as c:
+            c.execute("update messages set active=0,compacted=1")
+            if copy_answer:
+                c.execute("""insert into messages(session_id,role,content,timestamp,finish_reason,active,compacted)
+                             select session_id,role,content,timestamp,finish_reason,1,0 from messages
+                             where id<=2 order by id""")
+            c.execute("""insert into messages(session_id,role,content,timestamp,active,compacted,_compressed_summary)
+                         values('s1','user','Summary',?,1,0,1)""", (self.now + later,))
+
+    def check_compaction(self, previous, counts, later):
+        if previous:
+            self.asks()
+            self.says()
+        self.asks()
+        began = self.now
+        for number, count in enumerate(counts):
+            if number:
+                self.compact(later, previous)
+                self.assertEqual(self.working.look()[0]["work"]["calls"], self.count)
+            for _ in range(count):
+                self.does("read_file", path=f"{self.count}.py")
+            work = self.working.look()[0]["work"]
+            self.assertEqual([d["what"] for d in work["tools"]], [f"{i}.py" for i in range(self.count)])
+            self.assertEqual(work["began"], began)
+        cold = hermes_steps.Working(clock=lambda: self.now).look()[0]["work"]
+        self.assertEqual(cold["calls"], sum(counts))
+        self.assertEqual(hermes_steps.behind(self.says())["calls"], sum(counts))
+
+    def test_compaction_in_first_turn_at_the_last_message_time(self):
+        self.check_compaction(False, [35, 6], 0)
+
+    def test_previous_answer_copied_during_a_turn_with_a_later_summary(self):
+        self.check_compaction(True, [35, 6], 30)
+
+    def test_two_compactions_in_one_turn(self):
+        self.check_compaction(True, [35, 20, 6], 0)
+
+    def test_compaction_between_turns_keeps_the_next_turn_separate(self):
+        self.asks()
+        self.says()
+        self.compact(0, True)
+        self.asks()
+        self.does("read_file", path="single.py")
+        [tool] = self.working.look()[0]["work"]["tools"]
+        self.assertEqual((tool["what"], tool["batch"]), ("single.py", False))
+
+    def test_a_summary_merged_into_a_real_message_leaves_that_message_standing(self):
+        # Hermes marks the row it merges a summary into. That row can be the answer of the turn before, or a step of this one.
+        self.asks()
+        self.does("read_file", path="old.py")
+        first = self.says()
+        self.asks()
+        self.does("read_file", path="one.py")
+        self.does("read_file", path="two.py")
+        with self.records[""] as c:
+            [(answer,)] = c.execute("select max(id) from messages where finish_reason='stop'").fetchall()
+            [(step,)] = c.execute("select min(id) from messages where id>? and tool_calls is not null", (answer,)).fetchall()
+            c.execute("update messages set _compressed_summary=1, finish_reason=null where id=?", (step,))
+            c.execute("update messages set _compressed_summary=1 where id=?", (answer,))
+        self.assertEqual([d["what"] for d in self.working.look()[0]["work"]["tools"]], ["one.py", "two.py"])
+        self.assertEqual(hermes_steps.behind(first)["calls"], 1)
+        self.assertEqual(hermes_steps.behind(self.says())["calls"], 2)
+        self.assertEqual(self.working.look(), [])
+
+    def test_an_earlier_turn_copied_before_the_new_tools_is_not_a_new_action(self):
+        self.asks()
+        self.does("read_file", path="old.py")
+        first = self.says()
+        with self.records[""] as c:
+            c.execute("update messages set active=0, compacted=1")
+            c.execute("""insert into messages(session_id,role,content,timestamp,finish_reason,active,compacted,tool_calls,tool_call_id)
+                         select session_id,role,content,timestamp,finish_reason,1,0,tool_calls,tool_call_id
+                         from messages where id<=3 order by id""")
+        self.assertEqual(self.working.look(), [])
+        # The compaction summary can be newer than the messages that Hermes restores after it.
+        self.write("assistant", "Summary", seconds=100)
+        self.now -= 100
+        self.asks()
+        begun = self.now
+        ref = self.starts("read_file", path="new.py")
+        work = self.working.look()[0]["work"]
+        self.assertEqual([d["what"] for d in work["tools"]], ["new.py"])
+        self.assertEqual(work["began"], begun)
+        self.write("tool", answers=ref)
+        self.assertFalse(self.working.look()[0]["work"]["tools"][0]["running"])
+        for key, name in [(self.says(), "new.py"), (first, "old.py")]:
+            work = hermes_steps.behind(key)
+            self.assertEqual((work["calls"], work["stages"][0]["what"]), (1, name))
+
+    def test_an_earlier_clock_alone_does_not_make_an_action_a_copy(self):
+        self.asks()
+        self.does("read_file", path="old.py")
+        self.says()
+        self.now = NOW
+        self.asks()
+        self.does("read_file", path="new.py")
+        self.assertEqual([d["what"] for d in self.working.look()[0]["work"]["tools"]], ["new.py"])
+
+    def test_each_desktop_agent_keeps_its_own_live_calls_even_with_the_same_ids(self):
+        for profile in ("", "scout", "tailor"):
+            if profile:
+                self.record(profile)
+                self.talk("s1", profile, source="gui")
+            self.asks(profile=profile)
+            name = (profile or "default") + ".py"
+            self.write("assistant", profile=profile, reason="tool_calls", calls=[
+                {"id": "one", "function": {"name": "read_file", "arguments": {"path": "/secret/" + name}}}])
+        self.write("tool", '{"exit_code":1}', profile="scout", answers="one")
+        found = {one["thread"]: one["work"] for one in self.working.look()}
+        self.assertEqual(set(found), {"s1", "scout/s1", "tailor/s1"})
+        for thread, name, running in (("s1", "default.py", True), ("scout/s1", "scout.py", False), ("tailor/s1", "tailor.py", True)):
+            [stage] = found[thread]["stages"]
+            self.assertEqual((stage["kind"], stage["does"]), ("here", "work"))
+            [tool] = stage["deeds"]
+            self.assertEqual((tool["what"], tool["running"], tool["bad"]), (name, running, not running))
+            self.assertEqual(found[thread]["tools"], [tool])
+        self.assertNotIn("secret", json.dumps(found))
+        self.says(profile="scout")
+        self.assertEqual({one["thread"] for one in self.working.look()}, {"s1", "tailor/s1"})
+
+    def test_recent_reads_and_whole_turn_stay_individual_until_the_answer(self):
+        self.asks()
+        for name in ("first", "second", "third", "fourth"):
+            self.does("read_file", path=f"/secret/{name}.py")
+        key = self.starts("read_file", path="/secret/last.py")
+        work = self.working.look()[0]["work"]
+        [here] = work["stages"]
+        self.assertEqual([d["what"] for d in here["deeds"]], ["third.py", "fourth.py", "last.py"])
+        self.assertEqual([d["what"] for d in work["tools"]], ["first.py", "second.py", "third.py", "fourth.py", "last.py"])
+        self.assertEqual([d["running"] for d in here["deeds"]], [False, False, True])
+        self.assertNotIn("secret", json.dumps(work))
+        self.write("tool", answers=key)
+        done = hermes_steps.behind(self.says())
+        self.assertEqual(self.stages(done), [("past", "read", "", 5)])
+        self.assertNotIn("tools", done)
+
+    def test_todo_and_actions_in_one_message_keep_their_stage_and_independent_results(self):
+        self.asks()
+        self.does("todo", todos=[{"id": "1", "content": "Read", "status": "in_progress"}])
+        self.does("read_file", path="first.py")
+        self.write("assistant", reason="tool_calls", calls=[
+            {"id": "edit", "function": {"name": "patch", "arguments": {"path": "shop.py", "old_string": "old", "new_string": "new"}}},
+            {"id": "plan", "function": {"name": "todo", "arguments": {"merge": True, "todos": [
+                {"id": "1", "status": "completed"}, {"id": "2", "content": "Fix", "status": "in_progress"}]}}},
+            {"id": "test", "function": {"name": "terminal", "arguments": {"command": "python3 -m unittest secret"}}}])
+        self.write("tool", '{"exit_code":1}', 3, answers="test")
+        work = self.working.look()[0]["work"]
+        first, second = work["stages"]
+        self.assertEqual((first["count"], first["deeds"], second["said"]), (1, [], "Fix"))
+        self.assertEqual([(d["what"], d["running"], d["bad"], d["took"]) for d in second["deeds"]],
+                         [("shop.py", True, False, 0), ("Python · unittest", False, True, 3)])
+        self.assertNotIn("secret", json.dumps(work))
+        self.write("tool", '{"success":true}', 2, answers="edit")
+        self.does("todo", merge=True, todos=[{"id": "2", "status": "completed"}])
+        work = self.working.look()[0]["work"]
+        self.assertEqual([(s["said"], s["deeds"]) for s in work["stages"]], [("Read", []), ("Fix", [])])
+        self.assertEqual((work["calls"], work["tools"][1]["took"]), (3, 5))
+        self.does("read_file", path="extra.py")
+        self.assertEqual([d["what"] for d in self.working.look()[0]["work"]["stages"][-1]["deeds"]], ["extra.py"])
+
+    def test_wrapped_calls_survive_compaction_and_finish_with_their_wrapper(self):
+        self.asks()
+        calls = [{"id": "batch", "function": {"name": "tool_call", "arguments": {"calls": [
+            {"name": "read_file", "arguments": {"path": "one.py"}}, {"name": "read_file", "arguments": {"path": "two.py"}},
+            {"name": "mcp__shop__find_item", "arguments": {"id": "secret"}}]}}}]
+        self.write("assistant", "Check the order. More.", calls=calls, reason="tool_calls", active=0, compacted=1)
+        self.write("assistant", "Check the order. More.", calls=calls, reason="tool_calls")
+        work = self.working.look()[0]["work"]
+        [here] = work["stages"]
+        self.assertEqual((here["said"], work["calls"]), ("Check the order", 3))
+        self.assertEqual([d["what"] for d in here["deeds"]], ["one.py", "two.py", "find item"])
+        self.assertTrue(all(d["running"] for d in work["tools"]))
+        self.write("tool", "secret", answers="batch")
+        after = self.working.look()[0]["work"]
+        self.assertEqual([d["running"] for d in after["tools"]], [False, False, False])
+        self.assertNotIn("secret", json.dumps(after))
+
+    def test_a_shared_result_names_only_the_failed_slot_and_keeps_private_fields_out(self):
+        self.asks()
+        ref = self.starts("tool_call", calls=[{"name": "mcp__shop__cart"}, None, {"name": "mcp__shop__items"}])
+        self.write("tool", json.dumps({"total_count": 3, "error_count": 2, "results": [
+            {"index": 0, "response": "secret"}, {"index": 1, "error": {"message": "secret"}},
+            {"index": 2, "error": {"message": "secret"}}]}), seconds=6, answers=ref)
+        work = self.working.look()[0]["work"]
+        self.assertEqual([(d["what"], d["bad"], d["batch"], d["took"]) for d in work["tools"]],
+                         [("cart", False, True, 6), ("items", True, True, 6)])
+        self.assertNotIn("secret", json.dumps(work))
+
+    def test_a_question_waits_only_for_its_matching_result(self):
+        self.asks()
+        ref = self.starts("clarify", question="secret")
+        self.does("terminal", command="unknown secret")
+        work = self.working.look()[0]["work"]
+        self.assertTrue(work["waits"])
+        self.assertEqual([d["running"] for d in work["tools"]], [True, False])
+        self.assertNotIn("secret", json.dumps(work))
+        self.write("tool", answers=ref)
+        self.assertFalse(self.working.look()[0]["work"]["waits"])
+
     def test_who_is_at_work_is_told_with_what_it_does(self):
         self.asks()
         self.assertEqual(self.working.look(), [])
         self.starts("read_file", path="shop.py")
         [one] = self.working.look()
         self.assertEqual((one["id"], one["app"], one["thread"], one["title"], one["at"]), ("live:s1", "hermes", "s1", "The shop", self.now))
-        self.assertEqual((one["work"]["model"], self.stages(one["work"])), ("Fable 5.2", [("here", "read", "shop.py", 1)]))
+        self.assertEqual((one["work"]["model"], self.stages(one["work"])), ("Fable 5.2", [("here", "work", "", 0)]))
+        [tool] = one["work"]["stages"][0]["deeds"]
+        self.assertEqual((tool["does"], tool["what"], tool["count"], tool["running"]), ("read", "shop.py", 1, True))
 
     def test_once_it_has_answered_or_was_stopped_it_is_at_work_no_longer(self):
         for reason in ("stop", "interrupted"):
@@ -279,7 +482,10 @@ class Working(MadeUp):
         with self.records[""] as c:
             c.execute("update messages set active=0 where tool_calls='[]'")
         self.does("search_files")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("past", "run", "", 1), ("here", "look", "", 1)])
+        work = self.working.look()[0]["work"]
+        self.assertEqual([(d["does"], d["what"], d["count"], d["running"]) for d in work["tools"]],
+                         [("run", "", 1, False), ("look", "", 1, False)])
+        self.assertEqual(work["stages"][0]["deeds"], work["tools"])
 
     def test_an_answer_that_was_taken_back_sets_nobody_to_work_until_something_is_done_again(self):
         self.asks()

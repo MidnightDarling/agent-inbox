@@ -381,7 +381,7 @@ class EveryReader(unittest.TestCase):
             last_user_input_step_index,step_count,last_user_input_time,status,not_fully_idle,killed,nesting_depth);
             create table conversations_fts(conversation_id,chunk_index,agent_step_byte_offsets,agent_body);""",
         "state.db": """create table sessions(id,title,source,hidden,archived,parent_session_id,last_read_at,model);
-            create table messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls,tool_call_id,compacted,display_kind);
+            create table messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls,tool_call_id,compacted,display_kind,_compressed_summary);
             create table session_model_usage(session_id,model,api_call_count,input_tokens,cache_read_tokens,cache_write_tokens,
             output_tokens,first_seen,last_seen);"""}
 

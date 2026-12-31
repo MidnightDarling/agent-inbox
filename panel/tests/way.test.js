@@ -245,7 +245,7 @@ function row(t, calm = false) {
   return { store, part, go, group, view, shell, lights: () => part.node.querySelectorAll('.band-light') };
 }
 
-for (const app of ['gpt', 'ag']) test(`${app} bends at the first action, distinguishes finished tools and shows the whole turn on request`, (t) => {
+for (const app of ['gpt', 'ag', 'hermes']) test(`${app} bends at the first action, distinguishes finished tools and shows the whole turn on request`, (t) => {
   globalThis.document = page();
   t.after(() => { delete globalThis.document; });
   const display = wayPart(() => stringsFor('en'), app);
@@ -268,6 +268,15 @@ for (const app of ['gpt', 'ag']) test(`${app} bends at the first action, disting
   open(tools, NOW + 1);
   assert.equal(button.getAttribute('aria-expanded'), 'false');
   assert.equal(display.node.querySelector('.way-tools').hidden, true);
+});
+
+test('Hermes distinguishes a shared batch duration from a single tool duration in every language', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const deeds = [true, false].map((batch) => step({ does: 'read', what: 'cart.py', took: 6, running: false, batch }));
+    const shown = linesOf(wayOf(raw([stage('here', { said: 'Check', deeds })])), text);
+    assert.deepEqual(shown.slice(1).map((d) => d.note), [text.batch + ' · ' + text.took(6), text.took(6)]);
+  }
 });
 
 test('only future steps below the ring extend the line and skipped steps are named', (t) => {
