@@ -14,6 +14,7 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ### Changed
 
+- **Grok Build has an amber line and Grok Bot a rose-to-violet one.** A running Build conversation shows its cube from the first prompt, with a small mark for the model selected in that turn. Auto, Default and unrecognised selections leave the cube alone. Howlbox never changes the selection.
 - **Follow individual tool calls while GPT or Antigravity works.** Open the running row to see the line bend toward the latest actions, even without a plan. Consecutive reads keep their file names. When there are more actions, expand the list to see the whole turn so far. Finished replies keep their summary.
 
 ### Fixed

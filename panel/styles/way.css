@@ -23,10 +23,9 @@
   --heart: 250 252 255;
 }
 
-/* Three that glow by themselves, as under a black light: a fluorescent green on its way to ink, neon violet, and a sweet fluorescent pink. */
+/* Fluorescent green, rose into violet, and sweet pink. */
 .v-ag,
 .v-grok,
-.v-build,
 .v-muse {
   --rest: .78;
   --air: .15;
@@ -37,10 +36,14 @@
   --heart: 34 214 112;
 }
 
-.v-grok,
+.v-grok {
+  --near: 242 72 156;
+  --heart: 255 93 169;
+}
+
 .v-build {
-  --near: 172 20 255;
-  --heart: 218 104 255;
+  --near: 255 179 41;
+  --heart: 255 238 181;
 }
 
 .v-muse {
@@ -208,8 +211,13 @@
   stroke-width: 1.2;
 }
 
-.band .stop {
+.band .stop:not([fill]) {
   fill: rgb(var(--near));
+}
+
+.v-build .band .stop {
+  stroke: #e59b32;
+  stroke-width: .5;
 }
 
 /* Quicksilver: its shaded side, and what the bead and the ring shine with. */
@@ -241,6 +249,14 @@
 .ring {
   stroke: rgb(var(--near) / .26);
   stroke-width: 1.4;
+}
+
+.v-grok .ring:not(.asks) {
+  stroke: rgb(172 20 255 / .72);
+}
+
+.v-build .ring:not(.asks) {
+  stroke: rgb(var(--near) / .48);
 }
 
 /* Waiting for the user it is lit all round, and still. */

@@ -13,7 +13,7 @@ import time
 import feeds
 import system
 from app_database import db
-from way import DAY, SHOWN, ToolWay, at_work, model_name
+from way import DAY, SHOWN, ToolWay, at_work, model_name, stage_of, way_of
 
 APP = feeds.NAMES.index("Grok Build")
 RECORD = system.client_data() / "Cursor/User/globalStorage/state.vscdb"
@@ -225,11 +225,33 @@ def _calls(c, chat, rows, children, visited):
     return calls
 
 
+def _badge(model):
+    """Only the parent prompt's explicit choice. A session default or a routed answer is not a selection."""
+    if not isinstance(model, str):
+        return None
+    name = model.strip().lower()
+    named = re.fullmatch(r"(?:(?:anthropic|openai|google|xai|moonshotai|zai|z-ai|deepseek|cursor)/)?"
+                         r"(claude|gpt|codex|o[134]|gemini|grok|glm|kimi|deepseek|muse|composer)(?:[-._ :][\w.+: -]+)?", name)
+    if not named:
+        return None
+    family = named[1]
+    return "gpt" if family in ("codex", "o1", "o3", "o4") else family
+
+
 class Steps(ToolWay):
+    def told(self, ended=None):
+        if self.steps:
+            work = super().told(ended)
+        else:
+            # A prompt can be running before the first tool. Never invent a call for it.
+            here = {**stage_of("here", "", 0, 0, []), "does": "work"}
+            work = {**way_of([here] if ended is None else [], self.began, ended), "model": self.model}
+        return {**work, "badge": self.badge} if self.badge else work
+
     def summary(self, ended):
         # Build supplies labels even for consecutive tools of one kind. Keep those labels on finished replies too.
         if not self.steps:
-            return {"model": self.model, "calls": 0, "took": ended - self.began, "stages": []} if self.model else None
+            return self.told(ended) if self.model else None
         tools = [{**self._tool(step), "running": False} for step in self.steps]
         stages = [{**tool, "said": "", "kind": "past", "deeds": []} for tool in tools[-SHOWN:]]
         return {**self.told(ended), "tools": tools if len(tools) > SHOWN else [], "stages": stages,
@@ -239,7 +261,9 @@ class Steps(ToolWay):
 def _steps(c, chat, rows, children, current):
     way = Steps()
     way.began = rows[0].at()
-    selected = rows[0].model or (chat.model if current else None)
+    prompt = rows[0].model if rows[0].role == 1 else None
+    way.badge = _badge(prompt)
+    selected = prompt or (chat.model if current else None)
     way.model = {"auto": "Auto", "auto-smart": "Auto", "default": "Default"}.get(selected, model_name(selected)) if isinstance(selected, str) else ""
     calls = _calls(c, chat, rows, children, {chat.cid})
     for row in sorted(calls.values(), key=lambda r: r.at() or 0):
@@ -301,7 +325,8 @@ class Working:
                         if answer:
                             continue
                         way = _steps(c, chat, rows, children, True)
-                        if way.steps:
+                        if way.steps or (rows[0].role == 1 and way.began):
+                            way.last = way.last or way.began
                             live.append((at_work("build", THREAD + chat.cid, _title(chat), way), way.patience()))
             self.mark, self.live = mark, live
         return [item for item, patience in self.live if -60 <= now - item["at"] <= patience]

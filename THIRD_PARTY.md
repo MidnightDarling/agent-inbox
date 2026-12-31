@@ -15,4 +15,30 @@ What each packaged program carries besides our own code, and under which licence
 - The panel's other typefaces, Workbench, Inter and JetBrains Mono, are under the SIL Open Font License; the texts are beside them in `panel/fonts/` and in the app. So are Noto Sans SC and Noto Sans TC (Source Han Sans) in Light and Medium, cut down from [google/fonts](https://github.com/google/fonts) to the characters in common use, and Noto Serif SC and Noto Serif TC (Source Han Serif) in bold, from [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk), of which the app carries only the characters of the hall's headings in Simplified and in Traditional Chinese.
 - The pieces in `gallery/` are in the app. Each carries its author's name.
 
-No recordings are distributed. The app's icon is our own figure. The small marks of the other apps in `panel/app-marks/` (Claude, ChatGPT, Antigravity, Hermes, Grok and Muse) are in the app only to name those apps beside their replies; they belong to their makers, who neither made nor endorse Howlbox.
+No recordings are distributed. The app's icon is our own figure. The small marks of the other apps in `panel/app-marks/` (including Grok Build and the models it offers) are in the app only to name those apps beside their replies; they belong to their makers, who neither made nor endorse Howlbox.
+
+## Model and app marks
+
+The Cursor, Gemini, DeepSeek, Kimi, Muse and Zhipu SVGs in `panel/app-marks/` come from [Lobe Icons](https://github.com/lobehub/lobe-icons) (`@lobehub/icons-static-svg` 1.107.0). They ship with the panel and require no network access.
+
+MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

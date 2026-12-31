@@ -65,6 +65,35 @@ class Build(unittest.TestCase):
         self.assertEqual(sum(t.get("termination")=="canceled" for t in tools), 1)
         self.assertEqual(sum(t["took"]==2 for t in tools), 1)
 
+    def test_only_the_parent_prompt_can_supply_a_badge(self):
+        first = [{"type": 1, "modelInfo": {"modelName": "claude-opus-4-7"}}, {"text": "Done", "turnDurationMs": 1000}]
+        self.talk([{"type": 1, "modelInfo": {"modelName": "gpt-5.5"}}, self.tool("other")],
+                  cid=CHILD, subagentInfo={"parentComposerId": CHAT, "toolCallId": "spawn"})
+        for name in ("auto", "auto-smart", "default", None, "custom-claude", "gptish", "auto/claude-opus", 3):
+            with self.subTest(name=name):
+                self.talk(first + [{"type": 1, "modelInfo": {"modelName": name}},
+                                   self.tool("spawn", "task_v2", modelInfo={"modelName": "gemini-3"})],
+                          modelConfig={"modelName": "grok-4"})
+                work = self.work.look()[0]["work"]
+                self.assertNotIn("badge", work)
+                self.assertEqual(build.behind(next(build.scan(0)).key)["badge"], "claude")
+
+    def test_explicit_models_before_and_during_the_first_call(self):
+        for name, family in [("anthropic/claude-opus-4-7", "claude"), ("gpt-5.5", "gpt"), ("codex-mini", "gpt"),
+                             ("gemini-3-pro", "gemini"), ("xai/grok-4", "grok"), ("GLM-5", "glm"),
+                             ("kimi-k2.5", "kimi"), ("deepseek-v4", "deepseek"), ("muse-1", "muse"), ("composer-2", "composer")]:
+            with self.subTest(name=name):
+                prompt = {"type": 1, "modelInfo": {"modelName": name}}
+                self.talk([prompt])
+                work = self.work.look()[0]["work"]
+                self.assertEqual((work["badge"], work["calls"], work["stages"][0]["does"]), (family, 0, "work"))
+                self.assertEqual(build.Working(clock=lambda: NOW + 9000).look(), [])
+                self.talk([prompt, self.tool("call")])
+                self.assertEqual(self.work.look()[0]["work"]["badge"], family)
+                self.talk([prompt, {"text": "Done", "turnDurationMs": 1000}], "completed")
+                self.assertEqual(self.work.look(), [])
+                self.assertEqual(build.behind(next(build.scan(0)).key)["badge"], family)
+
     def test_final_text_only_and_history(self):
         rows = [{"type": 1, "text": "PRIVATE","modelInfo":{"modelName":"gpt-5.5"}}, {"text":"PRIVATE"},
                 self.tool("a",status="completed",completedAtMs=(NOW+3)*1000), {"text":"Finished", "turnDurationMs":4300}]

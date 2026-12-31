@@ -5,6 +5,7 @@ const KINDS = ['past', 'here', 'ahead'];
 const DOES = ['read', 'edit', 'run', 'look', 'web', 'ask', 'use', 'work', 'wait', 'action'];
 /** What the ids of those at work begin with: they are no replies, and no history holds them. */
 const LIVE = 'live:';
+const BADGES = new Set(['claude', 'gpt', 'gemini', 'grok', 'glm', 'kimi', 'deepseek', 'muse', 'composer']);
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const list = (value) => (Array.isArray(value) ? value.filter(isRecord) : []);
@@ -22,7 +23,8 @@ export function wayOf(raw) {
   if (!isRecord(raw)) return null;
   const stages = list(raw.stages).map(stage);
   if (!stages.length && !text(raw.model)) return null;
-  return { model: text(raw.model), calls: whole(raw.calls), earlier: whole(raw.earlier), took: Number.isFinite(raw.took) ? amount(raw.took) : null, began: amount(raw.began), waits: raw.waits === true, stages, tools: list(raw.tools).map(step) };
+  const badge = BADGES.has(raw.badge) ? raw.badge : null;
+  return { model: text(raw.model), badge, calls: whole(raw.calls), earlier: whole(raw.earlier), took: Number.isFinite(raw.took) ? amount(raw.took) : null, began: amount(raw.began), waits: raw.waits === true, stages, tools: list(raw.tools).map(step) };
 }
 
 /** Which of an app's agents is at work, by its name. Its face comes with its replies (`lineOf`). */

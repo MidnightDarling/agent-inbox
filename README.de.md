@@ -64,7 +64,7 @@ Howlbox ist ein kleiner Posteingang in der Ecke deines Bildschirms. Du siehst, w
 
 Verbinde **Claude Code**, **GPT** (Codex-Desktop-App), **Antigravity**, **Grok Bot**, **Hermes** und auf dem Mac auch **Claude Duet** und **Muse**. Die Bots von Grok und die Agenten von Hermes erscheinen unter ihren eigenen Namen und mit eigenen Symbolen, dein Muse mit dem Namen und dem Bild, die du ihm gegeben hast, und die Kanäle von Duet mit den Symbolen, die du für sie ausgesucht hast.
 
-Unter **Setup → Agents** lässt sich **Grok Build (Cursor)** getrennt von Grok Bot verbinden. Beide teilen sich den Grok-Tab und den Ton. In einer laufenden Build-Unterhaltung siehst du die Werkzeuge und die Modellauswahl des Editors. Bei Auto und Default bleibt das tatsächlich verwendete Modell offen.
+Unter **Setup → Agents** lässt sich **Grok Build (Cursor)** getrennt von Grok Bot verbinden. Beide teilen sich den Grok-Tab und den Ton. In einer laufenden Build-Unterhaltung siehst du die Werkzeuge und die Modellauswahl des Editors. Die Linie von Build ist bernsteinfarben, die von Bot verläuft von Rosa zu Violett. Ein kleines Zeichen auf dem Würfel zeigt die für den laufenden Schritt in Build gewählte Modellfamilie. Bei Auto, Default oder unbekannter Auswahl bleibt der Würfel allein.
 
 Die Vorschau zeigt höchstens **220 Zeichen** einer fertigen Antwort. Entwürfe und verborgene Gedankengänge kommen nicht in den Posteingang. Wenn GPT dich vor eine Auswahl stellt, steht die Frage auch hier; die Antwort gibst du in der App selbst.
 
