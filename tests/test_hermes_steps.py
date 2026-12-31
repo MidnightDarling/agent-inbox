@@ -281,6 +281,24 @@ class Working(MadeUp):
         [tool] = self.working.look()[0]["work"]["tools"]
         self.assertEqual((tool["what"], tool["batch"]), ("single.py", False))
 
+    def test_a_summary_merged_into_a_real_message_leaves_that_message_standing(self):
+        # Hermes marks the row it merges a summary into. That row can be the answer of the turn before, or a step of this one.
+        self.asks()
+        self.does("read_file", path="old.py")
+        first = self.says()
+        self.asks()
+        self.does("read_file", path="one.py")
+        self.does("read_file", path="two.py")
+        with self.records[""] as c:
+            [(answer,)] = c.execute("select max(id) from messages where finish_reason='stop'").fetchall()
+            [(step,)] = c.execute("select min(id) from messages where id>? and tool_calls is not null", (answer,)).fetchall()
+            c.execute("update messages set _compressed_summary=1, finish_reason=null where id=?", (step,))
+            c.execute("update messages set _compressed_summary=1 where id=?", (answer,))
+        self.assertEqual([d["what"] for d in self.working.look()[0]["work"]["tools"]], ["one.py", "two.py"])
+        self.assertEqual(hermes_steps.behind(first)["calls"], 1)
+        self.assertEqual(hermes_steps.behind(self.says())["calls"], 2)
+        self.assertEqual(self.working.look(), [])
+
     def test_an_earlier_turn_copied_before_the_new_tools_is_not_a_new_action(self):
         self.asks()
         self.does("read_file", path="old.py")

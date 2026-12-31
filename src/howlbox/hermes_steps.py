@@ -30,13 +30,16 @@ THROUGH = "tool_call"
 KEEPS = ("process", "process_manage", "close_terminal", "read_terminal")
 # An answer, also one that broke off: it ends a way. A message with steps in it does not.
 ENDING = "role='assistant' and tool_calls is null and finish_reason is not null"
-# Keep the original actions. The summary can have role=user and a timestamp at or after the last action.
-KEPT = "(active=1 or compacted=1) and _compressed_summary is not 1"
+# A summary of what was compacted, in a row of its own. It can have role=user and a timestamp at or after the last action. Hermes
+# also merges one into a real message and marks that row too: an answer or a step is still what it was.
+SUMMARY = "(_compressed_summary is 1 and finish_reason is null and tool_calls is null)"
+# Keep the original actions.
+KEPT = f"(active=1 or compacted=1) and not {SUMMARY}"
 # A protected answer may be reinserted after the next turn has already started.
 ORIGINAL = """not exists (select 1 from messages old where old.session_id=messages.session_id
     and old.id<messages.id and old.compacted=1 and old.role=messages.role
     and old.timestamp=messages.timestamp and old.tool_calls is messages.tool_calls
-    and old.finish_reason is not null and old._compressed_summary is not 1)"""
+    and old.finish_reason is not null)"""
 # A compacted prompt and its calls can be copied together after a later answer. Check for the original only when
 # the clock goes back across that answer. Count the copied rows in Talk._held, but never replay them as new work.
 COPIED = """case when timestamp < (select timestamp from messages where id=?1) then exists(
@@ -166,7 +169,7 @@ def _answered(c, session, before):
 
 def _rests(c, session):
     """Whether nothing was done in a conversation since its last answer, also where that answer was taken back."""
-    last = c.execute(f"""select {ENDING} from messages where session_id=? and _compressed_summary is not 1
+    last = c.execute(f"""select {ENDING} from messages where session_id=? and not {SUMMARY}
         and case when {ENDING} then {ORIGINAL} else active=1 or compacted=1 end
         order by id desc limit 1""", (session,)).fetchone()
     return not last or last[0]
