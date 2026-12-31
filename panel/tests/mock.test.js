@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { arrival, snapshot } from '../scripts/data/mock.js';
+import { groups } from '../scripts/model/inbox.js';
 import { cards } from '../scripts/model/usage.js';
 import { LANGUAGES, stringsFor } from '../scripts/strings.js';
 
@@ -69,12 +70,15 @@ test('without a language, or with one the panel does not speak, the made-up data
   assert.equal(arrival(0, NOW).title, arrival(0, NOW, 'zh-CN').title);
 });
 
-test('the made-up data shows only the seven apps we use ourselves', () => {
+test('the made-up data shows all eight sources including a live Build turn in Grok', () => {
   // In the order the panel shows them in (panel_prefs.py).
-  const ours = ['claude', 'duet', 'gpt', 'ag', 'grok', 'hermes', 'muse'];
+  const ours = ['claude', 'duet', 'gpt', 'ag', 'grok', 'hermes', 'muse', 'build'];
   for (const code of CODES) {
     const state = snapshot(NOW, code);
     assert.deepEqual(state.apps.map((app) => app.id), ours);
+    const { rows } = groups(state, NOW).find((group) => group.app.id === 'grok');
+    assert.equal(rows.find((row) => row.kind === 'head' && row.app === 'build').badge, 'claude');
+    assert.ok(rows.find((row) => row.app === 'build' && row.live && row.way)?.way.tools.at(-1).running);
     assert.deepEqual([...new Set([...state.replies, ...arrivals(code)].map((reply) => reply.app))].filter((app) => !ours.includes(app)), []);
     assert.deepEqual(Object.keys(state.usage).filter((app) => !ours.includes(app)), []);
   }

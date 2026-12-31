@@ -1,4 +1,4 @@
-// Made-up work for looking at the panel by hand (mock.js): one conversation where the agent is still at it, and the ways that
+// Made-up work for looking at the panel by hand (mock.js): two running conversations, and the ways that
 // led to two replies. The words an agent chose itself are given for each language; the rest the panel says (strings-way.js).
 
 import { FIRST } from './mock-words.js';
@@ -17,12 +17,16 @@ const wordsFor = (language) => SAID[language] ?? SAID[FIRST];
 
 /** Who is at work, `more` actions further on than at first. */
 export function working(now, language, more = 0) {
-  const { shop, plan, deeds } = wordsFor(language);
+  const { shop, plan, deeds, look } = wordsFor(language);
+  const tools = [step('action', 'Read', { took: 2, running: false }), step('action', 'Terminal', { running: true })];
   const kinds = ['past', 'past', 'here', 'ahead', 'ahead'];
   const took = [8, 26, 0, 0, 0];
   return [{ id: 'live:demo', app: 'claude', thread: 'demo-shop', title: shop, at: now, way: {
     model: 'Opus 5.6', calls: 33 + more, earlier: 0, took: null, began: now - 68, waits: false,
     stages: plan.map((said, at) => stage(kinds[at], { said, took: took[at], deeds: at === 2 ? [step('read', 'cart.ts', { took: 1 }), step('edit', 'cart.ts', { more: 18, less: 3 }), step('run', deeds[0])] : [] })),
+  } }, { id: 'live:demo-build', app: 'build', thread: 'build:example', title: look, at: now - 1, way: {
+    model: 'Opus 4.7', badge: 'claude', calls: tools.length, earlier: 0, took: null, began: now - 10, waits: false,
+    stages: [stage('here', { does: 'work', deeds: tools })], tools,
   } }];
 }
 

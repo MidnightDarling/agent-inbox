@@ -9,15 +9,16 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
-// The seven apps Howlbox reads, in the order the panel shows them in (panel_prefs.py).
+// The eight apps Howlbox reads, in the order the panel shows them in (panel_prefs.py).
 const APPS = [
   { id: 'claude', name: 'Claude Code', family: 'Claude' },
   { id: 'duet', name: 'Claude Duet', label: 'Duet', within: 'claude' },
   { id: 'gpt', name: 'GPT' },
   { id: 'ag', name: 'Antigravity' },
-  { id: 'grok', name: 'Grok' },
+  { id: 'grok', name: 'Grok', family: 'Grok', label: 'Grok Bot' },
   { id: 'hermes', name: 'Hermes' },
   { id: 'muse', name: 'Muse' },
+  { id: 'build', name: 'Grok Build', within: 'grok' },
 ];
 
 // Two made-up Hermes agents, and two made-up Grok bots: one with a chosen look, one that gets its look from its id.
@@ -159,7 +160,7 @@ export function snapshot(now, language, newer = false) {
     ways: ways(language),
     usage: Object.fromEntries(Object.entries(USAGE).map(([id, entry]) => [id, usage(now, entry)])),
     usageAllowed: { claude: true, gpt: true, ag: true, grok: true, hermes: true, muse: true },
-    defaults: { tones: { claude: 'hammer', gpt: 'porch', ag: 'cup', hermes: 'pipes', grok: 'moth', muse: 'toes', duet: 'hammer' } },
+    defaults: { tones: { claude: 'hammer', gpt: 'porch', ag: 'cup', hermes: 'pipes', grok: 'moth', muse: 'toes', duet: 'hammer', build: 'moth' } },
     settings: { language: spoken(language), motion: 'calm', recent: '7d', startup: false, sync: true, hideRead: false, keepAsked: true, wake: true, perch: true, clear: 0, updates: true, sound: true, volume: 55, tones: {}, hidden: {} },
     update: newer ? { version: '2.2.0', skipped: false } : null,
     ui: initialUi(),

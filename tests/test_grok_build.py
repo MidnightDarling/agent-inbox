@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("APPDATA", tempfile.gettempdir())
 import grok_build as build
+import feeds
 
 NOW = 1800000000
 CHAT = "00111111-2222-3333-4444-555555555555"
@@ -20,6 +21,7 @@ class Build(unittest.TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.path = folder / "state.vscdb"
         self.enterContext(patch.object(build, "RECORD", self.path))
+        self.enterContext(patch.object(build, "_warned", set()))
         self.c = sqlite3.connect(self.path)
         self.addCleanup(self.c.close)
         self.c.executescript("""create table cursorDiskKV(key text primary key,value text);
@@ -113,6 +115,52 @@ class Build(unittest.TestCase):
             self.talk([{"type":1},self.tool("a")],**kw)
             self.assertEqual(self.work.look(),[])
             self.assertEqual(list(build.scan(0)),[])
+
+    def break_headers(self, count=2):
+        with self.c as c:
+            c.execute("update cursorDiskKV set value=json_set(value,'$.headerLog.chunkCount',?) where key=?",
+                      (count, "composerData:" + CHAT))
+
+    def test_one_missing_chunk_delays_only_its_own_reply_across_restarts(self):
+        self.talk([{"type":1}, {"text":"Late","turnDurationMs":1000}], "completed")
+        self.break_headers()
+        history = self.path.with_name("inbox.db")
+        with self.assertLogs(level="WARNING") as logs:
+            for day in (1, 3, 14):
+                clock = NOW + day*86400
+                cid = f"{day:08d}" + CHAT[8:]
+                self.talk([{"type":1,"startedAtMs":clock*1000}, {"text":"Fine","turnDurationMs":1000}], "completed",cid=cid)
+                with self.c as c:
+                    c.execute("update composerHeaders set recency=?,isSubagent=0 where composerId=?", (clock*1000,cid))
+                store = feeds.Store(history)
+                try:
+                    with patch.object(feeds.time, "time", return_value=clock+5):
+                        store.collect(build.APP, build.Reader().scan, NOW)
+                    self.assertEqual(store.c.execute("select body from notes where target=?", (build.THREAD+cid,)).fetchone(), ("Fine",))
+                    self.assertFalse(store.c.execute("select 1 from notes where body='Late'").fetchone())
+                finally:
+                    store.c.close()
+        self.assertEqual(len(logs.output), 1)
+        self.assertNotIn(CHAT, logs.output[0])
+        self.break_headers(1)
+        store = feeds.Store(history)
+        self.addCleanup(store.c.close)
+        with patch.object(feeds.time, "time", return_value=clock+300):
+            store.collect(build.APP, build.Reader().scan, NOW)
+        self.assertEqual(store.c.execute("select count(*) from notes where body='Late'").fetchone()[0], 1)
+        self.assertEqual(store.c.execute("select count(*) from parts").fetchone()[0], 0)
+
+    def test_an_incomplete_or_invalid_index_cannot_hide_a_neighbour_at_work(self):
+        self.talk([{"type": 1}, self.tool("broken")])
+        self.talk([{"type": 1}, self.tool("working")], cid=CHILD)
+        with self.c as c:
+            c.execute("update composerHeaders set isSubagent=0")
+        for count in (2, -1, "many"):
+            self.break_headers(count)
+            with self.subTest(count=count):
+                self.assertEqual([row["thread"] for row in self.work.look()], [build.THREAD + CHILD])
+        self.break_headers(1)
+        self.assertEqual(len(self.work.look()), 2)
 
     def test_a_slow_reply_is_collected_when_it_finishes_and_is_not_read_early(self):
         for completion in ({"completedAtMs": (NOW + 300)*1000}, {}):

@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 import hashlib
 import json
+import logging
 import re
 import time
 
@@ -41,6 +42,13 @@ ACTIONS = {"read_file": "Read", "read_file_v2": "Read", "run_terminal_command_v2
            "web_search": "Search", "web_fetch": "Fetch", "task_v2": "Delegate", "glob_file_search": "Find", "list_dir_v2": "List",
            "edit_file_v2": "Edit", "write_file": "Write", "apply_patch": "Edit"}
 TERMINAL = {"completed", "cancelled", "canceled", "error", "failed"}
+_warned = set()
+
+
+def _incomplete(cid):
+    if cid not in _warned:
+        _warned.add(cid)
+        logging.warning("Grok Build: incomplete conversation index. Will retry it separately.")
 
 
 def _seconds(ms):
@@ -71,21 +79,20 @@ class Chat:
         return self.status == "generating" or (self.status == "aborted" and _seconds(self.unfinished) is not None)
 
     def rows(self, c, replies=False):
+        """Check the whole index before handing out even the first bubble. None means retry this conversation."""
         if self.chunks:
             if type(self.chunks) is not int or not 0 < self.chunks <= 999999:
-                raise ValueError("Unknown Build header count")
-            blocks = c.execute("""select value from cursorDiskKV where key>=? and key<? order by key""",
-                               (f"composerConvHeaders:{self.cid}:", f"composerConvHeaders:{self.cid}:{self.chunks:06}"))
+                return _incomplete(self.cid)
+            prefix = f"composerConvHeaders:{self.cid}:"
+            blocks = c.execute("""select key,value from cursorDiskKV where key>=? and key<?
+                and case when json_valid(value) then json_type(value)='array' end order by key""",
+                (prefix, f"{prefix}{self.chunks:06}")).fetchall()
+            if len(blocks) != self.chunks or any(k != f"{prefix}{i:06}" for i, (k, _) in enumerate(blocks)):
+                return _incomplete(self.cid)
         else:
-            blocks = [(self.inline or "[]",)]
-        count = 0
-        for block, in blocks:
-            count += 1
-            for row in c.execute(ROWS, (block, self.cid, replies)):
-                if isinstance(row[0], str) and row[0]:
-                    yield Bubble(*row)
-        if self.chunks and count != self.chunks:
-            raise ValueError("Incomplete Build headers")
+            blocks = [(None, self.inline or "[]")]
+        return (Bubble(*r) for _, block in blocks for r in c.execute(ROWS, (block, self.cid, replies))
+                if isinstance(r[0], str) and r[0])
 
 
 @dataclass
@@ -126,9 +133,11 @@ class Bubble:
         return max(start or prompt, prompt + self.duration / 1000)
 
 
-def _chats(c, since=0, cid=None):
-    query = CHATS + (" and h.composerId=?" if cid else " and (h.recency>=? or h.isSubagent=1)")
-    for row in c.execute(query, (cid or int(since * 1000),)):
+def _chats(c, since=0, cid=None, retry=()):
+    query = CHATS + (" and h.composerId=?" if cid else
+                     " and (h.recency>=? or h.isSubagent=1 or h.composerId in (select value from json_each(?)))")
+    args = (cid,) if cid else (int(since * 1000), json.dumps(list(retry)))
+    for row in c.execute(query, args):
         if isinstance(row[0], str) and re.fullmatch(feeds.UUID, row[0]):
             yield Chat(*row)
 
@@ -137,21 +146,30 @@ def _title(chat):
     return feeds.clean(chat.title, 96) if isinstance(chat.title, str) and chat.title.strip() else "Grok Build"
 
 
-def scan(since):
+def scan(since, held=None):
     with db(RECORD) as c:
         c.execute("begin")
-        for chat in _chats(c, since - DAY):
+        retry = held or {}
+        for chat in _chats(c, since - DAY, retry=retry):
             if chat.parent:
                 continue
+            start = min(since, retry.get(chat.cid, since))
+            rows = chat.rows(c, replies=True)
+            if rows is None:
+                if held is not None:
+                    yield feeds.Missed(chat.cid, start)
+                continue
             prompt = None
-            for row in chat.rows(c, replies=True):
+            for row in rows:
                 if row.role == 1:
                     prompt = row.at()
                 elif row.final():
                     at = row.finished(prompt)
                     prompt = None
-                    if at and at >= since and isinstance(row.text, str) and (body := feeds.clean(row.text)):
+                    if at and at >= start and isinstance(row.text, str) and (body := feeds.clean(row.text)):
                         yield feeds.Note(APP, row.key(chat.cid), THREAD + chat.cid, _title(chat), body, at)
+            if chat.cid in retry:
+                yield feeds.Gone(chat.cid)
 
 
 def _mark():
@@ -163,11 +181,13 @@ class Reader:
     def __init__(self):
         self.mark = self.since = None
 
-    def scan(self, since):
+    def scan(self, since, held):
         mark = _mark()
         if self.mark != mark or since < self.since:
-            yield from scan(since)
+            yield from scan(since, held)
             self.mark, self.since = mark, since
+
+    scan.parts = True
 
 
 def viewed(groups):
@@ -213,7 +233,7 @@ def _calls(c, chat, rows, children, visited):
             continue
         triggers = [t for t in [*_array(child.history), child.trigger] if isinstance(t, str)]
         visited.add(child.cid)
-        for turn, _ in _turns(child.rows(c)):
+        for turn, _ in _turns(child.rows(c) or ()):
             # A resumed child may keep the original launch id. Its mirrors identify the later turn.
             launched = any(t in calls and calls[t].at() and turn[0].at()
                            and calls[t].at() <= turn[0].at() <= (_seconds(calls[t].end) or float("inf")) for t in triggers)
@@ -298,7 +318,7 @@ def behind(key):
         chat = next(_chats(c, cid=match[1]), None)
         if not chat or chat.parent:
             return None
-        for rows, row in _turns(chat.rows(c)):
+        for rows, row in _turns(chat.rows(c) or ()):
             if row and row.key(chat.cid) == key:
                 way = _steps(c, chat, rows, _children(_chats(c)), False)
                 if way.began:
@@ -321,7 +341,7 @@ class Working:
                 for chat in chats:
                     if chat.parent or not chat.running():
                         continue
-                    for rows, answer in _turns(chat.rows(c)):
+                    for rows, answer in _turns(chat.rows(c) or ()):
                         if answer:
                             continue
                         way = _steps(c, chat, rows, children, True)
