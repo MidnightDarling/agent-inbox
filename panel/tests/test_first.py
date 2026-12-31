@@ -133,13 +133,13 @@ class Found(unittest.TestCase):
         # Where each app's records are looked for, and what stands there when it has some.
         own = {"gpt": (feeds, "CODEX", "gpt/thread_history_1.sqlite"), "ag": (feeds, "AG", "ag"), "claude": (feeds, "CLAUDE", "claude"),
                "hermes": (desktop_feeds, "HERMES_DB", "hermes"), "grok": (grok, "RECORDS", "grok"),
-               "muse": (muse, "CACHE", "muse/" + muse.TALK), "duet": (duet, "LIBRARY", "duet/Library")}
+               "build": (service.grok_build, "RECORD", "build/state.vscdb"), "muse": (muse, "CACHE", "muse/" + muse.TALK), "duet": (duet, "LIBRARY", "duet/Library")}
         self.assertEqual(sorted(own), sorted(service.IDS))
         for name, (_, _, record) in [*own.items(), ("claude", (feeds, "DESKTOP", "desktop"))]:
             with self.subTest(app=name), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 with patch.multiple(feeds, CODEX=root / "gpt", AG=root / "ag", CLAUDE=root / "claude", DESKTOP=root / "desktop"), \
-                        patch.object(desktop_feeds, "HERMES_DB", root / "hermes"), \
+                        patch.object(desktop_feeds, "HERMES_DB", root / "hermes"), patch.object(service.grok_build, "RECORD", root / "build/state.vscdb"), \
                         patch.object(grok, "RECORDS", root / "grok"), patch.object(muse, "CACHE", root / "muse"), patch.object(duet, "LIBRARY", root / "duet/Library"), \
                         patch.object(usage_grok, "find", return_value=None):
                     self.assertEqual(first.found(), NONE)
@@ -150,7 +150,7 @@ class Found(unittest.TestCase):
 
 class Offered(unittest.TestCase):
     def test_the_everyday_three_come_first_and_grok_and_hermes_after(self):
-        self.assertEqual([entry["id"] for entry in first.offered({}, ALL)], ["claude", "duet", "gpt", "ag", "grok", "hermes", "muse"])
+        self.assertEqual([entry["id"] for entry in first.offered({}, ALL)], ["claude", "duet", "gpt", "ag", "grok", "build", "hermes", "muse"])
 
     def test_an_app_with_no_record_on_this_computer_is_not_offered(self):
         there = [name in ("gpt", "hermes") for name in service.IDS]
@@ -207,7 +207,7 @@ class Bridge(Folder):
         self.assertEqual(self.bridge(None, poem=text).first()["poem"], text)
 
     def test_the_page_is_told_the_language_the_motion_and_the_apps(self):
-        given = self.bridge(self.service(language="de", motion="rich", visible=["Hermes"]), there=[True] * 4 + [False] * 3).first()
+        given = self.bridge(self.service(language="de", motion="rich", visible=["Hermes"]), there=[True] * 4 + [False] * (len(service.IDS) - 4)).first()
         self.assertEqual((given["language"], given["motion"]), ("de", "rich"))
         self.assertEqual([(entry["id"], entry["connected"]) for entry in given["apps"]],
                          [("claude", False), ("duet", False), ("gpt", False), ("ag", False), ("hermes", True)])
@@ -342,7 +342,7 @@ class Bridge(Folder):
 
     def test_with_made_up_data_the_page_speaks_as_the_made_up_panel_does(self):
         given = first.FirstBridge(None, "", lambda: ALL, lambda: None, lambda: None, motion="rich").first()
-        self.assertEqual((given["language"], given["motion"], len(given["apps"])), ("zh-CN", "rich", 7))
+        self.assertEqual((given["language"], given["motion"], len(given["apps"])), ("zh-CN", "rich", 8))
         self.assertEqual(self.bridge(None).first()["motion"], "calm")
 
     def test_apps_that_cannot_be_looked_for_leave_the_poem_and_offer_none(self):
@@ -500,6 +500,22 @@ class Window(unittest.TestCase):
         self.assertTrue(asked["stuck"]())
         asked["bridge"].here()
         self.assertFalse(asked["stuck"]())
+
+
+class GrokBuild(unittest.TestCase):
+    def test_old_grok_choice_and_history_do_not_enable_build(self):
+        import panel_prefs
+        old = {"visible": ["Grok"], "usage_allowed": ["Grok"], "more_tones": ["drum", "water"]}
+        apps = {app["id"]: app for app in first.offered(old, ALL)}
+        self.assertTrue(apps["grok"]["connected"])
+        self.assertFalse(apps["build"]["connected"])
+        self.assertEqual(apps["build"]["within"], "grok")
+        self.assertEqual(next(x for x in service.listed() if x["id"] == "grok")["label"], "Grok Bot")
+        saved = panel_prefs.merged(old, {"hidden": {"build": False}})
+        self.assertEqual(saved["visible"], ["Grok", "Grok Build"])
+        self.assertEqual(saved["usage_allowed"], ["Grok"])
+        self.assertEqual(saved["more_tones"][:2], ["drum", "water"])
+        self.assertEqual(panel_prefs.merged(saved, {"hidden": {"grok": True}})["visible"], ["Grok Build"])
 
 
 if __name__ == "__main__":

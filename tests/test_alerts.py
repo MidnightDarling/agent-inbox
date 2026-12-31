@@ -14,7 +14,7 @@ import alerts
 
 class AlertTests(unittest.TestCase):
     def test_thirteen_short_distinct_pcm_sounds(self):
-        self.assertEqual(alerts.DEFAULT_TONES, ("porch", "cup", "hammer", "pipes", "moth", "toes", "hammer"))
+        self.assertEqual(alerts.DEFAULT_TONES, ("porch", "cup", "hammer", "pipes", "moth", "toes", "hammer", "moth"))
         self.assertEqual(len(alerts.AVAILABLE_TONES), 13)
         self.assertTrue(set(alerts.DEFAULT_TONES) <= set(alerts.AVAILABLE_TONES))
         sounds = set()
@@ -34,27 +34,27 @@ class AlertTests(unittest.TestCase):
     def test_migrate_settings_and_validate_values(self):
         self.assertEqual(alerts.read_options({"compact": True}), (True, list(alerts.DEFAULT_TONES), 55))
         prefs = {"sound": False, "volume": 500, "tones": ["off", None, "wood"]}
-        self.assertEqual(alerts.read_options(prefs), (False, ["off", "cup", "wood", "pipes", "moth", "toes", "hammer"], 100))
+        self.assertEqual(alerts.read_options(prefs), (False, ["off", "cup", "wood", "pipes", "moth", "toes", "hammer", "moth"], 100))
 
     def test_saved_assignments_win_over_new_defaults_and_legacy_seven_app_profiles_migrate(self):
         for saved in (["wood"] * 5, ["wood", "water", "strings", "drum", "glass"]):
-            self.assertEqual(alerts.read_options({"tones": saved})[1], [*saved, "toes", "hammer"])
+            self.assertEqual(alerts.read_options({"tones": saved})[1], [*saved, "toes", "hammer", "moth"])
         # Earlier 7-app profiles stored ZCode and Kimi at places 3 and 4, and 6-app profiles predated Grok.
         self.assertEqual(
             alerts.read_options({"tones": ["off", "water", "glass", "drum", "glass", "wood", "strings"]})[1],
-            ["off", "water", "glass", "wood", "strings", "toes", "hammer"],
+            ["off", "water", "glass", "wood", "strings", "toes", "hammer", "moth"],
         )
         self.assertEqual(
             alerts.read_options({"tones": ["off", "water", "glass", "drum", "glass", "wood"]})[1],
-            ["off", "water", "glass", "wood", "moth", "toes", "hammer"],
+            ["off", "water", "glass", "wood", "moth", "toes", "hammer", "moth"],
         )
 
     def test_the_sound_of_a_later_app_is_saved_beside_the_five_and_never_moves_theirs(self):
         five = ["off", "water", "glass", "drum", "wood"]
-        self.assertEqual(alerts.read_options({"tones": five, "more_tones": ["flute"]})[1], [*five, "flute", "hammer"])
+        self.assertEqual(alerts.read_options({"tones": five, "more_tones": ["flute"]})[1], [*five, "flute", "hammer", "moth"])
         for odd in (["siren"], [5], [], "drum", None):
-            self.assertEqual(alerts.read_options({"tones": five, "more_tones": odd})[1], [*five, "toes", "hammer"])
-        self.assertEqual(alerts.read_options({"tones": ["off"], "more_tones": ["drum"]})[1], ["off", "cup", "hammer", "pipes", "moth", "drum", "hammer"])
+            self.assertEqual(alerts.read_options({"tones": five, "more_tones": odd})[1], [*five, "toes", "hammer", "moth"])
+        self.assertEqual(alerts.read_options({"tones": ["off"], "more_tones": ["drum"]})[1], ["off", "cup", "hammer", "pipes", "moth", "drum", "hammer", "moth"])
 
     def test_the_hammer_ends_in_four_ways_and_begins_in_one(self):
         def pcm(take):
@@ -174,17 +174,17 @@ class AlertTests(unittest.TestCase):
         self.assertEqual(order, [("porch", 0), ("cup", 0), ("moth", 0), ("water", 0)])
 
     def test_what_is_being_prepared_takes_no_place_from_the_replies(self):
-        player, order, begun, go, done = self.held(("drum", 0))
+        player, order, begun, go, done = self.held(("moth", 0))
         player.prepare(["porch"])
         self.assertTrue(begun.wait(20))
         player.prepare(["cup"])
-        for tone in ("water", "wood", "glass", "flute", "pulse", "strings", "drum", "moth"):
+        for tone in ("water", "wood", "glass", "flute", "pulse", "strings", "drum", "moth", "toes"):
             player.play(tone, 55)
         go.set()
         self.assertTrue(done.wait(5))
-        # Seven wait at most, as many as there are apps. The eighth is left out.
-        self.assertEqual([tone for tone, _ in order][:8], ["porch", "water", "wood", "glass", "flute", "pulse", "strings", "drum"])
-        self.assertNotIn(("moth", 0), order)
+        # Eight wait at most, as many as there are apps. The ninth is left out.
+        self.assertEqual([tone for tone, _ in order][:9], ["porch", "water", "wood", "glass", "flute", "pulse", "strings", "drum", "moth"])
+        self.assertNotIn(("toes", 0), order)
 
     def test_a_sound_that_cannot_be_prepared_does_not_silence_the_panel(self):
         done = Event()

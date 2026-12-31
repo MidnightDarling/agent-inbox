@@ -38,7 +38,7 @@ SWITCHED_OFF = 2
 APPS = (("ChatGPT", "com.openai.codex"), ("Antigravity", "com.google.antigravity"),
         ("Claude", CLAUDE), ("Hermes", None),
         ("Grok Bot", "com.anysphere.sand"), ("Muse", "com.meta.endo"),
-        ("Claude Duet", "com.anthropic.aibo.macOS"))
+        ("Claude Duet", "com.anthropic.aibo.macOS"), ("Cursor", "com.todesktop.230313mzl4w4u92"))
 
 
 def client_data():

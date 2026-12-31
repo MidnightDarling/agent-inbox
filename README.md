@@ -62,6 +62,8 @@ Howlbox keeps a little inbox in the corner of your screen. You can see who wrote
 
 Connect **Claude Code**, **GPT** (Codex desktop), **Antigravity**, **Grok Bot**, **Hermes** or, on a Mac, **Claude Duet** and **Muse**. Grok bots and Hermes agents appear under their own names, with their own icons, your Muse with the name and the picture you gave it, and Duet's channels with the icons you chose for them.
 
+In **Setup → Agents**, connect **Grok Build (Cursor)** separately from Grok Bot. They share the Grok tab and sound. Open a running Build row to see its tools and the model selection recorded by the desktop editor. Build has an amber line, Bot a rose-to-violet line. A small mark on the Build cube shows the model family selected for the running turn. Auto, Default and unrecognised choices leave the cube alone.
+
 Each preview contains up to **220 characters** from a completed reply. Drafts and hidden reasoning stay out of the inbox. GPT questions that need a choice appear here too. You make the choice in the original app.
 
 While **Claude Code**, **GPT**, **Antigravity** or **Hermes** is at work, a line in the conversation says what they are doing. Open GPT or Antigravity’s line to see the latest tool calls under the current step, even if there is no plan. When there are more, choose **Show all actions this turn**. GPT can name a tool while it waits for a result. Details such as the file it read arrive once the step has ended. When Muse is in their own browser, there is such a line too; open it and it counts the steps. Open a finished reply to see how they got there. Grok’s bots keep no record of their steps, so theirs shows what they said on the way.

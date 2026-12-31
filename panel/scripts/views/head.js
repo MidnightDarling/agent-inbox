@@ -1,7 +1,7 @@
 // The title line of a conversation: the figure of who is speaking and the conversation's
 // name. Its replies stand under it, so the next figure is the next conversation.
 
-import { el, say } from '../dom.js';
+import { el, mark, say } from '../dom.js';
 import { figure } from '../figures.js';
 import { ago } from '../model/time.js';
 import { smallRing } from './ring.js';
@@ -25,12 +25,14 @@ function facePart(slot) {
     const bot = next.bot ?? null;
     const agentFace = next.agent?.face ?? null;
     const channel = next.channel ?? null;
-    const shape = [next.app, channel?.icon, channel?.color, bot?.id, bot?.shape, bot?.color, bot?.photo, agentFace?.color, agentFace?.picture];
+    const shape = [next.app, next.badge, channel?.icon, channel?.color, bot?.id, bot?.shape, bot?.color, bot?.photo, agentFace?.color, agentFace?.picture];
     if (!drawn || shape.some((part, at) => part !== drawn[at])) {
       face = figure(next.app, bot, agentFace, channel);
+      if (next.badge) face.node.append(el('span', { class: 'model-badge', 'data-model': next.badge }));
       slot.replaceChildren(face.node);
       drawn = shape;
     }
+    mark(slot, 'title', next.badgeName || null);
     face.light(next.lit);
   };
   return { update };
@@ -71,7 +73,8 @@ export function headPart(env) {
   const when = el('span', { class: 'when', id: whenId });
   let says = titleId;
   let ring = null;
-  const node = el('div', { class: 'hd' }, slot, text, when);
+  const model = el('span', { id: `${titleId}-model`, hidden: true });
+  const node = el('div', { class: 'hd' }, slot, text, model, when);
   let app = null;
   const face = facePart(slot);
   const agent = agentPart(text, node);
@@ -84,7 +87,7 @@ export function headPart(env) {
     agent.update(next.agent);
     // A conversation with no title is named after its app.
     say(title, next.title || env.text().conversation(next.appName ?? ''));
-    say(place, next.channel?.project ? env.text().project : next.channel?.folder ?? '');
+    say(place, app === 'build' ? 'Build' : next.channel?.project ? env.text().project : next.channel?.folder ?? '');
     // One that waits for a choice says so, and one at work that it is; of any other it says when it spoke last.
     // Only one that was neither read nor answered calls for the user.
     node.classList.toggle('waits', next.question === true && next.lit === true);
@@ -92,7 +95,8 @@ export function headPart(env) {
     const busy = next.live === true && !next.question && !next.watched;
     if (busy && !ring) when.before(ring = smallRing());
     else if (!busy && ring) ring = ring.remove() ?? null;
-    says = next.question || next.live ? `${titleId} ${whenId}` : titleId;
+    say(model, next.badgeName || '');
+    says = [titleId, next.badgeName && `${titleId}-model`, (next.question || next.live) && whenId].filter(Boolean).join(' ');
     say(when, next.question ? env.text().way.waits : next.live ? env.text().way.now : ago(env.now() - next.at, env.text()));
   };
   return { node, update, says: () => says };

@@ -31,6 +31,10 @@
   --mask-size: 104%;
 }
 
+.m-build {
+  --mask: url(../app-marks/cursor.svg);
+}
+
 .m-grok {
   --mask: var(--own-grok, url(../app-marks/grok.png));
 }
@@ -112,6 +116,60 @@
 .g3.off .mk {
   background: linear-gradient(180deg, #3b3b3f, #222224);
 }
+
+/* Leave room for the tip of the arrow above a model mark. Auto keeps the centred cube. */
+.mk.m-build {
+  background: #faf9f6;
+}
+
+.g3:has(.model-badge) .m-build {
+  transform: translate(-1.5px, -1.5px);
+}
+
+.model-badge {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  background: #222225;
+  box-shadow: 0 0 0 1px #141416;
+}
+
+.model-badge::before {
+  content: '';
+  position: absolute;
+  inset: .5px;
+  background: var(--symbol) center / contain no-repeat;
+}
+
+.model-badge[data-model=claude] { --symbol: url(../app-marks/claude.png); }
+.model-badge[data-model=gpt] { --symbol: url(../app-marks/gpt.png); }
+.model-badge[data-model=gemini] { --symbol: url(../app-marks/gemini.svg); }
+.model-badge[data-model=grok] { --symbol: url(../app-marks/grok.png); }
+.model-badge[data-model=glm] { --symbol: url(../app-marks/zhipu.svg); }
+.model-badge[data-model=kimi] { --symbol: url(../app-marks/kimi.svg); }
+.model-badge[data-model=deepseek] { --symbol: url(../app-marks/deepseek.svg); }
+.model-badge[data-model=muse] { --symbol: url(../app-marks/muse.svg); }
+
+.model-badge[data-model=claude]::before {
+  background: #ed895c;
+  -webkit-mask: var(--symbol) center / contain no-repeat;
+  mask: var(--symbol) center / contain no-repeat;
+}
+
+.model-badge[data-model=grok]::before { filter: invert(1); }
+.model-badge[data-model=kimi]::before { filter: invert(1) hue-rotate(180deg); }
+.model-badge:is([data-model=glm], [data-model=muse], [data-model=deepseek])::before { filter: brightness(1.45) saturate(.85); }
+.model-badge[data-model=composer]::before {
+  content: 'C';
+  color: #faf9f6;
+  text-align: center;
+  font: 750 9px/10px system-ui, sans-serif;
+}
+
+.g3.off .model-badge { opacity: .52; }
 
 /* Muse is Jolly: a coat of plush, a face, two eyes like beads. */
 .jolly {

@@ -24,6 +24,7 @@ import alerts  # noqa: E402
 import duet  # noqa: E402
 import feeds  # noqa: E402
 import grok  # noqa: E402
+import grok_build  # noqa: E402
 import muse  # noqa: E402
 import system  # noqa: E402
 import usage  # noqa: E402,F401
@@ -73,7 +74,7 @@ def _new_reply(before, after, started):
 
 def readers():
     """What finds each app's replies, in the order of feeds.NAMES."""
-    return (feeds.gpt, feeds.antigravity, feeds.Claude().scan, hermes, grok.Grok().scan, muse.Muse().scan, duet.scan)
+    return (feeds.gpt, feeds.antigravity, feeds.Claude().scan, hermes, grok.Grok().scan, muse.Muse().scan, duet.scan, grok_build.Reader().scan)
 
 
 def _key(value):

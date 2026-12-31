@@ -11,7 +11,7 @@ export const TEXTS = {
     replies: 'Agent 回复',
     usageHere: '显示本机用量',
     read: { grok: { replies: 'Grok Bot 回复', usageHere: '显示 Grok Bot 用量' }, muse: { replies: '主聊天、名字和头像' } },
-    places: { claude: 'Agent 回复', duet: '包含 Duet 和 Projects', needs: '需要 Mac 应用', none: '无记录' },
+    places: { grok: 'Grok Bot', build: 'Grok Build (Cursor)', claude: 'Agent 回复', duet: '包含 Duet 和 Projects', needs: '需要 Mac 应用', none: '无记录' },
     usageAsks: '联网显示实时用量',
     usagePlans: {
       hermes: {
@@ -31,7 +31,7 @@ export const TEXTS = {
     replies: 'Agent 回覆',
     usageHere: '顯示本機用量',
     read: { grok: { replies: 'Grok Bot 回覆', usageHere: '顯示 Grok Bot 用量' }, muse: { replies: '主要聊天室、名字和頭像' } },
-    places: { claude: 'Agent 回覆', duet: '包含 Duet 和 Projects', needs: '需要 Mac 版 App', none: '沒有紀錄' },
+    places: { grok: 'Grok Bot', build: 'Grok Build (Cursor)', claude: 'Agent 回覆', duet: '包含 Duet 和 Projects', needs: '需要 Mac 版 App', none: '沒有紀錄' },
     usageAsks: '連網顯示即時用量',
     usagePlans: {
       hermes: {
@@ -51,7 +51,7 @@ export const TEXTS = {
     replies: 'Agent replies',
     usageHere: 'Show local usage',
     read: { grok: { replies: 'Grok Bot replies', usageHere: 'Show Grok Bot usage' }, muse: { replies: 'Main chat, name and picture' } },
-    places: { claude: 'Agent replies', duet: 'Include Duet and Projects', needs: 'Needs its Mac app', none: 'No records' },
+    places: { grok: 'Grok Bot', build: 'Grok Build (Cursor)', claude: 'Agent replies', duet: 'Include Duet and Projects', needs: 'Needs its Mac app', none: 'No records' },
     usageAsks: 'Show live usage, online',
     usagePlans: {
       hermes: {
@@ -71,7 +71,7 @@ export const TEXTS = {
     replies: 'Antworten der Agenten',
     usageHere: 'Lokale Nutzung anzeigen',
     read: { grok: { replies: 'Antworten von Grok Bot', usageHere: 'Nutzung von Grok Bot anzeigen' }, muse: { replies: 'Hauptchat, Name und Bild' } },
-    places: { claude: 'Antworten der Agenten', duet: 'Mit Duet und Projekten', needs: 'Benötigt die Mac-App', none: 'Keine Daten' },
+    places: { grok: 'Grok Bot', build: 'Grok Build (Cursor)', claude: 'Antworten der Agenten', duet: 'Mit Duet und Projekten', needs: 'Benötigt die Mac-App', none: 'Keine Daten' },
     usageAsks: 'Aktuelle Nutzung online anzeigen',
     usagePlans: {
       hermes: {

@@ -60,14 +60,16 @@ export function wayPart(text, app) {
     }
     // Of some agents at work neither the model nor a step is known. Then there is no line that says who.
     const who = summed(way, words);
-    const shape = JSON.stringify([lines, who, top, way.waits]);
+    // Individual actions have a second level even if this app supplied no plan.
+    const individual = Boolean(way.tools?.length);
+    const shape = JSON.stringify([lines, who, top, way.waits, individual]);
     if (shape !== drawn) {
       by.textContent = who;
       by.hidden = !who;
       list.replaceChildren(...lines.map(line));
       const marks = marksOf(lines, top + (who ? BY : 0));
       // Without a step there is nothing for the line to lead to.
-      if (marks.length) band.draw(marks, marks.at(-1).y + STAGE, way.waits);
+      if (marks.length) band.draw(marks, marks.at(-1).y + STAGE, way.waits, individual);
       drawn = shape;
     }
     // Each thing it has done meanwhile is one light. One that opens the row of somebody at work sees it is alive.

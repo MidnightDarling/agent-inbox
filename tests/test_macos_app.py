@@ -122,8 +122,9 @@ class InsideTheApp(unittest.TestCase):
 
     def test_the_marks_the_style_sheet_names_are_in_the_app(self):
         sheet = (self.resources / "panel" / "styles" / "marks.css").read_text("utf8")
-        named = set(re.findall(r"url\(\.\./app-marks/([\w-]+\.png)\)", sheet))
+        named = set(re.findall(r"url\(\.\./app-marks/([\w-]+\.(?:png|svg))\)", sheet))
         self.assertIn("claude.png", named)
+        self.assertIn("cursor.svg", named)
         self.assertEqual({path.name for path in (self.resources / "panel" / "app-marks").iterdir()}, named)
 
     def test_the_folder_for_a_users_own_marks_is_not_in_the_app(self):

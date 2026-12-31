@@ -141,7 +141,7 @@ class Others(Folder):
     """GPT, Antigravity, Hermes, Muse and Grok, beside Claude."""
 
     NAMES = {"gpt": ("GPT", "gpt_steps"), "ag": ("Antigravity", "antigravity_steps"), "claude": ("Claude Code", "claude_steps"), "hermes": ("Hermes", "hermes_steps"),
-             "muse": ("Muse", "muse_steps"), "grok": ("Grok", "grok_steps")}
+             "muse": ("Muse", "muse_steps"), "grok": ("Grok", "grok_steps"), "build": ("Grok Build", "grok_build")}
 
     def at_work(self, at=5.0, **threads):
         """These apps each have somebody at work, in the conversation that is named."""

@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+### Added
+
+- **Grok Build (Cursor) shares the Grok tab with Grok Bot.** In Setup → Agents you can connect each separately. Follow Build’s tool calls along an amber line and Bot’s messages along a rose-to-violet line. A small mark on the cube shows the model you chose in Build for the running turn. Auto, Default and unknown choices leave the cube alone. Existing replies, connections and sounds still load. Build starts off. An incomplete conversation index no longer blocks other replies or running tools. Howlbox retries that conversation separately, even after a restart.
+
 ### Changed
 
 - **Follow individual tool calls while GPT or Antigravity works.** Open the running row to see the line bend toward the latest actions, even without a plan. Consecutive reads keep their file names. When there are more actions, expand the list to see the whole turn so far. Finished replies keep their summary.

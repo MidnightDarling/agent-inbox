@@ -17,7 +17,7 @@ from at_work import nobody_at_work
 from test_service import Quiet
 
 GPT, AG = service.feeds.NAMES[service.IDS.index("gpt")], service.feeds.NAMES[service.IDS.index("ag")]
-ALL = [True] * 7
+ALL = [True] * len(service.IDS)
 KEPT = {"connected": True, "asking": True, "saved": True}
 
 
@@ -280,7 +280,7 @@ class Unsure(Keeping):
             unreadable.stop()
             mine.snapshot()
             return ()
-        mine.scan(self.history(mine), [reader] * 7, None, None)
+        mine.scan(self.history(mine), [reader] * len(service.IDS), None, None)
         self.assertEqual(self.wanted, [], "leave read before the settings were sure is not used after they are")
         self.assertEqual(mine.prefs()["usage_allowed"], [])
 
@@ -294,7 +294,7 @@ class Unsure(Keeping):
             with self.unreadable(), self.assertLogs(level="WARNING"):
                 self.bridge(mine).done()
             return ()
-        mine.scan(self.history(mine), [reader] * 7, None, None)
+        mine.scan(self.history(mine), [reader] * len(service.IDS), None, None)
         self.assertEqual(self.wanted, [], "leave read when the look began is not what the vendor is asked by")
 
     def test_a_look_under_way_asks_no_vendor_once_the_settings_read_anew_took_the_leave_away(self):
@@ -305,7 +305,7 @@ class Unsure(Keeping):
             other.save({"hidden": {"ag": True}})
             self.bridge(mine).done()
             return ()
-        mine.scan(self.history(mine), [reader] * 7, None, None)
+        mine.scan(self.history(mine), [reader] * len(service.IDS), None, None)
         self.assertEqual(self.wanted, [])
 
     def test_the_watch_asks_no_vendor_either(self):
@@ -313,19 +313,19 @@ class Unsure(Keeping):
         mine = self.panel()
         with self.unreadable(), self.assertLogs(level="WARNING"):
             self.bridge(mine).done()
-            mine.scan(self.history(mine), [lambda since: ()] * 7, None, None)
+            mine.scan(self.history(mine), [lambda since: ()] * len(service.IDS), None, None)
         self.assertEqual(self.wanted, [])
 
 
 class RecordsGone(Keeping):
     def test_an_app_whose_records_are_gone_can_still_be_disconnected_and_loses_its_leave(self):
         self.saved(visible=[AG, GPT], usage_allowed=[AG])
-        bridge = self.bridge(self.panel(), there=[False] * 7)
+        bridge = self.bridge(self.panel(), there=[False] * len(service.IDS))
         self.assertEqual(bridge.connect("ag", False), {"connected": False, "asking": False, "saved": True})
         self.assertEqual(self.after_a_restart(), ([GPT], [], 0))
 
     def test_it_cannot_be_connected_and_nothing_else_is_taken_for_an_app(self):
-        bridge = self.bridge(self.panel(), there=[False] * 7)
+        bridge = self.bridge(self.panel(), there=[False] * len(service.IDS))
         for name, on in (("ag", True), ("nothing", False), (None, False), (["ag"], False), (1, False)):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 bridge.connect(name, on)
