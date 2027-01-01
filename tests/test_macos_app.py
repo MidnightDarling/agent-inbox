@@ -2,7 +2,7 @@
 
 These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_ZIP for the archive:
 
-    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_ZIP=dist/Howlbox-2.1.0-arm64.zip panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_ZIP=dist/Howlbox-2.2.0-arm64.zip panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
 
 HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
 

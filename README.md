@@ -117,7 +117,7 @@ The interface is available in English, Simplified Chinese, Traditional Chinese a
 
 ### macOS
 
-**[Download Howlbox 2.1.0 for Apple silicon](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)** · [Checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
+**[Download Howlbox 2.2.0 for Apple silicon](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip)** · [Checksum file](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip.sha256)
 
 Tested on macOS 26. The app includes its own runtime, so you don’t need to install Python.
 
@@ -139,7 +139,7 @@ It asks you first, then fetches the app, compares it with its checksum, puts it 
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
+shasum -a 256 -c Howlbox-2.2.0-arm64.zip.sha256
 ```
 
 **Before you open it.** This build has no Apple Developer ID signature. If macOS blocks it, confirm that you trust the source and review [Apple’s guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) before proceeding. Once you have allowed it, the installer checks that its copy is the same app and takes the download mark off that copy, so macOS does not ask a second time. If you moved it in the Finder, macOS asks when you first open it from Applications.
@@ -155,7 +155,7 @@ With Howlbox closed, try the panel with sample conversations and usage figures.
 open /Applications/Howlbox.app --args --mock --language=en
 ```
 
-The download is **2.1.0**. The [changelog](CHANGELOG.md) lists what is new in it. To build the latest source, install Git and [Python 3.14](https://www.python.org/downloads/macos/), then run these commands.
+The download is **2.2.0**. The [changelog](CHANGELOG.md) lists what is new in it. To build the latest source, install Git and [Python 3.14](https://www.python.org/downloads/macos/), then run these commands.
 
 ```bash
 git clone https://github.com/MidnightDarling/howlbox.git

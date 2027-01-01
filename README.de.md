@@ -119,7 +119,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch und in vereinfachtem und tradition
 
 ### macOS
 
-**[Howlbox 2.1.0 für Apple-Chips herunterladen](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)** · [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
+**[Howlbox 2.2.0 für Apple-Chips herunterladen](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip)** · [Prüfsummendatei](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip.sha256)
 
 Getestet unter macOS 26. Die App bringt ihre Laufzeitumgebung mit; Python musst du nicht installieren.
 
@@ -141,7 +141,7 @@ Er fragt dich zuerst, lädt dann die App, vergleicht sie mit ihrer Prüfsumme, l
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
+shasum -a 256 -c Howlbox-2.2.0-arm64.zip.sha256
 ```
 
 **Bevor du es öffnest.** Diese Version ist nicht mit einer Developer ID von Apple signiert. Wenn macOS sie aufhält, vergewissere dich, dass du der Quelle vertraust, und lies [Apples Anleitung](https://support.apple.com/de-de/guide/mac-help/mh40616/mac), bevor du weitermachst. Hast du es erlaubt, prüft der Installer, dass seine Kopie dieselbe App ist, und nimmt ihr die Download-Markierung ab. So fragt macOS kein zweites Mal. Hast du die App im Finder bewegt, fragt macOS beim ersten Öffnen aus „Programme“.
@@ -157,7 +157,7 @@ Beende Howlbox und öffne das Panel mit erfundenen Unterhaltungen und Nutzungswe
 open /Applications/Howlbox.app --args --mock --language=de
 ```
 
-Der Download ist **2.1.0**. Was darin neu ist, steht im [Changelog](CHANGELOG.md) (Englisch). Um den neuesten Stand selbst zu bauen, installiere Git und [Python 3.14](https://www.python.org/downloads/macos/) und führ diese Befehle aus.
+Der Download ist **2.2.0**. Was darin neu ist, steht im [Changelog](CHANGELOG.md) (Englisch). Um den neuesten Stand selbst zu bauen, installiere Git und [Python 3.14](https://www.python.org/downloads/macos/) und führ diese Befehle aus.
 
 ```bash
 git clone https://github.com/MidnightDarling/howlbox.git
