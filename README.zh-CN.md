@@ -108,7 +108,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 ### macOS
 
-**[下载 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
+**[下载 Howlbox 2.2.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip.sha256)
 
 适用于搭载 Apple 芯片的 Mac，已在 macOS 26 上测试。安装包自带运行环境，无需另装 Python。
 
@@ -130,7 +130,7 @@ https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
+shasum -a 256 -c Howlbox-2.2.0-arm64.zip.sha256
 ```
 
 **从旧版升级**　首次迁入空的 `Howlbox` 数据目录时，程序会复制旧版历史和设置，沿用已有的应用选择。从 2.0.0 起不再接收 Kimi 桌面版和 ZCode 的回复，新副本也不含这两家的旧回复。原来的 `AgentInbox` 目录保持原样。[迁移详情 →](PRIVACY.md#upgrading)
@@ -144,7 +144,7 @@ shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 open /Applications/Howlbox.app --args --mock
 ```
 
-下载包对应 **2.1.0**，新增和改动见[更新日志](CHANGELOG.md)。如需自行构建，请准备 Git 和 [Python 3.14](https://www.python.org/downloads/macos/)，然后运行以下命令。
+下载包对应 **2.2.0**，新增和改动见[更新日志](CHANGELOG.md)。如需自行构建，请准备 Git 和 [Python 3.14](https://www.python.org/downloads/macos/)，然后运行以下命令。
 
 ```bash
 git clone https://github.com/MidnightDarling/howlbox.git

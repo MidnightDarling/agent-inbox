@@ -8,6 +8,10 @@ Howlbox is a desktop panel for macOS and Windows that shows what your AI agents 
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-01
+
+This release has a download for Macs with Apple silicon. It has none for Windows, and its tests were not run on Windows. The archive was built on the maintainer's own Mac from the tagged commit, not by GitHub, and it is not signed: macOS stops a copy that a browser saved once, at its first open, and the [README](README.md#macos) says how to go on.
+
 ### Added
 
 - **Grok Build (Cursor) shares the Grok tab with Grok Bot.** In Setup → Agents you can connect each separately. Follow Build’s tool calls along an amber line and Bot’s messages along a rose-to-violet line. A small mark on the cube shows the model you chose in Build for the running turn. Auto, Default and unknown choices leave the cube alone. Existing replies, connections and sounds still load. Build starts off. An incomplete conversation index no longer blocks other replies or running tools. Howlbox retries that conversation separately, even after a restart.
@@ -178,7 +182,8 @@ This release has a download for Macs with Apple silicon. It has none for Windows
 - With two web panels open on the same data folder, changing a setting in one no longer undoes what was changed in the other: an app you disconnected stays disconnected, and its leave to ask its vendor for usage stays taken back. A panel that is already open follows within a few seconds: it stops reading an app you disconnected in the other one, no longer asks that app's vendor for usage, and shows the changed settings. A setting that could not be saved goes back on the page instead of looking saved. Settings saved before this change load as they are.
 - A usage card in the web panel no longer cuts off its figures when the names of its windows are long, as Antigravity's are in English and German. The small bars become shorter, a name that still does not fit wraps onto the next line, and the percentages, the reset times and the refresh button are always whole. A long warning at the top of a card wraps too.
 
-[Unreleased]: https://github.com/MidnightDarling/agent-inbox/compare/v2.1.0...main
+[Unreleased]: https://github.com/MidnightDarling/agent-inbox/compare/v2.2.0...main
+[2.2.0]: https://github.com/MidnightDarling/agent-inbox/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/MidnightDarling/agent-inbox/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/MidnightDarling/agent-inbox/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/dunsberg/agent-inbox/compare/v0.7.5...MidnightDarling:agent-inbox:v1.0.0

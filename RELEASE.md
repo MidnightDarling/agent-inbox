@@ -40,7 +40,7 @@ Where this is not yet true, say so in the release notes. Today: on Windows the w
 
 - The `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) becomes the section of the new version, with its date.
 - The tag is put on the commit that holds that change.
-- The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0`, `v2.0.0` and `v2.1.0` are [the exceptions](#the-exceptions-v100-v200-and-v210).
+- The installers and their SHA-256 values are built by the workflows from that tag, never on someone's own computer. `v1.0.0`, `v2.0.0`, `v2.1.0` and `v2.2.0` are [the exceptions](#the-exceptions-v100-v200-v210-and-v220).
 - The notes of the GitHub release are that changelog section, as it is written. Nothing is generated from commit messages.
 - **A release has to appear where every copy looks for it.** For as long as it is used, a copy of Howlbox asks `https://github.com/MidnightDarling/agent-inbox/releases/latest` for the newest version (`PAGE` in `panel/panel_update.py`). It is told of a release once that is published there, under a tag `vX.Y.Z` and not marked as a pre-release. The READMEs lead to `MidnightDarling/howlbox`, the repository people are sent to, so every release goes there as well, with the same tag and the same files. The script of [`howlbox-guide`](plugins/howlbox-guide/README.md), with which agents install and update Howlbox, fetches it from there too, by the names in the table below: an installed copy of that script knows no others. With `v2.1.0` the file became a `.zip`. A guide older than 0.2.5 cannot fetch it, and the guide from 0.2.5 on cannot fetch `v2.0.0`, so `main` of `MidnightDarling/howlbox` and that release become public one right after the other. Both have to be open to everybody: for a private one GitHub answers everybody else that there is nothing, and no copy would ever hear of a release. Should releases ever be published somewhere else, one last release at this address has to take people along. A trial build carries the plain number of the release it leads up to, so it is not told of that release, only of the one after it.
 
@@ -52,9 +52,9 @@ The build fetches the typeface Switzer from its maker, because its licence keeps
 
 The build is not signed. A checksum shows that a download is intact; it does not prove who published it. The READMEs say so and have to keep saying so until that changes.
 
-### The exceptions: v1.0.0, v2.0.0 and v2.1.0
+### The exceptions: v1.0.0, v2.0.0, v2.1.0 and v2.2.0
 
-GitHub does not run this repository's workflows at the moment, because of a fault in the account that GitHub has been asked to put right. Alice decided that the download is built on her own Mac instead: on 2026-12-20 for `v1.0.0`, on 2026-12-22 for `v2.0.0`, and on 2026-12-25 for `v2.1.0`. This holds for these three versions and their trial builds only, and in every other way the build is the workflow's:
+GitHub does not run this repository's workflows at the moment, because of a fault in the account that GitHub has been asked to put right. Alice decided that the download is built on her own Mac instead: on 2026-12-20 for `v1.0.0`, on 2026-12-22 for `v2.0.0`, on 2026-12-25 for `v2.1.0`, and on 2027-01-01 for `v2.2.0`. This holds for these four versions and their trial builds only, and in every other way the build is the workflow's:
 
 - It is made from the tagged commit, in a fresh checkout with nothing changed in it, with a new Python environment that holds exactly what `requirements-macos-app.txt` names.
 - That environment is made with Python 3.14 from [python.org](https://www.python.org/downloads/macos/), as the READMEs ask. With Homebrew's the build stops: that one takes OpenSSL and other libraries from Homebrew's own folders, and `build_macos.py` lets none into the app that `THIRD_PARTY.md` does not name.
@@ -66,7 +66,7 @@ GitHub does not run this repository's workflows at the moment, because of a faul
 1. A release pull request against `main` sets `VERSION`, turns `Unreleased` into the version, and brings the documents up to date. Open it with the release template, which carries the list for a person below: add `?quick_pull=1&template=release.md` to the address of the compare page for the branch.
 2. Both lists below are worked through on that pull request.
 3. It is merged. With Alice's yes, the tag `vX.Y.Z` goes on that merge commit on `main`. Put a trial tag first if the builds have not been tried on real machines.
-4. The workflows build the installers and their checksum files from the tag. For `v1.0.0`, `v2.0.0` and `v2.1.0`, see [the exceptions](#the-exceptions-v100-v200-and-v210).
+4. The workflows build the installers and their checksum files from the tag. For `v1.0.0`, `v2.0.0`, `v2.1.0` and `v2.2.0`, see [the exceptions](#the-exceptions-v100-v200-v210-and-v220).
 5. A person tries the built files, as the second list says.
 6. Alice publishes the GitHub release for the tag twice, in `MidnightDarling/howlbox`, where the READMEs lead, and in `MidnightDarling/agent-inbox`, [where every copy looks for it](#a-release-is-a-tag), each with the installers, their checksum files and this version's changelog section as the notes.
 
@@ -114,6 +114,6 @@ This list is the release pull request template, [.github/PULL_REQUEST_TEMPLATE/r
 
 - A release published, or a tag pushed, without Alice's yes for that release.
 - A tag pushed to Ming's repository, or a version number of his line reused here.
-- Files built on a personal computer attached to a release, `v1.0.0`, `v2.0.0` and `v2.1.0` excepted.
+- Files built on a personal computer attached to a release, `v1.0.0`, `v2.0.0`, `v2.1.0` and `v2.2.0` excepted.
 - A release from a commit that is not on `main`.
 - A published release edited to swap its files. A mistake is fixed by a new PATCH version.

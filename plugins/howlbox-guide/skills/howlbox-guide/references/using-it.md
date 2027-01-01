@@ -11,9 +11,9 @@ Answer what was asked, in a sentence or two.
 
 ## Connecting an app
 
-It is done by the user. On the first run they press the app's name. Later it is in **SETUP** under **Agents** (**Apps** up to 2.0.0): one line for each app, with a box to tick, the app's mark and the name of its sound, but not the app's own name. From the top they are Claude, GPT, Antigravity, Grok, Hermes and Muse. Only Claude's line says its name, and it has two boxes, Claude Code and Duet (up to 2.0.0 there is one box for Claude Code, and no Duet or Muse). GPT is Codex in the ChatGPT desktop app; the first run calls it ChatGPT.
+It is done by the user. On the first run they press the app's name. Later it is in **SETUP** under **Agents** (**Apps** up to 2.0.0): one line for each app, with a box to tick, the app's mark and the name of its sound, but not the app's own name. From the top they are Claude, GPT, Antigravity, Grok, Hermes and Muse. Only Claude's line says its name, and it has two boxes, Claude Code and Duet (up to 2.0.0 there is one box for Claude Code, and no Duet or Muse). From version 2.2.0 on, Grok's line has two boxes as well, Grok Bot and Grok Build (Cursor). Build stays off until the user ticks it. GPT is Codex in the ChatGPT desktop app; the first run calls it ChatGPT.
 
-The first run names only apps that have records on this Mac, setup shows all of them. Where it names Claude, it lists both Claude Code and Duet. A grey one has no records here and cannot be ticked, so Duet in the list does not mean that the user has it. Nothing of an app is read until it is connected, and nothing any more once it is disconnected.
+The first run names only apps that have records on this Mac, setup shows all of them. Where it names Claude, it lists both Claude Code and Duet. A grey one has no records here and cannot be ticked, so Duet in the list does not mean that the user has it. The same goes for Grok Bot and Grok Build under Grok. Nothing of an app is read until it is connected, and nothing any more once it is disconnected.
 
 ## How much of a plan is used
 

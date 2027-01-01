@@ -10,7 +10,7 @@ import wave
 from system import play_wave
 from tones import takes, voice
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 TONE_NAMES = {
     "wood": "木鱼双击", "water": "水滴上滑", "strings": "三拍拨弦",
     "drum": "低音鼓点", "glass": "玻璃风铃", "flute": "双音短笛",
