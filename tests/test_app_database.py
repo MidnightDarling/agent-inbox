@@ -19,6 +19,7 @@ import desktop_feeds
 import feeds
 import gpt_steps
 import hermes_steps
+import grok_build
 import questions
 import receipts
 import usage_codex
@@ -370,6 +371,7 @@ class Otherwise(Case):
 class EveryReader(unittest.TestCase):
     # The tables of each app with the columns that are read, and nothing in them.
     APPS = {
+        "state.vscdb": "create table cursorDiskKV(key,value); create table composerHeaders(composerId,recency,isArchived,isSubagent);",
         "state_5.sqlite": """create table threads(id,name,title,archived,source,rollout_path,model);
             create table thread_read_receipts(thread_id,first_unread_turn,last_published_turn);""",
         "thread_history_1.sqlite": """create table thread_turns(thread_id,turn_id,final_agent_item_id,completed_at,started_at,status,
@@ -379,7 +381,7 @@ class EveryReader(unittest.TestCase):
             last_user_input_step_index,step_count,last_user_input_time,status,not_fully_idle,killed,nesting_depth);
             create table conversations_fts(conversation_id,chunk_index,agent_step_byte_offsets,agent_body);""",
         "state.db": """create table sessions(id,title,source,hidden,archived,parent_session_id,last_read_at,model);
-            create table messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls,tool_call_id,compacted,display_kind);
+            create table messages(id,session_id,role,content,timestamp,finish_reason,active,tool_calls,tool_call_id,compacted,display_kind,_compressed_summary);
             create table session_model_usage(session_id,model,api_call_count,input_tokens,cache_read_tokens,cache_write_tokens,
             output_tokens,first_seen,last_seen);"""}
 
@@ -387,7 +389,10 @@ class EveryReader(unittest.TestCase):
         """Every way in which an app's database is looked into, by what is looked for."""
         store, unread = feeds.Store(":memory:"), {"some-talk": [("key", 1)]}
         self.addCleanup(store.c.close)
-        return {"GPT's replies": lambda: list(feeds.gpt(0)), "Antigravity's replies": lambda: list(feeds.antigravity(0)),
+        return {"Build replies": lambda: list(grok_build.scan(0)), "Build actions": grok_build.Working().look,
+                "Build viewed": lambda: list(grok_build.viewed({"build:demo": []})),
+                "Build history": lambda: grok_build.behind("b:00000000-0000-0000-0000-000000000000:" + "0"*32),
+                "GPT's replies": lambda: list(feeds.gpt(0)), "Antigravity's replies": lambda: list(feeds.antigravity(0)),
                 "Hermes's replies": lambda: list(desktop_feeds.hermes(0)),
                 "what was read in GPT": lambda: list(receipts.codex(unread)), "what was read in Hermes": lambda: list(receipts.hermes(unread)),
                 "GPT's questions": lambda: questions.Questions()._poll(store, False), "GPT's usage": usage_codex.codex,
@@ -402,7 +407,7 @@ class EveryReader(unittest.TestCase):
         for name, tables in self.APPS.items():
             with closing(sqlite3.connect(root / name)) as c:
                 c.executescript("pragma journal_mode=wal;" + tables)
-        for module, name, value in ((feeds, "CODEX", root), (receipts, "CODEX", root), (questions, "CODEX", root),
+        for module, name, value in ((grok_build, "RECORD", root / "state.vscdb"), (feeds, "CODEX", root), (receipts, "CODEX", root), (questions, "CODEX", root),
                                     (feeds, "AG", root / "conversation_summaries.db"), (desktop_feeds, "HERMES_DB", root / "state.db")):
             self.enterContext(patch.object(module, name, value))
         for name, look in self.looks().items():

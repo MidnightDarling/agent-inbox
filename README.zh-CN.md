@@ -58,11 +58,13 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 **Claude Code、GPT（Codex 桌面版）、Antigravity、Grok Bot、Hermes**，以及 Mac 上的 **Claude Duet** 和 **Muse**，回信都按对话排列。Grok 的每个 Bot 和 Hermes 的每位 Agent 都有自己的名字和头像，你的 Muse 用你给牠取的名字、选的模样，Duet 的每个频道带着你给它挑的图标和颜色。
 
+在「设置 → Agent」里可以分别勾选 **Grok Build（Cursor）** 和 Grok Bot。两者共用 Grok 标签页和提示音。点开运行中的 Build 对话，能看到桌面编辑器记录的工具动作和所选模型。Build 的流线是琥珀金，Bot 的流线从玫粉渐变到紫色。运行时，立方体右下角的小标志跟随你在 Build 里为这一轮选择的模型。选了 Auto、Default 或无法确认模型时，只显示立方体。
+
 点开一封回信，先读开头的几行。点「打开对话」，回到原应用接着聊。若应用不支持直接跳转，Howlbox 会尝试把它的窗口带到前台。
 
 面板为每条已完成的回复保留前 **220 个字符**，不显示草稿或隐藏推理。GPT 发来的选择题也会出现在这里。回到 GPT，由你亲自作答。
 
-还在忙的，也看得见。**Claude Code、GPT、Antigravity 和 Hermes** 正在做什么，对话里会有一行写着。GPT 做完一步才记一步，牠那行写的是上一步。Muse 在自己的浏览器里走了几步，也数得出来。回信到了，点开就能看见牠一路是怎么走来的。Grok 的 Bot 不留步骤，只留下路上说过的话。
+还在忙的，也看得见。**Claude Code、GPT、Antigravity 和 Hermes** 正在做什么，对话里会有一行写着。点开 GPT、Antigravity 或任意一位 Hermes Agent 正在忙的那一行，即使牠没列计划，也能顺着弯线看到最近几次工具调用。还有更多时，点「查看本轮全部动作」。GPT 在等结果时就能报出工具名，读了哪个文件这样的细节要等这一步做完才知道。Muse 在自己的浏览器里走了几步，也数得出来。回信到了，点开就能看见牠一路是怎么走来的。Grok Bot 这边，Howlbox 只显示牠路上说过的话，暂时看不到单次工具调用。
 
 你可以调节音量，为每个应用选择提示音，或只让其中一家静音。除了 GPT 的门廊灯、Claude 的琴槌、Antigravity 的温水、Grok 的飞蛾、Muse 的踮脚和 Hermes 的三支木笛，还有木鱼、水滴、拨弦、短笛、玻璃风铃、电子脉冲和低音鼓。十三种声音都由程序即时合成。
 
@@ -106,7 +108,7 @@ Claude 落下两个音，GPT 敲了两下门。<br>
 
 ### macOS
 
-**[下载 Howlbox 2.1.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.1.0/Howlbox-2.1.0-arm64.zip.sha256)
+**[下载 Howlbox 2.2.0](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip)**　·　[校验文件](https://github.com/MidnightDarling/howlbox/releases/download/v2.2.0/Howlbox-2.2.0-arm64.zip.sha256)
 
 适用于搭载 Apple 芯片的 Mac，已在 macOS 26 上测试。安装包自带运行环境，无需另装 Python。
 
@@ -128,7 +130,7 @@ https://github.com/MidnightDarling/howlbox/tree/main/plugins/howlbox-guide
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
+shasum -a 256 -c Howlbox-2.2.0-arm64.zip.sha256
 ```
 
 **从旧版升级**　首次迁入空的 `Howlbox` 数据目录时，程序会复制旧版历史和设置，沿用已有的应用选择。从 2.0.0 起不再接收 Kimi 桌面版和 ZCode 的回复，新副本也不含这两家的旧回复。原来的 `AgentInbox` 目录保持原样。[迁移详情 →](PRIVACY.md#upgrading)
@@ -142,7 +144,7 @@ shasum -a 256 -c Howlbox-2.1.0-arm64.zip.sha256
 open /Applications/Howlbox.app --args --mock
 ```
 
-下载包对应 **2.1.0**，新增和改动见[更新日志](CHANGELOG.md)。如需自行构建，请准备 Git 和 [Python 3.14](https://www.python.org/downloads/macos/)，然后运行以下命令。
+下载包对应 **2.2.0**，新增和改动见[更新日志](CHANGELOG.md)。如需自行构建，请准备 Git 和 [Python 3.14](https://www.python.org/downloads/macos/)，然后运行以下命令。
 
 ```bash
 git clone https://github.com/MidnightDarling/howlbox.git

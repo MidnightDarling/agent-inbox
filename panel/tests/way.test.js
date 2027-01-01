@@ -14,6 +14,7 @@ import { LANGUAGES, stringsFor } from '../scripts/strings.js';
 import { courseOf } from '../scripts/views/band.js';
 import { headPart } from '../scripts/views/head.js';
 import { replyPart } from '../scripts/views/reply.js';
+import { wayPart } from '../scripts/views/way.js';
 import { NOW, state } from './helpers.js';
 import { stage as inboxOn } from './stage.js';
 import { page } from './standin.js';
@@ -67,6 +68,58 @@ test('one at work stands in its conversation, is lit and counts as nothing unrea
   const rows = groups(before, NOW).find((group) => group.app.id === 'claude').rows;
   assert.deepEqual(rows.slice(0, 2).map((row) => [row.kind, row.id, row.lit, row.live]), [['head', 'head:t:shop', true, true], ['reply', 'live:a', true, true]]);
   assert.deepEqual(tabs(before, () => true).map((tab) => tab.count), tabs(state(), () => true).map((tab) => tab.count));
+});
+
+test('the Build cube follows the current turn across redraws, including a return to Auto', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const part = headPart({ now: () => NOW, text: () => stringsFor('en') });
+  const apps = [{ id: 'grok', name: 'Grok' }, { id: 'build', name: 'Grok Build', within: 'grok' }];
+  const previous = { id: 'b:old', app: 'build', at: NOW - 60, thread: 'shop', title: 'Shop', body: 'Done', unread: true };
+  const ways = { 'b:old': wayOf({ model: 'Gemini 3', badge: 'gemini' }) };
+  const update = (model, badge) => {
+    const working = workingOf([live({ app: 'build', work: raw([stage('here')], { model, badge }) })]);
+    const before = state({ apps, working, replies: [previous], ways, ui: { openReply: previous.id } });
+    part.update(groups(before, NOW)[0].rows[0]);
+    assert.ok(part.node.querySelector('.m-build'));
+    return part.node.querySelector('.model-badge');
+  };
+  const first = update('Opus 4.7', 'claude');
+  assert.equal(first.getAttribute('data-model'), 'claude');
+  assert.equal(update('Opus 4.7', 'claude'), first);
+  assert.equal(update('GPT-5.5', 'gpt').getAttribute('data-model'), 'gpt');
+  assert.equal(part.node.querySelector('.gslot').getAttribute('title'), 'GPT-5.5');
+  for (const family of ['gemini', 'grok', 'kimi', 'glm', 'deepseek', 'muse', 'composer']) {
+    assert.equal(update(family, family).getAttribute('data-model'), family);
+  }
+  assert.equal(update('Auto'), null);
+  assert.equal(update('Default'), null);
+  assert.equal(update('Opus 4.7'), null, 'the composer setting alone never chooses a badge');
+  assert.equal(update('Unknown', 'constructor'), null);
+  assert.equal(part.node.querySelector('.gslot').getAttribute('title'), null);
+  part.update(groups(state({ apps, working: [], replies: [previous], ways }), NOW)[0].rows[0]);
+  assert.equal(part.node.querySelector('.model-badge').getAttribute('data-model'), 'gemini');
+});
+
+test('Bot and Build have distinct paints local to each path, even when straight', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const paint = (app) => {
+    const display = wayPart(() => stringsFor('en'), app);
+    const item = document.createElement('div');
+    item.className = 'item v-' + app;
+    item.append(display.band);
+    display.update(wayOf(raw([stage('past'), stage('here')])), 30, true);
+    const line = display.band.querySelector('path[stroke]');
+    const id = line.getAttribute('stroke').slice(5, -1);
+    const tint = display.band.querySelectorAll('linearGradient').find((n) => n.getAttribute('id') === id);
+    assert.equal(tint.getAttribute('gradientUnits'), 'userSpaceOnUse');
+    const colors = [...tint.children].map((s) => s.getAttribute('stop-color'));
+    assert.ok(colors.includes(app === 'build' ? '#ffb329' : '#f2489c'));
+    if (app === 'grok') assert.equal(colors.at(-1), '#ac14ff');
+    return id;
+  };
+  assert.equal(new Set([paint('grok'), paint('build'), paint('build')]).size, 3);
 });
 
 test('a bot of Grok at work has the head its replies have, and none where it has not spoken yet', () => {
@@ -191,6 +244,88 @@ function row(t, calm = false) {
   const go = (calls) => store.set((before) => atWork(before, workingOf([live({ work: { ...live().work, calls } })])));
   return { store, part, go, group, view, shell, lights: () => part.node.querySelectorAll('.band-light') };
 }
+
+for (const app of ['gpt', 'ag', 'hermes']) test(`${app} bends at the first action, distinguishes finished tools and shows the whole turn on request`, (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const display = wayPart(() => stringsFor('en'), app);
+  const open = (tools, began = NOW) => {
+    const [one] = workingOf([live({ app, work: raw([stage('here', { does: 'work', deeds: tools.slice(-3) })], { tools, began }) })]);
+    display.update(one.way, 30, true);
+    return doing(one.way, words);
+  };
+  const tools = ['a', 'b', 'c', 'd'].map((name) => step({ does: 'read', what: name + '.py', running: false, took: 2 }));
+  assert.equal(open(tools.slice(0, 1)), 'Read a.py');
+  assert.equal(Number(display.band.querySelector('.ring').getAttribute('cx')), 38);
+  assert.equal(display.node.querySelector('.deed .way-note').textContent, '2 s');
+  assert.equal(open([...tools, step({ does: 'read', what: 'e.py', running: true })]), 'Reading e.py');
+  const labels = (selector) => [...display.node.querySelectorAll(selector)].map((el) => el.textContent);
+  assert.deepEqual(labels('.deed .way-name'), ['Read c.py', 'Read d.py', 'Reading e.py']);
+  const button = display.node.querySelector('.way-more');
+  button.click();
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(labels('.way-tools .way-name'), ['Read a.py', 'Read b.py', 'Read c.py', 'Read d.py', 'Reading e.py']);
+  open(tools, NOW + 1);
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(display.node.querySelector('.way-tools').hidden, true);
+});
+
+test('Hermes distinguishes a shared batch duration from a single tool duration in every language', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const deeds = [true, false].map((batch) => step({ does: 'read', what: 'cart.py', took: 6, running: false, batch }));
+    const shown = linesOf(wayOf(raw([stage('here', { said: 'Check', deeds })])), text);
+    assert.deepEqual(shown.slice(1).map((d) => d.note), [text.batch + ' · ' + text.took(6), text.took(6)]);
+  }
+});
+
+test('only future steps below the ring extend the line and skipped steps are named', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  const display = wayPart(() => stringsFor('en'), 'ag');
+  const steps = [stage('ahead'), stage('past', { said: 'Deploy', skipped: true }), stage('here', { said: 'Check', deeds: [step({})] })];
+  display.update(wayOf(raw(steps)), 30, true);
+  assert.equal(display.band.querySelectorAll('.coming').length, 0);
+  assert.equal(display.node.querySelector('.past .way-note').textContent, 'Skipped');
+  display.update(wayOf(raw([...steps, stage('ahead')])), 30, true);
+  const path = display.band.querySelector('.coming').getAttribute('d');
+  assert.ok(Number(path.split('V').at(-1)) > Number(display.band.querySelector('.ring').getAttribute('cy')));
+});
+
+test('a named background command still shows that it is running beside a later action', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const show = (running, bad) => linesOf(wayOf(raw([stage('here', { said: 'Test', deeds: [
+      step({ what: 'Build', running, bad, took: 8 }), step({ does: 'read', running: false }),
+    ] })])), text)[1].note;
+    assert.equal(show(true, false), text.now);
+    assert.equal(show(false, true), text.failed);
+    assert.equal(show(false, false), text.took(8));
+  }
+});
+
+test('background cancellation and stop notices stay distinct from failures and completed commands', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const actions = ['canceled', 'stopped'].map((termination) => step({ what: 'Build', running: false, took: 8, termination }));
+    const notes = linesOf(wayOf(raw([stage('here', { said: 'Check', deeds: actions })])), text).slice(1).map((line) => line.note);
+    assert.deepEqual(notes, [text.canceled, text.stopped].map((status) => `${status} · ${text.took(8)}`));
+    assert.equal(new Set([...notes, text.failed, text.now]).size, 4);
+    assert.equal(linesOf(wayOf(raw([stage('past', actions[0])])), text)[0].note, notes[0]);
+  }
+});
+
+test('a failed background command keeps both its exit code and elapsed time', () => {
+  for (const { code } of LANGUAGES) {
+    const text = stringsFor(code).way;
+    const failed = step({ what: 'Test', bad: true, running: false, took: 5, exitCode: 17 });
+    const way = wayOf(raw([stage('past', failed), stage('here', { said: 'Check', deeds: [failed] })]));
+    for (const row of linesOf(way, text).filter(({ kind }) => kind !== 'here')) {
+      assert.match(row.note, /17/);
+      assert.ok(row.note.includes(text.took(5)));
+    }
+  }
+});
 
 test('the row says what is being done, and shut it sends out no light', (t) => {
   const { part, go, lights } = row(t);
@@ -449,4 +584,26 @@ test('where only the model and the time are known, they are told without steps',
   assert.equal(summed(way, words), 'Muse Wonder \u00b7 5 min 04 s');
   assert.deepEqual(linesOf(way, words), []);
   assert.deepEqual([wayOf({ model: '', stages: [] }), wayOf({ model: 'Muse Wonder' })?.model], [null, 'Muse Wonder']);
+});
+
+test('Build shows individual operations in the panel language and does not guess unknown actions', () => {
+  const words = stringsFor('zh-CN').way;
+  const way = wayOf({ stages:[{kind:'here', deeds:[
+    {does:'action', what:'Read',running:false}, {does:'action', what:'Terminal', running:true},
+  ]}] });
+  assert.equal(doing(way,words),'正在运行终端命令');
+  assert.equal(linesOf(way,words)[1].label,'读了文件');
+  assert.equal(doing(wayOf({stages:[{kind:'here',deeds:[{does:'action',what:'__proto__',running:true}]}]}),words),'正在用工具');
+});
+
+test('a live list bends to the full depth on its first call, independent of the sender', (t) => {
+  globalThis.document = page();
+  t.after(() => { delete globalThis.document; });
+  for (const app of ['build', 'muse']) {
+    const display = wayPart(() => stringsFor('en'), app);
+    const tools = [step({ does: 'action', what: 'Read', running: true })];
+    display.update(wayOf(raw([stage('here', { does: 'work', deeds: tools })], { tools })), 30, true);
+    assert.equal(Number(display.band.querySelector('.ring').getAttribute('cx')), 38);
+    assert.equal(display.node.querySelector('.deed .way-name').textContent, 'Reading a file');
+  }
 });

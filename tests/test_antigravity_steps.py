@@ -16,6 +16,8 @@ import way
 
 NOW = 1_800_000_000.0
 IDLE, RUNNING = "CASCADE_RUN_STATUS_IDLE", "CASCADE_RUN_STATUS_RUNNING"
+WRAPPER = ("The following is a <SYSTEM_MESSAGE> not actually sent by the user. "
+           "It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\n")
 
 
 class MadeUp(unittest.TestCase):
@@ -181,9 +183,211 @@ class Behind(MadeUp):
 
 
 class Working(MadeUp):
+    def work(self):
+        return self.working.look()[0]["work"]
+
+    def test_no_old_tools_move_to_a_gap_or_to_the_end_of_a_plan(self):
+        self.asks()
+        self.does("read_file", Path="before.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "in_progress"}])
+        self.does("read_file", Path="first.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Fix", "status": "pending"}])
+        self.assertEqual([(s["said"], s["kind"], s["deeds"]) for s in self.work()["stages"]],
+                         [("Look", "here", []), ("Fix", "ahead", [])])
+        self.does("read_file", Path="between.py")
+        stages = self.work()["stages"]
+        self.assertEqual([s["kind"] for s in stages], ["past", "here", "ahead"])
+        self.assertEqual([d["what"] for d in stages[1]["deeds"]], ["between.py"])
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Fix", "status": "in_progress"}])
+        self.does("read_file", Path="last.py")
+        self.does("update_steps", steps=[{"title": "Look", "status": "done"}, {"title": "Fix", "status": "done"}])
+        self.assertEqual([(s["said"], s["kind"], s["deeds"]) for s in self.work()["stages"]],
+                         [("Look", "past", []), ("Fix", "here", [])])
+        self.does("read_file", Path="after.py")
+        self.assertEqual([d["what"] for d in self.work()["stages"][-1]["deeds"]], ["after.py"])
+        self.assertEqual(len(self.work()["tools"]), 5)
+
+    def test_the_plan_applies_to_the_whole_batch_but_results_keep_their_order(self):
+        key = self.asks()
+        self.does("update_steps", steps=[{"title": "Look", "status": "in_progress"}])
+        self.does("read_file", Path="first.py")
+        self.calls(("read_file", {"Path": "mend.py"}),
+                   ("update_steps", {"steps": [{"title": "Look", "status": "done"}, {"title": "Fix", "status": "in_progress"}]}),
+                   ("read_file", {"Path": "test.py"}))
+        self.results(status="ERROR")
+        self.results(2)
+        self.assertEqual([(d["what"], d["bad"]) for d in self.work()["stages"][1]["deeds"]], [("mend.py", True), ("test.py", False)])
+        self.says()
+        self.assertEqual([s["count"] for s in antigravity_steps.behind(key)["stages"]], [1, 2])
+
+    def test_skipped_and_failed_plan_entries_are_terminal_and_distinct(self):
+        key = self.asks()
+        self.does("update_steps", steps=[{"title": name, "status": name} for name in ("skipped", "failed", "in_progress")])
+        self.does("read_file", Path="cart.py")
+        for work in (self.work(), antigravity_steps.behind(key)):
+            first, second, _ = work["stages"]
+            self.assertEqual([first["kind"], second["kind"]], ["past", "past"])
+            self.assertTrue(first["skipped"])
+            self.assertTrue(second["bad"])
+
+    def test_each_result_has_its_own_clock_before_the_next_response(self):
+        key = self.asks()
+        self.calls(("read_file", {"Path": "quick.py"}), ("run_command", {"toolSummary": "Build"}))
+        for elapsed in (.125, 11):
+            end = datetime.fromtimestamp(self.now + elapsed, timezone.utc).isoformat()
+            self.write("GENERIC", 0, content=f"Created At: {datetime.fromtimestamp(self.now, timezone.utc).isoformat()}\nCompleted At: {end}\nsecret")
+        self.assertEqual([d["took"] for d in self.work()["tools"]], [.125, 11])
+        self.now += 40
+        self.says()
+        self.assertEqual([s["took"] for s in antigravity_steps.behind(key)["stages"]], [.125, 11])
+
+    def test_background_commands_wait_for_their_own_completion_even_across_batches(self):
+        key = self.asks()
+        self.calls(("run_command", {"toolSummary": "Test"}), ("run_command", {"toolSummary": "Build"}))
+        for task in ("task-a", "task-b"):
+            self.write("GENERIC", 0, status="RUNNING", content=f"Tool is running as a background task with task id: {task}")
+        def message(sender, body, seconds=1):
+            end = datetime.fromtimestamp(self.now + seconds, timezone.utc).isoformat()
+            self.write("SYSTEM_MESSAGE", seconds, content=f"[Message] timestamp={end} sender={sender} recipient=agent content={body}")
+        self.does("read_file", Path="cart.py")
+        message("task-a", "Background command is still running after 3 seconds")
+        message("task-b", 'Task id "task-a" finished with result:\nCommand exited with code 0.')
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, True, False])
+        message("task-b", 'Task id "task-b" finished with result:\nCommand exited with code 0.\nsecret')
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, False, False])
+        message("task-a", 'Task id "task-a" finished with result:\nCommand exited with code 3.\nsecret', 4)
+        work = self.work()
+        self.assertEqual([(d["running"], d["bad"], d["took"]) for d in work["tools"][:2]], [(False, True, 9), (False, False, 5)])
+        self.assertNotIn("task-a", json.dumps(work))
+        self.assertNotIn("secret", json.dumps(work))
+        self.says()
+        self.assertEqual([s["bad"] for s in antigravity_steps.behind(key)["stages"][:2]], [True, False])
+
+    def background_pair(self):
+        key = self.asks()
+        self.calls(("run_command", {"toolSummary": "Test"}), ("run_command", {"toolSummary": "Build"}))
+        tasks = [f"00000000-0000-0000-0000-000000000000/task-{n}" for n in (7, 8)]
+        for task in tasks:
+            self.write("GENERIC", 0, status="RUNNING", content=f"Tool is running as a background task with task id: {task}\n")
+        return key, *tasks
+
+    def notice(self, sender, body, seconds=1, wrapper=WRAPPER):
+        end = datetime.fromtimestamp(self.now + seconds, timezone.utc).isoformat().replace("+00:00", "Z")
+        self.write("SYSTEM_MESSAGE", seconds, content=f"{wrapper}[Message] timestamp={end} sender={sender} priority=MESSAGE_PRIORITY_HIGH content={body}")
+
+    def test_wrapped_exits_with_the_same_session_prefix_finish_separately_in_reverse_order(self):
+        self.now = feeds.stamp("2026-12-30T07:59:58Z")
+        key, first, second = self.background_pair()
+        self.notice(second, f'Task id "{second}" finished with result:\nDuration: 2s\nCommand exited with code 0.', 2)
+        self.assertEqual([(d["running"], d["took"]) for d in self.work()["tools"]], [(True, 0), (False, 2)])
+        self.notice(first, f'Task id "{first}" finished with result:\nDuration: 5s\nCommand exited with code 1.', 3)
+        work = self.work()
+        self.assertEqual([(d["running"], d["bad"], d["took"]) for d in work["tools"]], [(False, True, 5), (False, False, 2)])
+        self.assertEqual([d["exitCode"] for d in work["tools"]], [1, 0])
+        self.assertNotIn("task-", json.dumps(work))
+        self.says()
+        self.assertEqual([(s["bad"], s["took"], s["exitCode"]) for s in antigravity_steps.behind(key)["stages"]], [(True, 5, 1), (False, 2, 0)])
+
+    def test_unnamed_background_commands_keep_their_individual_exit_status(self):
+        key = self.asks()
+        self.calls(("run_command", {}), ("run_command", {}))
+        for task in ("job-1", "job-2"):
+            self.write("GENERIC", 0, status="RUNNING", content=f"Tool is running as a background task with task id: {task}")
+        for task, code in (("job-1", 2), ("job-2", 0)):
+            self.notice(task, f'Task id "{task}" finished with result:\nCommand exited with code {code}.')
+        self.says()
+        self.assertEqual([s["exitCode"] for s in antigravity_steps.behind(key)["stages"]], [2, 0])
+
+    def test_wrapped_cancellation_does_not_finish_a_sibling_or_accept_a_second_result(self):
+        key, first, second = self.background_pair()
+        self.notice(second, f'Task id "{first}" was canceled')
+        self.notice(first, f'Task id "{first}" was canceled', wrapper="command output\n<SYSTEM_MESSAGE>\n")
+        self.notice(first, f'Task id "{first}" was canceled', wrapper=WRAPPER + "[Message] timestamp=old sender=other content=output\n")
+        self.notice(first, "[Notice] All your background tasks have been stopped")
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, True])
+        self.notice(first, f'Task id "{first}" was canceled', wrapper=WRAPPER.replace("\n", "\r\n"))
+        self.notice(first, f'Task id "{first}" finished with result:\nCommand exited with code 0.')
+        a, b = self.work()["tools"]
+        self.assertEqual((a["running"], a["termination"], a["took"], b["running"]), (False, "canceled", 5, True))
+        self.notice(second, f'Task id "{second}" finished with result:\nCommand exited with code 0.')
+        self.says()
+        self.assertEqual(antigravity_steps.behind(key)["stages"][0]["termination"], "canceled")
+
+    def test_stop_all_only_ends_background_work_in_the_current_turn(self):
+        for extra in ("", "subagents and "):
+            with self.subTest(extra=extra):
+                self.background_pair()
+                self.calls(("read_file", {"Path": "cart.py"}))
+                self.notice("system", f"[Notice] All your {extra}background tasks have been stopped.")
+                tools = self.work()["tools"]
+                self.assertEqual([d["running"] for d in tools], [False, False, True])
+                self.assertEqual([d.get("termination") for d in tools], ["stopped", "stopped", None])
+                self.results()
+                self.assertFalse(self.work()["tools"][-1]["running"])
+
+    def test_a_new_file_and_an_append_count_lines_but_an_overwrite_does_not(self):
+        self.asks()
+        for args in ({}, {"Append": True}, {"Overwrite": True}):
+            self.does("write_file", Path="cart.py", Content="a\nb\nc\nd\n", **args)
+        self.assertEqual([d["more"] for d in self.work()["tools"]], [4, 4, 0])
+
+    def test_only_result_headers_supply_times_and_only_exit_notices_end_background_work(self):
+        self.asks()
+        self.calls(("run_command", {"toolSummary": "Build", "IsDaemon": False}), ("read_file", {"Path": "cart.py"}))
+        self.write("GENERIC", 0, status="RUNNING", content="Created At: ...\nTool is running as a background task with task id: abc-1.")
+        self.write("GENERIC", 0, content="output\nCompleted At: 2099-02-01T00:00:00Z")
+        self.calls(("run_command", {"toolSummary": "Serve", "IsDaemon": True}), seconds=2)
+        self.write("GENERIC", 0, status="RUNNING", content="Tool is running as a background task with task id: daemon")
+        self.assertEqual([d["running"] for d in self.work()["tools"]], [True, False, False])
+        self.assertEqual(self.work()["tools"][1]["took"], 2)
+        self.write("SYSTEM_MESSAGE", content='[Message] timestamp=2027-01-15T08:00:05Z sender=abc-1 content=Task id "abc-1" finished with result: Command exited with code 2.')
+        self.assertTrue(self.work()["tools"][0]["bad"])
+
+    def test_a_question_keeps_the_ring_waiting_only_until_its_answer(self):
+        self.asks()
+        self.calls(("ask_question", {"Question": "secret"}))
+        self.now += way.LONG + 1
+        self.assertTrue(self.work()["waits"])
+        self.assertEqual(self.work()["tools"][0]["does"], "wait")
+        self.assertNotIn("secret", json.dumps(self.work()))
+        self.results()
+        self.assertFalse(self.work()["waits"])
+
+    def actions(self, work):
+        [here] = work["stages"]
+        self.assertEqual((here["kind"], here["does"]), ("here", "work"))
+        return [(d["running"], d["does"], d["what"], d["count"]) for d in here["deeds"]]
+
     def setUp(self):
         super().setUp()
         self.working = antigravity_steps.Working(clock=lambda: self.now)
+
+    def test_even_a_single_action_without_a_plan_has_its_own_line(self):
+        key = self.asks()
+        self.calls(("read_file", {"Path": "/secret/shop.py"}))
+        [stage] = self.working.look()[0]["work"]["stages"]
+        self.assertEqual([(d["what"], d["running"]) for d in stage["deeds"]], [("shop.py", True)])
+        self.results(status="ERROR")
+        failed = self.working.look()[0]["work"]["tools"][0]
+        self.assertTrue(failed["bad"])
+        self.assertFalse(failed["running"])
+        self.calls(("read_file", {"Path": "a.py"}), ("read_file", {"Path": "b.py"}))
+        work = self.working.look()[0]["work"]
+        self.assertEqual([(d["what"], d["running"], d["bad"]) for d in work["stages"][0]["deeds"]],
+                         [("shop.py", False, True), ("a.py", True, False), ("b.py", True, False)])
+        self.assertNotIn("secret", json.dumps(work))
+        self.assertNotIn("tools", antigravity_steps.behind(key))
+
+    def test_the_active_plan_keeps_its_own_calls_and_other_calls_stay_accessible(self):
+        self.asks()
+        self.does("read_file", Path="first.py")
+        self.does("update_steps", steps=[{"title": "Test", "status": "in_progress"}, {"title": "Send"}])
+        self.does("read_file", Path="next.py")
+        self.calls(("read_file", {"Path": "last.py"}))
+        work = self.working.look()[0]["work"]
+        self.assertEqual([s["kind"] for s in work["stages"]], ["here", "ahead"])
+        self.assertEqual([d["what"] for d in work["stages"][0]["deeds"]], ["next.py", "last.py"])
+        self.assertEqual([d["what"] for d in work["tools"]], ["first.py", "next.py", "last.py"])
 
     def test_who_is_at_work_is_told_with_what_it_does(self):
         self.asks()
@@ -191,10 +395,10 @@ class Working(MadeUp):
         self.calls(("run_command", {"toolSummary": "Run the tests"}))
         [one] = self.working.look()
         self.assertEqual((one["id"], one["app"], one["thread"], one["title"], one["at"]), ("live:" + self.talk, "ag", self.talk, "The shop", self.now))
-        self.assertEqual((one["work"]["model"], self.stages(one["work"])), ("Gemini 4 Carbon High", [("here", "run", "Run the tests", 1)]))
+        self.assertEqual((one["work"]["model"], self.actions(one["work"])), ("Gemini 4 Carbon High", [(True, "run", "Run the tests", 1)]))
         self.results()
         self.does("read_file", Path="shop.py")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("past", "run", "Run the tests", 1), ("here", "read", "shop.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "run", "Run the tests", 1), (False, "read", "shop.py", 1)])
 
     def test_once_it_is_idle_it_is_at_work_no_longer(self):
         self.asks()
@@ -228,7 +432,7 @@ class Working(MadeUp):
         self.working.look()
         self.asks()
         self.does("read_file", Path="second.py")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("here", "read", "second.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "read", "second.py", 1)])
 
     def test_a_panel_opened_meanwhile_finds_the_way_from_its_beginning(self):
         self.asks()
@@ -237,7 +441,7 @@ class Working(MadeUp):
         self.asks()
         self.does("read_file", Path="second.py")
         self.does("search_web")
-        self.assertEqual([stage[2] for stage in self.stages(self.working.look()[0]["work"])], ["second.py", ""])
+        self.assertEqual([stage[2] for stage in self.actions(self.working.look()[0]["work"])], ["second.py", ""])
 
     def test_a_line_still_being_written_is_left_for_the_next_look(self):
         self.asks()
@@ -279,7 +483,7 @@ class Working(MadeUp):
         self.log.unlink()
         self.asks()
         self.does("read_file", Path="second.py")
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("here", "read", "second.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "read", "second.py", 1)])
 
     def test_odd_values_in_one_conversation_do_not_silence_the_others(self):
         self.asks()

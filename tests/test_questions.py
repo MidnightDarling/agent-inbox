@@ -69,6 +69,30 @@ class DialogTests(unittest.TestCase):
     def unread(self):
         return [n.body for n in self.store.items(0) if n.unread]
 
+    def test_active_tools_are_not_questions_and_only_their_names_are_kept(self):
+        self.write(type="custom_tool_call", name="exec", call_id="a", status="completed", input="secret")
+        self.write(type="function_call", name="apply_patch", call_id="b", arguments="secret")
+        self.checker.poll(self.store)
+        self.assertEqual(self.unread(), [])
+        def names():
+            return [name for _, name in self.checker.tools().get((self.tid, self.turn), [])]
+        self.assertEqual(names(), ["exec", "apply_patch"])
+        self.write(type="custom_tool_call_output", call_id="a", output="secret")
+        self.ask("choice")
+        self.checker.poll(self.store)
+        self.assertEqual(names(), ["apply_patch"])
+        self.assertEqual(self.unread(), ["Pick a color"])
+        self.write("event_msg", type="turn_aborted", turn_id=self.turn)
+        self.checker.poll(self.store)
+        self.assertEqual(names(), [])
+
+    def test_a_large_result_closes_only_its_own_tool(self):
+        for call in ("a", "b"):
+            self.write(type="custom_tool_call", name="exec", call_id=call, input="secret")
+        self.write(type="custom_tool_call_output", call_id="a", output="x" * (1024 * 1024))
+        self.checker.poll(self.store)
+        self.assertEqual(list(self.checker.turns[self.tid, self.turn].tools), ["b"])
+
     def test_async_view_and_final_are_separate(self):
         self.ask()
         self.write(type="function_call_output", call_id="a", output='{"accepted":true}')

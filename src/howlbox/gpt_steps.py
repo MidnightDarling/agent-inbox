@@ -2,7 +2,8 @@
 
 Codex keeps every step of a turn in its database as soon as the step has ended. From a step only these are taken: what kind it
 was, the name of the file or of the tool, how many lines a change added and took away, when it began and ended, and whether it
-failed; of what GPT says to the user on the way the first sentence; and from the conversation's log the model that took the turn. A command, a result, a search, an address and what GPT
+failed; of what GPT says to the user on the way the first sentence; and from the conversation's log the model and the names
+of tools awaiting a result (questions.py follows the log already). A command, a result, a search, an address and what GPT
 thinks are never handed on. Nothing is kept: the steps behind a reply are read when somebody opens that reply, and who is at
 work now is held in memory.
 """
@@ -13,7 +14,7 @@ import time
 import feeds
 from feeds import clean, db
 from questions import session_path
-from way import Way, as_dict, at_work, file_name, lines_of, model_name, name_of
+from way import ToolWay, as_dict, at_work, file_name, lines_of, model_name, name_of, program_name
 
 APP = "gpt"
 # After how many seconds without a finished step a turn is no longer said to be at work. A step is written down only once it has
@@ -38,6 +39,15 @@ def _command(item):
         names = {file_name(action.get("name")) for action in actions}
         return "read", names.pop() if len(names) == 1 else ""
     return ("look" if kinds and kinds <= {"search", "listFiles"} else "run"), ""
+
+
+def _program(item):
+    """A known program at the start of an otherwise unnamed command."""
+    actions = item.get("commandActions")
+    if not isinstance(actions, list) or not actions:
+        return ""
+    command = as_dict(actions[0]).get("command")
+    return program_name(command)
 
 
 def _changed(change):
@@ -74,7 +84,7 @@ CURRENT = """select thread_id, turn_id, started_at, rollout_byte_offset from thr
 LAST = "select max(completed_at_ms) / 1000.0 from thread_items where thread_id=? and turn_id=?"
 
 
-class Turn(Way):
+class Turn(ToolWay):
     """What was done in one turn, item by item."""
 
     def __init__(self, began):
@@ -98,7 +108,10 @@ class Turn(Way):
                     self.spoke(item.get("text"), ended)
                 continue
             for does in _does(item) if isinstance(item, dict) else ():
-                self.end(self.begin(does[0], does[1], begun if isinstance(begun, float) else ended, *does[2:]), ended, item.get("status") in ("failed", "declined"))
+                step = self.begin(does[0], does[1], begun if isinstance(begun, float) else ended, *does[2:])
+                if does[0] == "run":
+                    step["label"] = _program(item)
+                self.end(step, ended, item.get("status") in ("failed", "declined"))
         return self
 
 
@@ -147,7 +160,7 @@ class Working:
     def __init__(self, clock=time.time):
         self._clock, self._turns = clock, {}
 
-    def look(self, asking=()):
+    def look(self, asking=(), tools=None):
         """Who is at work now, the one that did something last first. A turn in `asking` waits for the user's choice, and its question
         stands in the inbox already."""
         now, known, found = self._clock(), {}, []
@@ -160,10 +173,14 @@ class Working:
                 if not row:
                     continue
                 way = self._turns.get((thread, turn))
-                if way is None and now - (history.execute(LAST, (thread, turn)).fetchone()[0] or 0) > PAUSE:
+                pending = (tools or {}).get((thread, turn), ())
+                if way is None and not pending and now - (history.execute(LAST, (thread, turn)).fetchone()[0] or 0) > PAUSE:
                     continue  # It was left, and may be long.
                 known[thread, turn] = way = (way or Turn(began)).follow(history, thread, turn)
-                if turn in asking or not way.steps or now - way.last > PAUSE:
+                way.pending = [(at, name_of(re.split(r"\.|__", name)[-1].replace("_", " "))) for at, name in pending if now - at <= PAUSE]
+                if way.pending:
+                    way.last = max(way.last or 0, way.pending[-1][0])
+                if turn in asking or not (way.steps or way.pending) or now - way.last > PAUSE:
                     continue
                 way.model = way.model or _model(thread, turn, row[2], offset) or model_name(row[1])
                 found.append(at_work(APP, thread, clean(row[0], 96), way))

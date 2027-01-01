@@ -99,7 +99,7 @@ class Channels(Folder):
             apps = {app["id"]: app for app in self.service().snapshot()["apps"]}
         self.assertEqual((apps["duet"]["name"], apps["duet"]["label"], apps["duet"]["within"]), ("Claude Duet", "Duet", "claude"))
         self.assertEqual((apps["claude"]["name"], apps["claude"]["family"]), ("Claude Code", "Claude"))
-        self.assertEqual([name for name, app in apps.items() if "within" in app], ["duet"])
+        self.assertEqual([name for name, app in apps.items() if "within" in app], ["duet", "build"])
 
     def test_it_is_offered_only_where_the_system_is_known_to_keep_what_it_said(self):
         for there in (True, False):

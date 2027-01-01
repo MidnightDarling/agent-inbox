@@ -59,6 +59,8 @@ function talkRows(talk, least, calls, openReply, appName, ways) {
     const open = reply.id === openReply;
     return { ...reply, kind: 'reply', open, lit: reply.unread || open || reply.live === true, appName, way: reply.way ?? ways[reply.id] ?? null };
   });
+  // A model belongs to one turn. Opening an older answer must never relabel the live one.
+  const build = newest.app === 'build' ? (said.find((row) => row.live) ?? said.find((row) => row.id === newest.id))?.way : null;
   const head = {
     kind: 'head',
     // A conversation and a reply that names none are told apart, so one cannot take the other's line.
@@ -76,6 +78,8 @@ function talkRows(talk, least, calls, openReply, appName, ways) {
     agent: newest.agent,
     bot: newest.bot,
     channel: newest.channel,
+    badge: build?.badge ?? null,
+    badgeName: build?.badge ? build.model : '',
     lit: said.some((reply) => reply.lit),
   };
   return [head, ...said];

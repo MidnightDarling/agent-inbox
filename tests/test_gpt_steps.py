@@ -170,18 +170,75 @@ class Said(MadeUp):
 
 
 class Working(MadeUp):
+    def actions(self, work):
+        [here] = work["stages"]
+        self.assertEqual((here["kind"], here["does"]), ("here", "work"))
+        return [(d["running"], d["does"], d["what"], d["count"]) for d in here["deeds"]]
+
     def setUp(self):
         super().setUp()
         self.working = gpt_steps.Working(clock=lambda: self.now)
+
+    def test_live_reads_stay_separate_and_the_whole_turn_is_available(self):
+        self.does(command("unknown"))
+        self.does({"type": "agentMessage", "phase": "commentary", "text": "Check the cart."})
+        for name in ("tax", "price", "cart", "order"):
+            self.does(command("read", name=f"/secret/{name}.py"))
+        work = self.working.look()[0]["work"]
+        [here] = work["stages"]
+        self.assertEqual((here["said"], work["calls"]), ("Check the cart", 5))
+        self.assertEqual([d["what"] for d in here["deeds"]], ["price.py", "cart.py", "order.py"])
+        self.assertEqual([d["what"] for d in work["tools"]], ["", "tax.py", "price.py", "cart.py", "order.py"])
+        self.assertTrue(all(not d["running"] and d["took"] == 2 for d in work["tools"]))
+        self.assertNotIn("secret", json.dumps(work))
+        finished = gpt_steps.behind(self.ends())
+        self.assertNotIn("tools", finished)
+        self.assertEqual(finished["stages"][0]["deeds"], [])
+
+    def test_a_call_can_be_seen_before_the_first_completed_action(self):
+        self.does({"type": "agentMessage", "phase": "commentary", "text": "Look."})
+        pending = {(self.thread, self.turn): [(self.now, "exec")]}
+        one = self.working.look((), pending)[0]["work"]
+        self.assertEqual(one["calls"], 0)
+        self.assertTrue(one["stages"][0]["deeds"][0]["running"])
+        self.assertEqual(self.working.look(), [])
+        self.does(command("read", name="shop.py"))
+        work = self.working.look()[0]["work"]
+        self.assertEqual((work["calls"], [d["what"] for d in work["tools"]]), (1, ["shop.py"]))
+        self.assertEqual(self.working.look({self.turn}, pending), [])
+
+    def test_commands_get_only_known_tool_labels(self):
+        for text in ("git status -- secret", "python3 -B -m unittest tests.secret", "not-a-tool secret", "echo 'git status secret'"):
+            self.does(command("unknown", command=text))
+        work = self.working.look()[0]["work"]
+        self.assertEqual([d["what"] for d in work["tools"]], ["Git · status", "Python · unittest", "", ""])
+        self.assertNotIn("secret", json.dumps(work))
+
+    def test_known_tools_after_environment_setup_reveal_no_values(self):
+        for text in ("X=secret\nexport X\nVALUE=$(python3 - <<'PY'\nsecret\nPY\n)",
+                     "PYTHONPATH=secret python3 -B -m unittest secret", "echo secret\npython3 other", "echo $(git status)",
+                     "export X='secret'\nVALUE=$(python3 -B - <<'PY'\nsecret\nPY\n)"):
+            self.does(command("unknown", command=text))
+        work = self.working.look()[0]["work"]
+        self.assertEqual([d["what"] for d in work["tools"]], ["Python", "Python · unittest", "", "", "Python"])
+        self.assertNotIn("secret", json.dumps(work))
+
+    def test_a_late_call_does_not_belong_to_a_newer_message(self):
+        self.does({"type": "agentMessage", "phase": "commentary", "text": "Look."})
+        pending = {(self.thread, self.turn): [(self.now, "exec")]}
+        self.does({"type": "agentMessage", "phase": "commentary", "text": "Meanwhile."})
+        work = self.working.look((), pending)[0]["work"]
+        self.assertFalse(any(s["said"] == "Meanwhile" and s["deeds"] for s in work["stages"]))
+        self.assertTrue(work["tools"][0]["running"])
 
     def test_who_is_at_work_is_told_with_what_was_done_last(self):
         self.assertEqual(self.working.look(), [], "nothing was done yet")
         self.does(command("unknown"))
         [one] = self.working.look()
         self.assertEqual((one["id"], one["app"], one["thread"], one["title"], one["at"]), ("live:" + self.thread, "gpt", self.thread, "The shop", self.now))
-        self.assertEqual((one["work"]["model"], one["work"]["took"], self.stages(one["work"])), ("GPT-6.3 Astra", None, [("here", "run", "", 1)]))
+        self.assertEqual((one["work"]["model"], one["work"]["took"], self.actions(one["work"])), ("GPT-6.3 Astra", None, [(False, "run", "", 1)]))
         self.does(command("read", name="shop.py"))
-        self.assertEqual(self.stages(self.working.look()[0]["work"]), [("past", "run", "", 1), ("here", "read", "shop.py", 1)])
+        self.assertEqual(self.actions(self.working.look()[0]["work"]), [(False, "run", "", 1), (False, "read", "shop.py", 1)])
 
     def test_once_it_has_answered_or_was_stopped_it_is_at_work_no_longer(self):
         for status in ("completed", "interrupted", "failed"):
@@ -205,7 +262,7 @@ class Working(MadeUp):
         self.begins(turn="turn-2")
         self.assertEqual(self.working.look(), [], "the next one has done nothing yet")
         self.does(command("read", name="new.py"), turn="turn-2")
-        self.assertEqual([self.stages(one["work"]) for one in self.working.look()], [[("here", "read", "new.py", 1)]])
+        self.assertEqual([self.actions(one["work"]) for one in self.working.look()], [[(False, "read", "new.py", 1)]])
         self.ends(turn="turn-2")
         self.assertEqual(self.working.look(), [])
 

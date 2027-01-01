@@ -12,10 +12,10 @@ import languages
 import muse
 
 # The panel's name for each app, in the order of feeds.NAMES.
-IDS = ("gpt", "ag", "claude", "hermes", "grok", "muse", "duet")
+IDS = ("gpt", "ag", "claude", "hermes", "grok", "muse", "duet", "build")
 # The order a person sees the apps in, on the first run and in the panel: the everyday three, then Grok, Hermes and Muse.
 # Duet is Claude as well, so it stands beside Claude Code.
-SHOWN = ("claude", "duet", "gpt", "ag", "grok", "hermes", "muse")
+SHOWN = ("claude", "duet", "gpt", "ag", "grok", "build", "hermes", "muse")
 MOTIONS = ("calm", "rich")
 # How many days back the conversations of a chosen app are shown; None is for as long as there are any.
 RECENT = {"1d": 1, "3d": 3, "7d": 7, "30d": 30, "all": None}
@@ -29,9 +29,9 @@ HELD = max(days for days in RECENT.values() if days)
 
 # An app that stands under the name of another wherever the user sees them: in one tab, on one leave, with one sound. Then
 # what the two are called together, and what it is called beside the other.
-WITHIN = {"duet": "claude"}
-FAMILY = {"claude": "Claude"}
-LABEL = {"duet": "Duet"}
+WITHIN = {"duet": "claude", "build": "grok"}
+FAMILY = {"claude": "Claude", "grok": "Grok"}
+LABEL = {"duet": "Duet", "grok": "Grok Bot", "build": "Grok Build"}
 
 
 def shown_here():
@@ -54,7 +54,8 @@ def absent():
 def listed():
     """Those apps as the page is told of them: each with its name, and which of them stand under one."""
     missing = absent()
-    return [{"id": name, "name": feeds.NAMES[IDS.index(name)], **({"within": WITHIN[name], "label": LABEL[name]} if name in WITHIN else {}),
+    return [{"id": name, "name": feeds.NAMES[IDS.index(name)], **({"within": WITHIN[name]} if name in WITHIN else {}),
+             **({"label": LABEL[name]} if name in LABEL else {}),
              **({"family": FAMILY[name]} if name in FAMILY else {}), **({"missing": True} if name in missing else {})} for name in shown_here()]
 
 

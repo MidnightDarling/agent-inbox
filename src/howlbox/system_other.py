@@ -55,7 +55,7 @@ def preferred_languages():
 
 def app_files():
     # One entry per app, in the order of feeds.NAMES.
-    return [None] * 7
+    return [None] * 8
 
 
 def foreground(app):

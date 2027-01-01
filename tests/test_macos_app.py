@@ -2,7 +2,7 @@
 
 These run only when HOWLBOX_APP names a built app; build_macos.py sets it, and HOWLBOX_ZIP for the archive:
 
-    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_ZIP=dist/Howlbox-2.1.0-arm64.zip panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
+    HOWLBOX_APP=dist/Howlbox.app HOWLBOX_ZIP=dist/Howlbox-2.2.0-arm64.zip panel/.venv/bin/python -B -m unittest -v tests.test_macos_app
 
 HOWLBOX_KIND, if set, is the kind of Mac the app was built for (arm64, x86_64 or universal2).
 
@@ -122,8 +122,9 @@ class InsideTheApp(unittest.TestCase):
 
     def test_the_marks_the_style_sheet_names_are_in_the_app(self):
         sheet = (self.resources / "panel" / "styles" / "marks.css").read_text("utf8")
-        named = set(re.findall(r"url\(\.\./app-marks/([\w-]+\.png)\)", sheet))
+        named = set(re.findall(r"url\(\.\./app-marks/([\w-]+\.(?:png|svg))\)", sheet))
         self.assertIn("claude.png", named)
+        self.assertIn("cursor.svg", named)
         self.assertEqual({path.name for path in (self.resources / "panel" / "app-marks").iterdir()}, named)
 
     def test_the_folder_for_a_users_own_marks_is_not_in_the_app(self):

@@ -4,9 +4,9 @@ export const TIERS = [['claude', 'gpt', 'ag'], ['grok', 'hermes', 'muse']];
 /** The name each app is called by on this page. */
 export const LABELS = { claude: 'Claude Code', gpt: 'ChatGPT', ag: 'Antigravity', grok: 'Grok', hermes: 'Hermes', muse: 'Muse' };
 /** The apps that stand under the name of another, by whose, and then what the two are called together and each beside the other. */
-const WITHIN = { duet: 'claude' };
-const FAMILY = { claude: 'Claude' };
-export const PLACES = { claude: 'Claude Code', duet: 'Duet' };
+const WITHIN = { duet: 'claude', build: 'grok' };
+const FAMILY = { claude: 'Claude', grok: 'Grok' };
+export const PLACES = { claude: 'Claude Code', duet: 'Duet', grok: 'Grok Bot', build: 'Grok Build' };
 /** How an app's usage is had: from what it leaves on this computer, by asking its vendor's own tool, or both. */
 const ROUTES = ['here', 'asks', 'both'];
 

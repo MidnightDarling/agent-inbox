@@ -299,3 +299,15 @@ test('what is hidden is only not shown: the replies stay, and are there again on
   assert.deepEqual(groups(read), []);
   assert.deepEqual(shownIn({ ...read, settings: { ...read.settings, hideRead: false } }), ['one', 'two']);
 });
+
+test('Grok Bot and Grok Build share a tab but retain their own conversations and switches', () => {
+  const apps = [{ id: 'grok', name: 'Grok', family: 'Grok' }, { id: 'build', name: 'Grok Build', within: 'grok' }];
+  const from = state({ apps, replies: [
+    aged('x:abc:1', 0, { app: 'grok', thread: 'abc', unread: true }),
+    aged('b:abc:1', 0, { app: 'build', thread: 'build:abc', unread: true }),
+  ] });
+  assert.deepEqual(tabs(from, () => false).map((t) => [t.id, t.count]), [['all', 2], ['grok', 2]]);
+  assert.equal(groups(from)[0].rows.filter(r => r.kind === 'head').length, 2);
+  assert.deepEqual(shownIn(setHidden(from, 'grok', true)), ['b:abc:1']);
+  assert.deepEqual(shownIn(setHidden(from, 'build', true)), ['x:abc:1']);
+});

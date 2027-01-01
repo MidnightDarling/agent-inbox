@@ -48,6 +48,7 @@ class Turn:
         self.started = False
         self.ended = False
         self.pending = {}
+        self.tools = {}
         # The calls of the questions after which the user wrote something in the conversation, whatever it was.
         self.seen = set()
 
@@ -63,10 +64,19 @@ class Turn:
                 self.ended = True
             if self.ended:
                 self.pending.clear()
+                self.tools.clear()
             return
         if not self.started or event.get("type") != "response_item":
             return
         call = p.get("call_id")
+        if isinstance(call, str) and call:
+            if kind in ("custom_tool_call_output", "function_call_output"):
+                self.tools.pop(call, None)
+            elif kind in ("custom_tool_call", "function_call"):
+                name = p.get("name")
+                if (isinstance(name, str) and name not in (ASYNC, SYNC) and re.fullmatch(r"[\w.-]{1,180}", name)
+                        and p.get("status") not in ("failed", "cancelled")):
+                    self.tools[call] = stamp(event["timestamp"]), name
         if kind == "function_call" and p.get("name") in (ASYNC, SYNC):
             if not isinstance(call, str) or not call or p.get("status") in ("failed", "cancelled"):
                 return
@@ -126,20 +136,33 @@ class Turn:
                 if not line:
                     break
                 if not line.endswith(b"\n"):
+                    head = line[:4096].partition(b'"output"')[0]
                     while len(line) == 1024 * 1024 and not line.endswith(b"\n"):
                         line = stream.readline(1024 * 1024)
                     if not line.endswith(b"\n"):
                         break  # retry a partially written event next poll
                     self.offset = stream.tell()
+                    # Codex puts the call id before the output. Finish only that call without loading the attachment.
+                    if self.tools:
+                        self._large_result(head)
                     continue
                 self.offset = stream.tell()
-                if not any(tag in line for tag in (b'"event_msg"', b'"function_call"',
+                if not any(tag in line for tag in (b'"event_msg"', b'"function_call"', b'"custom_tool_call"', b'"custom_tool_call_output"',
                                                    b'"function_call_output"', b'"input_text"')):
                     continue
                 try:
                     self.consume(json.loads(line))
                 except (ValueError, TypeError, AttributeError, KeyError, IndexError, OverflowError):
                     continue
+
+    def _large_result(self, head):
+        try:
+            event = json.loads(head + b'"output":null}}')
+            part = event["payload"]
+            if event["type"] == "response_item" and part["type"] in ("custom_tool_call_output", "function_call_output"):
+                self.tools.pop(part["call_id"], None)
+        except (ValueError, TypeError, KeyError):
+            return  # Not a result with a complete header.
 
     def key(self, call):
         return f"{PREFIX}{self.id}:{call}"
@@ -158,6 +181,10 @@ class Questions:
     def waiting(self):
         """The turns in which GPT does nothing until the user has chosen. Asked the other way, it goes on meanwhile."""
         return {turn for (_, turn), known in self.turns.items() if not known.ended and any(name == SYNC for name, *_ in known.pending.values())}
+
+    def tools(self):
+        """Calls whose output has not arrived. Never pass their input, output or identifier to the panel."""
+        return {key: list(turn.tools.values()) for key, turn in self.turns.items() if turn.tools}
 
     def unanswered(self):
         """The keys of the questions that the user has not answered yet by a choice, read or not, as of the last look."""
